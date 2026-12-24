@@ -28,7 +28,7 @@ It starts a provider on this machine and prints a link and a code. Use them to c
 npm run check
 ```
 
-This is the conformance check, with a real connection. Follow the link it prints: you connect a test site, answer one message and approve one action. At the end it says `Result: PASS (local)`.
+This is the conformance check, with a real connection. Follow the link it prints: you connect a test site, answer its newest message (it begins "Please reply with this text") and approve one action. At the end it says `Result: PASS (local)`.
 
 ## Put it in your product
 

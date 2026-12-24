@@ -345,3 +345,38 @@ test("data parts: nesting is limited before the text is made, and wide data is n
   assert.match((await send(JSON.stringify(Array(125_000).fill(0)))).error.message, /20000 characters/);
   assert.deepEqual(w.errors, []);
 });
+
+test("an approval whose call was never queued does not stay open for ever", async () => {
+  const w = world(); await w.connect(); await w.tick(2000);
+  for (const [sent, status] of [[0, "expired"], [1, "unknown"]]) {
+    const { url } = await w.propose(), id = url.split("/").at(-1), held = await w.store.get("proposal", id);
+    // What a process that stops right after the approval leaves behind: the approval, and no job.
+    await w.store.replace("proposal", id, held.version, { ...held.value, status: "approved", approvedAt: w.now(), approvalId: "x", attempts: sent }, { group: "a" });
+    const seen = async () => (await w.provider.actions.list("a")).find(p => p.id === id).status;
+    assert.equal(await seen(), "approved"); w.pass(16 * MINUTE); assert.equal(await seen(), "approved", "a last request may still be on its way");
+    w.pass(5 * MINUTE); assert.equal(await seen(), status);
+  }
+});
+
+test("a reconnection keeps its own task of reading the actions, whatever the earlier one was doing", async () => {
+  const w = world(); await w.connect(); const jobs = async () => (await w.store.due("job", w.now() + 60 * MINUTE)).map(j => j.value.grantId);
+  const [before] = await jobs(); await w.connect();
+  // The earlier task ends late, when the new connection is there already.
+  const after = await jobs(); assert.equal(after.length, 1); assert.notEqual(after[0], before);
+  const ids = (await w.store.due("job", w.now() + 60 * MINUTE)).map(j => j.id); assert.ok(ids[0].includes(after[0]), "each grant has a task of its own");
+  await w.tick(2000); assert.equal((await w.provider.actions.tools("a", (await w.provider.connections.list("a"))[0].id)).length, 1);
+});
+
+test("429 says that nothing was run, so a refusal after it is a refusal", async () => {
+  for (const [first, expected] of [[429, "refused"], [503, "unknown"]]) {
+    const w = world(); await w.connect(); await w.tick(2000); let n = 0;
+    w.site.answer = m => m.method === "tools/call" ? w.answer(n++ ? 403 : first) : null;
+    const { url } = await w.propose(), path = new URL(url).pathname; await w.call(path, { who: "a", form: w.approve(await w.look(path)) });
+    await w.tick(3000); assert.equal(n, 2); assert.equal((await w.provider.actions.list("a"))[0].status, expected, `after ${first}`);
+  }
+});
+
+test("the owner sees every line of a text, also an empty first one", async () => {
+  const w = world(), { access_token } = await w.connect(), r = await w.say(access_token, "\n\nHello"), id = r.json.result.task.id;
+  assert.match(await w.look(`/connections/messages/${id}`), /<pre>\n\n\nHello<\/pre>/); // a browser drops the first line break after <pre>
+});

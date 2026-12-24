@@ -23,7 +23,7 @@ node conformance/xac-check.mjs --provider your-provider.example \
 
 Without `--connect` it needs no person. It checks discovery (4.1, 4.4), metadata (4.2), the agent card and resource metadata (4.3), keys and endorsements (8.3), and that the endpoints and the inbox refuse requests without a valid token (6.1, 7.1). The result is then `INCOMPLETE` at best.
 
-**With `--connect` it makes a real connection, and only that can give a `PASS`.** The checker becomes a small website and prints a link. You follow it for a few minutes: allow four connections with your passkey, answer one message and approve one action. Meanwhile it checks codes and PKCE, client assertions, ID tokens, refresh and its repeats, reconnection, revocation (6), messages and replies (7), and the calls your provider signs, including what it does when an answer is lost (8). An inbox-only provider is not asked for the action.
+**With `--connect` it makes a real connection, and only that can give a `PASS`.** The checker becomes a small website and prints a link. You follow it for a few minutes: allow four connections with your passkey, answer one message and approve one action. Two messages arrive: answer the newest, which begins "Please reply with this text"; the other, "Length test", needs no answer. Meanwhile it checks codes and PKCE, client assertions, ID tokens, refresh and its repeats, reconnection, revocation (6), messages and replies (7), and the calls your provider signs, including what it does when an answer is lost (8). An inbox-only provider is not asked for the action.
 
 Where your provider is decides how it reaches that website:
 

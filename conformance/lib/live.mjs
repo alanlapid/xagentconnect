@@ -231,7 +231,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       const read = async () => (await rpc("GetTask", { id: sent.task.id }, live.access)).json?.result; let timer, task = await read();
       c.ok("7.2", "no reply arrives before the owner sends one", !task?.artifacts?.length, "there is an artifact already");
       try {
-        task = await wait({ step: 3, title: "Reply to the message", text: "In your agent’s own screens, open the newest message from this site, the one that begins “Please reply with this text”. Reply with exactly this text, and approve it. This page looks for it every 30 seconds.", copy: sent.word },
+        task = await wait({ step: 3, title: "Reply to the newest message", text: "In your agent’s own screens, open the newest message from this site. It begins “Please reply with this text”; the one that begins “Length test” needs no answer. Reply with exactly the text below, and approve it. This page looks for it every 30 seconds.", copy: sent.word },
           done => { const look = async () => { try { const t = await read(); if (t?.artifacts?.length) return done(t); } catch { /* the next look */ } timer = setTimeout(look, pollEvery); }; timer = setTimeout(look, pollEvery); });
       } finally { clearTimeout(timer); }
       c.shape("7.2", "the Task with a reply is well formed", "get-task-response", { jsonrpc: "2.0", id: 1, result: task });

@@ -8,6 +8,7 @@ import { isEventStream, sseReader, sseResponse } from "./sse.mjs";
 import { refuse } from "./sites.mjs";
 
 const SECOND = 1000, MINUTE = 60 * SECOND, DAY = 24 * 60 * MINUTE;
+const LEASE = 5 * MINUTE; // more than one step of a call can take
 const META = "io.modelcontextprotocol/", MCP = "2026-07-28", MAX_CALL = 15 * MINUTE, MAX_LIST = 2 * 1024 * 1024;
 
 const SAY = { pending: "Waiting for you", approved: "Approved, being sent", sent: "Done", site_error: "The site reported an error", refused: "The site refused it. Nothing was run", not_sent: "Not sent",
@@ -124,6 +125,8 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     if (!p || p.ownerId !== ownerId) throw refuse(404, "There is no such action.");
     if (p.status === "pending" && p.until <= now()) p = await settle(id, "pending", "expired") ?? p;
     if (p.status === "pending" && !await connections.usable(p.connection, p.grantId)) p = await settle(id, "pending", "cancelled", { why: "connection_ended" }) ?? p;
+    // Its call was never queued, or the process that had it is gone: nobody is left to say how it ended.
+    if (p.status === "approved" && now() >= p.approvedAt + MAX_CALL + LEASE) p = await settle(id, "approved", p.attempts ? "unknown" : "expired", p.attempts ? {} : { why: "late" }) ?? p;
     return p;
   }
   const binding = (id, p) => [id, p.grantId, p.tool, p.toolHash, sha256(JSON.stringify(p.args))];
@@ -170,7 +173,9 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     catch (e) { if (e.final || e.code === "too_large") return over(e.final && !p.attempts ? "not_sent" : "unknown"); } // anything else: no answer
     const m = meaning(r);
     // A refused repeat says nothing about an earlier request that got no answer: the site may have run that one.
-    if (m.final) return finish(id, m.final === "refused" && p.attempts ? "unknown" : m.final, m.result ? { result: resultText(m.result) } : {});
+    // `notRun` counts the requests that a 429 answered: those were not run (8.5).
+    if (m.final) return finish(id, m.final === "refused" && p.attempts > (p.notRun ?? 0) ? "unknown" : m.final, m.result ? { result: resultText(m.result) } : {});
+    if (r?.status === 429) await settle(id, "approved", "approved", { notRun: (p.notRun ?? 0) + 1 });
     const next = now() + Math.max(waitAfter(p.attempts + 1), r?.after ?? 0);
     return next < deadline ? next : over("unknown");
   }
@@ -194,8 +199,8 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
 
   const jobs = createQueue({ store, kind: "job", now, onError, step: job => job.type === "call" ? stepCall(job.proposal).then(at => at === undefined ? undefined : { at }) : stepTools(job) });
 
-  /** One that waits is looked at first: its time may have run out, or its connection may have been replaced. */
-  const list = async ownerId => (await Promise.all((await store.list("proposal", ownerId, 50)).map(async ({ id, value }) => ({ id, value: value.status === "pending" ? await current(ownerId, id).catch(() => value) : value })))).map(({ id, value: p }) => ({ id, connectionId: p.connection, host: p.host, tool: p.tool, status: p.status, say: say(p), at: p.at }));
+  /** One that is not over is looked at first: its time may have run out, or its connection may have been replaced. */
+  const list = async ownerId => (await Promise.all((await store.list("proposal", ownerId, 50)).map(async ({ id, value }) => ({ id, value: ["pending", "approved"].includes(value.status) ? await current(ownerId, id).catch(() => value) : value })))).map(({ id, value: p }) => ({ id, connectionId: p.connection, host: p.host, tool: p.tool, status: p.status, say: say(p), at: p.at }));
   const tools = async (ownerId, connectionId) => { const c = (await connections.get(connectionId))?.value; return c?.ownerId === ownerId && connections.live(c) ? (await connections.toolsOf(connectionId, c) ?? []).map(t => t.tool) : []; };
   return { propose, page, decide, tick: jobs.tick, list, tools };
 }

@@ -270,9 +270,8 @@ export function createProvider(options) {
     actions: { tools: actions.tools, propose: inboxOnly ? async () => { throw new Error("this provider is inbox only"); } : actions.propose, list: actions.list },
     /** Ends every connection and deletes what the kit holds about a person. */
     async eraseOwner(ownerId) {
-      for (let rows; (rows = await store.list("event", ownerId, 200)).length;) for (const r of rows) await store.take("event", r.id);
       for (const c of await connections.list(ownerId)) await connections.end(c.id, "owner");
-      for (const kind of ["task", "proposal", "tools", "connection"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) await store.take(kind, r.id);
+      for (const kind of ["task", "proposal", "tools", "connection", "event"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) await store.take(kind, r.id);
     },
   };
 }

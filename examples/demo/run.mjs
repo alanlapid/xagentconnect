@@ -1,5 +1,6 @@
 // DEMONSTRATION ONLY. NOT PRODUCTION-SAFE. Starts the demo provider and the demo website on 127.0.0.1.
 // See README.md, "Test your own side against it", for --site, --provider and --save.
+import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createTransport } from "./transport.mjs";
@@ -34,7 +35,7 @@ export async function startDemo({ providerPort = 4101, sitePort = 4102, now, oth
     close: () => (provider.stop(), Promise.all([provider.server, site.server].map(x => new Promise(done => { x.close(done); x.closeAllConnections(); })))) };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   const args = process.argv.slice(2), others = []; let save;
   for (let i = 0; i < args.length; i += 2) {
     if (["--site", "--provider"].includes(args[i]) && args[i + 1]) others.push(parseMap(args[i + 1]));

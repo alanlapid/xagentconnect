@@ -24,7 +24,8 @@ export function createConnections({ store, now, agents, emit }) {
       // A live connection hands its messages over to the new grant. One that ended does not.
       const value = { ...grant, since: now(), thread: before?.thread ?? random(16) };
       if (held ? await store.replace("connection", id, held.version, value, options(value)) : await store.create("connection", id, value, options(value))) {
-        if (value.act) { await store.take("job", `tools:${id}`); await store.create("job", `tools:${id}`, { type: "tools", connection: id, grantId: value.grantId, attempt: 1 }, { at: now() + 1000 }); }
+        // Each grant has a task of its own, so that one of an earlier grant that ends late cannot take this one away.
+        if (value.act) { if (held) await store.take("job", `tools:${id}:${held.value.grantId}`); await store.create("job", `tools:${id}:${value.grantId}`, { type: "tools", connection: id, grantId: value.grantId, attempt: 1 }, { at: now() + 1000 }); }
         await emit({ type: "connected", ownerId: value.ownerId, connectionId: id });
         return value;
       }
@@ -52,7 +53,7 @@ export function createConnections({ store, now, agents, emit }) {
   /** Ends the connection, or only one grant of it. Tokens, calls and proposals stop at that write. */
   async function end(id, by, grantId) {
     const ended = await change(id, c => live(c) && (grantId === undefined || c.grantId === grantId) ? { ...c, endedAt: now(), endedBy: by } : undefined);
-    if (ended) { await store.take("job", `tools:${id}`); await store.take("tools", id); await emit({ type: "ended", ownerId: ended.ownerId, connectionId: id, by }); }
+    if (ended) { await store.take("job", `tools:${id}:${ended.grantId}`); await store.take("tools", id); await emit({ type: "ended", ownerId: ended.ownerId, connectionId: id, by }); }
     return !!ended;
   }
 

@@ -2,7 +2,7 @@
 // An xAgentConnect provider for one person, on a domain of their own, beside an agent they already run.
 // Inbox only (specification, section 12.1): sites write, the owner reads and answers. See README.md in this folder.
 import http from "node:http";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createProvider, createKeyRing, normalizeHandle } from "../src/index.mjs";
@@ -70,4 +70,4 @@ async function main() {
   const code = await account.setupCode();
   if (code) console.log(`First time: open ${issuer}/account/setup within an hour and type this code:  ${code}`);
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main().catch(e => { console.error(e.message); process.exitCode = 1; });
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) main().catch(e => { console.error(e.message); process.exitCode = 1; });

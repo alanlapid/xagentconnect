@@ -27,7 +27,7 @@ async function follow(link, person, dev) {
       page = await person.submit(page);
       continue;
     }
-    if (title === "Reply to the message") {
+    if (title === "Reply to the newest message") {
       const word = /<pre>([^<]*)<\/pre>/.exec(page.text)[1], home = await person.go(`${dev.browserOrigin}/connections/`);
       for (const [, id] of home.text.matchAll(/messages\/([\w-]+)"/g)) { const m = await person.go(`${dev.browserOrigin}/connections/messages/${id}`);
         if (m.text.includes(word) && !m.text.includes("You replied")) await person.submit(await person.submit(m, { form: "review", change: { text: word } })); }

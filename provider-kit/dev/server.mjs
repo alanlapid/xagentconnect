@@ -2,6 +2,7 @@
 // one account, and one page where the owner tells the agent what to do. Everything is lost when it stops.
 // To check it, in a second terminal: npm run check
 import http from "node:http";
+import { realpathSync } from "node:fs";
 import { createStandalone } from "../standalone/server.mjs";
 import { createMemoryStore } from "../src/index.mjs";
 import { newKey } from "../src/keys.mjs";
@@ -41,7 +42,7 @@ export async function startDev({ port = 4000, sitePort = 4180, shopPort = 4102, 
   return { ...made, browserOrigin, server, store, code: await made.account.setupCode(), close: () => { stop(); server.closeAllConnections(); return new Promise(done => server.close(done)); } };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   const dev = await startDev({ port: Number(process.env.PORT ?? 4000) });
   console.log(`A provider for development, on this machine only. Ctrl+C to stop.
 

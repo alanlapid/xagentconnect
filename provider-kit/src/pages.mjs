@@ -5,6 +5,7 @@ export const esc = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<":
 /** Text with every invisible, control or bidirectional character as a visible escape. Line breaks stay in message text. */
 export const visible = (v, { lines = false } = {}) => String(v).replace(/(?! )[\p{C}\p{Z}\p{Default_Ignorable_Code_Point}]/gu, c => lines && c === "\n" ? c : `\\u{${c.codePointAt(0).toString(16)}}`);
 
+/** After <pre> it goes on a new line: a browser drops the first line break there, and the owner must see all there is. */
 const inert = (v, options) => esc(visible(v, options));
 
 export const STYLE = `:root{color-scheme:light dark;--bg:#fff;--fg:#111;--soft:#666;--line:#d9d9d9;--panel:#f5f5f5;--mark:#ffe08a;--accent:#111;--on:#fff}
@@ -53,20 +54,20 @@ ${decision({ action: `${path}/consent`, fields, options, yes: "Connect with pass
 <h2>Connected sites</h2>${connections.length ? connections.map(c => `<section>${host(c.host)}<br><small>As ${esc(c.handle)}, since ${when(c.since)}. ${c.act ? "Messages and actions." : "Messages."}</small>
 <form method="post" action="${path}/connections/${esc(c.id)}/end">${hidden({ csrf })}<button>End connection</button></form></section>`).join("") : "<p class=\"soft\">None.</p>"}`),
 
-    message: ({ id, siteHost, at, text, replies, open, draft, canDraft, csrf }) => layout("Message", `<section><p>${host(siteHost)} wrote, ${when(at)}:</p><pre>${inert(text, { lines: true })}</pre></section>
-${replies.map(r => `<section><p>You replied, ${when(r.at)}:</p><pre>${inert(r.text, { lines: true })}</pre></section>`).join("")}
+    message: ({ id, siteHost, at, text, replies, open, draft, canDraft, csrf }) => layout("Message", `<section><p>${host(siteHost)} wrote, ${when(at)}:</p><pre>\n${inert(text, { lines: true })}</pre></section>
+${replies.map(r => `<section><p>You replied, ${when(r.at)}:</p><pre>\n${inert(r.text, { lines: true })}</pre></section>`).join("")}
 ${open ? `<form method="post" action="${path}/messages/${esc(id)}/review">${hidden({ csrf, ...(draft ? { ai: "1" } : {}) })}<label for="text">Your reply${draft ? " (drafted by your agent)" : ""}</label><textarea id="text" name="text" required maxlength="10000">
 ${esc(draft ?? "")}</textarea><button class="main">Review reply</button></form>${canDraft ? `<form method="post" action="${path}/messages/${esc(id)}/draft">${hidden({ csrf })}<button>Suggest a reply</button></form>` : ""}` : "<p class=\"soft\">This message can no longer be answered.</p>"}${back}`),
 
-    review: ({ id, siteHost, text, reply, ai, fields, options }) => layout("Send this reply?", `<section><p>To ${host(siteHost)}. Exactly this text will be sent:</p><pre>${inert(reply, { lines: true })}</pre>${ai ? "<small>It will be marked as written with AI.</small>" : ""}</section>
-<section><p>In answer to what ${esc(siteHost)} wrote:</p><pre>${inert(text, { lines: true })}</pre></section>
+    review: ({ id, siteHost, text, reply, ai, fields, options }) => layout("Send this reply?", `<section><p>To ${host(siteHost)}. Exactly this text will be sent:</p><pre>\n${inert(reply, { lines: true })}</pre>${ai ? "<small>It will be marked as written with AI.</small>" : ""}</section>
+<section><p>In answer to what ${esc(siteHost)} wrote:</p><pre>\n${inert(text, { lines: true })}</pre></section>
 ${decision({ action: `${path}/messages/${id}/send`, fields, options, yes: "Send with passkey", no: "Do not send" })}`, true),
 
     proposal: ({ id, siteHost, origin, tool, title, description, args: value, typed, instruction, say, result, fields, options }) => layout(options ? "Approve this action?" : "Action", `<section><p>Site: ${host(siteHost)}<br>Action: <b>${esc(tool)}</b></p>
 ${options ? "" : `<p role="status"><b>${esc(say)}</b></p>`}<h2>Exactly this ${options ? "will be sent" : "was in it"}</h2>${args(value, typed)}</section>
-<section><p>Your instruction:</p><pre>${inert(instruction, { lines: true })}</pre></section>
-<section><p>What ${esc(siteHost)} says the action does. This is the site’s claim:</p><pre>${inert([title, description].filter(Boolean).join("\n"), { lines: true }) || "Nothing."}</pre></section>
-${result === undefined ? "" : `<section><p>What ${esc(siteHost)} answered. This is the site’s text:</p><pre>${inert(result, { lines: true })}</pre>${linksTo(result, origin).map(u => `<p>Leaves for ${esc(siteHost)}: <a href="${esc(u)}" rel="noopener noreferrer" referrerpolicy="no-referrer" target="_blank">${esc(u)}</a></p>`).join("")}</section>`}
+<section><p>Your instruction:</p><pre>\n${inert(instruction, { lines: true })}</pre></section>
+<section><p>What ${esc(siteHost)} says the action does. This is the site’s claim:</p><pre>\n${inert([title, description].filter(Boolean).join("\n"), { lines: true }) || "Nothing."}</pre></section>
+${result === undefined ? "" : `<section><p>What ${esc(siteHost)} answered. This is the site’s text:</p><pre>\n${inert(result, { lines: true })}</pre>${linksTo(result, origin).map(u => `<p>Leaves for ${esc(siteHost)}: <a href="${esc(u)}" rel="noopener noreferrer" referrerpolicy="no-referrer" target="_blank">${esc(u)}</a></p>`).join("")}</section>`}
 ${options ? decision({ action: `${path}/proposals/${id}`, fields, options, yes: "Approve with passkey", no: "Refuse" }) : back}`, !!options),
 
     problem: (title, text, again) => layout(title, `<p>${esc(text)}</p>${again ? `<p><a href="${esc(again)}">Try again</a></p>` : back}`),
