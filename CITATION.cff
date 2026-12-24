@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use xAgentConnect, please cite the design paper."
+title: "xAgentConnect"
+authors:
+  - family-names: "Lapid"
+    given-names: "Alan Daniel"
+repository-code: "https://github.com/alanlapid/xagentconnect"
+url: "https://xagentconnect.com"
+preferred-citation:
+  type: generic
+  title: "xAgentConnect: connecting a website to a person's AI agent from a handle"
+  authors:
+    - family-names: "Lapid"
+      given-names: "Alan Daniel"
+  year: 2026
+  doi: "10.5281/zenodo.25609142"
+  url: "https://doi.org/10.5281/zenodo.25609142"

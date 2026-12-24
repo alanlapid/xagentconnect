@@ -188,6 +188,7 @@ def build(origin, pages, spec, groups):
         "- Approve the connection with a passkey, and each action at the provider. For Link twoyoo on a public host, prove the domain.",
         "- Complete the local demo's passkey setup in a browser.", "",
         "## Optional", "",
+        "- [Design paper](https://doi.org/10.5281/zenodo.25609142): the problem, the design and its alternatives, the threat analysis and related work (preprint, Zenodo)",
         *[line(p[0]) for p in pages if p[0] not in {n for _, names in groups for n in names}],
         f"- [Everything in one text file]({origin}/llms-full.txt)",
         f"- [Everything as files, zip]({origin}/{devcenter.BUNDLE}): these pages in Markdown, skill, schemas, examples and kit", ""])

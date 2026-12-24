@@ -23,6 +23,7 @@ A connected site can send messages and offer actions. The specification requires
 | See what comes next | [Roadmap](https://xagentconnect.com/roadmap) |
 | Read proposed changes | [proposals/](proposals/) |
 | See how the rules were tested | [evidence/](evidence/) |
+| Read the design paper | [doi.org/10.5281/zenodo.25609142](https://doi.org/10.5281/zenodo.25609142) |
 | See who decides | [GOVERNANCE.md](GOVERNANCE.md) |
 | Change something | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Report a security problem | [SECURITY.md](SECURITY.md) |
@@ -53,5 +54,9 @@ Specification text: CC BY 4.0. Code, schemas and examples: Apache-2.0. See [LICE
 Patents: the project has a royalty-free non-assertion commitment for implementers, with defensive termination. It is published as a draft, open for comments at legal@xagentconnect.com. See [PATENTS.md](PATENTS.md).
 
 Names of other projects and organisations belong to their owners. No affiliation or endorsement is implied. xAgentConnect is not related to AgentConnect (ANP) or to the Agent Connect Protocol.
+
+## Cite
+
+Lapid, A. D. (2026). *xAgentConnect: connecting a website to a person's AI agent from a handle* (version 1.0). Zenodo. <https://doi.org/10.5281/zenodo.25609142>
 
 Initiated by Alan D. Lapid.
