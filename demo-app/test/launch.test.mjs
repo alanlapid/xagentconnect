@@ -11,7 +11,7 @@ test("launch day turns every switch once, and dates the button and the specifica
   const files = launched(read, "2027-01-02"), after = (f) => files[f] ?? read(f), s = state(after);
   assert.deepEqual([s.public, s.proposals], [true, true]);
   assert.ok(s.button);
-  if (!s.frozen) assert.match(after("spec/xagentconnect-v0.1.md"), /open for review, 2027-01-02\. Once published/);
+  if (!s.frozen) assert.match(after("spec/xagentconnect-v0.1.md"), /open for review, 2027-01-02\. It is a draft/);
   const again = launched(after, "2028-01-01");
   assert.equal(again["build.py"], files["build.py"]);
   assert.equal(again["brand/button/releases.json"], files["brand/button/releases.json"]);

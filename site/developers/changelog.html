@@ -48,9 +48,24 @@
 <details class="kcmenu"><summary><span>Developers</span> Changelog</summary><nav aria-label="Developer pages"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog" aria-current="page">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></details>
 <nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog" aria-current="page">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
 <div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/changelog.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/changelog.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
-<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#specification">Specification</a></li><li><a href="#schemas-and-tools">Schemas and tools</a></li><li><a href="#implementations">Implementations</a></li></ul></nav></details><section class="hero slim wrap"><h1>Changelog.</h1><p class="lead">What changed in the specification, the schemas and the tools.</p></section><section class="wrap prose"><h2 id="01-open-for-review">0.1: open for review</h2>
-<p>The first edition. Once published, its text and schemas stay as they
-are, and changes get a new number (specification, section 2.1).</p>
+<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#changes-of-24-december-2026">Changes of 24 December 2026</a></li><li><a href="#specification">Specification</a></li><li><a href="#schemas-and-tools">Schemas and tools</a></li><li><a href="#implementations">Implementations</a></li></ul></nav></details><section class="hero slim wrap"><h1>Changelog.</h1><p class="lead">What changed in the specification, the schemas and the tools.</p></section><section class="wrap prose"><h2 id="01-open-for-review">0.1: open for review</h2>
+<p>The first edition, a draft open for comments. Its changes are dated
+below and in the specification (2.2). Once it is final, its text and
+schemas stay as they are (2.1).</p>
+<h2 id="changes-of-24-december-2026">Changes of 24 December 2026</h2>
+<ul>
+<li>Specification 5: <code>agent_actions_mcp_url</code> has no query and
+no fragment, because the signed <code>htu</code> does not cover them.
+The schema, the checker, the starter kit and the demo refuse one.</li>
+<li>Specification 8.5: a refused repeat after a request that may have
+reached the site is reported as "outcome unknown". The starter kit and
+the demo do so. A finite model of the approved call found it (<a
+href="https://github.com/alanlapid/xagentconnect/tree/main/evidence">evidence</a>).</li>
+<li>Checker: the message to answer is now the newest one, and the step
+says how it begins. The site check looks at the action address.</li>
+<li>Governance: a committee opens with two independent implementations
+instead of three.</li>
+</ul>
 <h2 id="specification">Specification</h2>
 <ul>
 <li>Finding an agent from a handle: exact normalization with test
@@ -70,8 +85,8 @@ owner's approval of every reply (7).</li>
 (8): JSON and event streams, signed call tokens, only P-256 signing
 keys, keys pinned by thumbprint, one execution per approval, and a table
 of errors and retries (8.5).</li>
-<li>Immutable versions, unknown members ignored, and the highest version
-both sides speak (2.1).</li>
+<li>Final versions that do not change, unknown members ignored, and the
+highest version both sides speak (2.1).</li>
 <li>Introduction: an open protocol built on proven web standards. For
 implementers, section 2 says that it is a profile of them.</li>
 <li>Governance: who decides changes, now and as adoption grows, is
@@ -133,7 +148,7 @@ href="https://xagentconnect.com/developers/conformance#first-result">result</a>)
 </ul>
 </section>
 <nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/faq"><span>Previous</span>FAQ</a></nav></div>
-<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#specification">Specification</a></li><li><a href="#schemas-and-tools">Schemas and tools</a></li><li><a href="#implementations">Implementations</a></li></ul></nav></div>
+<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#changes-of-24-december-2026">Changes of 24 December 2026</a></li><li><a href="#specification">Specification</a></li><li><a href="#schemas-and-tools">Schemas and tools</a></li><li><a href="#implementations">Implementations</a></li></ul></nav></div>
 </div>
 </main>
 <footer><div class="wrap">

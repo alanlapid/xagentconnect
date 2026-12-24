@@ -3,9 +3,7 @@
   "versions": {
     "0.1": {
       "spec": "spec/xagentconnect-v0.1.md",
-      "schemas": "schemas",
-      "published": "2026-12-24",
-      "sha256": "d34296c36ba0fae3b8c37fb879e38f12386cbc77c1be380fd360801c5e5e3704"
+      "schemas": "schemas"
     }
   }
 }

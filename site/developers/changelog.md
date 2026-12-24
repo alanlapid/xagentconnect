@@ -4,7 +4,14 @@ What changed in the specification, the schemas and the tools.
 
 ## 0.1: open for review
 
-The first edition. Once published, its text and schemas stay as they are, and changes get a new number (specification, section 2.1).
+The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
+
+## Changes of 24 December 2026
+
+- Specification 5: `agent_actions_mcp_url` has no query and no fragment, because the signed `htu` does not cover them. The schema, the checker, the starter kit and the demo refuse one.
+- Specification 8.5: a refused repeat after a request that may have reached the site is reported as "outcome unknown". The starter kit and the demo do so. A finite model of the approved call found it ([evidence](https://github.com/alanlapid/xagentconnect/tree/main/evidence)).
+- Checker: the message to answer is now the newest one, and the step says how it begins. The site check looks at the action address.
+- Governance: a committee opens with two independent implementations instead of three.
 
 ## Specification
 
@@ -12,7 +19,7 @@ The first edition. Once published, its text and schemas stay as they are, and ch
 - Connecting: a site is identified by one file on its own origin, at an address without query, fragment, username or password (5); OAuth with PKCE, consent with fresh user verification, tokens bound to one agent (6); an ID token and a refresh token with every code exchange, both optional after a refresh (6.4); reconnection that keeps earlier messages (6.5); people without a handle can get one and return connected, with OpenID `prompt=create` (6.6).
 - Messages and replies over a declared subset of A2A 1.0, with the owner's approval of every reply (7).
 - Actions over MCP 2026-07-28, with the owner's approval of every call (8): JSON and event streams, signed call tokens, only P-256 signing keys, keys pinned by thumbprint, one execution per approval, and a table of errors and retries (8.5).
-- Immutable versions, unknown members ignored, and the highest version both sides speak (2.1).
+- Final versions that do not change, unknown members ignored, and the highest version both sides speak (2.1).
 - Introduction: an open protocol built on proven web standards. For implementers, section 2 says that it is a profile of them.
 - Governance: who decides changes, now and as adoption grows, is published (GOVERNANCE.md).
 - Account recovery: only a signed-in session can cancel it. A link in the notice may open the sign-in page and no more, so that whoever reads an old channel cannot block the owner (8.2, rule 5).

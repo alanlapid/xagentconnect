@@ -109,7 +109,7 @@ test("site descriptions that break section 5 are refused", () => {
   const problem = (change, more = {}) => metadataProblem(id, { status: 200, headers: new Headers({ "content-type": "application/json" }), json: { ...good, ...change }, ...more });
   assert.equal(problem({}), null); assert.equal(problem({ something_new: 1, grant_types: undefined }), null);
   for (const change of [{ client_id: `${id}x` }, { id_token_signed_response_alg: undefined }, { redirect_uris: ["https://other.example/back"] }, { redirect_uris: [] }, { token_endpoint_auth_methods_supported: ["none", "client_secret_basic"] }, { client_secret: "x" },
-    { jwks_uri: "https://other.example/k" }, { agent_actions_mcp_url: "https://other.example/mcp" }, { token_endpoint_auth_methods_supported: ["private_key_jwt"] }, { jwks: { keys: [] }, jwks_uri: "https://shop.example/k" }, { token_endpoint_auth_methods_supported: undefined }]) assert.ok(problem(change), JSON.stringify(change));
+    { jwks_uri: "https://other.example/k" }, { agent_actions_mcp_url: "https://other.example/mcp" }, { agent_actions_mcp_url: "https://shop.example/mcp?tenant=a" }, { agent_actions_mcp_url: "https://shop.example/mcp?" }, { agent_actions_mcp_url: "https://shop.example/mcp#x" }, { token_endpoint_auth_methods_supported: ["private_key_jwt"] }, { jwks: { keys: [] }, jwks_uri: "https://shop.example/k" }, { token_endpoint_auth_methods_supported: undefined }]) assert.ok(problem(change), JSON.stringify(change));
   assert.ok(problem({}, { status: 302 })); assert.ok(problem({}, { headers: new Headers({ "content-type": "text/html" }) }));
   for (const bad of ["https://a.example/.well-known/agent-client/../x", "https://a.example/.well-known/agent-client/%2e%2e/x", "https://a.example/.well-known/agent-client/a%2fb", "https://u:p@a.example/.well-known/agent-client/c", "https://u@a.example/.well-known/agent-client/c", "https://a.example/.well-known/agent-client/c#x", "https://a.example/.well-known/agent-client/c#", "https://a.example/.well-known/agent-client/c?v=1", "https://a.example/.well-known/agent-client/c?", "x"]) assert.equal(allowedClientId(bad), null, bad);
   assert.ok(allowedClientId("https://a.example/.well-known/agent-client/@c.json"));
@@ -220,6 +220,13 @@ test("a changed tool cancels, a refused call is not repeated, a lost one is, and
   assert.match(await w.look(path), /Done\./); const mine = sent().slice(n); assert.equal(mine.length, 4); assert.equal(new Set(mine.map(c => c.claims.approval_id)).size, 1); assert.equal(new Set(mine.map(c => c.claims.jti)).size, 4);
   w.site.answer = m => { if (m.method === "tools/call") throw new Error("lost"); }; path = await run(); const from = sent().length; for (let i = 0; i < 40; i++) await w.tick(30_000); assert.match(await w.look(path), /Outcome unknown/); assert.ok(sent().length - from > 8); const end = sent().length; await w.tick(60 * MINUTE); assert.equal(sent().length, end);
   w.site.answer = m => m.method === "tools/list" && w.answer(500); path = await run(); assert.match(await w.look(path), /Not sent/); assert.equal(sent().length, end);
+});
+
+test("a refusal after a lost answer is reported as unknown: the first request may have run", async () => {
+  const w = world(); await w.connect(); await w.tick(1100); let k = 0;
+  w.site.answer = m => { if (m.method === "tools/call") { if (++k === 1) throw new Error("lost"); return w.answer(401); } };
+  const path = new URL((await w.propose()).url).pathname; await w.call(path, { who: "a", form: w.approve(await w.look(path)) }); await w.tick(3000);
+  assert.equal(k, 2); assert.match(await w.look(path), /Outcome unknown/);
 });
 
 test("an answer ends the call, also when it is null, cannot be stored or the database is away", async () => {

@@ -752,7 +752,7 @@ page("index.html", f"xAgentConnect: {HEADLINE}",
      f"{SUBLINE} Today it connects any website with agents at every conforming provider: integrate once, on infrastructure everyone shares.", HOME, "home")
 page("demo.html", "Demo · xAgentConnect", "Press Connect Agent, pick a name and approve with a passkey, on this device or your phone. No account, no email, no password. Done in a minute.", DEMO, "demo-page")
 page("roadmap.html", "Roadmap · xAgentConnect", "Who connects, and in what order: websites and your agent today, then both directions, agent to agent, devices and robots, on one open standard.", ROADMAP)
-page("governance.html", "Governance · xAgentConnect", "Who decides on xAgentConnect: public proposals and written decisions now, a committee with three independent implementations, then a neutral foundation.", GOVERNANCE)
+page("governance.html", "Governance · xAgentConnect", "Who decides on xAgentConnect: public proposals and written decisions now, a committee with two independent implementations, then a neutral foundation.", GOVERNANCE)
 page("directory.html", providerdir.TITLE, providerdir.DESC, providerdir.body(intro, rows, code, sh))
 for doc in legal.build(rows, table, LOGO_STATUS):
     name, title, desc, _, _, _, lang, other = doc

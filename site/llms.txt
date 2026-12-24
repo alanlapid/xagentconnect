@@ -71,7 +71,7 @@ An assistant that speaks MCP can connect to https://xagentconnect.com/api/mcp (S
 - [xAgentConnect: A door where there was none. You hold the key.](https://xagentconnect.com/index.md): The open protocol between people, agents and machines. Today it connects any website with agents at every conforming provider: integrate once, on infrastructure everyone shares.
 - [Demo](https://xagentconnect.com/demo.md): Press Connect Agent, pick a name and approve with a passkey, on this device or your phone. No account, no email, no password. Done in a minute.
 - [Roadmap](https://xagentconnect.com/roadmap.md): Who connects, and in what order: websites and your agent today, then both directions, agent to agent, devices and robots, on one open standard.
-- [Governance](https://xagentconnect.com/governance.md): Who decides on xAgentConnect: public proposals and written decisions now, a committee with three independent implementations, then a neutral foundation.
+- [Governance](https://xagentconnect.com/governance.md): Who decides on xAgentConnect: public proposals and written decisions now, a committee with two independent implementations, then a neutral foundation.
 - [Provider directory](https://xagentconnect.com/directory.md): Agent providers that asked to be listed, passed the checks of xAgentConnect and completed a real test connection. Optional: agents connect without it.
 - [Everything in one text file](https://xagentconnect.com/llms-full.txt)
 - [Everything as files, zip](https://xagentconnect.com/xagentconnect-docs.zip): these pages in Markdown, skill, schemas, examples and kit

@@ -55,6 +55,7 @@ async function site(c, clientId, options) {
   const mcp = m.agent_actions_mcp_url;
   if (mcp === undefined) { c.skip("8", "actions", "no agent_actions_mcp_url (inbox only)"); return; }
   c.ok("5", "agent_actions_mcp_url has the client_id origin", origin(mcp) === u.origin, mcp);
+  c.ok("5", "agent_actions_mcp_url has no query or fragment", !/[?#]/.test(mcp), mcp);
   c.ok("5", "a site with actions uses private_key_jwt", keyed, "private_key_jwt not listed");
   if (origin(mcp) !== u.origin) return;
 

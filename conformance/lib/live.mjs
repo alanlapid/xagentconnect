@@ -213,11 +213,13 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       }
       show({ title: "One moment", text: "Checking the inbox." });
       const word = `check-${rand(6).replace(/[^A-Za-z0-9]/g, "x")}`;
-      sent = await checkMessaging(c, found, live.access, `xAgentConnect conformance check. Please reply with this text: ${word}`);
+      // The long one goes first, so that the message to answer is the newest in the person's inbox.
+      const plain = text => ({ message: { messageId: randomUUID(), role: "ROLE_USER", parts: [{ text }] }, configuration: { returnImmediately: true } });
+      const long = await rpc("SendMessage", plain(`Length test. No answer needed. ${"ñ".repeat(4000)}`.slice(0, 4000)), live.access);
+      c.ok("7.1", "a message of 4,000 characters is accepted", !!long.json?.result?.task, `status ${long.status}, code ${long.json?.error?.code}`);
+      sent = await checkMessaging(c, found, live.access, `Please reply with this text: ${word}. It is a step of the xAgentConnect conformance check.`);
       if (!sent) throw new Skipped("the inbox did not take a message");
       sent.word = word;
-      const long = await rpc("SendMessage", { ...sent.message, message: { ...sent.message.message, messageId: randomUUID(), parts: [{ text: "ñ".repeat(4000) }] } }, live.access);
-      c.ok("7.1", "a message of 4,000 characters is accepted", !!long.json?.result?.task, `status ${long.status}, code ${long.json?.error?.code}`);
       const other = await rpc("SendMessage", { ...sent.message, message: { ...sent.message.message, messageId: randomUUID(), taskId: "xac-none" } }, live.access);
       c.ok("7.4", "a message that sets taskId gets -32602", other.json?.error?.code === -32602, `status ${other.status}, code ${other.json?.error?.code}`, "WARN");
       const odd = await rpc("XacNone", {}, live.access); c.ok("7.4", "an unknown method gets -32601", odd.json?.error?.code === -32601, `status ${odd.status}, code ${odd.json?.error?.code}`, "WARN");
@@ -229,7 +231,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       const read = async () => (await rpc("GetTask", { id: sent.task.id }, live.access)).json?.result; let timer, task = await read();
       c.ok("7.2", "no reply arrives before the owner sends one", !task?.artifacts?.length, "there is an artifact already");
       try {
-        task = await wait({ step: 3, title: "Reply to the message", text: "In your agent’s own screens, open the message from this site, reply with exactly this text, and approve it. This page looks for it every 30 seconds.", copy: sent.word },
+        task = await wait({ step: 3, title: "Reply to the message", text: "In your agent’s own screens, open the newest message from this site, the one that begins “Please reply with this text”. Reply with exactly this text, and approve it. This page looks for it every 30 seconds.", copy: sent.word },
           done => { const look = async () => { try { const t = await read(); if (t?.artifacts?.length) return done(t); } catch { /* the next look */ } timer = setTimeout(look, pollEvery); }; timer = setTimeout(look, pollEvery); });
       } finally { clearTimeout(timer); }
       c.shape("7.2", "the Task with a reply is well formed", "get-task-response", { jsonrpc: "2.0", id: 1, result: task });

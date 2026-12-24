@@ -79,9 +79,10 @@ twoyoo.com, which a person approved with a passkey.</p>
 </table></div>
 <p>The checker covers what software can observe from outside and is not
 a certification or a security audit; twoyoo and the checker are by the
-same author. Independent implementations are welcome to be next. The
-result came after v0.1 was frozen, so section 15 of the specification
-describes the state before it.</p>
+same author. Independent implementations are welcome to be next. Two
+rules were made more precise later that day (specification, 2.2). One is
+checked on the site's side and the other is read on the owner's screen,
+so the provider check itself has no new step.</p>
 <h2 id="provider">Provider</h2>
 <pre tabindex="0" role="region" aria-label="Example: Provider"><code>node conformance/xac-check.mjs --provider your-provider.example \
   --handle you@your-provider.example --connect</code></pre>
@@ -304,8 +305,8 @@ shows the message answered (7.2)</label></li>
 proposals, uncached, all pages; schema limits and bounded validation
 (8.1)</label></li>
 <li><label>JSON and event-stream answers both
-read (8.1); retries only where the table allows, with the waits given
-(8.5)</label></li>
+read (8.1); retries only where the table allows, with the waits given,
+and an unknown outcome reported as such (8.5)</label></li>
 <li><label>No server-initiated requests
 honoured (8.1)</label></li>
 <li><label>Approval on own screen: session plus
@@ -337,7 +338,7 @@ test vectors, and discovery, no hard-coded providers or paths (3,
 unknown members ignored (2.1)</label></p></li>
 <li><p><label>CIMD document under
 <code>/.well-known/agent-client/</code>, every URL in it on the same
-origin (5)</label></p></li>
+origin, no query in the action address (5)</label></p></li>
 <li><p><label>Agent card and RFC 9728 metadata
 verified before authorization starts (4.3)</label></p></li>
 <li><p><label>PKCE, <code>state</code>,

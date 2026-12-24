@@ -1,4 +1,4 @@
-// A published version does not change (specification, section 2.1).
+// A final version does not change (specification, section 2.1).
 //   node spec/freeze.mjs 0.1    records today's date and a digest of the text and schemas in versions.json
 // From then on "npm test" fails if either changes. A change gets a new number, with its own text and schemas folder.
 import { createHash } from "node:crypto";
@@ -20,7 +20,7 @@ export function digest({ spec, schemas }) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const all = versions(), v = all.versions[process.argv[2]];
   if (!v) { console.error(`usage: node spec/freeze.mjs <${Object.keys(all.versions).join(" | ")}>`); process.exit(2); }
-  if (v.published) { console.error(`already published on ${v.published}`); process.exit(1); }
+  if (v.published) { console.error(`already final since ${v.published}`); process.exit(1); }
   Object.assign(v, { published: new Date().toISOString().slice(0, 10), sha256: digest(v) });
   writeFileSync(file, JSON.stringify(all, null, 2) + "\n");
   console.log(`version ${process.argv[2]} is frozen: ${v.sha256}`);

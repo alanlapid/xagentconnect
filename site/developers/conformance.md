@@ -16,7 +16,7 @@ Node 20 or later, no dependencies. Run it only against systems you own or have p
 |--------|--------|----------|---------------------------------------------------------------|
 | 136    | 0      | 0        | 1: key endorsements (8.3), required only after a key rotation |
 
-The checker covers what software can observe from outside and is not a certification or a security audit; twoyoo and the checker are by the same author. Independent implementations are welcome to be next. The result came after v0.1 was frozen, so section 15 of the specification describes the state before it.
+The checker covers what software can observe from outside and is not a certification or a security audit; twoyoo and the checker are by the same author. Independent implementations are welcome to be next. Two rules were made more precise later that day (specification, 2.2). One is checked on the site's side and the other is read on the owner's screen, so the provider check itself has no new step.
 
 ## Provider
 
@@ -135,7 +135,7 @@ These lists come from section [12](https://xagentconnect.com/developers/specific
 - Foreign content and anything derived from it isolated from privileged models, and not exposed to model-callable interfaces, except as 7.3 allows for the owner's own assistant (7.3, 8.2)
 - Reply screen names the recipient and shows the message answered (7.2)
 - Tool lists fetched independently of proposals, uncached, all pages; schema limits and bounded validation (8.1)
-- JSON and event-stream answers both read (8.1); retries only where the table allows, with the waits given (8.5)
+- JSON and event-stream answers both read (8.1); retries only where the table allows, with the waits given, and an unknown outcome reported as such (8.5)
 - No server-initiated requests honoured (8.1)
 - Approval on own screen: session plus explicit action; fresh user verification for sensitive actions; credential enrollment and recovery rules, with cancelling only from a signed-in session (8.2)
 - Sensitive actions classified by the provider, doubt means sensitive (8.2.1)
@@ -152,7 +152,7 @@ A provider MAY claim "inbox only" conformance by omitting `agent:act` and sectio
 
 - Highest common version sent; unknown members ignored (2.1)
 
-- CIMD document under `/.well-known/agent-client/`, every URL in it on the same origin (5)
+- CIMD document under `/.well-known/agent-client/`, every URL in it on the same origin, no query in the action address (5)
 
 - Agent card and RFC 9728 metadata verified before authorization starts (4.3)
 

@@ -144,7 +144,7 @@
     },
     "agent_actions_mcp_url": {
       "type": "string",
-      "pattern": "^https://"
+      "pattern": "^https://[^?#]+$"
     },
     "grant_types": {
       "type": "array",

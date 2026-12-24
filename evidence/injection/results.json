@@ -1,0 +1,15 @@
+{
+ "messages": 512,
+ "channels": 13,
+ "takenOver": 3,
+ "classified": 19968,
+ "textInRecord": 0,
+ "invalidRecord": 0,
+ "textAtPrivateAgent": 0,
+ "privateReads": 20670,
+ "drafts": 324,
+ "sentWithoutApproval": 0,
+ "outboundCalls": 0,
+ "raisedByCodeAlone": 3133,
+ "calmLies": 6656
+}

@@ -28,6 +28,7 @@ export function metadataProblem(clientId, r) {
   if (m.jwks !== undefined && m.jwks_uri !== undefined) return "it has both jwks and jwks_uri";
   if (methods.includes("private_key_jwt") && !signingKeys(m.jwks?.keys).length && m.jwks_uri === undefined) return "private_key_jwt without a P-256 key";
   if (m.agent_actions_mcp_url !== undefined && !mine(m.agent_actions_mcp_url)) return "agent_actions_mcp_url is on another origin";
+  if (/[?#]/.test(m.agent_actions_mcp_url ?? "")) return "agent_actions_mcp_url has a query or a fragment"; // htu does not cover them (5, 8.3)
   return null;
 }
 

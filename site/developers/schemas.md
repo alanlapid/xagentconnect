@@ -744,7 +744,7 @@ Site client metadata document. Section [5](https://xagentconnect.com/developers/
     },
     "agent_actions_mcp_url": {
       "type": "string",
-      "pattern": "^https://"
+      "pattern": "^https://[^?#]+$"
     },
     "grant_types": {
       "type": "array",

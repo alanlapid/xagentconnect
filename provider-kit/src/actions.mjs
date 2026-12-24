@@ -169,7 +169,8 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     try { r = await call(p.connection, c, "tools/call", { name: p.tool, arguments: p.args }, { approval_id: p.approvalId }); }
     catch (e) { if (e.final || e.code === "too_large") return over(e.final && !p.attempts ? "not_sent" : "unknown"); } // anything else: no answer
     const m = meaning(r);
-    if (m.final) return finish(id, m.final, m.result ? { result: resultText(m.result) } : {});
+    // A refused repeat says nothing about an earlier request that got no answer: the site may have run that one.
+    if (m.final) return finish(id, m.final === "refused" && p.attempts ? "unknown" : m.final, m.result ? { result: resultText(m.result) } : {});
     const next = now() + Math.max(waitAfter(p.attempts + 1), r?.after ?? 0);
     return next < deadline ? next : over("unknown");
   }

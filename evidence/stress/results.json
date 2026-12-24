@@ -1,0 +1,32 @@
+{
+ "approvals": 2000,
+ "seed": 1,
+ "faults": {
+  "requests": 3789,
+  "lostBefore": 451,
+  "lostAfter": 967,
+  "copies": 1072,
+  "altered": 424,
+  "late": 14366,
+  "serverError": 371
+ },
+ "told to the owner: [not run, run once, run more than once]": {
+  "sent": [
+   0,
+   1464,
+   0
+  ],
+  "refused": [
+   0,
+   268,
+   0
+  ],
+  "unknown": [
+   0,
+   268,
+   0
+  ]
+ },
+ "run once but reported as refused, because a live copy of the token got there first": 268,
+ "broken": []
+}

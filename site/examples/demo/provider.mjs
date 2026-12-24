@@ -173,7 +173,7 @@ export function createProvider({ transport, setupToken = rand(), now = () => Dat
     if (r.status !== 200 || !/^application\/json\b/.test(r.headers.get("content-type") ?? "") || r.text.length > 5120 || !m ||
         m.client_id !== clientId || m.client_secret !== undefined || m.id_token_signed_response_alg !== "ES256" ||
         !Array.isArray(m.redirect_uris) || !m.redirect_uris.every(sameOrigin) || !Array.isArray(m.token_endpoint_auth_methods_supported) ||
-        !keysOk || (m.agent_actions_mcp_url !== undefined && !sameOrigin(m.agent_actions_mcp_url))) throw fail(400, "The site's client metadata is not acceptable.");
+        !keysOk || (m.agent_actions_mcp_url !== undefined && (!sameOrigin(m.agent_actions_mcp_url) || /[?#]/.test(m.agent_actions_mcp_url)))) throw fail(400, "The site's client metadata is not acceptable.");
     clientCache.set(clientId, { at: now(), metadata: m });
     return m;
   }
@@ -227,7 +227,8 @@ export function createProvider({ transport, setupToken = rand(), now = () => Dat
         if (r.status === 200 && result && (result.resultType ?? "complete") === "complete") return result;
         if (r.status === 200 && !r.answer) again = "the answer broke off";
         else if (r.status === 429 || r.status >= 500 || (r.status === 409 && r.answer?.error?.data?.reason === "approval_in_progress")) again = `status ${r.status}`;
-        else throw fail(502, `The site refused the call (status ${r.status}).`);
+        // A refused repeat does not say what an earlier request did (8.5).
+        else throw attempt > 1 ? Object.assign(fail(504, `The site refused a repeat (status ${r.status}) after a request without a final answer.`), { unknown: true }) : fail(502, `The site refused the call (status ${r.status}).`);
       }
       // This demo gives up early, while the owner waits. The specification allows 15 minutes.
       if (attempt === 4 || (r?.after ?? 0) > 10) throw Object.assign(fail(504, `The site did not give a final answer (${again}).`), { unknown: true });

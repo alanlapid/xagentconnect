@@ -76,7 +76,7 @@ The specification is CC BY 4.0. Code, schemas and examples are Apache-2.0.
 
 ### Is it stable?
 
-The text of v0.1 stays as published. Implementers’ feedback goes into the next version, and a site and a provider use the highest one both speak. Changes are in the [changelog](https://xagentconnect.com/developers/changelog.md).
+v0.1 is a draft open for comments. Its changes are few and dated, in the text and in the changelog, and it stays as it is once final. A site and a provider use the highest version both speak. See the [changelog](https://xagentconnect.com/developers/changelog.md).
 
 ### How do I report a problem or suggest a change?
 

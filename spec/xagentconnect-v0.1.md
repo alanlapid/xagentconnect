@@ -2,7 +2,7 @@
 
 The name is "xAgentConnect"; the text below says "this profile", and no identifier on the wire contains it.
 
-**Status:** v0.1, open for review, 2026-12-24. Once published, this text stays as it is: implementers’ feedback goes into the next version number (2.1). Interoperability testing is still ahead.
+**Status:** v0.1, open for review, 2026-12-24. It is a draft: comments can still change it, and 2.2 lists every change with its date. Once it is final it stays as it is (2.1). Interoperability testing between independent implementations is still ahead.
 
 **Licence:** text under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode); examples, JSON Schemas and code under Apache-2.0. CC BY 4.0 licenses no patent or trademark rights.
 
@@ -57,11 +57,15 @@ The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RE
 
 ### 2.1 Versions and unknown members
 
-- A version is written `major.minor` and compared number by number, so 0.10 is higher than 0.9. **A published version is immutable.** A change to its requirements, schemas or identifiers gets a new number. A correction that changes none of them is listed beside the text as an erratum.
+- A version is written `major.minor` and compared number by number, so 0.10 is higher than 0.9. **A final version is immutable.** A version is a draft until its status line says that it is final. A change to its requirements, schemas or identifiers gets a new number. A correction that changes none of them is listed beside the text as an erratum.
 - The text of this version stays at <https://xagentconnect.com/spec/0.1/index.html> (Markdown: <https://xagentconnect.com/spec/0.1/spec.md>) and its schemas at <https://xagentconnect.com/schemas/0.1/index.json>. Each later version gets the same addresses with its own number. The newest text is at <https://xagentconnect.com/spec/latest/index.html>.
 - A receiver MUST ignore JSON members, request parameters, claims, header parameters and links that it does not understand, unless this text tells it to reject them. The exceptions are tool arguments (8.2 rule 6) and the JWS `crit` header parameter: a JWT or JWS with `crit` MUST be rejected, because this version defines no critical extension. A sender MUST NOT rely on an unknown member having an effect.
 - A provider lists the versions it speaks in `agent_profile_versions_supported` (4.2). The site MUST choose the highest version that both speak and MUST send it as `agent_profile_version` in the authorization request (6.1). With no version in common it MUST NOT start the connection. A provider MUST answer `invalid_request` if the parameter is missing or names a version it does not list.
 - The chosen version belongs to the grant and applies to its messages and calls. Moving to another one takes a new connection (6.5).
+
+### 2.2 Changes to this draft
+
+- **24 December 2026.** (a) `agent_actions_mcp_url` has no query and no fragment, because the signed `htu` does not cover them (5, 8.1). (b) A refused repeat after a request that may have reached the site is reported to the owner as "outcome unknown", never as refused (8.5). (c) Section 15 says that a first implementation passed the checker. Only a site that used a query there has to change its address; no message or call has a new form. The initiator made these corrections on the first day of the draft, and they are open to comment like the rest.
 
 ## 3. Handles
 
@@ -197,6 +201,7 @@ There is no registration step per provider. A site is identified by a CIMD `clie
 - `grant_types` SHOULD list `authorization_code` and `refresh_token`: without the member, the default of [RFC 7591] is the code grant alone. A provider MUST NOT refuse a site, or withhold the refresh token of 6.4, because the member is missing.
 - A site that lists `private_key_jwt` MUST publish at least one signing key as defined in 8.3, in exactly one of `jwks` and `jwks_uri`. Other methods in `token_endpoint_auth_methods_supported` are ignored, except that the metadata MUST NOT list one based on a shared secret.
 - Every `redirect_uri`, `jwks_uri` and `agent_actions_mcp_url`, if present, MUST have the same origin as `client_id`. A provider MUST refuse the metadata otherwise. This makes control of the origin the only domain proof needed.
+- `agent_actions_mcp_url` MUST NOT contain a query (`?`) or a fragment (`#`), not even an empty one, and a provider MUST refuse metadata where it does. The `htu` of a call token leaves both out (8.3), so nothing in them would be signed.
 - A site that requests `agent:act` MUST use `private_key_jwt`. A site without it MAY be a public client (`none`) and request only `agent:inbox`. Shared secrets MUST NOT be used.
 - The provider MUST fetch the document as CIMD requires (no automatic redirects, only 200 accepted), under the fetch rules of section 10.1. It MUST accept documents of up to 5 KB (CIMD's recommended maximum read size) and MAY refuse larger ones. It SHOULD fetch only after the owner has authenticated, and MUST cache and rate limit fetches. It MUST NOT use a copy of client metadata, or of a site's `jwks_uri`, older than 24 hours. On an unknown `kid` it SHOULD refetch once, rate limited.
 - The consent screen MUST show the full `client_id` host in A-label form with the registrable domain marked. `client_name` is a claim by the site and MUST NOT be presented as verified.
@@ -513,7 +518,7 @@ The two `409` answers are `application/json` with a JSON-RPC error whose `data.r
 
 `approval_in_progress` has code `40902`. A provider decides by `data.reason`; a `409` without one is treated as `approval_conflict`.
 
-**Waiting.** The first repeat comes after at least 1 second. Each wait then doubles, up to 60 seconds, shortened at random by up to half. A longer `Retry-After` prevails. The provider MUST stop 15 minutes after the approval, when the owner's grant ends, or at a final answer. If it stops without a final answer it MUST tell the owner that the outcome is unknown, never that the action failed. After a refusal it tells the owner so, and a new attempt needs a new approval. A failed `tools/list` before an approved call means that the call is not sent.
+**Waiting.** The first repeat comes after at least 1 second. Each wait then doubles, up to 60 seconds, shortened at random by up to half. A longer `Retry-After` prevails. The provider MUST stop 15 minutes after the approval, when the owner's grant ends, or at a final answer. If it stops without a final answer it MUST tell the owner that the outcome is unknown, never that the action failed. After a refusal it tells the owner so, and a new attempt needs a new approval. **A refused repeat is not a refusal of the action.** If an earlier request with the same `approval_id` had an answer that the table calls unknown, or `approval_in_progress`, the site may have run the action. The provider MUST then tell the owner that the outcome is unknown, whatever refusal a later request gets. A failed `tools/list` before an approved call means that the call is not sent.
 
 ## 9. What a site cannot verify
 
@@ -593,7 +598,7 @@ These checklists summarize; the requirements in the sections cited apply in full
 - [ ] Foreign content and anything derived from it isolated from privileged models, and not exposed to model-callable interfaces, except as 7.3 allows for the owner's own assistant (7.3, 8.2)
 - [ ] Reply screen names the recipient and shows the message answered (7.2)
 - [ ] Tool lists fetched independently of proposals, uncached, all pages; schema limits and bounded validation (8.1)
-- [ ] JSON and event-stream answers both read (8.1); retries only where the table allows, with the waits given (8.5)
+- [ ] JSON and event-stream answers both read (8.1); retries only where the table allows, with the waits given, and an unknown outcome reported as such (8.5)
 - [ ] No server-initiated requests honoured (8.1)
 - [ ] Approval on own screen: session plus explicit action; fresh user verification for sensitive actions; credential enrollment and recovery rules, with cancelling only from a signed-in session (8.2)
 - [ ] Sensitive actions classified by the provider, doubt means sensitive (8.2.1)
@@ -608,7 +613,7 @@ A provider MAY claim "inbox only" conformance by omitting `agent:act` and sectio
 
 - [ ] Handle normalization, passing the test vectors, and discovery, no hard-coded providers or paths (3, 4)
 - [ ] Highest common version sent; unknown members ignored (2.1)
-- [ ] CIMD document under `/.well-known/agent-client/`, every URL in it on the same origin (5)
+- [ ] CIMD document under `/.well-known/agent-client/`, every URL in it on the same origin, no query in the action address (5)
 - [ ] Agent card and RFC 9728 metadata verified before authorization starts (4.3)
 - [ ] PKCE, `state`, `nonce`, per-transaction issuer and `iss` check, bound to the starting browser and account (6.1)
 - [ ] Connections started only by a same-origin `POST` with CSRF protection (6.4)
@@ -672,9 +677,9 @@ Planned for a later version (non-normative): standing rules that the owner signs
 
 ## 15. Implementation status (non-normative)
 
-This is the first edition, and it is open to its first conforming implementations. No conforming implementation is known yet, and interoperability testing is still ahead.
+**twoyoo**, a service by the initiator of this profile, in beta, is the first implementation to pass the conformance checker. On 24 December 2026 the checker made a real connection to its live service, approved by a person with their passkey: 136 checks passed, none failed, and one was skipped, on key endorsements, which are required only after a rotation (8.3). The checker covers what software can observe from outside and is not a certification or a security audit; twoyoo and the checker are by the same author. No independent implementation is known yet, and interoperability testing between independent implementations is still ahead.
 
-**twoyoo**, a service by the initiator of this profile, is in beta. As a provider, its public metadata declares support for version 0.1. The check with a real connection, approved by a person with their passkey, has not been run against it yet, so its conformance is **not yet verified**. twoyoo also has an integration of its own for websites, Link twoyoo, for its own agents and under its own name. That integration is separate from this profile, so it does not use the Connect Agent button (A.4).
+twoyoo also has an integration of its own for websites, Link twoyoo, for its own agents and under its own name. That integration is separate from this profile, so it does not use the Connect Agent button (A.4).
 
 The repository that holds this text also holds:
 

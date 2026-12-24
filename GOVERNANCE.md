@@ -10,7 +10,7 @@ Alan D. Lapid, who initiated xAgentConnect, decides.
 - Anyone has 14 days to comment on it.
 - The decision is published in writing.
 
-## With three independent implementations: a committee
+## With two independent implementations: a committee
 
 A committee of five people decides, with at most two from the same organisation. It seeks consensus, and votes only if there is none.
 

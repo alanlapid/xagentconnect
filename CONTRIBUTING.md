@@ -5,7 +5,7 @@ The specification is open for review. The most useful contributions are problems
 ## How
 
 1. Open an issue with the form "Proposal" for anything that changes behaviour. It stays open for comments for 14 days, and the decision is written in it ([GOVERNANCE.md](GOVERNANCE.md)). Small fixes can go straight to a pull request.
-2. A published version does not change (specification, section 2.1). `spec/versions.json` lists the versions; `node spec/freeze.mjs 0.1` marks one as published, and from then on `npm test` fails if its text or schemas change. The next version gets its own text and schemas folder.
+2. A draft changes with a dated line in its list of changes (specification, section 2.2). A final version does not change (2.1). `spec/versions.json` lists the versions; `node spec/freeze.mjs 0.1` marks one as final, and from then on `npm test` fails if its text or schemas change. The next version gets its own text and schemas folder.
 3. A change to the text also updates the schemas, examples, checker and `CHANGELOG.md` where it affects them.
 4. Run `npm test`. For the website: `python3 build.py`, then `npm test` in `demo-app/`. A test deployment shows its own address in its pages, but the two downloads (docs `.zip`, kit `.tar.gz`) always name xagentconnect.com.
 5. Cite the primary source for any claim about another specification, project or law.

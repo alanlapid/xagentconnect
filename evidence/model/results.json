@@ -1,0 +1,456 @@
+[
+ {
+  "name": "Rules as written, one approval, up to three requests",
+  "config": {
+   "proposals": 1,
+   "sends": 3
+  },
+  "properties": [
+   "onlyApproved",
+   "atMostOnce",
+   "toolUnchanged",
+   "noSendAfterRevocation",
+   "nothingLongAfterRevocation",
+   "nothingAfterSiteDisconnect",
+   "truthfulOutcome"
+  ],
+  "expected": "holds",
+  "holds": true,
+  "states": 17519,
+  "steps": 51173,
+  "depth": 16
+ },
+ {
+  "name": "Rules as written, two approvals",
+  "config": {
+   "sends": 1
+  },
+  "properties": [
+   "onlyApproved",
+   "atMostOnce",
+   "toolUnchanged",
+   "noSendAfterRevocation",
+   "nothingLongAfterRevocation",
+   "nothingAfterSiteDisconnect",
+   "truthfulOutcome"
+  ],
+  "expected": "holds",
+  "holds": true,
+  "states": 165468,
+  "steps": 588638,
+  "depth": 18
+ },
+ {
+  "name": "A thief holds a copy of every token, one approval",
+  "config": {
+   "proposals": 1,
+   "sends": 3,
+   "thief": true
+  },
+  "properties": [
+   "onlyApproved",
+   "atMostOnce",
+   "toolUnchanged",
+   "noSendAfterRevocation",
+   "nothingLongAfterRevocation",
+   "nothingAfterSiteDisconnect"
+  ],
+  "expected": "holds",
+  "holds": true,
+  "states": 29219,
+  "steps": 141974,
+  "depth": 16
+ },
+ {
+  "name": "A thief holds a copy of every token, two approvals",
+  "config": {
+   "sends": 1,
+   "thief": true
+  },
+  "properties": [
+   "onlyApproved",
+   "atMostOnce",
+   "toolUnchanged",
+   "noSendAfterRevocation",
+   "nothingLongAfterRevocation",
+   "nothingAfterSiteDisconnect"
+  ],
+  "expected": "holds",
+  "holds": true,
+  "states": 302651,
+  "steps": 1967435,
+  "depth": 18
+ },
+ {
+  "name": "A hostile second site forwards its tokens",
+  "config": {
+   "sends": 1,
+   "otherSite": true
+  },
+  "properties": [
+   "onlyApproved",
+   "atMostOnce",
+   "toolUnchanged",
+   "noSendAfterRevocation",
+   "nothingLongAfterRevocation",
+   "nothingAfterSiteDisconnect",
+   "truthfulOutcome"
+  ],
+  "expected": "holds",
+  "holds": true,
+  "states": 75214,
+  "steps": 274663,
+  "depth": 16
+ },
+ {
+  "name": "Without: a refused repeat reported as unknown",
+  "config": {
+   "proposals": 1,
+   "honestUnknown": false
+  },
+  "properties": [
+   "truthfulOutcome"
+  ],
+  "expected": "fails",
+  "holds": false,
+  "broken": "truthfulOutcome",
+  "trace": [
+   "the owner asks for 0; it is shown",
+   "the owner approves 0",
+   "the provider sends 0",
+   "the site receives token 00 with content 0: recorded, starts",
+   "the owner disconnects at the site",
+   "the provider sends 0",
+   "the site receives token 01 with content 0; the answer arrives"
+  ],
+  "states": 1003,
+  "steps": 1724
+ },
+ {
+  "name": "Provider key stolen, or provider dishonest",
+  "config": {
+   "forger": true,
+   "proposals": 1
+  },
+  "properties": [
+   "onlyApproved"
+  ],
+  "expected": "fails",
+  "holds": false,
+  "broken": "onlyApproved",
+  "trace": [
+   "a call is forged: content 0, approval 9",
+   "the site receives token f0 with content 0: recorded, starts"
+  ],
+  "states": 36,
+  "steps": 46
+ },
+ {
+  "name": "Provider key stolen: after revocation at the provider",
+  "config": {
+   "forger": true,
+   "proposals": 1
+  },
+  "properties": [
+   "nothingLongAfterRevocation"
+  ],
+  "expected": "fails",
+  "holds": false,
+  "broken": "nothingLongAfterRevocation",
+  "trace": [
+   "the owner revokes at the provider",
+   "time passes",
+   "time passes",
+   "a call is forged: content 0, approval 9",
+   "the site receives token f0 with content 0: recorded, starts"
+  ],
+  "states": 780,
+  "steps": 1468
+ },
+ {
+  "name": "Provider key stolen: after disconnecting at the site",
+  "config": {
+   "forger": true,
+   "proposals": 1
+  },
+  "properties": [
+   "nothingAfterSiteDisconnect"
+  ],
+  "expected": "holds",
+  "holds": true,
+  "states": 182488,
+  "steps": 601780,
+  "depth": 17
+ },
+ {
+  "name": "Provider key stolen, with proposal 0001",
+  "config": {
+   "forger": true,
+   "proof": true,
+   "proposals": 1
+  },
+  "properties": [
+   "onlyApproved",
+   "atMostOnce"
+  ],
+  "expected": "holds",
+  "holds": true,
+  "states": 71718,
+  "steps": 242524,
+  "depth": 16
+ },
+ {
+  "name": "Without: record of the approval",
+  "config": {
+   "proposals": 1,
+   "record": false
+  },
+  "properties": [
+   "atMostOnce"
+  ],
+  "expected": "fails",
+  "holds": false,
+  "broken": "atMostOnce",
+  "trace": [
+   "the owner asks for 0; it is shown",
+   "the owner approves 0",
+   "the provider sends 0",
+   "the site receives token 00 with content 0: recorded, starts",
+   "the provider sends 0",
+   "the site runs 0 and stores the result",
+   "the site receives token 01 with content 0: recorded, starts",
+   "the site runs 0 and stores the result; the answer is lost"
+  ],
+  "states": 1877,
+  "steps": 3479
+ },
+ {
+  "name": "Without: record created in one atomic step",
+  "config": {
+   "proposals": 1,
+   "atomic": false
+  },
+  "properties": [
+   "atMostOnce"
+  ],
+  "expected": "fails",
+  "holds": false,
+  "broken": "atMostOnce",
+  "trace": [
+   "the owner asks for 0; it is shown",
+   "the owner approves 0",
+   "the provider sends 0",
+   "the site receives token 00 with content 0: no record found",
+   "the provider sends 0",
+   "the site receives token 01 with content 0: no record found",
+   "token 00: recorded, starts",
+   "token 01: recorded, starts"
+  ],
+  "states": 1662,
+  "steps": 3070
+ },
+ {
+  "name": "Without: record kept longer than retries last",
+  "config": {
+   "proposals": 1,
+   "D": 0
+  },
+  "properties": [
+   "atMostOnce"
+  ],
+  "expected": "fails",
+  "holds": false,
+  "broken": "atMostOnce",
+  "trace": [
+   "the owner asks for 0; it is shown",
+   "the owner approves 0",
+   "the provider sends 0",
+   "the site receives token 00 with content 0: recorded, starts",
+   "the provider sends 0",
+   "the site runs 0 and stores the result",
+   "time passes",
+   "the site receives token 01 with content 0: recorded, starts",
+   "the site runs 0 and stores the result; the answer is lost"
+  ],
+  "states": 3371,
+  "steps": 6779
+ },
+ {
+  "name": "Without: the same approval_id on every retry",
+  "config": {
+   "proposals": 1,
+   "sameApproval": false
+  },
+  "properties": [
+   "atMostOnce"
+  ],
+  "expected": "fails",
+  "holds": false,
+  "broken": "atMostOnce",
+  "trace": [
+   "the owner asks for 0; it is shown",
+   "the owner approves 0",
+   "the provider sends 0",
+   "the site receives token 00 with content 0: recorded, starts",
+   "the provider sends 0",
+   "the site receives token 01 with content 0: recorded, starts",
+   "the site runs 0.0 and stores the result",
+   "the site runs 0.1 and stores the result; the answer is lost"
+  ],
+  "states": 1891,
+  "steps": 3488
+ },
+ {
+  "name": "Without: an unfinished record stays unfinished",
+  "config": {
+   "proposals": 1,
+   "keepStuck": false
+  },
+  "properties": [
+   "atMostOnce"
+  ],
+  "expected": "fails",
+  "holds": false,
+  "broken": "atMostOnce",
+  "trace": [
+   "the owner asks for 0; it is shown",
+   "the owner approves 0",
+   "the provider sends 0",
+   "the site receives token 00 with content 0: recorded, starts",
+   "the provider sends 0",
+   "the site runs 0, fails before storing, and drops the record",
+   "the site receives token 01 with content 0: recorded, starts",
+   "the site runs 0 and stores the result; the answer is lost"
+  ],
+  "states": 2005,
+  "steps": 3820
+ },
+ {
+  "name": "Without: hash of the body",
+  "config": {
+   "sends": 1,
+   "thief": true,
+   "body": false
+  },
+  "properties": [
+   "onlyApproved"
+  ],
+  "expected": "fails",
+  "holds": false,
+  "broken": "onlyApproved",
+  "trace": [
+   "the owner asks for 0; it is shown",
+   "the owner approves 0",
+   "the provider sends 0",
+   "the site receives token 00 with content 1: recorded, starts"
+  ],
+  "states": 249,
+  "steps": 418
+ },
+ {
+  "name": "Without: audience",
+  "config": {
+   "sends": 1,
+   "otherSite": true,
+   "audience": false
+  },
+  "properties": [
+   "onlyApproved"
+  ],
+  "expected": "fails",
+  "holds": false,
+  "broken": "onlyApproved",
+  "trace": [
+   "the owner asks for 1; it is shown",
+   "the owner approves 1",
+   "the provider sends 1",
+   "the site receives token 10 with content 1: recorded, starts"
+  ],
+  "states": 285,
+  "steps": 496
+ },
+ {
+  "name": "Without: tool list read again before sending",
+  "config": {
+   "proposals": 1,
+   "recheckTool": false
+  },
+  "properties": [
+   "toolUnchanged"
+  ],
+  "expected": "fails",
+  "holds": false,
+  "broken": "toolUnchanged",
+  "trace": [
+   "the owner asks for 0; it is shown",
+   "the site changes the tool",
+   "the owner approves 0",
+   "the provider sends 0"
+  ],
+  "states": 119,
+  "steps": 199
+ },
+ {
+  "name": "Without: end of sending on revocation",
+  "config": {
+   "proposals": 1,
+   "stopOnRevoke": false
+  },
+  "properties": [
+   "noSendAfterRevocation"
+  ],
+  "expected": "fails",
+  "holds": false,
+  "broken": "noSendAfterRevocation",
+  "trace": [
+   "the owner asks for 0; it is shown",
+   "the owner approves 0",
+   "the owner revokes at the provider",
+   "the provider sends 0"
+  ],
+  "states": 127,
+  "steps": 215
+ },
+ {
+  "name": "Without: expiry of the token",
+  "config": {
+   "proposals": 1,
+   "thief": true,
+   "expiry": false
+  },
+  "properties": [
+   "nothingLongAfterRevocation"
+  ],
+  "expected": "fails",
+  "holds": false,
+  "broken": "nothingLongAfterRevocation",
+  "trace": [
+   "the owner asks for 0; it is shown",
+   "the owner approves 0",
+   "the provider sends 0",
+   "the owner revokes at the provider",
+   "time passes",
+   "time passes",
+   "the site receives token 00 with content 0: recorded, starts"
+  ],
+  "states": 968,
+  "steps": 1726
+ },
+ {
+  "name": "Without: single use of jti (the record still protects)",
+  "config": {
+   "proposals": 1,
+   "thief": true,
+   "jti": false
+  },
+  "properties": [
+   "onlyApproved",
+   "atMostOnce"
+  ],
+  "expected": "holds",
+  "holds": true,
+  "states": 10099,
+  "steps": 40561,
+  "depth": 14
+ }
+]
