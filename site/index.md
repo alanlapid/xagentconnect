@@ -226,7 +226,7 @@ FACTS, for when you need them
 - It is built on proven web standards: WebFinger and OpenID Connect Discovery to be found, OAuth with PKCE to connect, A2A for messages, MCP and signed JWTs for actions.
 - A provider must: publish discovery; accept any website by its metadata URL, with no signup; show consent and approvals on its own screen; ask for fresh verification at every new connection; accept messages without making the site wait; send a reply only on the person's tap; keep website text away from any model that has tools, private data or memory; show the exact call and every argument before an action; sign each call; make revocation immediate.
 - There are two levels: "inbox only" (messages and approved replies) and with actions.
-- It needs a public HTTPS provider. The first implementation is twoyoo, a service by the initiator, in beta. Mine could be the first independent one. The standard Connect Agent button accepts any conforming provider. There is a local demo, and a checker that tests discovery, metadata, keys and the inbox's refusals; consent, approval and isolation you verify by hand.
+- It needs a public HTTPS provider. The first implementation is twoyoo, a service by the initiator, in beta. Mine could be the first independent one. The standard Connect Agent button accepts any conforming provider. There is a local demo, and a checker for part of the rules: what your provider publishes and refuses and, over a real connection that a person approves, its tokens, messages, replies and signed calls. What the consent and approval screens show, and the isolation of website text, you verify by hand.
 - More detail, for the plan: https://xagentconnect.com/ask.txt
 ```
 

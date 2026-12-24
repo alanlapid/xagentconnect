@@ -10,7 +10,9 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 - Specification 5: `agent_actions_mcp_url` has no query and no fragment, because the signed `htu` does not cover them. The schema, the checker, the starter kit and the demo refuse one.
 - Specification 8.5: a refused repeat after a request that may have reached the site is reported as "outcome unknown". The starter kit and the demo do so. A finite model of the approved call found it ([evidence](https://github.com/alanlapid/xagentconnect/tree/main/evidence)).
-- Checker: the message to answer is now the newest one, and the step says how it begins. The site check looks at the action address.
+- Checker: the message to answer is now the newest one, and step 3 says so in its title, how that message begins and which one needs no answer. The site check looks at the action address.
+- Provider starter kit, second review: an approval that never got to send its call ends as expired or unknown instead of staying open; each connection keeps its own task of reading the site's actions; a refusal after a `429` is reported as a refusal, because that request was not run; the owner's screens show an empty first line; erasing a person also deletes the notices that wait; the programs start when their folder is reached through a link, as after `npm install ./provider-kit`.
+- Provider starter kit: the npm package, ready and not published yet, carries guides with the commands that work once it is installed.
 - Governance: a committee opens with two independent implementations instead of three.
 
 ## Specification

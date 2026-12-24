@@ -61,8 +61,19 @@ The schema, the checker, the starter kit and the demo refuse one.</li>
 reached the site is reported as "outcome unknown". The starter kit and
 the demo do so. A finite model of the approved call found it (<a
 href="https://github.com/alanlapid/xagentconnect/tree/main/evidence">evidence</a>).</li>
-<li>Checker: the message to answer is now the newest one, and the step
-says how it begins. The site check looks at the action address.</li>
+<li>Checker: the message to answer is now the newest one, and step 3
+says so in its title, how that message begins and which one needs no
+answer. The site check looks at the action address.</li>
+<li>Provider starter kit, second review: an approval that never got to
+send its call ends as expired or unknown instead of staying open; each
+connection keeps its own task of reading the site's actions; a refusal
+after a <code>429</code> is reported as a refusal, because that request
+was not run; the owner's screens show an empty first line; erasing a
+person also deletes the notices that wait; the programs start when their
+folder is reached through a link, as after
+<code>npm install ./provider-kit</code>.</li>
+<li>Provider starter kit: the npm package, ready and not published yet,
+carries guides with the commands that work once it is installed.</li>
 <li>Governance: a committee opens with two independent implementations
 instead of three.</li>
 </ul>

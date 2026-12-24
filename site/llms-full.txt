@@ -1132,7 +1132,7 @@ It starts a provider on this machine and prints a link and a code. Use them to c
 npm run check
 ```
 
-This is the conformance check, with a real connection. Follow the link it prints: you connect a test site, answer one message and approve one action. At the end it says `Result: PASS (local)`.
+This is the conformance check, with a real connection. Follow the link it prints: you connect a test site, answer its newest message (it begins "Please reply with this text") and approve one action. At the end it says `Result: PASS (local)`.
 
 ## Put it in your product
 
@@ -5584,7 +5584,7 @@ node conformance/xac-check.mjs --provider your-provider.example \
 
 Without `--connect` it needs no person. It checks discovery (4.1, 4.4), metadata (4.2), the agent card and resource metadata (4.3), keys and endorsements (8.3), and that the endpoints and the inbox refuse requests without a valid token (6.1, 7.1). The result is then `INCOMPLETE` at best.
 
-**With `--connect` it makes a real connection, and only that can give a `PASS`.** The checker becomes a small website and prints a link. You follow it for a few minutes: allow four connections with your passkey, answer one message and approve one action. Meanwhile it checks codes and PKCE, client assertions, ID tokens, refresh and its repeats, reconnection, revocation (6), messages and replies (7), and the calls your provider signs, including what it does when an answer is lost (8). An inbox-only provider is not asked for the action.
+**With `--connect` it makes a real connection, and only that can give a `PASS`.** The checker becomes a small website and prints a link. You follow it for a few minutes: allow four connections with your passkey, answer one message and approve one action. Two messages arrive: answer the newest, which begins "Please reply with this text"; the other, "Length test", needs no answer. Meanwhile it checks codes and PKCE, client assertions, ID tokens, refresh and its repeats, reconnection, revocation (6), messages and replies (7), and the calls your provider signs, including what it does when an answer is lost (8). An inbox-only provider is not asked for the action.
 
 Where your provider is decides how it reaches that website:
 
@@ -5912,7 +5912,9 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 - Specification 5: `agent_actions_mcp_url` has no query and no fragment, because the signed `htu` does not cover them. The schema, the checker, the starter kit and the demo refuse one.
 - Specification 8.5: a refused repeat after a request that may have reached the site is reported as "outcome unknown". The starter kit and the demo do so. A finite model of the approved call found it ([evidence](https://github.com/alanlapid/xagentconnect/tree/main/evidence)).
-- Checker: the message to answer is now the newest one, and the step says how it begins. The site check looks at the action address.
+- Checker: the message to answer is now the newest one, and step 3 says so in its title, how that message begins and which one needs no answer. The site check looks at the action address.
+- Provider starter kit, second review: an approval that never got to send its call ends as expired or unknown instead of staying open; each connection keeps its own task of reading the site's actions; a refusal after a `429` is reported as a refusal, because that request was not run; the owner's screens show an empty first line; erasing a person also deletes the notices that wait; the programs start when their folder is reached through a link, as after `npm install ./provider-kit`.
+- Provider starter kit: the npm package, ready and not published yet, carries guides with the commands that work once it is installed.
 - Governance: a committee opens with two independent implementations instead of three.
 
 ## Specification
