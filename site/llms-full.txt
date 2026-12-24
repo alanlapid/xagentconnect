@@ -698,7 +698,7 @@ Names and logos belong to their owners. No affiliation or endorsement exists or 
 
 ### Trademarks
 
-Formal permission to show the official logos has not been requested. Owners can write to <legal@xagentconnect.com> to have a logo removed, or to start formalising its use with the appropriate department. OpenID® is a trademark (registered in various countries) of the OpenID Foundation. W3C® is a trademark of the World Wide Web Consortium. Unicode is a registered trademark of Unicode, Inc. in the United States and other countries. IETF and the IETF logo are trademarks of the IETF Trust. Model Context Protocol®, MCP™ and A2A™ are marks of LF Projects, LLC. Other names and logos belong to their respective owners. [All marks and how to ask for a change](https://xagentconnect.com/trademarks).
+Logos identify the standards this protocol uses. Owners can write to [us](mailto:legal@xagentconnect.com) about them. OpenID® is a trademark (registered in various countries) of the OpenID Foundation. W3C® is a trademark of the World Wide Web Consortium. Unicode is a registered trademark of Unicode, Inc. in the United States and other countries. IETF and the IETF logo are trademarks of the IETF Trust. Model Context Protocol®, MCP™ and A2A™ are marks of LF Projects, LLC. Other names and logos belong to their respective owners. [All marks and how to ask for a change](https://xagentconnect.com/trademarks).
 
 
 ---

@@ -253,10 +253,8 @@ RFC_LINKS = '<p class="rfcs"><b>Also required.</b> ' + " ".join(
 
 # One statement about permissions, shown on the landing and on the trademarks page. Keep both languages the same.
 LOGO_STATUS = {
-    "en": 'Formal permission to show the official logos has not been requested. Owners can write to <a href="mailto:legal@xagentconnect.com">legal@xagentconnect.com</a> '
-          'to have a logo removed, or to start formalising its use with the appropriate department.',
-    "es": 'No se ha pedido permiso formal para mostrar los logotipos oficiales. Sus titulares pueden escribir a <a href="mailto:legal@xagentconnect.com">legal@xagentconnect.com</a> '
-          'para retirar un logotipo o para empezar a formalizar su uso con el departamento que corresponda.'}
+    "en": 'Logos identify the standards this protocol uses. Owners can write to <a href="mailto:legal@xagentconnect.com">us</a> about them.',
+    "es": 'Los logotipos identifican los estándares que usa este protocolo. Sus titulares pueden <a href="mailto:legal@xagentconnect.com">escribirnos</a> sobre ellos.'}
 TRADEMARKS = (LOGO_STATUS["en"] + ' OpenID® is a trademark (registered in various countries) of the OpenID Foundation. '
     'W3C® is a trademark of the World Wide Web Consortium. Unicode is a '
     'registered trademark of Unicode, Inc. in the United States and other countries. IETF and the IETF logo are '
