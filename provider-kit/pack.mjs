@@ -20,6 +20,7 @@ const COMMANDS = {
   "standalone/README.md": [
     ["cd provider-kit && npm install\n", "npm install xagentconnect-provider-kit@preview\n"], ["\nnpm start\n", "\nnode node_modules/xagentconnect-provider-kit/standalone/server.mjs\n"],
     ["From the folder above `provider-kit/`: `node conformance/xac-check.mjs", "`npx xac-check"], ["`node standalone/server.mjs recover`", "`node node_modules/xagentconnect-provider-kit/standalone/server.mjs recover`"], ["node bin/keys.mjs", "npx xac-keys"]],
+  "conformance/README.md": [["node conformance/xac-check.mjs", "npx xac-check"]],
 };
 function adapt(file, changes) {
   let text = readFileSync(file, "utf8");

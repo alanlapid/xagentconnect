@@ -18,7 +18,7 @@ test("the package holds the kit, the checker and the licence, and runs by itself
     const root = join(dir, "package"), manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
     assert.equal(manifest.private, undefined); assert.match(manifest.version, /-preview\./); assert.deepEqual(manifest.publishConfig, { access: "public", tag: "preview" });
     // The guides inside name only what the package holds.
-    for (const f of ["README.md", "standalone/README.md"]) assert.doesNotMatch(readFileSync(join(root, f), "utf8"), /`provider-kit\/`|cd provider-kit|\.\/provider-kit|node (bin|conformance|standalone)\//, f);
+    for (const f of ["README.md", "standalone/README.md", "conformance/README.md"]) assert.doesNotMatch(readFileSync(join(root, f), "utf8"), /`provider-kit\/`|cd provider-kit|\.\/provider-kit|node (bin|conformance|standalone)\//, f);
     const { createProvider } = await import(pathToFileURL(join(root, "src/index.mjs"))); assert.throws(() => createProvider({}), /not configured/);
     const { startDev } = await import(pathToFileURL(join(root, "dev/server.mjs"))), { main } = await import(pathToFileURL(join(root, "conformance/xac-check.mjs")));
     const dev = await startDev({ port: 0 }), lines = [], log = console.log;
