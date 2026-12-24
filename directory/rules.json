@@ -1,0 +1,47 @@
+{
+  "$comment": "Every number and list that decides a listing. Changing one changes the rule: keep directory/README.md in step.",
+  "listing": {
+    "$comment": "What a provider needs to be listed. pass: a real connection, checked by us with a person of the provider, on top of the automated part. incomplete: the automated part alone. The texts of the page and of the README describe pass.",
+    "verdict": "pass",
+    "evidenceDays": 30
+  },
+  "automated": {
+    "$comment": "The part that runs without a person, at each submission and every day. mayMiss: what the checker's report may name in missing. minimumPassed: checks that have to pass, so that an empty report is never enough.",
+    "verdicts": ["pass", "incomplete"],
+    "mayMiss": ["connection", "handle"],
+    "minimumPassed": 10
+  },
+  "unreachableTries": 3,
+  "submissionDays": 14,
+  "openPerAuthor": 3,
+  "submissionsPerRun": 20,
+  "rechecksPerRun": 50,
+  "recheckHours": 20,
+  "markAfterFailures": 2,
+  "delistAfterDays": 14,
+  "delistAfterFailures": 7,
+  "claims": ["official", "verified", "certified", "endorsed", "approved", "recommended"],
+  "hosting": ["vercel.app", "github.io", "pages.dev", "netlify.app"],
+  "protected": {
+    "xagentconnect": ["xagentconnect.com"],
+    "connectagent": [],
+    "twoyoo": ["twoyoo.com"],
+    "walletconnect": ["walletconnect.com", "walletconnect.network"],
+    "openai": ["openai.com"],
+    "chatgpt": ["openai.com", "chatgpt.com"],
+    "anthropic": ["anthropic.com"],
+    "claude": ["anthropic.com", "claude.ai", "claude.com"],
+    "google": ["google.com"],
+    "microsoft": ["microsoft.com"],
+    "github": ["github.com"],
+    "apple": ["apple.com"],
+    "amazon": ["amazon.com"],
+    "vercel": ["vercel.com"],
+    "cloudflare": ["cloudflare.com"],
+    "telegram": ["telegram.org"],
+    "whatsapp": ["whatsapp.com"],
+    "slack": ["slack.com"],
+    "stripe": ["stripe.com"],
+    "paypal": ["paypal.com"]
+  }
+}

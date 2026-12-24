@@ -1,0 +1,70 @@
+# Your own provider
+
+One small program gives you a handle on your own domain, such as `alan@alan.example`. Any site that speaks xAgentConnect can then write to you, and you answer. It runs beside the agent you already have, whatever it is.
+
+**Preview, not yet for production use.** It is built on the provider starter kit, which runs the whole protocol, except the optional sign-up of section 6.6, and passes the conformance checker with a real connection, so you can build and test on it today. We are hardening it in the open before the first production release, and its interfaces may still improve.
+
+It is inbox only: sites send messages, and nothing leaves without your passkey. Actions can come later.
+
+You need a domain, a machine that is always on, an HTTPS proxy such as Caddy or nginx, and Node 22.13 or later.
+
+## Start it
+
+**1. Choose the address.** Here the program answers at `agent.alan.example`, and the handle is `alan@alan.example`.
+
+**2. Run it**, as a user of its own or in a container:
+
+```sh
+cd provider-kit && npm install
+export XAC_ISSUER=https://agent.alan.example
+export XAC_HANDLE=alan@alan.example
+export XAC_DATA=/var/lib/xagentconnect
+export XAC_TRUST_PROXY=1
+npm start
+```
+
+`XAC_TRUST_PROXY=1` says that the proxy adds each visitor's address, as Caddy does. Without it every visitor counts as one, and strangers could use up your tries to sign in.
+
+In a container, also set `XAC_LISTEN=0.0.0.0`, and publish the port to your proxy only. By default the program answers only on its own machine.
+
+**3. Put your proxy in front.** With Caddy:
+
+```
+agent.alan.example {
+  reverse_proxy 127.0.0.1:4000
+}
+alan.example {
+  reverse_proxy /.well-known/webfinger 127.0.0.1:4000
+  # ...the rest of your site
+}
+```
+
+**4. Make your account.** Open `https://agent.alan.example/account/setup` and type the code from the terminal. Add a second passkey while you are there.
+
+**5. Check it.** From the folder above `provider-kit/`: `node conformance/xac-check.mjs --provider agent.alan.example --handle alan@alan.example`. It covers what your provider publishes. For the whole check, with a real connection, add `--connect --public` and an https address of yours that leads to port 4180.
+
+## Tell your agent
+
+The program can say "something is waiting" to your agent, with a link for you. The adapter in `adapters/webhook.mjs` needs only addresses:
+
+| Setting | What it gets |
+|---|---|
+| `XAC_NOTIFY_URL` | A POST when something waits: its type, its identifiers and the link. If it fails, it is sent again, for three days. Never a word that a site wrote |
+| `XAC_DRAFT_URL` | Optional. `{ untrustedText }` when you press "Suggest a reply". It answers `{ text }` |
+| `XAC_ADAPTER_TOKEN` | Sent to both as a bearer token |
+
+An adapter is a file with two optional functions, `notify(event)` and `draft({ untrustedText })`. To use one of your own: `XAC_ADAPTER=./my-adapter.mjs`.
+
+**Do not connect sites to your agent's own A2A address instead.** An agent there usually answers by itself and reads messages with its tools and its memory. Here a stranger's message must never do that (sections 7.2 and 7.3 of the specification). So:
+
+- `XAC_DRAFT_URL` must be a model call with no tools, no private data and no memory. If your agent cannot promise that, leave it out and write your replies yourself.
+- An agent that can run commands as the same user could read the keys of this program. Give the program its own user or container, so that approval stays with your passkey.
+
+Adapters for particular agents are community work. They are not made, endorsed or supported by the projects or companies whose agents they connect to, and should say so.
+
+## Keep it
+
+- **Back up `XAC_DATA`.** It holds your keys, your messages and your passkeys' public parts. Whoever reads `secrets.json` can speak as your provider.
+- **If you lose your passkeys**, run `node standalone/server.mjs recover` with the same settings. The new passkey signs in at once and approves after 72 hours. Until then, any session can cancel it.
+- **To stop being found**, turn discovery off in your account. Connected sites keep working, and you can end each one.
+- **To change the signing key**, stop the program, run `node bin/keys.mjs rotate <your data folder>/secrets.json <your issuer>` and start it again. The kit's guide has the later steps.

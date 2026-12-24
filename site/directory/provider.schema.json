@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/directory/provider.schema.json",
+  "title": "xAgentConnect provider directory entry",
+  "$comment": "Served by the provider at https://{domain}/.well-known/xagentconnect-provider.json. Rules about hosts, names and logos are in directory/README.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "domain", "website", "description", "contact"],
+  "properties": {
+    "$schema": { "const": "https://xagentconnect.com/directory/provider.schema.json" },
+    "listed": { "description": "false asks to leave the directory. Leave it out otherwise.", "type": "boolean" },
+    "name": { "description": "The public name of the provider.", "type": "string", "minLength": 2, "maxLength": 40 },
+    "domain": { "description": "The domain in the handles, in lower-case ASCII (A-labels).", "type": "string", "maxLength": 253, "pattern": "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z][a-z0-9-]*[a-z0-9]$" },
+    "website": { "description": "An https page on the domain or a subdomain of it.", "type": "string", "maxLength": 200, "pattern": "^https://" },
+    "description": { "description": "One plain sentence. No links.", "type": "string", "minLength": 10, "maxLength": 160 },
+    "logo": { "description": "Optional. A square PNG, 128 to 1024 pixels, up to 256 KB, on the domain or a subdomain of it.", "type": "string", "maxLength": 200, "pattern": "^https://" },
+    "contact": { "description": "Public. An https page on the domain, or a role mailbox such as support@provider.example.", "type": "string", "maxLength": 200, "pattern": "^(https://|[^\\s@]+@[^\\s@]+$)" },
+    "test_handle": { "description": "Optional and recommended. Public. A handle that you host for tests, not a person's: with it the daily checks also cover discovery, the agent card and the inbox.", "type": "string", "maxLength": 318 }
+  }
+}

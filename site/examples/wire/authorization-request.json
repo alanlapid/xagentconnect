@@ -1,0 +1,13 @@
+{
+  "response_type": "code",
+  "client_id": "https://shop.example/.well-known/agent-client/client.json",
+  "redirect_uri": "https://shop.example/agent/callback",
+  "scope": "openid agent:inbox agent:act",
+  "resource": "https://provider.example/agents/alan/a2a",
+  "login_hint": "alan@provider.example",
+  "state": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "nonce": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+  "code_challenge": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+  "code_challenge_method": "S256",
+  "agent_profile_version": "0.1"
+}

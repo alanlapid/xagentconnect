@@ -1,0 +1,226 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.1/client-metadata.schema.json",
+  "title": "Site client metadata document",
+  "$comment": "xAgentConnect v0.1, section 5. That jwks_uri, every redirect_uri and agent_actions_mcp_url have the origin of client_id cannot be expressed here. The specification text prevails.",
+  "type": "object",
+  "required": [
+    "client_id",
+    "redirect_uris",
+    "id_token_signed_response_alg",
+    "token_endpoint_auth_methods_supported"
+  ],
+  "properties": {
+    "client_id": {
+      "type": "string",
+      "pattern": "^https://[^/?#@]+/\\.well-known/agent-client/[^?#]+$"
+    },
+    "client_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "redirect_uris": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^https://"
+      },
+      "minItems": 1
+    },
+    "token_endpoint_auth_methods_supported": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "not": {
+          "pattern": "^client_secret_"
+        }
+      },
+      "contains": {
+        "enum": [
+          "private_key_jwt",
+          "none"
+        ]
+      }
+    },
+    "id_token_signed_response_alg": {
+      "const": "ES256"
+    },
+    "jwks_uri": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "jwks": {
+      "type": "object",
+      "required": [
+        "keys"
+      ],
+      "properties": {
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kty"
+            ],
+            "properties": {
+              "kty": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kid": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "d"
+                  ]
+                },
+                {
+                  "required": [
+                    "p"
+                  ]
+                },
+                {
+                  "required": [
+                    "q"
+                  ]
+                },
+                {
+                  "required": [
+                    "k"
+                  ]
+                }
+              ]
+            }
+          },
+          "contains": {
+            "type": "object",
+            "required": [
+              "kty",
+              "crv",
+              "x",
+              "y",
+              "kid"
+            ],
+            "properties": {
+              "kty": {
+                "const": "EC"
+              },
+              "crv": {
+                "const": "P-256"
+              },
+              "x": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{43}$"
+              },
+              "y": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{43}$"
+              },
+              "kid": {
+                "type": "string",
+                "minLength": 1
+              },
+              "use": {
+                "const": "sig"
+              },
+              "alg": {
+                "const": "ES256"
+              }
+            },
+            "not": {
+              "required": [
+                "d"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "agent_actions_mcp_url": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "grant_types": {
+      "type": "array",
+      "contains": {
+        "const": "authorization_code"
+      }
+    },
+    "response_types": {
+      "type": "array",
+      "contains": {
+        "const": "code"
+      }
+    }
+  },
+  "not": {
+    "required": [
+      "client_secret"
+    ]
+  },
+  "allOf": [
+    {
+      "$comment": "private_key_jwt needs exactly one of jwks and jwks_uri",
+      "anyOf": [
+        {
+          "not": {
+            "properties": {
+              "token_endpoint_auth_methods_supported": {
+                "contains": {
+                  "const": "private_key_jwt"
+                }
+              }
+            }
+          }
+        },
+        {
+          "required": [
+            "jwks_uri"
+          ],
+          "not": {
+            "required": [
+              "jwks"
+            ]
+          }
+        },
+        {
+          "required": [
+            "jwks"
+          ],
+          "not": {
+            "required": [
+              "jwks_uri"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "$comment": "actions need private_key_jwt",
+      "anyOf": [
+        {
+          "not": {
+            "required": [
+              "agent_actions_mcp_url"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "token_endpoint_auth_methods_supported": {
+              "contains": {
+                "const": "private_key_jwt"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

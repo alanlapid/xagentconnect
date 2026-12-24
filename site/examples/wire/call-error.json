@@ -1,0 +1,11 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "error": {
+    "code": 40901,
+    "message": "This approval_id was used for another call",
+    "data": {
+      "reason": "approval_conflict"
+    }
+  }
+}

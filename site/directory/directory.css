@@ -1,0 +1,12 @@
+/* The list of the provider directory. Colours come from style.css. */
+.dirlist{list-style:none;margin:0 0 1rem;padding:0;display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr))}
+.dirlist li{display:flex;gap:1rem;padding:1.25rem;border:1px solid var(--line);border-radius:12px;background:var(--surface);min-width:0}
+.dirlist li>div{min-width:0}
+.dirlist img,.dirlist .initial{flex:none;width:56px;height:56px;border-radius:12px;background:#fff;object-fit:contain}
+.dirlist .initial{display:grid;place-items:center;background:var(--band);color:var(--band-ink);font-size:1.5rem;font-weight:650}
+.dirlist h3{margin:0 0 .1rem}
+.dirlist p{margin:0 0 .5rem;max-width:none;overflow-wrap:anywhere}
+.dirlist .dom{font-family:var(--mono);color:var(--muted)}
+.dirlist .state{margin:0;font-size:.875rem;color:var(--muted)}
+.dirlist .attention{color:var(--ink);font-weight:600}
+.dirempty{padding:1.5rem;border:1px dashed var(--edge);border-radius:12px;max-width:none;margin:0 0 1rem}

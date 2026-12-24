@@ -1,0 +1,48 @@
+name: Proposal
+description: A change in what the specification says or does, or a new feature
+title: "Proposal: "
+labels: [proposal]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Anyone can comment for 14 days. The closing date is added below when the proposal is published, and the decision is written here with its reasons.
+        How decisions are made: GOVERNANCE.md. Security weaknesses go through private reporting, not here: see SECURITY.md.
+  - type: textarea
+    id: need
+    attributes:
+      label: Who needs it, and for what
+    validations:
+      required: true
+  - type: textarea
+    id: gap
+    attributes:
+      label: Why the current text cannot do it
+      description: Name the section, if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Proposed change
+    validations:
+      required: true
+  - type: textarea
+    id: reuse
+    attributes:
+      label: Existing standard that could be reused
+    validations:
+      required: false
+  - type: textarea
+    id: safety
+    attributes:
+      label: Effect on security and privacy
+    validations:
+      required: true
+  - type: textarea
+    id: interests
+    attributes:
+      label: Patents and commercial interest
+      description: Do you know of a patent that reads on this? Do you have a commercial interest in it?
+    validations:
+      required: true

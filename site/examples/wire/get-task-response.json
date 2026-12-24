@@ -1,0 +1,26 @@
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "id": "task-123",
+    "status": {
+      "state": "TASK_STATE_WORKING"
+    },
+    "metadata": {
+      "agent_reply_until": "2027-01-05T00:00:00Z"
+    },
+    "artifacts": [
+      {
+        "artifactId": "reply-1",
+        "parts": [
+          {
+            "text": "Thanks, received."
+          }
+        ],
+        "metadata": {
+          "agent_ai_generated": true
+        }
+      }
+    ]
+  }
+}

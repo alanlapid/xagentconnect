@@ -1,0 +1,74 @@
+/** Every internal link and anchor of the built site leads somewhere, and the old addresses still work. */
+import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { FUNCTION_PATHS, route } from "../src/routes.mjs";
+
+const site = fileURLToPath(new URL("../../site", import.meta.url));
+const ORIGIN = "https://xagentconnect.com";
+const read = (f) => readFileSync(`${site}${f}`, "utf8");
+const files = readdirSync(site, { recursive: true }).map((f) => `/${f}`);
+const ids = new Map();
+const idsOf = (f) => ids.get(f) ?? ids.set(f, new Set([...read(f).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]))).get(f);
+
+/** the file an address is served from, after at most one redirect */
+function target(path) {
+  let to = route(path);
+  if (to.location) to = route(to.location);
+  const file = to.path === "/" ? "/index.html" : to.path;
+  return files.includes(file) && /\.\w+$/.test(file) ? file : null;
+}
+function check(href, from, problems) {
+  const u = new URL(href, `${ORIGIN}${from}`);
+  if (u.origin !== ORIGIN || new RegExp(FUNCTION_PATHS).test(u.pathname)) return;
+  const file = target(u.pathname);
+  if (!file) return problems.push(`${from}: ${href} leads nowhere`);
+  const id = decodeURIComponent(u.hash.slice(1));
+  if (id && file.endsWith(".html") && !idsOf(file).has(id)) problems.push(`${from}: ${href} has no such anchor`);
+}
+
+test("links in pages, and ids are unique", () => {
+  const problems = [];
+  for (const f of files.filter((f) => f.endsWith(".html"))) {
+    const text = read(f);
+    const from = f.startsWith("/developers") ? f.slice(0, -5) : f;
+    for (const m of text.matchAll(/\s(?:href|src|data-md)="([^"]+)"/g)) if (!/^(mailto|data):/.test(m[1])) check(m[1].replaceAll("&amp;", "&"), from, problems);
+    const all = [...text.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+    const twice = all.filter((id, i) => all.indexOf(id) !== i);
+    const regions = [...text.matchAll(/role="region" aria-label="([^"]+)"/g)].map((m) => m[1]);
+    if (new Set(regions).size !== regions.length) problems.push(`${f}: two regions with one name`);
+    if (twice.length) problems.push(`${f}: repeated ids ${twice}`);
+  }
+  assert.deepEqual(problems, []);
+});
+
+test("addresses in Markdown and text, and search results", () => {
+  const problems = [];
+  for (const f of files.filter((f) => /\.(md|txt|xml)$/.test(f)))
+    for (const m of read(f).matchAll(/https:\/\/xagentconnect\.com\/[^\s)"'<>`,\\]*/g)) check(m[0].replace(/[.;:]+$/, ""), f, problems);
+  for (const e of JSON.parse(read("/developers/search.json"))) check(e.u, "/developers/search.json", problems);
+  assert.deepEqual(problems, []);
+});
+
+test("old addresses", () => {
+  const moved = JSON.parse(readFileSync(new URL("../src/moved.json", import.meta.url), "utf8"));
+  for (const [old, now] of Object.entries(moved)) {
+    assert.deepEqual(route(`/${old}.html`), { location: `/${now}` });
+    assert.deepEqual(route(`/${old}.md`), { path: `/${now}.md` });
+    assert.ok(existsSync(`${site}/${now}.md`) && existsSync(`${site}/${now}.html`), now);
+  }
+  assert.deepEqual(route("/developers/kit.html"), { location: "/developers/kit" });
+  assert.deepEqual(route("/developers/kit/"), { location: "/developers/kit" });
+  for (const p of ["privacy", "terms", "legal", "cookies", "demo"]) {
+    assert.deepEqual(route(`/${p}`), { path: `/${p}.html` });
+    for (const old of [`/${p}.html`, `/${p}/`]) assert.deepEqual(route(old), { location: `/${p}` });
+  }
+  assert.deepEqual(route("/index.html"), { location: "/" });
+  for (const p of ["/spec/0.1/", "/spec/0.1"]) assert.deepEqual(route(p), { path: "/spec/0.1/index.html" });
+  assert.deepEqual(route("/spec/latest/spec.md"), { path: "/spec/latest/spec.md" });
+  for (const p of ["/button", "/button.html"]) assert.deepEqual(route(p), { location: "/developers/button" });
+  for (const f of files.filter((f) => f.endsWith(".html"))) assert.doesNotMatch(read(f), /href="(?:https:\/\/xagentconnect\.com)?\/?[a-z-]+\.html/, `${f}: clean addresses only`);
+  assert.doesNotMatch(read("/sitemap.xml"), /\.html/);
+  assert.deepEqual(route("/security.txt"), { path: "/security.txt" });
+});

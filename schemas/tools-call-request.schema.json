@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.1/tools-call-request.schema.json",
+  "title": "MCP tools/call request body",
+  "$comment": "xAgentConnect v0.1, section 8.1. The specification text prevails.",
+  "type": "object",
+  "required": [
+    "jsonrpc",
+    "id",
+    "method",
+    "params"
+  ],
+  "properties": {
+    "jsonrpc": {
+      "const": "2.0"
+    },
+    "id": {
+      "type": [
+        "string",
+        "integer"
+      ]
+    },
+    "method": {
+      "const": "tools/call"
+    },
+    "params": {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments",
+        "_meta"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "_meta": {
+          "type": "object",
+          "required": [
+            "io.modelcontextprotocol/protocolVersion",
+            "io.modelcontextprotocol/clientCapabilities"
+          ],
+          "properties": {
+            "io.modelcontextprotocol/protocolVersion": {
+              "const": "2026-07-28"
+            },
+            "io.modelcontextprotocol/clientCapabilities": {
+              "type": "object",
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "sampling"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "elicitation"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "roots"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

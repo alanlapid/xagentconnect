@@ -1,0 +1,12 @@
+{
+  "guides": "developers",
+  "build-with-ai": "developers/quickstart",
+  "sites": "developers/website",
+  "providers": "developers/provider",
+  "add-connect-agent": "developers/connect-with-twoyoo",
+  "people": "developers/people",
+  "spec": "developers/specification",
+  "security": "developers/security",
+  "tools": "developers/kit",
+  "button": "developers/button"
+}

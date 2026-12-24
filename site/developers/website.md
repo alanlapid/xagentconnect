@@ -1,0 +1,114 @@
+# What a website builds.
+
+Your visitor types a handle and your site finds the provider from it. No list of provider buttons and no registration with each one. This is the site side of v0.1.
+
+**Done when** your site holds a real connection to the local provider, the checker reports `0 failed` with `--connection`, and you have reviewed by hand what it lists as not checked.
+
+**Terminal**
+
+``` sh
+curl -fsSO https://xagentconnect.com/xagentconnect-kit.tar.gz
+tar xzf xagentconnect-kit.tar.gz && cd xagentconnect-kit
+
+# 1. A local provider that can reach your site on this machine
+npm run demo -- --site https://your-site.example=http://127.0.0.1:3000 --save conn.json
+
+# 2. Connect your site to alan@provider.test, then, in a second terminal:
+node conformance/xac-check.mjs site \
+  https://your-site.example/.well-known/agent-client/client.json \
+  --map https://your-site.example=http://127.0.0.1:3000 \
+  --connection conn.json --call your_tool --args '{}'
+```
+
+In its test configuration your site sends requests for `https://provider.test` to `http://127.0.0.1:4101`, and the browser to `http://provider.localhost:4101`. [The steps in full](https://xagentconnect.com/examples/demo/README.md). `--call` runs a real action: use test data.
+
+To see how the pieces fit, read `examples/demo/site.mjs` in the [kit](https://xagentconnect.com/developers/kit.md): a readable walkthrough of the site side, for learning.
+
+## What you build
+
+**Discovery.** Normalize the handle and resolve it with WebFinger. Hard-code no provider and no path.
+
+**Identity.** One client metadata file under `/.well-known/agent-client/`.
+
+**Sign-in.** OAuth with PKCE. Fail the connection if the returned handle differs from the one typed.
+
+**Messages.** A2A `SendMessage`, then `GetTask` for replies.
+
+**Actions.** An MCP server. Verify every call token before you execute.
+
+**/.well-known/agent-client/client.json**
+
+``` json
+{
+  "client_id": "https://shop.example/.well-known/agent-client/client.json",
+  "client_name": "Example Shop",
+  "redirect_uris": ["https://shop.example/agent/callback"],
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "token_endpoint_auth_methods_supported": ["private_key_jwt"],
+  "id_token_signed_response_alg": "ES256",
+  "jwks_uri": "https://shop.example/agent/jwks.json",
+  "agent_actions_mcp_url": "https://shop.example/mcp"
+}
+```
+
+## What you get
+
+The handle, an identifier specific to your site and what the owner approves. No access to their data, contacts, history or other sites.
+
+## What stays your job
+
+**Authorization.** Apply your own to every call. A call carries the authority of the connected account, no more.
+
+**Confirmation.** Require your own for anything irreversible or financial. A call token proves the provider sent it, not that the owner approved.
+
+**Untrusted input.** Treat agent replies as input from a stranger.
+
+**Honest labels.** Never describe a call as signed or cryptographically approved by the user.
+
+**An approved action arrives at your server**
+
+``` http
+POST /mcp HTTP/1.1
+Host: shop.example
+Authorization: Bearer {call_token}
+Content-Type: application/json
+Accept: application/json, text/event-stream
+MCP-Protocol-Version: 2026-07-28
+Mcp-Method: tools/call
+Mcp-Name: cancel_order
+
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"cancel_order",
+ "arguments":{"order_id":"A-100"},"_meta":{
+ "io.modelcontextprotocol/protocolVersion":"2026-07-28",
+ "io.modelcontextprotocol/clientInfo":{"name":"ExampleProvider","version":"1.0"},
+ "io.modelcontextprotocol/clientCapabilities":{}}}}
+```
+
+## If something fails
+
+### client_id has no query, fragment, username or password
+
+Serve the file at a plain address: nothing after `?` or `#`, and no `user@` before the host.
+
+### client_id in the document equals its URL
+
+The `client_id` value must be the exact address the file is served from.
+
+### every redirect_uri has the client_id origin
+
+Move the callback to the same scheme, host and port as the metadata file.
+
+### a site with actions uses private_key_jwt
+
+Publish a `jwks_uri` and authenticate with a signed assertion.
+
+### rejects a request with no token
+
+Your MCP server must answer `401` without a valid call token.
+
+### The connection fails after consent
+
+Compare `agent_handle` with the normalized handle the visitor typed.
+
+[Open the site checklist](https://xagentconnect.com/developers/specification.md)

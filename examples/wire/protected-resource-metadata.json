@@ -1,0 +1,6 @@
+{
+  "resource": "https://provider.example/agents/alan/a2a",
+  "authorization_servers": [
+    "https://provider.example"
+  ]
+}

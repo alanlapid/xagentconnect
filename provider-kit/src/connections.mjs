@@ -1,0 +1,70 @@
+// One record for each pair of agent and site. It holds the current grant, so that ending it, or replacing it when the
+// person connects again, is a single atomic write that every token and proposal depends on (sections 6.4 and 6.5).
+import { random, sha256 } from "./jose.mjs";
+
+export function createConnections({ store, now, agents, emit }) {
+  const idOf = (agentId, clientId) => sha256(`${agentId}\n${clientId}`).slice(0, 32);
+  const live = c => !!c && c.endedAt === undefined;
+  const get = id => store.get("connection", id);
+  const options = c => ({ group: c.ownerId, ...(live(c) ? {} : { expiresAt: now() + 30 * 24 * 3600_000 }) });
+
+  /** Compare and swap with a function. change() answers the new value, or undefined to leave it. */
+  async function change(id, fn) {
+    for (let n = 0; n < 10; n++) {
+      const held = await get(id), value = held && fn(held.value);
+      if (!value) return null;
+      if (await store.replace("connection", id, held.version, value, options(value))) return value;
+    }
+    throw new Error("the connection is changing too often");
+  }
+
+  async function start(id, grant) {
+    for (let n = 0; n < 10; n++) {
+      const held = await get(id), before = held && live(held.value) ? held.value : null;
+      // A live connection hands its messages over to the new grant. One that ended does not.
+      const value = { ...grant, since: now(), thread: before?.thread ?? random(16) };
+      if (held ? await store.replace("connection", id, held.version, value, options(value)) : await store.create("connection", id, value, options(value))) {
+        if (value.act) { await store.take("job", `tools:${id}`); await store.create("job", `tools:${id}`, { type: "tools", connection: id, grantId: value.grantId, attempt: 1 }, { at: now() + 1000 }); }
+        await emit({ type: "connected", ownerId: value.ownerId, connectionId: id });
+        return value;
+      }
+    }
+    throw new Error("the connection is changing too often");
+  }
+
+  // The site's tools have a record of their own: they can be large, and every request of the site reads the connection.
+  async function keepTools(id, c, tools) {
+    const value = { grantId: c.grantId, tools };
+    for (let n = 0; n < 10; n++) {
+      const held = await store.get("tools", id);
+      if (!await usable(id, c.grantId)) return;
+      if (held ? await store.replace("tools", id, held.version, value, { group: c.ownerId }) : await store.create("tools", id, value, { group: c.ownerId })) {
+        // It may have ended meanwhile: then nothing of it stays.
+        if (!await usable(id, c.grantId) && (await store.get("tools", id))?.value.grantId === c.grantId) await store.take("tools", id);
+        return;
+      }
+    }
+    throw new Error("the list of actions is changing too often");
+  }
+  /** [{ hash, tool }] as this grant last read them, or undefined. */
+  const toolsOf = async (id, c) => { const held = (await store.get("tools", id))?.value; return held?.grantId === c.grantId ? held.tools : undefined; };
+
+  /** Ends the connection, or only one grant of it. Tokens, calls and proposals stop at that write. */
+  async function end(id, by, grantId) {
+    const ended = await change(id, c => live(c) && (grantId === undefined || c.grantId === grantId) ? { ...c, endedAt: now(), endedBy: by } : undefined);
+    if (ended) { await store.take("job", `tools:${id}`); await store.take("tools", id); await emit({ type: "ended", ownerId: ended.ownerId, connectionId: id, by }); }
+    return !!ended;
+  }
+
+  /** The connection behind a token, if this very grant is live and the agent still has the handle it was made for. */
+  async function usable(id, grantId) {
+    const c = (await get(id))?.value;
+    if (!live(c) || c.grantId !== grantId) return null;
+    const agent = await agents.byId(c.agentId);
+    if (!agent || agent.handle !== c.handle || agent.ownerId !== c.ownerId) { await end(id, "handle_changed"); return null; }
+    return c;
+  }
+
+  const list = async ownerId => (await store.list("connection", ownerId, 500)).filter(r => live(r.value)).map(r => ({ id: r.id, ...r.value }));
+  return { idOf, live, get, change, keepTools, toolsOf, start, end, usable, list, find: (agentId, clientId) => get(idOf(agentId, clientId)) };
+}

@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.1/call-error.schema.json",
+  "title": "MCP error response to a call",
+  "$comment": "xAgentConnect v0.1, section 8.5. The two reasons are sent with HTTP status 409; other errors are those of MCP. The specification text prevails.",
+  "type": "object",
+  "required": [
+    "jsonrpc",
+    "error"
+  ],
+  "properties": {
+    "jsonrpc": {
+      "const": "2.0"
+    },
+    "id": {
+      "type": [
+        "string",
+        "integer"
+      ]
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "integer"
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {}
+      },
+      "anyOf": [
+        {
+          "properties": {
+            "code": {
+              "const": 40901
+            },
+            "data": {
+              "type": "object",
+              "required": [
+                "reason"
+              ],
+              "properties": {
+                "reason": {
+                  "const": "approval_conflict"
+                }
+              }
+            }
+          },
+          "required": [
+            "data"
+          ]
+        },
+        {
+          "properties": {
+            "code": {
+              "const": 40902
+            },
+            "data": {
+              "type": "object",
+              "required": [
+                "reason"
+              ],
+              "properties": {
+                "reason": {
+                  "const": "approval_in_progress"
+                }
+              }
+            }
+          },
+          "required": [
+            "data"
+          ]
+        },
+        {
+          "not": {
+            "properties": {
+              "code": {
+                "enum": [
+                  40901,
+                  40902
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

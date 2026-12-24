@@ -1,0 +1,19 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "SendMessage",
+  "params": {
+    "message": {
+      "messageId": "0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44",
+      "role": "ROLE_USER",
+      "parts": [
+        {
+          "text": "Your order has shipped."
+        }
+      ]
+    },
+    "configuration": {
+      "returnImmediately": true
+    }
+  }
+}

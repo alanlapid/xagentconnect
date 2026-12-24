@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.1/webfinger.schema.json",
+  "title": "WebFinger response (JRD)",
+  "$comment": "xAgentConnect v0.1, section 4.1: one agent card, and one issuer. The profile's own issuer relation, if present, replaces the OpenID one. The specification text prevails.",
+  "type": "object",
+  "required": [
+    "subject",
+    "links"
+  ],
+  "properties": {
+    "subject": {
+      "type": "string",
+      "minLength": 1
+    },
+    "links": {
+      "type": "array",
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "rel",
+              "href"
+            ],
+            "properties": {
+              "rel": {
+                "const": "urn:agent-handle:rel:agent-card"
+              },
+              "href": {
+                "type": "string",
+                "pattern": "^https://"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "anyOf": [
+            {
+              "contains": {
+                "type": "object",
+                "required": [
+                  "rel",
+                  "href"
+                ],
+                "properties": {
+                  "rel": {
+                    "const": "urn:agent-handle:rel:issuer"
+                  },
+                  "href": {
+                    "type": "string",
+                    "pattern": "^https://"
+                  }
+                }
+              },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "allOf": [
+                {
+                  "contains": {
+                    "type": "object",
+                    "required": [
+                      "rel"
+                    ],
+                    "properties": {
+                      "rel": {
+                        "const": "urn:agent-handle:rel:issuer"
+                      }
+                    }
+                  },
+                  "minContains": 0,
+                  "maxContains": 0
+                },
+                {
+                  "contains": {
+                    "type": "object",
+                    "required": [
+                      "rel",
+                      "href"
+                    ],
+                    "properties": {
+                      "rel": {
+                        "const": "http://openid.net/specs/connect/1.0/issuer"
+                      },
+                      "href": {
+                        "type": "string",
+                        "pattern": "^https://"
+                      }
+                    }
+                  },
+                  "minContains": 1,
+                  "maxContains": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

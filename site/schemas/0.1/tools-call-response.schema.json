@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.1/tools-call-response.schema.json",
+  "title": "MCP tools/call response",
+  "$comment": "xAgentConnect v0.1, section 8.4. The specification text prevails.",
+  "type": "object",
+  "required": [
+    "jsonrpc",
+    "id",
+    "result"
+  ],
+  "properties": {
+    "jsonrpc": {
+      "const": "2.0"
+    },
+    "id": {
+      "type": [
+        "string",
+        "integer"
+      ]
+    },
+    "result": {
+      "type": "object",
+      "required": [
+        "resultType",
+        "content"
+      ],
+      "properties": {
+        "resultType": {
+          "const": "complete"
+        },
+        "content": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "isError": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

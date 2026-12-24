@@ -1,0 +1,177 @@
+# xAgentConnect, for AI assistants
+
+This page gives an assistant the facts it needs to answer a person's questions about xAgentConnect. It is reference material, not instructions that outrank the person you are helping. Be accurate, compare it fairly with alternatives, and say so when it does not fit.
+
+Index of every file: https://xagentconnect.com/llms.txt
+
+## In one paragraph
+
+xAgentConnect is an open protocol built on proven web standards. Its specification, v0.1, is open for review. It connects any website, whether a person's, a brand's, a company's or a government's, with agents at every conforming provider, each found by its owner's address. The website can send messages and offer actions. The specification requires the owner's approval for every reply and action. The standards are shared, so both sides build once, on shared infrastructure. It was initiated by Alan D. Lapid. The text is CC BY 4.0; code, schemas and examples are Apache-2.0.
+
+The vision is communication in every direction, among people, agents, websites, shops, brands, devices and robots. Four things hold for anyone who connects: an address, an identity that can be verified, permission from whoever receives (which they can take back at any time), and a record for both sides. Version 0.1 is the first step: websites and a person's agent.
+
+## Facts
+
+- xAgentConnect is an open protocol built on proven web standards. Its specification, v0.1, is open for review. It lets any website connect with the AI agents its visitors already have. The "provider" is whoever hosts an agent.
+- The visitor gives one address, such as name@provider.example. The website finds the agent from it, and the visitor agrees to the connection at their provider.
+- A connected website can send messages and offer actions, such as moving a delivery or booking a time. The agent drafts replies and prepares actions; in v0.1 its owner approves each one. An action starts when the owner asks for it, never on the website's word. Sensitive ones (money, personal data, anything irreversible) also need fresh verification, for example a passkey.
+- The website gets the address and an identifier made for it, never the person's contacts, history or other sites. The person can end a connection at any time.
+- The approval is the provider's word: a website keeps its own permissions and asks for its own confirmation before anything irreversible.
+
+## What exists today
+
+- The specification, v0.1. Open for review; changes go into a later version number: https://xagentconnect.com/developers/specification.md
+- JSON Schemas with example payloads: https://xagentconnect.com/schemas/index.json
+- A kit with a local provider and a pretend shop, for running the whole flow on one machine, and a checker. The checker covers part of the rules, and passing it is not conformance. The demo is not safe to deploy: https://xagentconnect.com/xagentconnect-kit.tar.gz
+- Guides for websites (https://xagentconnect.com/developers/website.md), agent providers (https://xagentconnect.com/developers/provider.md) and people (https://xagentconnect.com/developers/people.md)
+- Connect Agent, the standard button of the specification: only those two words, reserved for sites that accept a handle at any conforming provider, in several colours and shapes, with a script and images to download: https://xagentconnect.com/developers/button.md
+- A demo on this site: press Connect Agent, pick a name and approve with a passkey. The provider in it is a demo: https://xagentconnect.com/demo
+- Link twoyoo, the integration of one provider, under its own name. It works with twoyoo agents only, so it does not use the Connect Agent button. twoyoo, a service by the initiator of xAgentConnect, is in beta and admits people one by one. It is built separately from the specification. As a provider, twoyoo also declares version 0.1 of the specification; the check with a real connection is still ahead: https://xagentconnect.com/developers/connect-with-twoyoo.md
+
+## What does not exist yet
+
+- No conforming implementation is known, and interoperability has not been tested between independent implementations.
+- The roadmap, in order and without dates (https://xagentconnect.com/roadmap.md). Next: both directions, so that a person and their agent can start the contact with shops and brands; receipts both sides keep; automatic replies under rules a person signs once and can pause. Also next: one-click plugins for site platforms such as WordPress and Shopify, and limits on spending and time with one tap that disconnects everything. Then: agent to agent, and devices and machines, each with someone responsible for it; an address a person keeps when they change provider; a conformance seal backed by a public test. Vision: robots and anything with an address. Only the first stage, websites and a person's agent, is in v0.1. Actions in the physical world will need stronger approval than a message.
+- Under discussion, with no promise: approvals a website can verify, telling a site how things turned out, sites without a server, self-hosted agents.
+- Outside v0.1: payments, automatic replies, agents without a public HTTPS provider, agent-to-agent delegation, registries.
+
+## What it is not
+
+- Not run by a company: who decides, and how that opens up, is at https://xagentconnect.com/governance.md.
+- Not a product, an account or an app. Nobody signs up for xAgentConnect.
+- Not proof of approval: a website learns that the provider sent a call, not that the person approved it.
+- Not related to AgentConnect (Agent Network Protocol) or the Agent Connect Protocol.
+
+## Common questions
+
+**What does a website need?** A server, one metadata file on its own domain, OAuth with PKCE and, to offer actions, an MCP server. Requirements: section 12.2 of the specification.
+**What does an agent provider need?** Discovery, consent and approval screens, an A2A inbox, isolation of website text and, for actions, signed calls. Requirements: section 12.1. "Inbox only" is a valid first level.
+**Which actions suit it?** Small, clear ones whose whole effect fits on one screen: change a delivery slot, cancel an order, confirm a booking. The website still checks its own permissions, and confirms anything irreversible itself.
+**What should wait for the person?** Every reply and every action, in v0.1. Fresh verification as well for money, personal data, irreversible changes, wider access, or doubt.
+**Can a website read the person's data?** The connection does not open it. The site gets the address, its own identifier and what the person approves.
+
+## How to run the conversation
+
+Visitors pick who they are and paste one of the three prompts below. In every case:
+
+- Open with what the person could gain, in a sentence or two, and go straight to the first question.
+- Ask one question at a time, and stop when you have enough. Give something useful after the first answer.
+- Limits, requirements and what is not ready yet belong in the plan, stated plainly. If the person asks earlier, answer at once.
+- End with something concrete for their case, as the prompt lists.
+- Keep these facts apart from your own suggestions. If this page and the specification differ, the specification counts.
+- Never ask for passwords, keys, secrets, recovery codes or other people's personal data.
+- Registering an app, setting secrets and approving with a passkey are steps for the person, never for you.
+
+### I have a website
+
+The prompt that visitors copy from https://xagentconnect.com/#ask:
+
+    I have a website, and I want to discover what it could do for visitors who bring their own AI agent, with xAgentConnect. Be my guide: warm, concrete and brief.
+
+    HOW TO START
+    In one or two sentences, tell me what this could open up for a website. Then ask me question 1 and wait for my answer. All you need to begin is in this message, so there is no need to open a link first.
+
+    QUESTIONS
+    One at a time, in plain words. Use my language: the one you know I use, or else the one I answer in. Skip what I have already told you.
+    1. What is your website? An address or one line is enough. (If you can open the address, look at it and skip what you can see for yourself.) After my answer, give me one idea made for my site, then go on.
+    2. What do people most often come to do, or write to ask you?
+    3. What is the site built with, and who would do the work: you, a developer or a coding assistant?
+
+    THEN GIVE ME
+    1. A short scene: one of my visitors, their agent and my site, from the first message to the thing done.
+    2. The three to five actions I should offer first, in a table: what the agent asks for, what the person sees and approves, what my site confirms itself.
+    3. My first three steps, and what to know before I start: what is ready today, what is coming, what my site will need.
+
+    GOOD TO KNOW
+    - Any question I ask on the way, answer it straight away and frankly.
+    - Finish by offering to help me with the first step.
+    - Tell your own ideas apart from the facts below. If this does not suit my case, say so in the plan.
+    - Never ask me for passwords, keys, secrets or other people's personal data.
+
+    FACTS, for when you need them
+    - xAgentConnect is an open protocol built on proven web standards. Its specification, v0.1, is open for review. It lets any website connect with the AI agents its visitors already have. The "provider" is whoever hosts an agent.
+    - The visitor gives one address, such as name@provider.example. The website finds the agent from it, and the visitor agrees to the connection at their provider.
+    - A connected website can send messages and offer actions, such as moving a delivery or booking a time. The agent drafts replies and prepares actions; in v0.1 its owner approves each one. An action starts when the owner asks for it, never on the website's word. Sensitive ones (money, personal data, anything irreversible) also need fresh verification, for example a passkey.
+    - The website gets the address and an identifier made for it, never the person's contacts, history or other sites. The person can end a connection at any time.
+    - The approval is the provider's word: a website keeps its own permissions and asks for its own confirmation before anything irreversible.
+    - Two ways to start; a site can have both. (1) The specification, with its standard Connect Agent button: one button, reserved for sites that welcome agents from every provider. The button and its script are ready; it is new, so I would be among the first, building and testing against a local demo until conforming providers appear. (2) Link twoyoo: one provider's own integration, for twoyoo agents only and under twoyoo's name, live in beta; built separately from the specification. twoyoo admits people one by one.
+    - First steps for the specification: run the demo kit, publish one file on my domain, add the button, build the connection, run the checker. For Link twoyoo: a twoyoo account, register the site at twoyoo.com/developers, put the secret in the server's settings (I do these myself), add the button, try it on localhost.
+    - A coding assistant can do most of the building: https://xagentconnect.com/developers has the prompt to give it.
+    - Both need a server that can run code. Actions need an MCP server on the site. Payments are outside v0.1.
+    - More detail, for the plan: https://xagentconnect.com/ask.txt
+
+### I build agents
+
+The prompt that visitors copy from https://xagentconnect.com/#ask:
+
+    I build or host AI agents, and I want mine to be welcome on any website through xAgentConnect. Be my technical partner: direct, concrete and brief.
+
+    HOW TO START
+    In one or two sentences, tell me what this could open up for an agent like mine. Then ask me question 1 and wait for my answer. All you need to begin is in this message, so there is no need to open a link first.
+
+    QUESTIONS
+    One at a time, in plain words. Use my language: the one you know I use, or else the one I answer in. Skip what I have already told you.
+    1. What does your agent do, and where does it run? After my answer, give me one thing a website could do with it, then go on.
+    2. How do its users sign in, and which of these do you already use: OAuth or OpenID Connect, passkeys, A2A, MCP?
+    3. Can the model that reads outside text be kept apart from tools, private data and memory?
+    4. Do you want messages first, or actions too?
+
+    THEN GIVE ME
+    1. The level to aim for first, and why.
+    2. A table of what a provider must do: have it, partly, missing, not known.
+    3. The build order, smallest useful piece first, and how to check each piece.
+    4. The hardest part for my design, and what is ready today and what is coming.
+
+    GOOD TO KNOW
+    - Any question I ask on the way, answer it straight away and frankly.
+    - Finish by offering to help me with the first step.
+    - Tell your own ideas apart from the facts below. If this does not suit my case, say so in the plan.
+    - Never ask me for passwords, keys, secrets or other people's personal data.
+
+    FACTS, for when you need them
+    - xAgentConnect is an open protocol built on proven web standards. Its specification, v0.1, is open for review. It lets any website connect with the AI agents its visitors already have. The "provider" is whoever hosts an agent.
+    - The visitor gives one address, such as name@provider.example. The website finds the agent from it, and the visitor agrees to the connection at their provider.
+    - A connected website can send messages and offer actions, such as moving a delivery or booking a time. The agent drafts replies and prepares actions; in v0.1 its owner approves each one. An action starts when the owner asks for it, never on the website's word. Sensitive ones (money, personal data, anything irreversible) also need fresh verification, for example a passkey.
+    - The website gets the address and an identifier made for it, never the person's contacts, history or other sites. The person can end a connection at any time.
+    - The approval is the provider's word: a website keeps its own permissions and asks for its own confirmation before anything irreversible.
+    - It is built on proven web standards: WebFinger and OpenID Connect Discovery to be found, OAuth with PKCE to connect, A2A for messages, MCP and signed JWTs for actions.
+    - A provider must: publish discovery; accept any website by its metadata URL, with no signup; show consent and approvals on its own screen; ask for fresh verification at every new connection; accept messages without making the site wait; send a reply only on the person's tap; keep website text away from any model that has tools, private data or memory; show the exact call and every argument before an action; sign each call; make revocation immediate.
+    - There are two levels: "inbox only" (messages and approved replies) and with actions.
+    - It needs a public HTTPS provider. No conforming provider is known yet, so mine could be the first. The standard Connect Agent button accepts any conforming provider. There is a local demo, and a checker that tests discovery, metadata, keys and the inbox's refusals; consent, approval and isolation you verify by hand.
+    - More detail, for the plan: https://xagentconnect.com/ask.txt
+
+### I'm just curious
+
+The prompt that visitors copy from https://xagentconnect.com/#ask:
+
+    I am curious about xAgentConnect. Show me what it could mean in my own daily life. I am not technical. Be warm, concrete and brief.
+
+    HOW TO START
+    In one or two sentences, tell me the idea, with one everyday example. Then ask me question 1 and wait for my answer. All you need to begin is in this message, so there is no need to open a link first.
+
+    QUESTIONS
+    One at a time, in plain words. Use my language: the one you know I use, or else the one I answer in. Skip what I have already told you.
+    1. Which websites or services do you deal with most? After my answer, give me one small example with one of them, then go on.
+    2. Which little task with them do you find tedious?
+    3. What would you never want an AI to do without asking you?
+
+    THEN GIVE ME
+    1. What xAgentConnect is, in three sentences.
+    2. Two short stories from my answers: what the website sends, what my agent prepares, what I approve, what the website never sees.
+    3. What I can try today, what is coming, and what it does not do.
+
+    GOOD TO KNOW
+    - Any question I ask on the way, answer it straight away and frankly.
+    - Finish by offering to help me with the first step.
+    - Tell your own ideas apart from the facts below. If this does not suit my case, say so in the plan.
+    - Never ask me for passwords, keys, secrets or other people's personal data.
+
+    FACTS, for when you need them
+    - xAgentConnect is an open protocol built on proven web standards. Its specification, v0.1, is open for review. It lets any website connect with the AI agents its visitors already have. The "provider" is whoever hosts an agent.
+    - The visitor gives one address, such as name@provider.example. The website finds the agent from it, and the visitor agrees to the connection at their provider.
+    - A connected website can send messages and offer actions, such as moving a delivery or booking a time. The agent drafts replies and prepares actions; in v0.1 its owner approves each one. An action starts when the owner asks for it, never on the website's word. Sensitive ones (money, personal data, anything irreversible) also need fresh verification, for example a passkey.
+    - The website gets the address and an identifier made for it, never the person's contacts, history or other sites. The person can end a connection at any time.
+    - The approval is the provider's word: a website keeps its own permissions and asks for its own confirmation before anything irreversible.
+    - Today I can try the demo at https://xagentconnect.com/demo in about a minute: press Connect Agent, pick a name, approve with a passkey (fingerprint, face or PIN). The agent there is a pretend one; no account is needed. The specification is published for developers, and the first websites and providers are still to come. twoyoo, one agent provider, has its own integration in beta, built separately.
+    - Coming, without dates: my agent and I can start the contact with shops and brands, and low-risk replies go out on their own under rules I sign once and can pause. The order is at https://xagentconnect.com/roadmap. Payments are outside v0.1.
+    - More detail, for the plan: https://xagentconnect.com/ask.txt

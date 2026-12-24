@@ -1,0 +1,174 @@
+{
+  "spec": "https://xagentconnect.com/spec.md",
+  "formats": [
+    {
+      "name": "agent-card",
+      "schema": "https://xagentconnect.com/schemas/0.1/agent-card.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/agent-card.json"
+      ]
+    },
+    {
+      "name": "authorization-request",
+      "schema": "https://xagentconnect.com/schemas/0.1/authorization-request.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/authorization-request.json"
+      ]
+    },
+    {
+      "name": "authorization-response",
+      "schema": "https://xagentconnect.com/schemas/0.1/authorization-response.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/authorization-response.json"
+      ]
+    },
+    {
+      "name": "call-error",
+      "schema": "https://xagentconnect.com/schemas/0.1/call-error.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/call-error.json"
+      ]
+    },
+    {
+      "name": "call-token",
+      "schema": "https://xagentconnect.com/schemas/0.1/call-token.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/call-token.json"
+      ]
+    },
+    {
+      "name": "client-assertion",
+      "schema": "https://xagentconnect.com/schemas/0.1/client-assertion.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/client-assertion.json"
+      ]
+    },
+    {
+      "name": "client-metadata",
+      "schema": "https://xagentconnect.com/schemas/0.1/client-metadata.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/client-metadata.json"
+      ]
+    },
+    {
+      "name": "get-task-request",
+      "schema": "https://xagentconnect.com/schemas/0.1/get-task-request.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/get-task-request.json"
+      ]
+    },
+    {
+      "name": "get-task-response",
+      "schema": "https://xagentconnect.com/schemas/0.1/get-task-response.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/get-task-response.json"
+      ]
+    },
+    {
+      "name": "id-token",
+      "schema": "https://xagentconnect.com/schemas/0.1/id-token.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/id-token.json"
+      ]
+    },
+    {
+      "name": "jwks",
+      "schema": "https://xagentconnect.com/schemas/0.1/jwks.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/jwks.json"
+      ]
+    },
+    {
+      "name": "key-endorsement",
+      "schema": "https://xagentconnect.com/schemas/0.1/key-endorsement.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/key-endorsement.json"
+      ]
+    },
+    {
+      "name": "protected-resource-metadata",
+      "schema": "https://xagentconnect.com/schemas/0.1/protected-resource-metadata.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/protected-resource-metadata.json"
+      ]
+    },
+    {
+      "name": "provider-metadata",
+      "schema": "https://xagentconnect.com/schemas/0.1/provider-metadata.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/provider-metadata.json"
+      ]
+    },
+    {
+      "name": "revocation-request",
+      "schema": "https://xagentconnect.com/schemas/0.1/revocation-request.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/revocation-request.json"
+      ]
+    },
+    {
+      "name": "send-message-request",
+      "schema": "https://xagentconnect.com/schemas/0.1/send-message-request.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/send-message-request.json"
+      ]
+    },
+    {
+      "name": "send-message-response",
+      "schema": "https://xagentconnect.com/schemas/0.1/send-message-response.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/send-message-response.json"
+      ]
+    },
+    {
+      "name": "token-request",
+      "schema": "https://xagentconnect.com/schemas/0.1/token-request.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/token-request.json"
+      ]
+    },
+    {
+      "name": "token-response",
+      "schema": "https://xagentconnect.com/schemas/0.1/token-response.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/token-response.json"
+      ]
+    },
+    {
+      "name": "tools-call-request",
+      "schema": "https://xagentconnect.com/schemas/0.1/tools-call-request.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/tools-call-request.body",
+        "https://xagentconnect.com/examples/wire/tools-call-request.json"
+      ]
+    },
+    {
+      "name": "tools-call-response",
+      "schema": "https://xagentconnect.com/schemas/0.1/tools-call-response.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/tools-call-response.json"
+      ]
+    },
+    {
+      "name": "tools-list-request",
+      "schema": "https://xagentconnect.com/schemas/0.1/tools-list-request.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/tools-list-request.json"
+      ]
+    },
+    {
+      "name": "tools-list-response",
+      "schema": "https://xagentconnect.com/schemas/0.1/tools-list-response.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/tools-list-response.json"
+      ]
+    },
+    {
+      "name": "webfinger",
+      "schema": "https://xagentconnect.com/schemas/0.1/webfinger.schema.json",
+      "examples": [
+        "https://xagentconnect.com/examples/wire/webfinger.json"
+      ]
+    }
+  ]
+}

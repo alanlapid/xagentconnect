@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.1/provider-metadata.schema.json",
+  "title": "Provider metadata (only the members this profile constrains)",
+  "$comment": "xAgentConnect v0.1, section 4.2. The specification text prevails.",
+  "type": "object",
+  "required": [
+    "issuer",
+    "authorization_endpoint",
+    "token_endpoint",
+    "jwks_uri",
+    "revocation_endpoint",
+    "scopes_supported",
+    "code_challenge_methods_supported",
+    "client_id_metadata_document_supported",
+    "authorization_response_iss_parameter_supported",
+    "token_endpoint_auth_methods_supported",
+    "token_endpoint_auth_signing_alg_values_supported",
+    "id_token_signing_alg_values_supported",
+    "agent_profile_versions_supported"
+  ],
+  "properties": {
+    "issuer": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "authorization_endpoint": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "token_endpoint": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "jwks_uri": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "revocation_endpoint": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "scopes_supported": {
+      "type": "array",
+      "allOf": [
+        {
+          "contains": {
+            "const": "openid"
+          }
+        },
+        {
+          "contains": {
+            "const": "agent:inbox"
+          }
+        }
+      ]
+    },
+    "code_challenge_methods_supported": {
+      "type": "array",
+      "contains": {
+        "const": "S256"
+      }
+    },
+    "client_id_metadata_document_supported": {
+      "const": true
+    },
+    "authorization_response_iss_parameter_supported": {
+      "const": true
+    },
+    "token_endpoint_auth_methods_supported": {
+      "type": "array",
+      "allOf": [
+        {
+          "contains": {
+            "const": "private_key_jwt"
+          }
+        },
+        {
+          "contains": {
+            "const": "none"
+          }
+        }
+      ]
+    },
+    "token_endpoint_auth_signing_alg_values_supported": {
+      "type": "array",
+      "contains": {
+        "const": "ES256"
+      }
+    },
+    "id_token_signing_alg_values_supported": {
+      "type": "array",
+      "allOf": [
+        {
+          "contains": {
+            "const": "ES256"
+          }
+        },
+        {
+          "contains": {
+            "const": "RS256"
+          }
+        }
+      ]
+    },
+    "agent_profile_versions_supported": {
+      "type": "array",
+      "contains": {
+        "const": "0.1"
+      }
+    },
+    "agent_key_endorsements": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+      }
+    },
+    "prompt_values_supported": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+name: "Directory: report or appeal"
+description: Impersonation, a trademark, abuse, or a name that the rules refused by mistake
+title: "Directory: report or appeal"
+assignees: [alanlapid]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A person reads these. This issue is public: for anything private, write to legal@xagentconnect.com instead.
+        If a provider only stopped passing its checks, there is nothing to report: they repeat every day.
+  - type: input
+    id: about
+    attributes:
+      label: Domain it is about
+      placeholder: provider.example
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What it is
+      options: [Impersonation, Trademark, Abuse, My name was refused by mistake]
+    validations:
+      required: true
+  - type: textarea
+    id: facts
+    attributes:
+      label: What happened, and who you are in relation to it
+      description: Links that let us verify it. For a trademark, the registration or the page that shows its use.
+    validations:
+      required: true

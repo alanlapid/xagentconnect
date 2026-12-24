@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.1/revocation-request.schema.json",
+  "title": "Revocation request form parameters (RFC 7009)",
+  "$comment": "xAgentConnect v0.1, section 6.5. The specification text prevails.",
+  "type": "object",
+  "required": [
+    "token",
+    "client_id"
+  ],
+  "properties": {
+    "token": {
+      "type": "string",
+      "minLength": 1
+    },
+    "token_type_hint": {
+      "enum": [
+        "refresh_token",
+        "access_token"
+      ]
+    },
+    "client_id": {
+      "type": "string",
+      "pattern": "^https://[^/?#@]+/\\.well-known/agent-client/[^?#]+$"
+    },
+    "client_assertion_type": {
+      "const": "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"
+    },
+    "client_assertion": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "allOf": [
+    {
+      "anyOf": [
+        {
+          "required": [
+            "client_assertion",
+            "client_assertion_type"
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "client_assertion"
+                ]
+              },
+              {
+                "required": [
+                  "client_assertion_type"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

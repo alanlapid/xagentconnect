@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.1/client-assertion.schema.json",
+  "title": "Client assertion JWT, decoded",
+  "$comment": "xAgentConnect v0.1, section 6.1. That exp is at most 60 s after iat, and that both are current within 30 s, cannot be expressed here. The specification text prevails.",
+  "type": "object",
+  "required": [
+    "header",
+    "claims"
+  ],
+  "properties": {
+    "header": {
+      "type": "object",
+      "required": [
+        "alg",
+        "kid"
+      ],
+      "properties": {
+        "alg": {
+          "const": "ES256"
+        },
+        "typ": {
+          "const": "client-authentication+jwt"
+        },
+        "kid": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "claims": {
+      "type": "object",
+      "required": [
+        "iss",
+        "sub",
+        "aud",
+        "jti",
+        "exp",
+        "iat"
+      ],
+      "properties": {
+        "iss": {
+          "type": "string",
+          "pattern": "^https://[^/?#@]+/\\.well-known/agent-client/[^?#]+$"
+        },
+        "sub": {
+          "type": "string",
+          "pattern": "^https://[^/?#@]+/\\.well-known/agent-client/[^?#]+$"
+        },
+        "aud": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "jti": {
+          "type": "string",
+          "minLength": 1
+        },
+        "iat": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "exp": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

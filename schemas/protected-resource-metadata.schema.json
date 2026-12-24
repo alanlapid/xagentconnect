@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.1/protected-resource-metadata.schema.json",
+  "title": "Inbox protected resource metadata (RFC 9728)",
+  "$comment": "xAgentConnect v0.1, section 4.3. The specification text prevails.",
+  "type": "object",
+  "required": [
+    "resource",
+    "authorization_servers"
+  ],
+  "properties": {
+    "resource": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "authorization_servers": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^https://"
+      },
+      "minItems": 1
+    }
+  }
+}

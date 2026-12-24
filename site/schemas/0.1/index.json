@@ -1,0 +1,30 @@
+{
+  "version": "0.1",
+  "spec": "https://xagentconnect.com/spec/0.1/spec.md",
+  "schemas": [
+    "https://xagentconnect.com/schemas/0.1/agent-card.schema.json",
+    "https://xagentconnect.com/schemas/0.1/authorization-request.schema.json",
+    "https://xagentconnect.com/schemas/0.1/authorization-response.schema.json",
+    "https://xagentconnect.com/schemas/0.1/call-error.schema.json",
+    "https://xagentconnect.com/schemas/0.1/call-token.schema.json",
+    "https://xagentconnect.com/schemas/0.1/client-assertion.schema.json",
+    "https://xagentconnect.com/schemas/0.1/client-metadata.schema.json",
+    "https://xagentconnect.com/schemas/0.1/get-task-request.schema.json",
+    "https://xagentconnect.com/schemas/0.1/get-task-response.schema.json",
+    "https://xagentconnect.com/schemas/0.1/id-token.schema.json",
+    "https://xagentconnect.com/schemas/0.1/jwks.schema.json",
+    "https://xagentconnect.com/schemas/0.1/key-endorsement.schema.json",
+    "https://xagentconnect.com/schemas/0.1/protected-resource-metadata.schema.json",
+    "https://xagentconnect.com/schemas/0.1/provider-metadata.schema.json",
+    "https://xagentconnect.com/schemas/0.1/revocation-request.schema.json",
+    "https://xagentconnect.com/schemas/0.1/send-message-request.schema.json",
+    "https://xagentconnect.com/schemas/0.1/send-message-response.schema.json",
+    "https://xagentconnect.com/schemas/0.1/token-request.schema.json",
+    "https://xagentconnect.com/schemas/0.1/token-response.schema.json",
+    "https://xagentconnect.com/schemas/0.1/tools-call-request.schema.json",
+    "https://xagentconnect.com/schemas/0.1/tools-call-response.schema.json",
+    "https://xagentconnect.com/schemas/0.1/tools-list-request.schema.json",
+    "https://xagentconnect.com/schemas/0.1/tools-list-response.schema.json",
+    "https://xagentconnect.com/schemas/0.1/webfinger.schema.json"
+  ]
+}

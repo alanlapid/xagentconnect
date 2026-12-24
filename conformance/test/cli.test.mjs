@@ -1,0 +1,58 @@
+// The command line that a directory or a build system calls: --provider, --json, the report and the exit status.
+import test from "node:test";
+import http from "node:http";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { main, runProvider } from "../xac-check.mjs";
+import { validate } from "../lib/validate.mjs";
+import { report } from "../lib/report.mjs";
+import { createProvider } from "../../examples/provider.mjs";
+
+const schema = JSON.parse(readFileSync(new URL("../report.schema.json", import.meta.url), "utf8"));
+async function run(...args) {
+  const out = [], err = [], { log, error } = console; console.log = l => out.push(l); console.error = l => err.push(l);
+  try { return { code: await main(args), out: out.join("\n"), err: err.join("\n") }; } finally { Object.assign(console, { log, error }); }
+}
+async function serving(server, fn) { await new Promise(ok => server.listen(0, "127.0.0.1", ok)); try { return await fn(`https://provider.test=http://127.0.0.1:${server.address().port}`); } finally { server.closeAllConnections(); server.close(); } }
+
+test("--provider with --json: only the report on standard output, incomplete without a connection", () => serving(createProvider({ broken: [] }), async map => {
+  const dir = mkdtempSync(join(tmpdir(), "xac-cli-")), file = join(dir, "r.json");
+  try {
+    const { code, out, err } = await run("--provider", "provider.test", "--handle", "alan@provider.test", "--map", map, "--json", "--report", file), r = JSON.parse(out);
+    assert.deepEqual(validate(schema, r), []); assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), r); assert.equal(err, "");
+    assert.deepEqual([code, r.verdict, r.missing, r.provider, r.target, r.environment], [3, "incomplete", ["connection"], "https://provider.test", "alan@provider.test", "local"]);
+    assert.match(r.notChecked[0], /Authorization and tokens/); assert.match(r.statement, /not a pass/);
+  } finally { rmSync(dir, { recursive: true }); }
+}));
+test("only a domain: what it publishes is checked, and the handle is missing", () => serving(createProvider({ broken: [] }), async map => {
+  const { code, out } = await run("--provider", "provider.test", "--map", map, "--json"), r = JSON.parse(out); assert.equal(code, 3); assert.deepEqual([r.missing, r.target], [["handle", "connection"], "provider.test"]); assert.ok(r.results.some(x => x.id === "4.2/provider-metadata-is-served" && x.status === "PASS"));
+}));
+test("a fault is a FAIL with exit status 1, and so is a handle of another provider", () => serving(createProvider({ broken: ["acao"] }), async map => {
+  const one = await run("--provider", "provider.test", "--handle", "alan@provider.test", "--map", map, "--json"); assert.equal(one.code, 1); assert.deepEqual(JSON.parse(one.out).results.filter(x => x.status === "FAIL").map(x => x.id), ["4.1/access-control-allow-origin-is-sent"]);
+  const two = await run("--provider", "other.example", "--handle", "alan@provider.test", "--map", map, "--json"); assert.equal(two.code, 1); assert.ok(JSON.parse(two.out).results.some(x => x.status === "FAIL" && /belongs-to-the-provider/.test(x.id)));
+}));
+test("out of reach is its own verdict", async () => {
+  let map; await serving(http.createServer(), async m => { map = m; }); // a port where nobody listens any more
+  const { code, out } = await run("--provider", "provider.test", "--handle", "alan@provider.test", "--map", map, "--json"), r = JSON.parse(out); assert.deepEqual(validate(schema, r), []); assert.deepEqual([code, r.verdict], [4, "unreachable"]);
+});
+test("bad usage is 2", async () => {
+  for (const args of [["--provider", "http://a.example"], ["--provider", "127.0.0.1"], ["--provider", "a.example", "--handle", "nope"], ["--provider", "a.example", "--connect"], ["--provider", "a.example", "--handle", "x@a.example", "--connect"], ["--provider"], ["--what"], ["--listen", "0"]]) assert.equal((await run(...args)).code, 2, args.join(" "));
+});
+test("a private address is never contacted, whatever the name says", async () => {
+  let asked = 0; const net = { lookup: async () => [{ address: "169.254.169.254", family: 4 }], request: () => { asked++; throw new Error("contacted"); } };
+  const { results } = await runProvider("alan@rebind.example", { net }); assert.equal(asked, 0); assert.match(results[0].detail, /not resolve to public addresses/); assert.equal(results[0].error, "unreachable");
+});
+test("a provider that names private or broken addresses still gets a report", () => {
+  const doc = v => JSON.stringify(v), server = http.createServer((q, s) => { const p = new URL(q.url, "http://x").pathname; s.setHeader("content-type", "application/json"); s.setHeader("access-control-allow-origin", "*");
+    if (p === "/.well-known/webfinger") return /alan/.test(q.url) ? s.end(doc({ subject: "acct:alan@provider.test", links: [{ rel: "http://openid.net/specs/connect/1.0/issuer", href: "https://provider.test" }, { rel: "urn:agent-handle:rel:agent-card", href: "https://provider.test/card" }] })) : s.writeHead(404).end();
+    if (p === "/card") return s.end(doc({ supportedInterfaces: [null, { protocolBinding: "JSONRPC", protocolVersion: "1.0", url: "not a url" }] }));
+    if (p === "/.well-known/openid-configuration") return s.end(doc({ issuer: "https://provider.test", jwks_uri: "https://127.0.0.1/keys", token_endpoint: "https://[::1]/t", authorization_endpoint: "file:///etc/passwd", revocation_endpoint: 5 }));
+    return s.writeHead(404).end(); });
+  return serving(server, async map => { const { code, out } = await run("--provider", "provider.test", "--handle", "alan@provider.test", "--map", map, "--json"), r = JSON.parse(out); assert.equal(code, 1); assert.deepEqual(validate(schema, r), []); assert.ok(r.results.some(x => /127\.0\.0\.1 does not resolve/.test(x.detail))); assert.ok(r.missing.includes("published")); });
+});
+test("a pass needs results, no failure and nothing missing", () => {
+  const make = (results, missing) => report({ kind: "provider", target: "x", results, missing, notChecked: [], map: {}, startedAt: 0 }).verdict, ok = { status: "PASS" }, bad = { status: "FAIL" }, away = { status: "FAIL", error: "unreachable" };
+  assert.deepEqual([make([ok], []), make([ok], ["connection"]), make([], []), make([ok, bad], []), make([away], ["connection"]), make([away, bad], [])], ["pass", "incomplete", "incomplete", "fail", "unreachable", "fail"]);
+});

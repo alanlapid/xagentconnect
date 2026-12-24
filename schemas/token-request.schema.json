@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.1/token-request.schema.json",
+  "title": "Token request form parameters",
+  "$comment": "xAgentConnect v0.1, sections 6.1, 6.4 and 6.6. Only a code exchange after prompt=create omits resource, which this schema cannot check. The method (client assertion or none) is fixed per grant, which this schema cannot express. The specification text prevails.",
+  "type": "object",
+  "required": [
+    "grant_type",
+    "client_id"
+  ],
+  "properties": {
+    "grant_type": {
+      "enum": [
+        "authorization_code",
+        "refresh_token"
+      ]
+    },
+    "client_id": {
+      "type": "string",
+      "pattern": "^https://[^/?#@]+/\\.well-known/agent-client/[^?#]+$"
+    },
+    "resource": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "client_assertion_type": {
+      "const": "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"
+    },
+    "client_assertion": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "anyOf": [
+    {
+      "properties": {
+        "grant_type": {
+          "const": "authorization_code"
+        }
+      },
+      "required": [
+        "code",
+        "redirect_uri",
+        "code_verifier"
+      ]
+    },
+    {
+      "properties": {
+        "grant_type": {
+          "const": "refresh_token"
+        }
+      },
+      "required": [
+        "refresh_token",
+        "resource"
+      ]
+    }
+  ],
+  "allOf": [
+    {
+      "anyOf": [
+        {
+          "required": [
+            "client_assertion",
+            "client_assertion_type"
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "client_assertion"
+                ]
+              },
+              {
+                "required": [
+                  "client_assertion_type"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

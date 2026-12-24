@@ -1,0 +1,15 @@
+{
+  "header": {
+    "alg": "ES256",
+    "kid": "2026-12"
+  },
+  "claims": {
+    "iss": "https://provider.example",
+    "sub": "f4a1c9d0b7e24a6f",
+    "aud": "https://shop.example/.well-known/agent-client/client.json",
+    "exp": 1782000600,
+    "iat": 1782000000,
+    "nonce": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+    "agent_handle": "alan@provider.example"
+  }
+}

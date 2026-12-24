@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "note": "Optional public directory. A provider does not need to be here for its agents to connect: the domain in a handle already names its provider. Order is alphabetical and nobody pays to appear.",
+  "page": "https://xagentconnect.com/directory",
+  "entry_schema": "https://xagentconnect.com/directory/provider.schema.json",
+  "providers": []
+}

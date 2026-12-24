@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.1/id-token.schema.json",
+  "title": "ID token, decoded",
+  "$comment": "xAgentConnect v0.1, section 6.4. The ID token of a code exchange must contain the nonce of the request and one from a refresh may omit it, which this schema cannot check. The specification text prevails.",
+  "type": "object",
+  "required": [
+    "header",
+    "claims"
+  ],
+  "properties": {
+    "header": {
+      "type": "object",
+      "required": [
+        "alg"
+      ],
+      "properties": {
+        "alg": {
+          "const": "ES256"
+        }
+      }
+    },
+    "claims": {
+      "type": "object",
+      "required": [
+        "iss",
+        "sub",
+        "aud",
+        "exp",
+        "iat",
+        "agent_handle"
+      ],
+      "properties": {
+        "iss": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "sub": {
+          "type": "string",
+          "minLength": 1
+        },
+        "aud": {
+          "type": [
+            "string",
+            "array"
+          ]
+        },
+        "exp": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "iat": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "nonce": {
+          "type": "string",
+          "minLength": 1
+        },
+        "agent_handle": {
+          "type": "string",
+          "pattern": "^([a-z0-9._-]{1,64}@)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$",
+          "maxLength": 318
+        }
+      }
+    }
+  }
+}

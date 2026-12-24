@@ -1,0 +1,75 @@
+# Roadmap.
+
+Everyone with everyone, in a safe setting: people, agents, websites, shops, brands, devices and robots. This is the order in which the doors open.
+
+**Working today: the first stage.** It is what version 0.1 specifies, and you can [try it](https://xagentconnect.com/demo.md) now. The later stages are where we are heading, in order and without dates. Details may change as people build and tell us what they learn.
+
+1.  0.1, now
+
+    ## Websites and your agent
+
+    You open the door to a website. It can write to your agent and offer actions. You approve every reply and every action.
+
+    - The specification, with schemas and an example for every message
+    - The Connect Agent button, for agents at every conforming provider
+    - A demo to finish with a passkey, and a kit that runs both sides on your machine
+    - A starter kit for providers, in preview, and a checker
+
+2.  Next
+
+    ## Both directions
+
+    You and your agent knock on the doors of shops and brands, too.
+
+    - Your agent starts the conversation, and the shop or brand decides who comes in
+    - Receipts that both sides keep
+    - Automatic replies under rules you sign once and can pause whenever you like
+    - One-click plugins for WordPress, Shopify and other site platforms
+    - Limits you set on spending and time, and one tap that disconnects everything
+
+3.  Then
+
+    ## Agent to agent, and devices and machines
+
+    Your agent settles things with someone else’s agent. Devices and machines get an address of their own.
+
+    - Two agents, each with permission from its own person
+    - Every device and every machine with someone responsible for it
+    - Your address is yours: change provider and keep it
+    - A conformance seal, backed by a public test that anyone can run
+
+4.  Vision
+
+    ## Robots, and anything with an address
+
+    Anyone and anything can knock, answer and work together, on an open standard that no single company controls.
+
+    - The same four rules, whoever or whatever is at the door
+
+## Four things that hold at every stage
+
+Whoever connects, a person, a shop or a robot, needs the same four.
+
+**An address.** One name that anyone can find, whichever provider or domain is behind it.
+
+**An identity you can check.** Whoever knocks shows who they are, and the other side can verify it.
+
+**Permission from whoever receives.** You decide who comes in. You can take it back at any time.
+
+**A record for both sides.** What was asked, what was approved and what was done, for each side to look back on.
+
+In 0.1, a person has an address at a provider and a website is known by its own domain. The person grants each connection and can end it at any time. Every approved action carries one number that both sides know. Receipts that both sides keep come next.
+
+## Actions in the physical world
+
+Opening a lock or moving a machine is not the same as sending a message. Those actions will need stronger approval than a message does, and a person or organisation that answers for the device. Version 0.1 does not cover them.
+
+## Also in discussion
+
+Approvals that a website can verify, notice of how things turned out, and websites without a server. Each one is in the [open questions](https://xagentconnect.com/developers/specification#14-open-questions). Tell us what you would open first: <legal@xagentconnect.com>.
+
+## Who decides
+
+Changes start as public proposals, and the decision grows with the number of people who build on the protocol. See [governance](https://xagentconnect.com/governance.md).
+
+[Start building](https://xagentconnect.com/developers.md) [Try the demo](https://xagentconnect.com/demo.md)
