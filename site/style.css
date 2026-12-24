@@ -136,6 +136,7 @@ th,td{text-align:left;vertical-align:top;padding:.65rem .85rem;border-bottom:1px
 tbody tr:last-child>*{border-bottom:0}
 .toc{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:1.25rem 0}
 .toc summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.toc summary::after{content:"+";margin-left:auto;font:400 1.4rem var(--mono);color:var(--accent)}.toc[open] summary::after{content:"\2212"}
 .toc ul,.check{list-style:none;padding-left:0}.check li{padding-left:1.6rem;position:relative}.check li::before{content:"\2610";position:absolute;left:0}
 
 footer{margin-top:5rem;border-top:1px solid var(--line);padding:1.75rem 0 2.5rem;font-size:.875rem;color:var(--muted)}
@@ -239,7 +240,7 @@ a.connected{color:var(--ink);text-decoration:none;display:inline-flex;align-item
 .donebox{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;background:var(--surface);padding:.85rem 1rem}
 .donebox p:last-child{margin-bottom:0}
 .fix{border-bottom:1px solid var(--line)}
-.fix summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+.fix summary{min-height:48px;padding:.5rem 0;display:flex;align-items:center;cursor:pointer;font-weight:600;overflow-wrap:anywhere}
 .fix p{color:var(--muted)}
 .prose .code{margin-bottom:1rem}
 .prose h3{margin-top:1.5rem}
