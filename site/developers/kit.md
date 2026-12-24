@@ -33,7 +33,7 @@ PASS  8.3  a retry returns the stored result or an in-progress error
 PASS  8.3  rejects the same approval_id with other arguments
 PASS  8.5  that rejection is 409 with reason approval_conflict
 
-52 passed, 0 failed, 0 warnings, 0 skipped
+53 passed, 0 failed, 0 warnings, 0 skipped
 ```
 
 ## The checker
@@ -44,7 +44,7 @@ PASS  8.5  that rejection is 409 with reason approval_conflict
 
 **Your own side.** Run it against the local provider or shop: [Test your own side](https://xagentconnect.com/examples/demo/README.md).
 
-**Exit status.** 0 no failure, 1 at least one FAIL, 2 wrong usage.
+**Exit status.** 0 no failure, 1 at least one FAIL, 2 wrong usage. Started with `--provider` or `--site`, also 3 incomplete and 4 out of reach.
 
 **Care.** Run it only against systems you own or may test. `--call` runs a real action.
 

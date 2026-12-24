@@ -473,12 +473,12 @@ TOOLS = (intro("Tools.", "A checker, a local provider and shop, and the wire for
     + '<p>' + KIT_PREVIEW + '</p>'
     + '<h2>Run it all</h2>' + sh("Terminal", DEMO_CHECK)
     + done("the shop is connected and the checker prints <code>0 failed</code> with <code>--connection</code>. It ends like this, followed by the list of what to review by hand:")
-    + sh("Real output, checker against the local demo shop", "PASS  5    client_id is an https URL under /.well-known/agent-client/\n...\nPASS  8.3  a retry returns the stored result or an in-progress error\nPASS  8.3  rejects the same approval_id with other arguments\nPASS  8.5  that rejection is 409 with reason approval_conflict\n\n52 passed, 0 failed, 0 warnings, 0 skipped")
+    + sh("Real output, checker against the local demo shop", "PASS  5    client_id is an https URL under /.well-known/agent-client/\n...\nPASS  8.3  a retry returns the stored result or an in-progress error\nPASS  8.3  rejects the same approval_id with other arguments\nPASS  8.5  that rejection is 409 with reason approval_conflict\n\n53 passed, 0 failed, 0 warnings, 0 skipped")
     + '<h2>The checker</h2>' + rows([
         ("Checks", "Some testable MUSTs: discovery, metadata, keys and refusals. With <code>--connection</code>, also messages, call tokens, MCP errors and retries."),
         ("Reading the result", "It is partial. Without <code>--connection</code> it only sees what you publish. Each run prints what is left to review by hand."),
         ("Your own side", "Run it against the local provider or shop: <a href=\"/examples/demo/README.md\">Test your own side</a>."),
-        ("Exit status", "0 no failure, 1 at least one FAIL, 2 wrong usage."),
+        ("Exit status", "0 no failure, 1 at least one FAIL, 2 wrong usage. Started with <code>--provider</code> or <code>--site</code>, also 3 incomplete and 4 out of reach."),
         ("Care", "Run it only against systems you own or may test. <code>--call</code> runs a real action.")])
     + '<h2>The local demo</h2><p><code>npm run demo</code> runs a minimal provider and a pretend shop. Open the setup link it prints, create the owner with a passkey (a person does this), then walk from handle to approved call. It is a demonstration, not production software.</p>'
     + '<h2>If something fails</h2>' + problems([
