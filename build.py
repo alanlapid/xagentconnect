@@ -24,7 +24,8 @@ CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'se
        "img-src 'self' data:; base-uri 'none'; form-action 'none'")
 # Launch switch. While False every page asks search engines not to index it.
 PUBLISH = True
-# The design paper for version 0.1, on Zenodo.
+# The two papers on Zenodo: the position paper and the design paper for version 0.1.
+POSITION = "https://doi.org/10.5281/zenodo.25609919"
 PAPER = "https://doi.org/10.5281/zenodo.25609142"
 # Launch switch: True once anyone can open the repository. Until then the governance page says how to send a proposal by email.
 PROPOSALS_OPEN = True
@@ -144,7 +145,7 @@ def page(name, title, desc, body, cls="", base="", frame=None, lang="en", other=
 <footer{chrome}><div class="wrap">
 <p>xAgentConnect: an open specification for the agent web. Text CC BY 4.0, code and examples Apache-2.0.</p>
 <p>Initiated by Alan D. Lapid.</p>
-<p class="foot"><a href="{base}build-with-ai.html">Build with your AI</a> <a href="{base}llms.txt">llms.txt</a> <a href="{base}ask.txt">ask.txt</a> <a href="{base}governance.html">Governance</a> <a href="{PAPER}" rel="noopener noreferrer">Paper</a>{DIRECTORY_LINK}{twin}</p>
+<p class="foot"><a href="{base}build-with-ai.html">Build with your AI</a> <a href="{base}llms.txt">llms.txt</a> <a href="{base}ask.txt">ask.txt</a> <a href="{base}governance.html">Governance</a> <a href="{POSITION}" rel="noopener noreferrer">Position paper</a> <a href="{PAPER}" rel="noopener noreferrer">Design paper</a>{DIRECTORY_LINK}{twin}</p>
 <p class="foot legalfoot" lang="{lang}">{legal.footer_links(lang, base)}</p>
 </div></footer>
 <script src="{base}button/connect-agent.js"></script>

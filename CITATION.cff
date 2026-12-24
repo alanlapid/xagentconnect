@@ -15,3 +15,11 @@ preferred-citation:
   year: 2026
   doi: "10.5281/zenodo.25609142"
   url: "https://doi.org/10.5281/zenodo.25609142"
+references:
+  - type: generic
+    title: "The Front Door of the Agent Economy: four requirements for communication between people, agents and machines"
+    authors:
+      - family-names: "Lapid"
+        given-names: "Alan Daniel"
+    year: 2026
+    doi: "10.5281/zenodo.25609919"

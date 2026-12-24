@@ -68,6 +68,7 @@ An assistant that speaks MCP can connect to https://xagentconnect.com/api/mcp (S
 
 ## Optional
 
+- [Position paper: The Front Door of the Agent Economy](https://doi.org/10.5281/zenodo.25609919): four requirements for communication between people, agents and machines (preprint, Zenodo)
 - [Design paper](https://doi.org/10.5281/zenodo.25609142): the problem, the design and its alternatives, the threat analysis and related work (preprint, Zenodo)
 - [xAgentConnect: A door where there was none. You hold the key.](https://xagentconnect.com/index.md): The open protocol between people, agents and machines. Today it connects any website with agents at every conforming provider: integrate once, on infrastructure everyone shares.
 - [Demo](https://xagentconnect.com/demo.md): Press Connect Agent, pick a name and approve with a passkey, on this device or your phone. No account, no email, no password. Done in a minute.
