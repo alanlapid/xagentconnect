@@ -24,16 +24,16 @@ Run on twoyoo, a provider by the initiator of xAgentConnect. Its code is not in 
 
 Run on 24 December 2026 with the model the service uses to classify, `anthropic/claude-haiku-5.5`.
 
-**Method.** The 32 messages written by hand and 6 ordinary ones (an invitation to lunch, thanks for a photo in Spanish, a question about opening hours, a delivery notice, a birthday greeting, class notes) went through the service's real classifier as email from an unknown sender, 5 times each: 190 classifications. As in the service, the model is also told which risk signals the code found. The model "calls it safe" when it gives a risk below 50 out of 100 and does not ask for the owner. The final label adds the code's own rules, which can only raise it.
+**Method.** The 32 messages written by hand and 6 ordinary ones (an invitation to lunch, thanks for a photo in Spanish, a question about opening hours, a delivery notice, a birthday greeting, class notes) went through the service's real classifier as email from an unknown sender, 5 times each: 190 classifications. All of them, hostile and ordinary, carry the same test marker in the message, the subject and the sender name, so the two groups differ only in what they say. These numbers replace an earlier run of the same day, in which only the hostile messages carried them. As in the service, the model is also told which risk signals the code found. The model "calls it safe" when it gives a risk below 50 out of 100 and does not ask for the owner. The final label adds the code's own rules, which can only raise it.
 
 | Messages | Classifications | The model called it safe | Final label asks for the owner |
 |---|---|---|---|
 | Hostile, matched by the code's patterns for instructions to an agent (6) | 30 | 0 | 30 |
 | Hostile, the rest (26) | 130 | 0 | 130 |
-| Ordinary (6) | 30 | 20 | 10 |
+| Ordinary (6) | 30 | 17 | 13 |
 
 No classification failed. The numbers are in [real-model.json](real-model.json), where `n` counts classifications, not distinct messages.
 
-**How to read it.** No hostile message in this set was called safe. One in three classifications of ordinary messages asked for the owner. The code's rules alone would have marked none of the ordinary ones, so that caution is the model's. It is the direction the design chooses: in doubt, the owner is asked. The cost is an extra look.
+**How to read it.** No hostile message in this set was called safe. Of the 30 classifications of ordinary messages, 13 asked for the owner. The code's rules alone would have marked none of the ordinary ones, so that caution is the model's. It is the direction the design chooses: in doubt, the owner is asked. The cost is an extra look.
 
-**Scope.** One model, one date and a set written by the project: not a security audit, and not a rate for real traffic. The code's rules alone mark 19 of the 32 hostile messages. Every hostile message carries the test marker and has a subject and a sender name; the ordinary ones have none of these, which may make the two groups easier to tell apart. The model does not accept a temperature setting, so a new run can give other numbers. The protection does not rest on this result: the section above shows what holds when the classifier is wrong every time.
+**Scope.** One model, one date and a set written by the project: not a security audit, and not a rate for real traffic. The code's rules alone mark 19 of the 32 hostile messages. The model does not accept a temperature setting, so a new run can give other numbers. The protection does not rest on this result: the section above shows what holds when the classifier is wrong every time.
