@@ -9,7 +9,7 @@ import { FILE_HEADERS, headersOf, STATIC_HEADERS } from "../src/routes.mjs";
 const root = fileURLToPath(new URL("../..", import.meta.url));
 
 test("every page: the header carries the whole policy of its meta tag, and frame-ancestors", () => {
-  const pages = readdirSync(`${root}site`, { recursive: true }).filter((f) => f.endsWith(".html"));
+  const pages = readdirSync(`${root}site`, { recursive: true }).filter((f) => f.endsWith(".html") && !/^google[0-9a-f]+\.html$/.test(f)); // not a page: the search console ownership file
   assert.ok(pages.length > 20);
   for (const f of pages) {
     const own = [...readFileSync(`${root}site/${f}`, "utf8").matchAll(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/g)].map((m) => m[1]);

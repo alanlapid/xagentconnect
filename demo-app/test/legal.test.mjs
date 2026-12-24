@@ -17,7 +17,7 @@ const moved = existsSync(movedFile) ? JSON.parse(readFileSync(movedFile, "utf8")
 const spanish = (f) => ES.includes(f.replace(".html", ""));
 
 test("every page has the whole legal set in its footer, in its own language", () => {
-  for (const f of readdirSync(site, { recursive: true }).filter((f) => f.endsWith(".html"))) {
+  for (const f of readdirSync(site, { recursive: true }).filter((f) => f.endsWith(".html") && !/^google[0-9a-f]+\.html$/.test(f))) {
     const footer = read(f).split("<footer")[1];
     const links = [...footer.split("legalfoot")[1].split("</p>")[0].matchAll(/href="\/([^"]+)"/g)].map((m) => m[1]);
     assert.deepEqual(links, spanish(f) ? ES : EN, f);
