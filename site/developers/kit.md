@@ -1,6 +1,6 @@
 # Tools.
 
-A checker, a local provider and shop, and the wire formats. One download, Node 20 or later, no dependencies.
+A checker, a local provider and shop, and the wire formats. One download, Node 20 or later, no dependencies. On Windows, use WSL or Git Bash.
 
 [Download the kit](https://xagentconnect.com/xagentconnect-kit.tar.gz) [Schemas and examples](https://xagentconnect.com/schemas/index.json)
 

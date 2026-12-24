@@ -53,12 +53,13 @@ Claude Code, Cursor, Codex, ChatGPT, Claude, twoyoo or any other: you choose.
     **Terminal**
 
     ``` sh
+    # open your site at http://localhost:3000
     npm run demo -- --save conn.json \
-      --site https://your-site.example=http://127.0.0.1:3000
+      --site https://your-site.example=http://localhost:3000
     # once your site is connected, in a second terminal
     node conformance/xac-check.mjs site \
       https://your-site.example/.well-known/agent-client/client.json \
-      --map https://your-site.example=http://127.0.0.1:3000 \
+      --map https://your-site.example=http://localhost:3000 \
       --connection conn.json
     ```
 

@@ -23,7 +23,7 @@ export async function startDemo({ providerPort = 4101, sitePort = 4102, now, oth
   // Test keys and tokens only: they belong to this process and mean nothing once it stops.
   const onConnection = save && (part => writeFileSync(save, JSON.stringify({ ...(existsSync(save) ? JSON.parse(readFileSync(save, "utf8")) : {}), ...part }, null, 2) + "\n", { mode: 0o600 }));
   const provider = createProvider({ transport, now, onConnection, retryBase }), site = createSite({ transport, now, onConnection });
-  const listen = (server, port) => new Promise((done, failed) => server.once("error", failed).listen(port, "127.0.0.1", () => done(server.address().port)));
+  const listen = (server, port) => new Promise((done, failed) => server.once("error", e => failed(e.code === "EADDRINUSE" ? new Error(`Port ${port} is in use. Set PROVIDER_PORT or SITE_PORT to another one.`) : e)).listen(port, "127.0.0.1", () => done(server.address().port)));
   const p = await listen(provider.server, providerPort), s = await listen(site.server, sitePort);
   transport.add(ISSUER, p, "provider.localhost");
   transport.add(SITE, s, "shop.localhost");
@@ -42,7 +42,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
     else if (args[i] === "--save" && args[i + 1]) save = args[i + 1];
     else { console.error("Options: --site https://your-site.example=http://127.0.0.1:PORT  --provider https://your-provider.example=http://127.0.0.1:PORT  --save conn.json"); process.exit(2); }
   }
-  const demo = await startDemo({ others, save, providerPort: Number(process.env.PROVIDER_PORT ?? 4101), sitePort: Number(process.env.SITE_PORT ?? 4102) });
+  const demo = await startDemo({ others, save, providerPort: Number(process.env.PROVIDER_PORT ?? 4101), sitePort: Number(process.env.SITE_PORT ?? 4102) })
+    .catch(e => { console.error(e.message); process.exit(1); });
   console.log(`xAgentConnect DEMONSTRATION. Not production-safe. Listening on 127.0.0.1 only. Ctrl+C to stop.
 
 1. Create the demo owner (needs a passkey):  ${demo.setupUrl}

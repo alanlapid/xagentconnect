@@ -40,6 +40,7 @@ export async function main(argv, { say = line => console.error(line), hooks } = 
   try {
     for (let i = 0; i < args.length; i++) {
       const name = args[i], value = () => { if (args[i + 1] === undefined) throw new Error(`${name} needs a value`); return args[++i]; };
+      if (name === "--help" || name === "-h") { console.log(USAGE); return 0; }
       if (name === "--json") asJson = true;
       else if (name === "--connect") connect = true;
       else if (name === "--report") file = value();

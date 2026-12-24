@@ -59,12 +59,13 @@ List the steps only I can do. Never ask me for a password or a secret in chat.</
 tar xzf xagentconnect-kit.tar.gz &amp;&amp; cd xagentconnect-kit
 npm run demo</code></pre></figure></li>
 <li><div><h3 id="hand-it-to-your-coding-agent">Hand it to your coding agent</h3><p>Paste the prompt above into the assistant that works on your project. It asks what you want to build, writes it and runs the check. Prefer to do it yourself? Take the <a href="/developers/website">site guide</a> or the <a href="/developers/provider">provider guide</a>.</p></div></li>
-<li><div><h3 id="check-your-work">Check your work</h3><p>Connect your site to the local provider first, then point the checker at it with that connection. It covers part of the specification and lists what is left to review by hand. <a href="/developers/kit">More on the tools</a>.</p></div><figure class="code"><figcaption>Terminal<button type="button" class="copy" data-copy="snip-check" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="Terminal: Check your work"><code id="snip-check">npm run demo -- --save conn.json \
-  --site https://your-site.example=http://127.0.0.1:3000
+<li><div><h3 id="check-your-work">Check your work</h3><p>Connect your site to the local provider first, then point the checker at it with that connection. It covers part of the specification and lists what is left to review by hand. <a href="/developers/kit">More on the tools</a>.</p></div><figure class="code"><figcaption>Terminal<button type="button" class="copy" data-copy="snip-check" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="Terminal: Check your work"><code id="snip-check"># open your site at http://localhost:3000
+npm run demo -- --save conn.json \
+  --site https://your-site.example=http://localhost:3000
 # once your site is connected, in a second terminal
 node conformance/xac-check.mjs site \
   https://your-site.example/.well-known/agent-client/client.json \
-  --map https://your-site.example=http://127.0.0.1:3000 \
+  --map https://your-site.example=http://localhost:3000 \
   --connection conn.json</code></pre></figure></li>
 </ol><h2 id="what-is-ready">What is ready</h2><dl class="rows"><div><dt>Specification</dt><dd><a href="/developers/specification">v0.1</a>, open for review, with <a href="/developers/schemas">schemas and an example</a> for every message.</dd></div><div><dt>Something to run</dt><dd>A <a href="/developers/kit">kit</a> with a local provider, a shop and a checker. Node 20, no dependencies, no account.</dd></div><div><dt>Something to ship</dt><dd>The standard <a href="/developers/button">Connect Agent button</a>, for agents at every conforming provider. For twoyoo agents today, <a href="/developers/connect-with-twoyoo">Link twoyoo</a>, in beta.</dd></div><div><dt>A say in it</dt><dd>Who decides, and how to propose a change: <a href="/governance">governance</a>.</dd></div><div><dt>For machines</dt><dd><a href="/llms.txt">llms.txt</a>, <a href="/llms-full.txt">llms-full.txt</a>, a <a href="/developers/mcp">setup server</a>, and every page in Markdown.</dd></div></dl></section>
 <nav class="kcaround" aria-label="Previous and next"><a class="next" href="/developers/quickstart"><span>Next</span>Integrate with your agent</a></nav></div>

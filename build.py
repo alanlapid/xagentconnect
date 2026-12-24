@@ -468,7 +468,7 @@ node conformance/xac-check.mjs site \\
 
 KIT_PREVIEW = ('The <a href="/developers/provider-kit">provider starter kit</a> in this download is a <b>preview, not yet for production use</b>. It runs the whole protocol, except the optional sign-up of section 6.6, and passes the conformance checker with a real connection, '
   + 'so you can build and test on it today. It is also on npm: <code>npm install xagentconnect-provider-kit@preview</code>.')
-TOOLS = (intro("Tools.", "A checker, a local provider and shop, and the wire formats. One download, Node 20 or later, no dependencies.")
+TOOLS = (intro("Tools.", "A checker, a local provider and shop, and the wire formats. One download, Node 20 or later, no dependencies. On Windows, use WSL or Git Bash.")
   + prose(f'<p class="actions"><a class="btn" href="{agentkit.KIT}" download>Download the kit</a><a class="btn quiet" href="schemas/index.json">Schemas and examples</a></p>'
     + '<p>' + KIT_PREVIEW + '</p>'
     + '<h2>Run it all</h2>' + sh("Terminal", DEMO_CHECK)
@@ -487,8 +487,8 @@ TOOLS = (intro("Tools.", "A checker, a local provider and shop, and the wire for
         ("served as application/json", "Serve the client metadata with <code>Content-Type: application/json</code> and no redirect.")])))
 
 SITES_EXTRA = (done("your site holds a real connection to the local provider, the checker reports <code>0 failed</code> with <code>--connection</code>, and you have reviewed by hand what it lists as not checked.")
-  + sh("Terminal", f"curl -fsSO {ORIGIN}/{agentkit.KIT}\ntar xzf {agentkit.KIT} && cd xagentconnect-kit\n\n# 1. A local provider that can reach your site on this machine\nnpm run demo -- --site https://your-site.example=http://127.0.0.1:3000 --save conn.json\n\n# 2. Connect your site to alan@provider.test, then, in a second terminal:\nnode conformance/xac-check.mjs site \\\n  https://your-site.example/.well-known/agent-client/client.json \\\n  --map https://your-site.example=http://127.0.0.1:3000 \\\n  --connection conn.json --call your_tool --args '{{}}'")
-  + '<p>In its test configuration your site sends requests for <code>https://provider.test</code> to <code>http://127.0.0.1:4101</code>, and the browser to <code>http://provider.localhost:4101</code>. <a href="/examples/demo/README.md">The steps in full</a>. <code>--call</code> runs a real action: use test data.</p>'
+  + sh("Terminal", f"curl -fsSO {ORIGIN}/{agentkit.KIT}\ntar xzf {agentkit.KIT} && cd xagentconnect-kit\n\n# 1. A local provider that can reach your site on this machine\nnpm run demo -- --site https://your-site.example=http://localhost:3000 --save conn.json\n\n# 2. Connect your site to alan@provider.test, then, in a second terminal:\nnode conformance/xac-check.mjs site \\\n  https://your-site.example/.well-known/agent-client/client.json \\\n  --map https://your-site.example=http://localhost:3000 \\\n  --connection conn.json --call your_tool --args '{{}}'")
+  + '<p>Open your site at <code>http://localhost:3000</code> while you test. In its test configuration your site sends requests for <code>https://provider.test</code> to <code>http://127.0.0.1:4101</code>, and the browser to <code>http://provider.localhost:4101</code>. <a href="/examples/demo/README.md">The steps in full</a>. <code>--call</code> runs a real action: use test data.</p>'
   + '<p>To see how the pieces fit, read <code>examples/demo/site.mjs</code> in the <a href="tools.html">kit</a>: a readable walkthrough of the site side, for learning.</p>')
 SITES_FIX = ('<h2>If something fails</h2>' + problems([
     ("client_id has no query, fragment, username or password", "Serve the file at a plain address: nothing after <code>?</code> or <code>#</code>, and no <code>user@</code> before the host."),
@@ -528,12 +528,13 @@ def ask_panel(ident, title, text):
 PROOF = f"""curl -fsSO {ORIGIN}/{agentkit.KIT}
 tar xzf {agentkit.KIT} && cd xagentconnect-kit
 npm run demo"""
-CHECK = """npm run demo -- --save conn.json \\
-  --site https://your-site.example=http://127.0.0.1:3000
+CHECK = """# open your site at http://localhost:3000
+npm run demo -- --save conn.json \\
+  --site https://your-site.example=http://localhost:3000
 # once your site is connected, in a second terminal
 node conformance/xac-check.mjs site \\
   https://your-site.example/.well-known/agent-client/client.json \\
-  --map https://your-site.example=http://127.0.0.1:3000 \\
+  --map https://your-site.example=http://localhost:3000 \\
   --connection conn.json"""
 
 # What anyone who connects needs: on the home page and the roadmap, and the basis of the design.

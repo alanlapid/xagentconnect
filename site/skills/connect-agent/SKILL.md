@@ -60,11 +60,11 @@ npm run demo      # provider and shop side by side; a person completes it in a b
 Test what you build against the local counterpart, with a real connection. For a site running on port 3000:
 
 ```sh
-npm run demo -- --site https://your-site.example=http://127.0.0.1:3000 --save conn.json
+npm run demo -- --site https://your-site.example=http://localhost:3000 --save conn.json
 # in the site's TEST configuration only: requests for https://provider.test go to http://127.0.0.1:4101,
 # and the browser goes to http://provider.localhost:4101. The person connects the site to alan@provider.test.
 node conformance/xac-check.mjs site https://your-site.example/.well-known/agent-client/client.json \
-  --map https://your-site.example=http://127.0.0.1:3000 --connection conn.json --call your_tool --args '{}'
+  --map https://your-site.example=http://localhost:3000 --connection conn.json --call your_tool --args '{}'
 ```
 
 For a provider, start from `provider-kit/` in the kit, or from npm with `npm install xagentconnect-provider-kit@preview`: it is a preview to build and test on, not yet for production use. Its README is the guide, step by step, and `npm run dev` shows it working. The check for any provider is one command, and a person follows the link it prints: `node conformance/xac-check.mjs --provider your-provider.example --handle name@your-provider.example --map https://your-provider.example=http://localhost:4000 --connect`. Done when it says `PASS`.

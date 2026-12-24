@@ -31,10 +31,10 @@ PLAYWRIGHT=$(npm root -g)/playwright/index.mjs node examples/demo/test/browser.m
 
 `--site` or `--provider` adds one origin of yours, running on this machine, to the two the demo can reach. `--save` writes a file for the checker each time a connection is made. The file holds test keys and tokens of this process only; delete it afterwards.
 
-**A website**, here on port 3000:
+**A website**, here on port 3000. Open it at `http://localhost:3000`, the same address you give below:
 
 ```sh
-npm run demo -- --site https://your-site.example=http://127.0.0.1:3000 --save conn.json
+npm run demo -- --site https://your-site.example=http://localhost:3000 --save conn.json
 ```
 
 1. Your site publishes its real identifiers (`https://your-site.example/...`). In its test configuration, and only there, it sends requests for `https://provider.test` to `http://127.0.0.1:4101` and the browser to `http://provider.localhost:4101`.
@@ -44,7 +44,7 @@ npm run demo -- --site https://your-site.example=http://127.0.0.1:3000 --save co
 
 ```sh
 node conformance/xac-check.mjs site https://your-site.example/.well-known/agent-client/client.json \
-  --map https://your-site.example=http://127.0.0.1:3000 --connection conn.json --call your_tool --args '{}'
+  --map https://your-site.example=http://localhost:3000 --connection conn.json --call your_tool --args '{}'
 ```
 
 **A provider**, here on port 4000. The checker's `--connect` is quicker and covers more ([how](../../conformance/README.md)). This way you also see a shop:

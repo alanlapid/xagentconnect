@@ -11,16 +11,16 @@ curl -fsSO https://xagentconnect.com/xagentconnect-kit.tar.gz
 tar xzf xagentconnect-kit.tar.gz && cd xagentconnect-kit
 
 # 1. A local provider that can reach your site on this machine
-npm run demo -- --site https://your-site.example=http://127.0.0.1:3000 --save conn.json
+npm run demo -- --site https://your-site.example=http://localhost:3000 --save conn.json
 
 # 2. Connect your site to alan@provider.test, then, in a second terminal:
 node conformance/xac-check.mjs site \
   https://your-site.example/.well-known/agent-client/client.json \
-  --map https://your-site.example=http://127.0.0.1:3000 \
+  --map https://your-site.example=http://localhost:3000 \
   --connection conn.json --call your_tool --args '{}'
 ```
 
-In its test configuration your site sends requests for `https://provider.test` to `http://127.0.0.1:4101`, and the browser to `http://provider.localhost:4101`. [The steps in full](https://xagentconnect.com/examples/demo/README.md). `--call` runs a real action: use test data.
+Open your site at `http://localhost:3000` while you test. In its test configuration your site sends requests for `https://provider.test` to `http://127.0.0.1:4101`, and the browser to `http://provider.localhost:4101`. [The steps in full](https://xagentconnect.com/examples/demo/README.md). `--call` runs a real action: use test data.
 
 To see how the pieces fit, read `examples/demo/site.mjs` in the [kit](https://xagentconnect.com/developers/kit.md): a readable walkthrough of the site side, for learning.
 
