@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.1/send-message-request.schema.json",
+  "title": "A2A SendMessage request",
+  "$comment": "xAgentConnect v0.1, section 7.1. The specification text prevails.",
+  "type": "object",
+  "required": [
+    "jsonrpc",
+    "id",
+    "method",
+    "params"
+  ],
+  "properties": {
+    "jsonrpc": {
+      "const": "2.0"
+    },
+    "id": {
+      "type": [
+        "string",
+        "integer"
+      ]
+    },
+    "method": {
+      "const": "SendMessage"
+    },
+    "params": {
+      "type": "object",
+      "required": [
+        "message",
+        "configuration"
+      ],
+      "properties": {
+        "tenant": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "type": "object",
+          "required": [
+            "messageId",
+            "role",
+            "parts"
+          ],
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "role": {
+              "const": "ROLE_USER"
+            },
+            "parts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "anyOf": [
+                  {
+                    "required": [
+                      "text"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "data"
+                    ]
+                  }
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              },
+              "minItems": 1
+            }
+          },
+          "not": {
+            "required": [
+              "taskId"
+            ]
+          }
+        },
+        "configuration": {
+          "type": "object",
+          "required": [
+            "returnImmediately"
+          ],
+          "properties": {
+            "returnImmediately": {
+              "const": true
+            }
+          }
+        }
+      }
+    }
+  }
+}

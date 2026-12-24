@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fff8e8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a201d" media="(prefers-color-scheme: dark)">
+<title>Provider starter kit · xAgentConnect</title>
+<meta name="description" content="Give the people who use your agent a handle: reusable code for the provider side of xAgentConnect, with secure defaults, tests and a guide.">
+<link rel="canonical" href="https://xagentconnect.com/developers/provider-kit">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="xAgentConnect">
+<meta property="og:title" content="Provider starter kit · xAgentConnect">
+<meta property="og:description" content="Give the people who use your agent a handle: reusable code for the provider side of xAgentConnect, with secure defaults, tests and a guide.">
+<meta property="og:url" content="https://xagentconnect.com/developers/provider-kit">
+<meta property="og:image" content="https://xagentconnect.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="xAgentConnect. A door where there was none. You hold the key. An agent arrives, the door opens, and it meets a website.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/dmsans.e0f7dcb94b.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/anonymouspro-regular.27b0cdf3a6.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="text/markdown" href="/developers/provider-kit.md" title="This page in Markdown">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="Index for AI agents">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/button/connect-agent.css">
+<link rel="stylesheet" href="/developers.css">
+</head>
+<body class="kcpage">
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap bar">
+<a class="brand" href="/"><svg class="mark" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="45 45 1599 954"><path fill="currentColor" d="M225.8 308.2L234.5 284.6L250.1 257.0L264.7 239.1L287.5 219.0L307 206.6L335.9 193.9L367.4 185.7L401.3 182.2L438.5 183.4L465.3 187.3L497.9 196.5L526.3 209.6L550.1 226.5L569.1 246.7L582.8 270.1L589.6 289.8L593 310.9L593 485.6L551.2 465.8L513.9 452.1L474.3 441.4L432.4 434.0L397.3 430.8L353.9 430.4L322.1 433.2L276.2 442.5L247 451.8L205.7 470.3L167.9 493.8L134.2 521.7L105.2 553.9L88.8 577.4L69.1 615.5L59.4 642.5L52.8 670.8L49.4 700.1L49.4 729.4L55 771.5L62.4 798.5L78.5 836.7L92.3 860.6L117.6 893.5L147.6 922.6L170.2 939.7L207.3 961.5L234.2 973.2L277.2 986.3L307.4 991.8L338.9 994.6L386.2 994.3L426.8 990.9L466.5 984.0L505.7 972.8L534.9 961.2L573.6 940.8L602.8 921.6L642.1 890.2L672.6 861.4L725.7 795.1L1064.3 299.8L1086.3 272.6L1104.2 254.2L1129.9 232.4L1150.7 218.4L1172.8 206.5L1196.2 196.8L1221.1 189.4L1247.4 184.5L1275.3 182.2L1303.4 182.6L1330.1 185.4L1363.9 192.9L1387.9 201.1L1410.6 211.5L1432.2 224.1L1452.5 238.7L1471.5 255.3L1489.2 273.9L1505.6 294.5L1524.9 323.0L1640.1 253.3L1615.9 218.1L1600.4 198.3L1575.4 170.5L1548 145.0L1518.4 122.0L1486.7 101.8L1452.9 84.5L1429.3 74.7L1392.3 62.8L1366.6 56.9L1326.6 51.0L1299.1 49.2L1255.2 50.0L1226.2 53.0L1198 57.9L1157.4 68.8L1131.4 78.3L1106.3 89.4L1082.2 102.2L1059 116.5L1036.7 132.3L1015.4 149.5L975.7 187.8L957.3 208.7L931.6 242.2L720 547.7L720 407.4L776.8 325.5L704.3 205.8L685.7 180.0L672.4 164.0L643.3 134.4L619.2 114.7L593 97.2L564.8 82.1L523.9 66.2L479.3 55.3L430.7 49.7L404.9 49.0L374.9 50.3L331.1 56.7L289.6 68.3L250.7 84.7L215 105.5L182.9 130.4L163.7 149.1L138.6 180.0L124.5 202.4L112.8 226.1L103.5 250.9L96.9 276.7L91.3 318.9L218.1 341.6ZM609.8 711.8L576.7 750.0L543.1 783.1L508.8 810.9L482.8 828.0L447.4 846.0L420.3 855.6L383.5 863.2L355 865.0L321.4 861.8L289.6 852.7L260.4 838.2L234.8 819.2L213.6 796.3L197.6 770.4L191.8 756.5L187.5 742.1L184.9 727.2L184 712.0L184.9 696.1L187.6 680.8L191.9 666.3L197.7 652.5L205.1 639.4L213.9 627.2L235.6 605.2L262.2 587.2L293.1 573.5L327.6 565.0L365 562.0L402.1 564.4L420.7 567.4L448.2 574.0L466.4 579.7L493.2 590.4L536.4 613.4L561.1 630.2L584.7 649.0L607.1 669.9L626.3 690.6ZM991.6 862.7L1027.7 897.6L1069 929.7L1106.3 952.2L1147.7 970.9L1193.6 984.8L1231 991.6L1271 994.8L1324.1 993.3L1362.2 988.2L1411.3 976.1L1458.2 958.2L1502.4 934.6L1543.4 905.5L1581.1 870.9L1606.8 841.6L1639.6 795.5L1530.9 721.7L1498.5 764.2L1467.3 795.7L1447.1 812.0L1425.9 826.3L1403.5 838.4L1388 845.3L1363.9 853.8L1347.2 858.2L1321.3 862.7L1303.4 864.4L1257.7 863.9L1232.3 860.8L1208.4 855.5L1178.7 845.2L1150.7 830.9L1124.1 812.6L1091.7 783.7L1072.6 762.9L1053.7 740.0L957.9 597.0L879.6 711.6L971.7 840.6ZM757.6 890.2L818.4 991.0L984.5 991.0L839.7 770.1Z"/></svg><span class="wordmark"><b>xAgent</b>Connect</span></a>
+<span class="tag">v0.1</span>
+<nav aria-label="Main"><a href="/#what">What it is</a><a href="/developers" aria-current="true">Developers</a><a href="/roadmap">Roadmap</a><a href="/demo">Demo</a></nav>
+<div class="corner" id="connect-slot"><connect-agent id="connect" data-demo size="small" theme="auto"><a class="connect-agent small auto" href="/demo" translate="no"><span class="t">Connect Agent</span></a></connect-agent></div>
+</div></header>
+<p class="headnote wrap note" id="note-1" role="status"></p>
+
+<main id="main" tabindex="-1">
+<div class="kc wrap">
+<div class="kcside"><div class="kcsearch" id="kc-search" hidden><label class="sr" for="kc-q">Search the developer pages</label><input type="search" id="kc-q" placeholder="Search" autocomplete="off" spellcheck="false" aria-controls="kc-results"><kbd aria-hidden="true">/</kbd><p class="sr" id="kc-count" role="status"></p><ul id="kc-results" hidden></ul></div>
+<details class="kcmenu"><summary><span>Developers</span> Provider starter kit</summary><nav aria-label="Developer pages"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit" aria-current="page">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></details>
+<nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit" aria-current="page">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
+<div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/provider-kit.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/provider-kit.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
+<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#see-it-work">See it work</a></li><li><a href="#put-it-in-your-product">Put it in your product</a></li><li><a href="#the-interfaces">The interfaces</a></li><li><a href="#what-it-decides-for-you">What it decides for you</a></li><li><a href="#what-stays-with-you">What stays with you</a></li><li><a href="#change-the-signing-key">Change the signing key</a></li><li><a href="#for-one-person-on-their-own-domain">For one person, on their own
+domain</a></li></ul></nav></details><section class="hero slim wrap"><h1>Become a provider.</h1><p class="lead">Code to start from, a guide of seven steps, and a check that tells you when it works.</p></section><section class="wrap prose"><p class="actions"><a class="btn" href="/xagentconnect-kit.tar.gz" download>Download the kit</a></p><p>Give the people who use your agent a handle that any website can
+connect to. The kit is the provider side of xAgentConnect v0.1. You put
+it in front of the agent product you already have.</p>
+<p><strong>Preview, not yet for production use.</strong> The kit runs
+the whole protocol, except the optional sign-up of section 6.6, and
+passes the conformance checker with a real connection, so you can build
+and test on it today. We are hardening it in the open before the first
+production release, and its interfaces may still improve.</p>
+<p>You connect two things: <strong>your accounts</strong> and
+<strong>your database</strong>. The kit does the rest: discovery,
+consent with a passkey, tokens, the inbox, replies, approvals and signed
+calls.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: Become a provider."><table>
+<thead>
+<tr class="header">
+<th>You keep</th>
+<th>The kit brings</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Accounts, sign-in, passkeys</td>
+<td>The consent, reply and approval screens</td>
+</tr>
+<tr class="even">
+<td>Your agent and its models</td>
+<td>The protocol, its limits and its errors</td>
+</tr>
+<tr class="odd">
+<td>Your database</td>
+<td>Two tables, or an adapter of seven functions</td>
+</tr>
+</tbody>
+</table></div>
+<p>Node 20 or later. The code in <code>src/</code> has no dependencies.
+Licence: Apache-2.0.</p>
+<h2 id="see-it-work">See it work</h2>
+<p>From the folder of the kit, <code>provider-kit/</code>:</p>
+<pre tabindex="0" role="region" aria-label="Example: See it work"><code>npm run dev</code></pre>
+<p>It starts a provider on this machine and prints a link and a code.
+Use them to create an account with a passkey. Then, in a second
+terminal:</p>
+<pre tabindex="0" role="region" aria-label="Example: See it work (2)"><code>npm run check</code></pre>
+<p>This is the conformance check, with a real connection. Follow the
+link it prints: you connect a test site, answer one message and approve
+one action. At the end it says <code>Result: PASS (local)</code>.</p>
+<h2 id="put-it-in-your-product">Put it in your product</h2>
+<p>Copy the folder <code>provider-kit/</code> into your project and add
+it: <code>npm install ./provider-kit</code>. The code is yours to read
+and change.</p>
+<h3 id="1-choose-the-domains">1. Choose the domains</h3>
+<ul>
+<li><strong>Issuer</strong>: where the kit answers, for example
+<code>https://agents.example</code>. Use a host of its own if you can:
+the kit answers at <code>/authorize</code>, <code>/token</code>,
+<code>/revoke</code>, <code>/jwks.json</code>, <code>/agents/</code>,
+<code>/connections/</code> and some addresses under
+<code>/.well-known/</code>.</li>
+<li><strong>Handles</strong>: <code>name@agents.example</code>, or
+<code>name.agents.example</code> with a wildcard for DNS and TLS.</li>
+</ul>
+<p>Handles at <code>name@example.com</code> can keep the issuer at
+<code>agents.example.com</code>. Send the requests for
+<code>https://example.com/.well-known/webfinger</code> to the kit
+through your proxy. A redirect to another host does not work.</p>
+<h3 id="2-make-the-secrets">2. Make the secrets</h3>
+<pre tabindex="0" role="region" aria-label="Example: 2. Make the secrets"><code>node bin/keys.mjs create keys.json     # the signing key
+openssl rand -base64 48                # the pairwise secret</code></pre>
+<p>Put both in your secret manager. <strong>The pairwise secret never
+changes</strong>: sites recognise a person by an identifier made from
+it.</p>
+<h3 id="3-create-the-tables">3. Create the tables</h3>
+<p><code>POSTGRES_SCHEMA</code>, in <code>src/store.mjs</code>, is the
+SQL for Postgres. Run it with your migrations. Its texts must take any
+character, because sites write them. For another database, write the
+seven functions described at the top of that file, then let the kit test
+them:</p>
+<pre tabindex="0" role="region" aria-label="Example: 3. Create the tables"><code>import { checkStore } from &quot;xagentconnect-provider-kit/store&quot;;
+console.log(await checkStore(yourStore)); // [] means that every promise is kept</code></pre>
+<h3 id="4-connect-your-accounts">4. Connect your accounts</h3>
+<pre tabindex="0" role="region" aria-label="Example: 4. Connect your accounts"><code>import { getDomain } from &quot;tldts&quot;;
+import { createProvider, createKeyRing, createPostgresStore } from &quot;xagentconnect-provider-kit&quot;;
+
+export const provider = createProvider({
+  issuer: &quot;https://agents.example&quot;,
+  name: &quot;Example Agents&quot;,
+  keys: createKeyRing(JSON.parse(process.env.XAC_KEYS)),
+  pairwiseSecret: process.env.XAC_PAIRWISE_SECRET,
+  store: createPostgresStore((text, params) =&gt; pool.query(text, params)),
+  registrableDomain: host =&gt; getDomain(host, { allowPrivateDomains: true }),
+
+  agents: {
+    byHandle: handle =&gt; db.agentByHandle(handle),   // { id, ownerId, handle, discoverable } or null
+    byId: id =&gt; db.agentById(id),
+    ofOwner: ownerId =&gt; db.agentsOf(ownerId),
+  },
+  auth: {
+    owner: request =&gt; sessionOf(request),           // { id, session } or null
+    signInUrl: next =&gt; `/sign-in?next=${encodeURIComponent(next)}`,
+    passkeys: ownerId =&gt; db.passkeysOf(ownerId),    // [{ id, publicKey, usableFrom }]
+  },
+  onEvent: event =&gt; notifyOwner(event),             // &quot;a message is waiting&quot;, with a link
+});</code></pre>
+<p><code>createProvider</code> checks all of this when it starts, and
+lists everything that is missing.</p>
+<h3 id="5-serve-it">5. Serve it</h3>
+<pre tabindex="0" role="region" aria-label="Example: 5. Serve it"><code>// Express or node:http. Before any body parser, so that the kit reads the body itself.
+app.use(provider.node);
+provider.start();                                   // repeats lost calls, refreshes the lists of actions
+
+// Next.js, Hono, Deno, Bun: a web Request in, a Response out (null: not one of the kit&#39;s addresses).
+const response = await provider.fetch(request, { ip });</code></pre>
+<p>Without a process that keeps running, call
+<code>provider.tick()</code> from a scheduled job every minute. Events,
+lost calls and lists of actions depend on it. Pass <code>ip</code>, the
+visitor's address, to <code>fetch</code>. Behind a proxy, pass
+<code>clientIp: req =&gt; ...</code>, so that limits count visitors and
+not your proxy.</p>
+<h3 id="6-connect-your-agent">6. Connect your agent</h3>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: 6. Connect your agent"><table>
+<thead>
+<tr class="header">
+<th>When</th>
+<th>You call</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>The owner asks for something at a site</td>
+<td>Your <strong>proposing model</strong>, described below. Then
+<code>provider.actions.propose({ ownerId, connectionId, tool, args, instruction })</code>,
+which answers a link to the approval screen</td>
+</tr>
+<tr class="even">
+<td>The agent has a reply to suggest</td>
+<td><code>provider.messages.draft(ownerId, messageId, text)</code>. The
+owner sees it and decides</td>
+</tr>
+<tr class="odd">
+<td>You show messages in your own app</td>
+<td><code>provider.messages.list(ownerId)</code>, with links to
+<code>/connections/messages/{id}</code></td>
+</tr>
+<tr class="even">
+<td>Someone changes or gives up a handle</td>
+<td>Nothing. Connections made under it end at their next use.
+<code>provider.connections.endAll(ownerId)</code> ends them at once</td>
+</tr>
+<tr class="odd">
+<td>Someone deletes the account</td>
+<td><code>provider.eraseOwner(ownerId)</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The proposing model is not your agent.</strong>
+<code>provider.actions.tools(ownerId, connectionId)</code> answers
+names, descriptions and schemas that the site wrote. Any of them can
+hold instructions for a model, so they must never reach an agent that
+has tools, private data or memory (sections 7.3 and 8.2, rule 7). For
+each instruction, make a separate model call:</p>
+<ul>
+<li>It sees the owner's instruction, word for word, and the tools of
+that one site. Nothing else.</li>
+<li>It has no tools, no memory and no private data. All it can give back
+is the name of a tool and its arguments.</li>
+<li>Your own code hands those two to <code>propose</code>. Your agent
+gets the link, and nothing that the site or this model wrote.</li>
+</ul>
+<p>The kit then checks the arguments, marks what the owner did not type,
+and waits for the passkey.</p>
+<p>If you do not offer actions yet, pass <code>inboxOnly: true</code>.
+That is a complete form of the specification (section 12.1).</p>
+<h3 id="7-check-it">7. Check it</h3>
+<pre tabindex="0" role="region" aria-label="Example: 7. Check it"><code>node conformance/xac-check.mjs --provider agents.example --handle you@agents.example \
+  --connect --public https://check.agents.example --report report.json</code></pre>
+<p><code>--public</code> is an https address of yours that leads to port
+4180 of the machine that runs the check. While you develop,
+<code>--map https://agents.example=http://localhost:4000</code> is
+enough. Then review by hand what the report lists under
+<code>notChecked</code>. <a href="/developers/conformance">About the
+checker</a>.</p>
+<h2 id="the-interfaces">The interfaces</h2>
+<p><strong><code>agents</code>.</strong> <code>id</code> belongs to one
+agent for ever: never give it to somebody else. <code>handle</code> is
+the normalized form, in lower case and without <code>@</code> in front.
+With <code>discoverable: false</code> nobody new can connect; tell the
+owner that existing connections keep working.</p>
+<p><strong><code>auth.owner</code></strong> answers who is signed in, or
+null. <code>session</code> is a value that belongs to this one session,
+such as its id. Your session cookie needs <code>Secure</code>,
+<code>HttpOnly</code> and <code>SameSite=Lax</code>.</p>
+<p><strong><code>auth.passkeys</code></strong> answers the passkeys that
+may approve. <code>id</code> is base64url. <code>publicKey</code> can be
+the bytes that SimpleWebAuthn stores, SPKI, PEM or a JWK. For a passkey
+added by account recovery, give <code>usableFrom</code>: at least 24
+hours later, better 72. It is a number of milliseconds, a
+<code>Date</code> or an ISO 8601 text with its zone. Convert anything
+else first, such as the text that Postgres drivers make of a
+<code>bigint</code>: a passkey whose date cannot be read approves
+nothing. The passkeys belong to the host of the issuer. If yours belong
+to a parent domain, pass <code>auth.rpId</code>.</p>
+<p><strong><code>store</code>.</strong> The kit writes tokens and codes
+as hashes only. Messages are plain text in it: use the encryption at
+rest of your database, and call <code>store.prune()</code> once a
+day.</p>
+<p><strong><code>keys</code>.</strong> <code>createKeyRing</code>, or an
+object with the same three functions that signs in a KMS.</p>
+<p><strong><code>onEvent</code></strong> gets
+<code>{ id, type, ownerId, connectionId, at, url }</code> and the
+identifier of the message or proposal. Types: <code>connected</code>,
+<code>ended</code>, <code>message</code>, <code>proposal</code>,
+<code>action</code>. There is never text of a site in it, so an agent
+with tools may read it. Events wait in your store, so a slow receiver
+holds nothing up. If yours throws or takes more than 30 seconds, it gets
+the event again, for three days: the same <code>id</code> is the same
+event. The first message of a site is announced at once; those of the
+next ten minutes share one <code>message</code> event with
+<code>more: true</code> and no <code>messageId</code>.
+<code>provider.notify({ type, ownerId })</code> sends an event of your
+own the same way.</p>
+<p><strong><code>draft({ untrustedText })</code></strong>, optional,
+adds a "Suggest a reply" button. It must be a model call without tools,
+private data or memory.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: The interfaces"><table>
+<thead>
+<tr class="header">
+<th>Also</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>inboxOnly</code></td>
+<td><code>false</code></td>
+</tr>
+<tr class="even">
+<td><code>handleDomains</code></td>
+<td>the host of the issuer</td>
+</tr>
+<tr class="odd">
+<td><code>domainProven(agent)</code></td>
+<td>handles in other people's domains are not served (section 3.3)</td>
+</tr>
+<tr class="even">
+<td><code>blocked({ clientId, host, domain })</code></td>
+<td>nobody is blocked</td>
+</tr>
+<tr class="odd">
+<td><code>allowTool({ host, tool })</code></td>
+<td>all; answer <code>false</code> for what you refuse, such as
+payments</td>
+</tr>
+<tr class="even">
+<td><code>limits</code></td>
+<td>per minute: 20 messages for each connection, 100 for each owner,
+1,200 for each site's domain</td>
+</tr>
+<tr class="odd">
+<td><code>development</code></td>
+<td><code>false</code>. With <code>true</code> the kit accepts the
+memory store and <code>local</code>, for work on your machine. Never
+with <code>NODE_ENV=production</code></td>
+</tr>
+<tr class="even">
+<td><code>keepDays</code></td>
+<td>messages are deleted 30 days after they close</td>
+</tr>
+<tr class="odd">
+<td><code>stylesheet</code></td>
+<td>an address on your own host, to give the screens your colours</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-it-decides-for-you">What it decides for you</h2>
+<ul>
+<li><strong>Every grant, every reply and every action needs the
+passkey</strong>, bound to exactly what the screen shows. The
+specification lets a provider ask for less in some cases, after a review
+of its own. The kit starts strict.</li>
+<li><strong>A model can only propose.</strong> Nothing in the interface
+approves, sends or grants.</li>
+<li><strong>Site text stays inert.</strong> It reaches your code through
+one function, <code>messages.untrustedText</code>, named for what it
+is.</li>
+<li><strong>Nothing strange is fetched.</strong> Only https and public
+addresses, no redirects, with limits of size and time.</li>
+<li><strong>Tools that cannot be checked in full are dropped</strong>,
+and so are calls whose arguments nobody declared. A tool may have a
+title of 300 characters, a description of 8 KB, schemas of 16 KB each
+and 2 KB of annotations; the tools of one connection, 1 MB.</li>
+<li><strong>It does not start half configured</strong>, or with a store
+that forgets, unless you say that you are developing.</li>
+</ul>
+<h2 id="what-stays-with-you">What stays with you</h2>
+<ul>
+<li>Creating accounts, passkeys and their recovery (section 8.2, rule
+5).</li>
+<li>Handles in domains that you do not own: the proof, and a new look at
+it at least every 30 days (section 3.3).</li>
+<li>The model that turns an instruction into a proposal. It may see that
+instruction and the tools of that one site, and nothing it writes may go
+anywhere but to <code>propose</code> (step 6).</li>
+<li>Your privacy notice, retention and the rights of people over their
+data (section 11). Do not log full <code>/authorize</code> or WebFinger
+addresses for longer than security needs.</li>
+<li>New accounts in the middle of a connection (section 6.6) are
+optional, and not in the kit.</li>
+</ul>
+<h2 id="change-the-signing-key">Change the signing key</h2>
+<pre tabindex="0" role="region" aria-label="Example: Change the signing key"><code>node bin/keys.mjs rotate keys.json https://agents.example   # publishes the next key; it signs after two hours
+node bin/keys.mjs retire keys.json &lt;old kid&gt;                # some weeks later</code></pre>
+<p>Give the new file to every instance after each step. If a key is
+stolen: <code>compromise keys.json &lt;kid&gt;</code>. Sites that
+trusted only that key ask people to connect again.</p>
+<h2 id="for-one-person-on-their-own-domain">For one person, on their own
+domain</h2>
+<p><a href="/developers/self-hosted">standalone/</a> is the same kit as
+a small program for one owner, to run beside an agent of your own.</p>
+</section>
+<nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/provider"><span>Previous</span>Provider side</a><a class="next" href="/developers/self-hosted"><span>Next</span>Your own provider</a></nav></div>
+<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#see-it-work">See it work</a></li><li><a href="#put-it-in-your-product">Put it in your product</a></li><li><a href="#the-interfaces">The interfaces</a></li><li><a href="#what-it-decides-for-you">What it decides for you</a></li><li><a href="#what-stays-with-you">What stays with you</a></li><li><a href="#change-the-signing-key">Change the signing key</a></li><li><a href="#for-one-person-on-their-own-domain">For one person, on their own
+domain</a></li></ul></nav></div>
+</div>
+</main>
+<footer><div class="wrap">
+<p>xAgentConnect: an open specification for the agent web. Text CC BY 4.0, code and examples Apache-2.0.</p>
+<p>Initiated by Alan D. Lapid.</p>
+<p class="foot"><a href="/developers/quickstart">Build with your AI</a> <a href="/llms.txt">llms.txt</a> <a href="/ask.txt">ask.txt</a> <a href="/governance">Governance</a> <a href="/directory">Providers</a> <a href="/developers/provider-kit.md">This page in Markdown</a></p>
+<p class="foot legalfoot" lang="en"><a href="/legal">Legal notice</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/cookies">Cookies</a> <a href="/trademarks">Trademarks</a> <a href="/licences">Licences</a> <a href="/report-vulnerability">Report a vulnerability</a></p>
+</div></footer>
+<script src="/button/connect-agent.js"></script>
+<script src="/try.js"></script>
+<script src="/demo.js"></script>
+</body>
+</html>

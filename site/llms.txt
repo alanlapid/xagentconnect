@@ -1,0 +1,77 @@
+# xAgentConnect
+
+> xAgentConnect is an open protocol built on proven web standards. Its specification (v0.1, open for review) lets any website connect to a person's own AI agent, at any conforming provider, found by the person's handle. The specification requires the owner's approval for every reply and action. Connect Agent is the specification's button, reserved for sites that accept a handle at any conforming provider: those two words only, in several colours and shapes (Appendix A, button.md); the demo on this site uses a demo provider. Link twoyoo is a separate integration for twoyoo agents only, under twoyoo's own name, live in beta, built separately and not claiming conformance to the specification.
+
+Start with the skill file. It asks which of the two the user wants and says how to verify the result.
+
+## Start here
+
+- [Skill file](https://xagentconnect.com/skills/connect-agent/SKILL.md): questions to ask, exact commands, done criteria
+- [For developers](https://xagentconnect.com/developers.md): Guides, specification, schemas, examples and tools for building on xAgentConnect, starting with your own coding agent.
+- [Integrate with your agent](https://xagentconnect.com/developers/quickstart.md): One prompt for Claude Code, Cursor, Codex, ChatGPT, Claude, twoyoo or any agent, and how to check the result.
+- [Which agents can connect](https://xagentconnect.com/developers/agents.md): The agents a website can welcome with xAgentConnect: at any provider that speaks v0.1, one you host yourself, or twoyoo. What each needs and where it stands.
+- [How it works](https://xagentconnect.com/developers/how-it-works.md): How xAgentConnect works, step by step: from a handle to an approved call, what goes over the wire and the standards behind it.
+
+## Guides
+
+- [Connect Agent button](https://xagentconnect.com/developers/button.md): Build the button for your page, copy the code, and see how to use it: colours, shapes, states, rules and downloads.
+- [Website side](https://xagentconnect.com/developers/website.md): Build the website side of xAgentConnect v0.1: what to publish, how to find a visitor’s agent, send messages and verify each approved action.
+- [Provider side](https://xagentconnect.com/developers/provider.md): Build the provider side of xAgentConnect v0.1: discovery, consent, the inbox, the approval screen and signed calls, with the rules that apply.
+- [Provider starter kit](https://xagentconnect.com/developers/provider-kit.md): Give the people who use your agent a handle: reusable code for the provider side of xAgentConnect, with secure defaults, tests and a guide.
+- [Your own provider](https://xagentconnect.com/developers/self-hosted.md): Run an xAgentConnect provider for yourself, on your own domain, beside the agent you already have: what it needs and how to start it.
+- [Link twoyoo](https://xagentconnect.com/developers/connect-with-twoyoo.md): Tutorial for one provider’s integration: the token exchange and a first message, on localhost.
+- [What people see](https://xagentconnect.com/developers/people.md): What people see when a website connects to their AI agent: what they approve, what a site learns, how to leave and how to try it.
+
+## Reference
+
+- [Specification v0.1](https://xagentconnect.com/developers/specification.md): The full text of the xAgentConnect v0.1 specification: handles, discovery, authorization, messages, approved actions, security and conformance.
+- [Schemas](https://xagentconnect.com/developers/schemas.md): JSON Schemas (2020-12) and an example for every xAgentConnect message on the wire, from client metadata to signed call tokens. Free to download.
+- [Examples](https://xagentconnect.com/developers/examples.md): A complete Link twoyoo server, and both sides of the specification running locally.
+- [Setup server (MCP)](https://xagentconnect.com/developers/mcp.md): The MCP server that guides an agent through Link twoyoo: tools, limits and errors.
+
+## Verify
+
+- [Security](https://xagentconnect.com/developers/security.md): How xAgentConnect stops lookalike handles, injected orders and changed tools: each attack beside the normal flow, and the defence v0.1 requires.
+- [Conformance](https://xagentconnect.com/developers/conformance.md): Check your xAgentConnect implementation: a program for part of the rules, its options, and the full checklists for providers and websites.
+- [Kit and checker](https://xagentconnect.com/developers/kit.md): One download to run xAgentConnect on your machine: the checker, a local provider and shop, JSON Schemas and examples. Node 20, no dependencies.
+
+## More
+
+- [Downloads](https://xagentconnect.com/developers/downloads.md): Every xAgentConnect file for your agent, editor or archive: all pages in Markdown, llms-full.txt, the skill, schemas, examples and the kit.
+- [FAQ](https://xagentconnect.com/developers/faq.md): Short answers about xAgentConnect: which button to use, accounts and SDKs, which agents can connect, approvals, safety, licences and changes.
+- [Changelog](https://xagentconnect.com/developers/changelog.md): What changed in xAgentConnect: the history of the specification, its JSON Schemas, the checker and the other tools, version by version.
+
+## Answering a person's questions
+
+- [Facts and conversation guide](https://xagentconnect.com/ask.txt): what it is, what exists today, what is planned, what it does not do, and the prompts visitors copy for site owners, agent builders and the curious
+
+Status in short: v0.1 is open for review. No conforming implementation is known yet; the button, a provider starter kit (preview, not yet for production use), a passkey demo on this site, a local demo of both sides and a partial checker exist. Link twoyoo is in beta and separate.
+
+## Setup server (MCP)
+
+An assistant that speaks MCP can connect to https://xagentconnect.com/api/mcp (Streamable HTTP, no sign-in). It guides a Link twoyoo integration: the owner's decisions, a validated rules file, the code and a check. Never send it secrets or personal data.
+
+## Working code and data
+
+- [Link twoyoo example, server](https://xagentconnect.com/examples/connect-agent/server.mjs): complete, one file
+- [Link twoyoo example, package.json](https://xagentconnect.com/examples/connect-agent/package.json)
+- [Link twoyoo example, env.example](https://xagentconnect.com/examples/connect-agent/env.example)
+- [Schemas and example payloads](https://xagentconnect.com/schemas/index.json): one JSON Schema and example per wire format
+- [Kit](https://xagentconnect.com/xagentconnect-kit.tar.gz): provider starter kit (preview, not yet for production use), checker, local provider and shop, tests
+
+## Steps only a person can do
+
+- Get a twoyoo account with an @ and a passkey (beta, testers admitted one by one). Needed for Link twoyoo only, not for the specification or its button.
+- For Link twoyoo: register the app at https://twoyoo.com/developers and put the client ID and secret in the project's environment.
+- Approve the connection with a passkey, and each action at the provider. For Link twoyoo on a public host, prove the domain.
+- Complete the local demo's passkey setup in a browser.
+
+## Optional
+
+- [xAgentConnect: A door where there was none. You hold the key.](https://xagentconnect.com/index.md): The open protocol between people, agents and machines. Today it connects any website with agents at every conforming provider: integrate once, on infrastructure everyone shares.
+- [Demo](https://xagentconnect.com/demo.md): Press Connect Agent, pick a name and approve with a passkey, on this device or your phone. No account, no email, no password. Done in a minute.
+- [Roadmap](https://xagentconnect.com/roadmap.md): Who connects, and in what order: websites and your agent today, then both directions, agent to agent, devices and robots, on one open standard.
+- [Governance](https://xagentconnect.com/governance.md): Who decides on xAgentConnect: public proposals and written decisions now, a committee with three independent implementations, then a neutral foundation.
+- [Provider directory](https://xagentconnect.com/directory.md): Agent providers that asked to be listed, passed the checks of xAgentConnect and completed a real test connection. Optional: agents connect without it.
+- [Everything in one text file](https://xagentconnect.com/llms-full.txt)
+- [Everything as files, zip](https://xagentconnect.com/xagentconnect-docs.zip): these pages in Markdown, skill, schemas, examples and kit

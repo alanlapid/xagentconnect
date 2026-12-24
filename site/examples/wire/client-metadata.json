@@ -1,0 +1,20 @@
+{
+  "client_id": "https://shop.example/.well-known/agent-client/client.json",
+  "client_name": "Example Shop",
+  "redirect_uris": [
+    "https://shop.example/agent/callback"
+  ],
+  "grant_types": [
+    "authorization_code",
+    "refresh_token"
+  ],
+  "response_types": [
+    "code"
+  ],
+  "token_endpoint_auth_methods_supported": [
+    "private_key_jwt"
+  ],
+  "id_token_signed_response_alg": "ES256",
+  "jwks_uri": "https://shop.example/agent/jwks.json",
+  "agent_actions_mcp_url": "https://shop.example/mcp"
+}

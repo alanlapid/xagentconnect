@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.1/authorization-request.schema.json",
+  "title": "Authorization request query parameters",
+  "$comment": "xAgentConnect v0.1, sections 2.1, 6.1 and 6.6 (prompt=create). The specification text prevails.",
+  "type": "object",
+  "required": [
+    "response_type",
+    "client_id",
+    "redirect_uri",
+    "scope",
+    "state",
+    "nonce",
+    "code_challenge",
+    "code_challenge_method",
+    "agent_profile_version"
+  ],
+  "properties": {
+    "response_type": {
+      "const": "code"
+    },
+    "client_id": {
+      "type": "string",
+      "pattern": "^https://[^/?#@]+/\\.well-known/agent-client/[^?#]+$"
+    },
+    "redirect_uri": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "scope": {
+      "type": "string",
+      "pattern": "^(?=(.* )?openid( |$))(?=(.* )?agent:inbox( |$))(openid|agent:inbox|agent:act)( (openid|agent:inbox|agent:act))*$"
+    },
+    "resource": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "login_hint": {
+      "type": "string",
+      "pattern": "^([a-z0-9._-]{1,64}@)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$",
+      "maxLength": 318
+    },
+    "state": {
+      "type": "string",
+      "minLength": 1
+    },
+    "nonce": {
+      "type": "string",
+      "minLength": 1
+    },
+    "code_challenge": {
+      "type": "string",
+      "minLength": 43,
+      "maxLength": 43
+    },
+    "code_challenge_method": {
+      "const": "S256"
+    },
+    "prompt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "agent_profile_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    }
+  },
+  "anyOf": [
+    {
+      "required": [
+        "resource",
+        "login_hint"
+      ],
+      "not": {
+        "properties": {
+          "prompt": {
+            "pattern": "(^| )create( |$)"
+          }
+        },
+        "required": [
+          "prompt"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "prompt": {
+          "const": "create"
+        }
+      },
+      "required": [
+        "prompt"
+      ],
+      "not": {
+        "required": [
+          "resource"
+        ]
+      }
+    }
+  ]
+}

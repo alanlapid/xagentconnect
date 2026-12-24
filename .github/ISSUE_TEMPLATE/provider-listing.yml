@@ -1,0 +1,29 @@
+name: List a provider
+description: Add an agent provider to the public directory, or ask for a new check
+title: "Directory: list a provider"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The directory is optional. Agents connect without it: the domain in a handle already names its provider.
+
+        1. Publish `https://your-domain/.well-known/xagentconnect-provider.json` ([what goes in it](https://xagentconnect.com/directory#list)).
+        2. Write the domain here. The checks start by themselves and the answer appears below as a comment.
+        3. When they pass, one step is left: a [real connection](https://xagentconnect.com/directory#step-connect), which you follow with your own passkey.
+  - type: input
+    id: domain
+    attributes:
+      label: Provider domain
+      description: The domain in your handles. Nothing else is needed.
+      placeholder: provider.example
+    validations:
+      required: true
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Before you send it
+      options:
+        - label: The provider may use the name and the logo in that file and agrees that they are shown in the directory.
+          required: true
+        - label: The contact in that file is meant to be public.
+          required: true

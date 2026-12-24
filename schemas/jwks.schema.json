@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.1/jwks.schema.json",
+  "title": "Public JWK Set (provider or site)",
+  "$comment": "xAgentConnect v0.1, section 8.3: at least one P-256 signing key with a kid. Other keys may be present and are ignored. The specification text prevails.",
+  "type": "object",
+  "required": [
+    "keys"
+  ],
+  "properties": {
+    "keys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kty"
+        ],
+        "properties": {
+          "kty": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kid": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "d"
+              ]
+            },
+            {
+              "required": [
+                "p"
+              ]
+            },
+            {
+              "required": [
+                "q"
+              ]
+            },
+            {
+              "required": [
+                "k"
+              ]
+            }
+          ]
+        }
+      },
+      "minItems": 1,
+      "contains": {
+        "type": "object",
+        "required": [
+          "kty",
+          "crv",
+          "x",
+          "y",
+          "kid"
+        ],
+        "properties": {
+          "kty": {
+            "const": "EC"
+          },
+          "crv": {
+            "const": "P-256"
+          },
+          "x": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "y": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "kid": {
+            "type": "string",
+            "minLength": 1
+          },
+          "use": {
+            "const": "sig"
+          },
+          "alg": {
+            "const": "ES256"
+          }
+        },
+        "not": {
+          "required": [
+            "d"
+          ]
+        }
+      }
+    }
+  }
+}

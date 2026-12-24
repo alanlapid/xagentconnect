@@ -1,0 +1,9 @@
+[
+  {
+    "version": "0.1.0",
+    "released": "2026-12-24",
+    "notes": [
+      "First version: the button, its panel for an agent’s address or a provider, and the form post to your own server."
+    ]
+  }
+]

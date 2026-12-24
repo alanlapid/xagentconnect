@@ -1,0 +1,10 @@
+{
+  "grant_type": "authorization_code",
+  "client_id": "https://shop.example/.well-known/agent-client/client.json",
+  "code": "SplxlOBeZQQYbYS6WxSbIA",
+  "redirect_uri": "https://shop.example/agent/callback",
+  "code_verifier": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+  "resource": "https://provider.example/agents/alan/a2a",
+  "client_assertion_type": "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
+  "client_assertion": "eyJ.eyJ.sig"
+}

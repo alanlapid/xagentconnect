@@ -1,0 +1,19 @@
+{
+  "header": {
+    "typ": "agent-call+jwt",
+    "alg": "ES256",
+    "kid": "2026-12"
+  },
+  "claims": {
+    "iss": "https://provider.example",
+    "aud": "https://shop.example/.well-known/agent-client/client.json",
+    "sub": "f4a1c9d0b7e24a6f",
+    "iat": 1782000000,
+    "exp": 1782000060,
+    "jti": "0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44",
+    "htm": "POST",
+    "htu": "https://shop.example/mcp",
+    "body_sha256": "2lF0XowB49aDuAsBk66sa0Dve31OlHxf1OE126DjODs",
+    "approval_id": "appr-7f3k"
+  }
+}

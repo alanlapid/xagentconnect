@@ -1,0 +1,13 @@
+{
+  "subject": "acct:alan@provider.example",
+  "links": [
+    {
+      "rel": "http://openid.net/specs/connect/1.0/issuer",
+      "href": "https://provider.example"
+    },
+    {
+      "rel": "urn:agent-handle:rel:agent-card",
+      "href": "https://provider.example/agents/alan/agent-card.json"
+    }
+  ]
+}

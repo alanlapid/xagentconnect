@@ -1,0 +1,278 @@
+// xAgentConnect v0.1, the provider side, to put in front of an agent product you already have. No dependencies.
+// Start with README.md. Sections in brackets are those of the specification.
+import { hkdfSync } from "node:crypto";
+import { random, sha256 } from "./jose.mjs";
+import { isHandle, normalizeHandle } from "./handle.mjs";
+import { safeFetch } from "./safe-fetch.mjs";
+import { PAGE_SCRIPT, verifyAssertion } from "./passkey.mjs";
+import { createPages, STYLE } from "./pages.mjs";
+import { createSites, refuse } from "./sites.mjs";
+import { createConnections } from "./connections.mjs";
+import { createOAuth, VERSIONS } from "./oauth.mjs";
+import { createInbox } from "./inbox.mjs";
+import { createActions } from "./actions.mjs";
+import { createEvents } from "./events.mjs";
+import { network } from "./network.mjs";
+import { storable } from "./store.mjs";
+
+export { createKeyRing } from "./keys.mjs";
+export { createMemoryStore, createPostgresStore, checkStore, POSTGRES_SCHEMA } from "./store.mjs";
+export { safeFetch, isPublicAddress } from "./safe-fetch.mjs";
+export { normalizeHandle } from "./handle.mjs";
+
+const SECURITY = { "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "same-origin" };
+const isFunction = v => typeof v === "function";
+
+/** Every problem with the configuration at once, in words. */
+function problems(o) {
+  const list = [], need = (ok, what) => { if (!ok) list.push(what); };
+  let issuer; try { issuer = new URL(o.issuer); } catch { /* reported below */ }
+  need(issuer?.protocol === "https:" && issuer.origin === o.issuer, "issuer: an https origin without a path or a final slash, for example https://agents.example");
+  need(typeof o.name === "string" && o.name.trim(), "name: what people call your service");
+  need(["get", "create", "replace", "take", "list", "due", "count"].every(k => isFunction(o.store?.[k])), "store: the seven functions of src/store.mjs");
+  need(["current", "jwks", "endorsements"].every(k => isFunction(o.keys?.[k])), "keys: createKeyRing(...) or an object like it");
+  need(typeof o.pairwiseSecret === "string" && Buffer.byteLength(o.pairwiseSecret) >= 32, "pairwiseSecret: at least 32 random characters, which must never change");
+  need(isFunction(o.registrableDomain), "registrableDomain: a function from a host to its registrable domain by the Public Suffix List, for example getDomain of the package tldts");
+  need(["byHandle", "byId", "ofOwner"].every(k => isFunction(o.agents?.[k])), "agents: byHandle, byId and ofOwner");
+  need(["owner", "signInUrl", "passkeys"].every(k => isFunction(o.auth?.[k])), "auth: owner, signInUrl and passkeys");
+  need(o.handleDomains === undefined || Array.isArray(o.handleDomains), "handleDomains: a list of domains");
+  // Safe unless you say otherwise: a server that forgot to set NODE_ENV is still a real one.
+  const trying = o.development === true && process.env.NODE_ENV !== "production", only = "only with development: true, and never in production";
+  need(!o.local || trying, `local: ${only}`);
+  need(o.store?.durable !== false || trying, `store: the memory store loses everything on a restart, so ${only}`);
+  if (o.local?.browserOrigin !== undefined) need(/^http:\/\/(127\.0\.0\.1|([a-z0-9-]+\.)*localhost)(:\d+)?$/.test(o.local.browserOrigin), "local.browserOrigin: an http origin of this machine");
+  for (const [from, to] of Object.entries(o.local?.origins ?? {})) {
+    let a, b; try { a = new URL(from); b = new URL(to); } catch { /* reported */ }
+    need(a?.protocol === "https:" && b?.protocol === "http:" && /^(127\.0\.0\.1|([a-z0-9-]+\.)*localhost)$/.test(b.hostname), `local.origins: ${from} must be an https origin that points to this machine`);
+  }
+  return list;
+}
+
+/**
+ * options: see "The interfaces" in README.md. Answers:
+ *   fetch(request, { ip })  a web Request to a Response, or null if the address is not one of the protocol's
+ *   node(req, res, next)    the same for node:http and Express
+ *   tick(), start()         the work that outlives a request
+ *   connections, messages, actions, eraseOwner   what your product calls
+ */
+export function createProvider(options) {
+  const wrong = problems(options);
+  if (wrong.length) throw new Error(`The provider is not configured:\n${wrong.map(w => `  - ${w}`).join("\n")}`);
+  const { issuer, name, keys, registrableDomain, auth, inboxOnly = false, now = Date.now, local, onEvent, onError = (e, where) => console.error(`[xagentconnect] ${where}: ${e.message}`), draft } = options;
+  // Whatever a site writes can be kept, also in a store that refuses some characters.
+  const s = options.store, readable = id => !id.includes("\0");
+  const store = { get: async (kind, id) => readable(id) ? s.get(kind, id) : null, take: async (kind, id) => readable(id) ? s.take(kind, id) : null, create: (kind, id, value, o) => s.create(kind, id, storable(value), o), replace: (kind, id, version, value, o) => s.replace(kind, id, version, storable(value), o),
+    list: (...a) => s.list(...a), due: (...a) => s.due(...a), count: (...a) => s.count(...a) };
+  const path = "/connections", host = new URL(issuer).hostname;
+  const limits = { perConnection: 20, perDomain: 1200, perOwner: 100, polls: 120, ...options.limits };
+  const derive = use => Buffer.from(hkdfSync("sha256", options.pairwiseSecret, "", `xagentconnect ${use}`, 32));
+  const formKey = derive("forms").toString("base64url");
+  const domains = new Set((options.handleDomains ?? [host]).map(d => d.toLowerCase()));
+
+  // Handles outside your own domains are served only while your code says that the proof of control still holds (3.3).
+  const mayServe = async agent => {
+    if (!agent) return null;
+    if (!isHandle(agent.handle)) throw new Error(`agents: "${agent.handle}" is not a normalized handle`);
+    const h = normalizeHandle(agent.handle).host, parent = h.slice(h.indexOf(".") + 1);
+    if (domains.has(h) || (!agent.handle.includes("@") && domains.has(parent))) return agent;
+    return options.domainProven && await options.domainProven(agent) === true ? agent : null;
+  };
+  const agents = { byHandle: async h => { const a = await mayServe(await options.agents.byHandle(h)); return a?.handle === h ? a : null; }, byId: async id => mayServe(await options.agents.byId(id)), ofOwner: id => options.agents.ofOwner(id) };
+
+  const limit = async (key, max, windowMs = 60_000) => await store.count(key, windowMs) <= max;
+  /** By address: each network, and ten times as much for the /48 that somebody with many of them may hold. */
+  const limitVisitor = async (name, ip, max) => { const near = network(ip), wide = near.includes(":") && network(ip, 48); return await limit(`${name}:${near}`, max) && (!wide || await limit(`${name}:${wide}`, max * 10)); };
+  const events = createEvents({ store, now, issuer, path, limit, onEvent, onError }), { emit } = events;
+
+  // Only for tests on one machine: some https origins live at a port of this one.
+  const map = local && { of: u => local.origins?.[new URL(u).origin], browser: u => { const t = map.of(u), x = new URL(u); return t ? new URL(t).origin + x.pathname + x.search : u; } };
+  const fetcher = async (url, init = {}) => {
+    if (!map?.of(url)) return (options.fetch ?? safeFetch)(url, init);
+    const { timeout = 10_000, limit: max = 256 * 1024, onText, ...rest } = init, res = await fetch(map.browser(url), { redirect: "manual", signal: AbortSignal.timeout(timeout), ...rest });
+    const pieces = []; let size = 0; const decoder = new TextDecoder();
+    for await (const c of res.body ?? []) { if ((size += c.length) > max) throw Object.assign(new Error("too large"), { code: "too_large" }); const piece = decoder.decode(c, { stream: true }); pieces.push(piece); if (onText?.(piece, res.headers)) break; }
+    const text = pieces.join(""); let json; try { json = JSON.parse(text); } catch { /* not JSON */ }
+    return { status: res.status, headers: res.headers, text, json, size };
+  };
+
+  const pageOrigin = local?.browserOrigin ?? issuer, rpId = auth.rpId ?? new URL(pageOrigin).hostname;
+  const respond = {
+    json: (value, status = 200, headers = {}) => new Response(JSON.stringify(value), { status, headers: { ...SECURITY, "content-type": "application/json", ...headers } }),
+    empty: (status, headers = {}) => new Response(null, { status, headers: { ...SECURITY, ...headers } }),
+    redirect: location => new Response(null, { status: 303, headers: { ...SECURITY, location } }),
+    page: (html, status = 200, formTo = []) => new Response(html, { status, headers: { ...SECURITY, "content-type": "text/html; charset=utf-8",
+      "content-security-policy": `default-src 'none'; style-src 'self'; script-src 'self'; form-action ${["'self'", ...formTo].join(" ")}; frame-ancestors 'none'; base-uri 'none'` } }),
+    file: (text, type) => new Response(text, { headers: { ...SECURITY, "content-type": type, "cache-control": "public, max-age=3600" } }),
+    async body(request, max) {
+      const chunks = []; let size = 0;
+      for await (const c of request.body ?? []) { if ((size += c.length) > max) throw refuse(413, "The request is too large."); chunks.push(c); }
+      return Buffer.concat(chunks).toString("utf8");
+    },
+    async form(request) {
+      if (!/^application\/x-www-form-urlencoded\b/i.test(request.headers.get("content-type") ?? "")) throw refuse(415, "A form is expected.");
+      return respond.body(request, 128 * 1024);
+    },
+  };
+
+  // --- the passkey for one decision, with a challenge that works once (6.3, 7.2, 8.2 rule 5) ----------
+  const content = (owner, purpose, binding) => sha256(JSON.stringify([owner.id, sha256(owner.session), purpose, binding]));
+  const verify = {
+    async options(owner, purpose, binding) {
+      const credentials = await auth.passkeys(owner.id), challenge = random();
+      if (!credentials.length) throw refuse(403, "Your account has no passkey yet. Add one, then try again.");
+      await store.create("challenge", sha256(challenge), { content: content(owner, purpose, binding) }, { expiresAt: now() + 5 * 60_000 });
+      return { challenge, rpId, userVerification: "required", timeout: 5 * 60_000, allowCredentials: credentials.map(c => ({ type: "public-key", id: c.id, ...(c.transports ? { transports: c.transports } : {}) })) };
+    },
+    async check(owner, purpose, binding, assertion) {
+      let challenge; try { challenge = JSON.parse(Buffer.from(JSON.parse(assertion).clientDataJSON, "base64url")).challenge; } catch { throw refuse(403, "Your passkey is needed for this."); }
+      const held = await store.take("challenge", sha256(String(challenge)));
+      if (held?.content !== content(owner, purpose, binding)) throw refuse(403, "That confirmation is too old, or it was for something else. Nothing was done.");
+      try { verifyAssertion(assertion, { challenge, origin: pageOrigin, rpId, credentials: await auth.passkeys(owner.id), now: now() }); }
+      catch (e) { throw refuse(403, `Nothing was done: ${e.message}.`); }
+    },
+  };
+  const csrf = owner => sha256(`${formKey}\n${owner.id}\n${owner.session}`);
+
+  const inboxUrl = handle => `${issuer}/agents/${handle}/a2a`;
+  const resourceMetadata = handle => `${issuer}/.well-known/oauth-protected-resource/agents/${handle}/a2a`;
+  const pages = createPages({ name, stylesheet: options.stylesheet, path, registrableDomain });
+  const connections = createConnections({ store, now, agents, emit });
+  const sites = createSites({ store, fetch: fetcher, now, limit, onError, issuer, registrableDomain, blocked: options.blocked ?? (() => false) });
+  const base = { path, store, issuer, name, now, keys, sites, connections, agents, auth, pages, respond, limit, limitVisitor, limits, inboxUrl, resourceMetadata, inboxOnly, local: map, verify, emit, csrf, onError, draft,
+    subjectKey: derive("sub"), fetch: fetcher, replyDays: 14, keepDays: options.keepDays ?? 30, allowTool: options.allowTool ?? (() => true) };
+  const oauth = createOAuth(base), inbox = createInbox(base), actions = createActions(base);
+
+  const metadata = () => ({ issuer, authorization_endpoint: `${issuer}/authorize`, token_endpoint: `${issuer}/token`, revocation_endpoint: `${issuer}/revoke`, jwks_uri: `${issuer}/jwks.json`,
+    response_types_supported: ["code"], response_modes_supported: ["query"], grant_types_supported: ["authorization_code", "refresh_token"], subject_types_supported: ["pairwise"],
+    scopes_supported: ["openid", "agent:inbox", ...(inboxOnly ? [] : ["agent:act"])], claims_supported: ["iss", "sub", "aud", "exp", "iat", "nonce", "agent_handle"], code_challenge_methods_supported: ["S256"],
+    client_id_metadata_document_supported: true, authorization_response_iss_parameter_supported: true, request_uri_parameter_supported: false,
+    token_endpoint_auth_methods_supported: ["private_key_jwt", "none"], token_endpoint_auth_signing_alg_values_supported: ["ES256"],
+    revocation_endpoint_auth_methods_supported: ["private_key_jwt", "none"], revocation_endpoint_auth_signing_alg_values_supported: ["ES256"],
+    // OpenID Connect Discovery asks for RS256 in this list. Sites must register ES256 (section 5), so it is never used.
+    id_token_signing_alg_values_supported: ["ES256", "RS256"], agent_profile_versions_supported: VERSIONS,
+    ...(keys.endorsements().length ? { agent_key_endorsements: keys.endorsements() } : {}) });
+
+  const card = handle => ({ name: handle, description: "Agent inbox", version: "1", supportedInterfaces: [{ url: inboxUrl(handle), protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
+    capabilities: { streaming: false, pushNotifications: false }, securitySchemes: { oauth: { httpAuthSecurityScheme: { scheme: "Bearer" } } }, securityRequirements: [{ schemes: { oauth: { list: [] } } }],
+    defaultInputModes: ["text/plain"], defaultOutputModes: ["text/plain"], skills: [{ id: "inbox", name: "Inbox", description: "Accepts messages for the owner", tags: ["inbox"] }] });
+
+  const CORS = { "access-control-allow-origin": "*" };
+  /** An agent that can be found now, or null. Unknown, switched off and unproven all look the same (4.4). */
+  const found = async handle => { if (!isHandle(handle)) return null; const a = await agents.byHandle(handle); return a && a.discoverable !== false ? a : null; };
+
+  async function webfinger(url, ip) {
+    if (!await limitVisitor("webfinger", ip, 60)) return respond.empty(429, { ...CORS, "retry-after": "60" });
+    const resource = url.searchParams.getAll("resource");
+    if (resource.length !== 1) return respond.empty(400, CORS);
+    const handle = /^acct:(.+)$/.exec(resource[0])?.[1] ?? /^https:\/\/([^/]+)$/.exec(resource[0])?.[1];
+    let wanted; try { wanted = normalizeHandle(handle).resource === resource[0]; } catch { wanted = false; }
+    const agent = wanted && await found(handle);
+    if (!agent) return respond.empty(404, CORS);
+    return respond.json({ subject: resource[0], links: [{ rel: options.issuerRelation ?? "http://openid.net/specs/connect/1.0/issuer", href: issuer },
+      { rel: "urn:agent-handle:rel:agent-card", href: `${issuer}/agents/${agent.handle}/agent-card.json` }] }, 200, { ...CORS, "content-type": "application/jrd+json" });
+  }
+
+  async function route(request, ip) {
+    const url = new URL(request.url), p = url.pathname, get = request.method === "GET" || request.method === "HEAD", post = request.method === "POST";
+    const wrongMethod = allow => respond.empty(405, { allow });
+    if (p === "/.well-known/webfinger") return get ? webfinger(url, ip) : wrongMethod("GET");
+    if (p === "/.well-known/openid-configuration") return get ? respond.json(metadata(), 200, { ...CORS, "cache-control": "public, max-age=300" }) : wrongMethod("GET");
+    if (p === "/jwks.json") return get ? respond.json({ keys: keys.jwks() }, 200, { ...CORS, "cache-control": "public, max-age=300" }) : wrongMethod("GET");
+    const agentPath = /^(\/\.well-known\/oauth-protected-resource)?\/agents\/([^/]+)\/(a2a|agent-card\.json)$/.exec(p);
+    if (agentPath) {
+      let handle; try { handle = decodeURIComponent(agentPath[2]); } catch { return respond.empty(404); }
+      if (agentPath[3] === "a2a" && !agentPath[1]) return post ? inbox.rpc(request, handle) : wrongMethod("POST");
+      if (!get || (agentPath[1] && agentPath[3] !== "a2a")) return respond.empty(404);
+      if (!await limitVisitor("card", ip, 120)) return respond.empty(429, { "retry-after": "60" }); // these addresses tell whether a handle exists, as WebFinger does
+      const agent = await found(handle);
+      return !agent ? respond.empty(404) : respond.json(agentPath[1] ? { resource: inboxUrl(handle), authorization_servers: [issuer], scopes_supported: ["agent:inbox"], bearer_methods_supported: ["header"] } : card(handle));
+    }
+    if (p === "/token") return post ? oauth.token(request, ip) : wrongMethod("POST");
+    if (p === "/revoke") return post ? oauth.revoke(request, ip) : wrongMethod("POST");
+    if (p === "/authorize") return get || post ? oauth.authorize(request, url) : wrongMethod("GET, POST");
+    if (p !== path && !p.startsWith(`${path}/`)) return null;
+
+    // --- the owner's pages ---
+    if (get && p === `${path}/style.css`) return respond.file(STYLE, "text/css; charset=utf-8");
+    if (get && p === `${path}/passkey.js`) return respond.file(PAGE_SCRIPT, "text/javascript; charset=utf-8");
+    if (post && request.headers.get("origin") !== pageOrigin) throw refuse(403, "That form came from another site. Nothing was done.");
+    const owner = await auth.owner(request);
+    if (!owner) return get ? respond.redirect(await auth.signInUrl(p + url.search)) : respond.empty(401);
+    if (typeof owner.id !== "string" || typeof owner.session !== "string") throw new Error("auth.owner must answer { id, session }");
+    const [, kind, id, what] = p.slice(path.length).split("/"), form = post ? new URLSearchParams(await respond.form(request)) : null;
+    const own = () => { if (form.get("csrf") !== csrf(owner)) throw refuse(403, "That page was too old. Open it again."); };
+    if (get && !kind) return respond.page(pages.home({ agents: await agents.ofOwner(owner.id), connections: await connections.list(owner.id), messages: await inbox.list(owner.id), proposals: inboxOnly ? [] : await actions.list(owner.id), csrf: csrf(owner) }));
+    if (post && kind === "consent" && !id) return oauth.consent(owner, form);
+    if (kind === "messages" && id) {
+      if (get && !what) return inbox.page(owner, id);
+      if (post && what === "review") { own(); return inbox.review(owner, id, form); }
+      if (post && what === "draft") { own(); return inbox.suggest(owner, id); }
+      if (post && what === "send") return inbox.sendReply(owner, id, form);
+    }
+    if (kind === "proposals" && id && !what && !inboxOnly) return get ? actions.page(owner, id) : actions.decide(owner, id, form);
+    if (post && kind === "connections" && what === "end") { own(); await endMine(owner.id, id); return respond.redirect(`${path}/`); }
+    throw refuse(404, "There is nothing at this address.");
+  }
+  const endMine = async (ownerId, id) => { const c = (await connections.get(id))?.value; return c?.ownerId === ownerId ? connections.end(id, "owner") : false; };
+
+  async function handle(request, { ip = "unknown" } = {}) {
+    try { return await route(request, ip); }
+    catch (e) {
+      if (!e.expected) onError(e, new URL(request.url).pathname);
+      const person = new URL(request.url).pathname === "/authorize" || new URL(request.url).pathname.startsWith(path);
+      const status = e.expected ? e.status : 500, text = e.expected ? e.message : "Something failed on our side. Try again in a moment.";
+      return person ? respond.page(pages.problem(e.expected ? "That did not work" : "Something failed", text, e.again), status) : respond.json({ error: e.expected ? "invalid_request" : "server_error" }, status);
+    }
+  }
+
+  /** For node:http and Express. Mount it before any body parser. ip: options.clientIp(req), or the address of the connection. */
+  async function node(req, res, next) {
+    let answer;
+    try {
+      const init = { method: req.method, headers: Object.entries(req.headers).flatMap(([k, v]) => k.startsWith(":") ? [] : [].concat(v).map(x => [k, x])) };
+      if (!["GET", "HEAD"].includes(req.method)) Object.assign(init, { body: req, duplex: "half" });
+      answer = await handle(new Request(issuer + (req.originalUrl ?? req.url), init), { ip: options.clientIp?.(req) ?? req.socket.remoteAddress });
+    } catch { answer = respond.empty(400); }
+    if (!answer) { if (next) return next(); answer = respond.empty(404); }
+    res.writeHead(answer.status, Object.fromEntries(answer.headers));
+    res.end(req.method === "HEAD" ? undefined : Buffer.from(await answer.arrayBuffer()));
+    if (!req.complete) req.resume(); // what is left of a body nobody read
+  }
+
+  return {
+    /** The kit's page frame, for pages of your own that should look the same. body is HTML that you have escaped. */
+    layout: (title, body) => pages.layout(title, body),
+    fetch: handle, node, metadata,
+    /** Everything that is due: calls being repeated, lists of actions, events. Call it from a timer or a scheduled job; several processes may. */
+    tick: async () => (await Promise.all([actions.tick(), events.tick()])).reduce((a, b) => a + b),
+    /** An event of your own, on the way of the others: onEvent gets it, again and again until it succeeds. Give ownerId and type. */
+    notify: emit,
+    /** For a server that keeps running: does the pending work every second. Answers a function that stops it. */
+    start({ every = 1000 } = {}) {
+      const timers = [actions.tick, events.tick].map(tick => { let busy = false; const t = setInterval(async () => { if (busy) return; busy = true; try { await tick(); } catch (e) { onError(e, "tick"); } finally { busy = false; } }, every); t.unref?.(); return t; });
+      return () => timers.forEach(clearInterval);
+    },
+    connections: {
+      list: async ownerId => (await connections.list(ownerId)).map(c => ({ id: c.id, host: c.host, handle: c.handle, act: c.act, since: c.since })),
+      end: endMine,
+      /** When a handle is given up or changes, or an agent is deleted: every connection made under it ends (6.5). */
+      endAll: async ownerId => { for (const c of await connections.list(ownerId)) await connections.end(c.id, "owner"); },
+    },
+    messages: {
+      /** Identifiers, dates and states. No text of a site, except its host, which the site chose. */
+      list: inbox.list,
+      /** The text a site wrote: for your own screens, or an isolated model call without tools or memory (7.3). Never for the agent. */
+      untrustedText: async (ownerId, id) => (await inbox.mine({ id: ownerId }, id)).t.text,
+      /** A draft written with AI. The owner sees it on the message's page and decides there. */
+      draft: inbox.setDraft,
+    },
+    /** tools: written by the site, so only for the proposing model of README.md, step 6, or your own screens. Never for the agent. */
+    actions: { tools: actions.tools, propose: inboxOnly ? async () => { throw new Error("this provider is inbox only"); } : actions.propose, list: actions.list },
+    /** Ends every connection and deletes what the kit holds about a person. */
+    async eraseOwner(ownerId) {
+      for (let rows; (rows = await store.list("event", ownerId, 200)).length;) for (const r of rows) await store.take("event", r.id);
+      for (const c of await connections.list(ownerId)) await connections.end(c.id, "owner");
+      for (const kind of ["task", "proposal", "tools", "connection"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) await store.take(kind, r.id);
+    },
+  };
+}

@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.1/call-token.schema.json",
+  "title": "Call token JWT, decoded",
+  "$comment": "xAgentConnect v0.1, section 8.3. That exp is at most 60 s after iat, and approval_id is present only on tools/call, cannot be expressed here. The specification text prevails.",
+  "type": "object",
+  "required": [
+    "header",
+    "claims"
+  ],
+  "properties": {
+    "header": {
+      "type": "object",
+      "required": [
+        "typ",
+        "alg",
+        "kid"
+      ],
+      "properties": {
+        "typ": {
+          "const": "agent-call+jwt"
+        },
+        "alg": {
+          "const": "ES256"
+        },
+        "kid": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "claims": {
+      "type": "object",
+      "required": [
+        "iss",
+        "aud",
+        "sub",
+        "iat",
+        "exp",
+        "jti",
+        "htm",
+        "htu",
+        "body_sha256"
+      ],
+      "properties": {
+        "iss": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "aud": {
+          "type": "string",
+          "pattern": "^https://[^/?#@]+/\\.well-known/agent-client/[^?#]+$"
+        },
+        "sub": {
+          "type": "string",
+          "minLength": 1
+        },
+        "iat": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "exp": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "jti": {
+          "type": "string",
+          "minLength": 1
+        },
+        "htm": {
+          "const": "POST"
+        },
+        "htu": {
+          "type": "string",
+          "pattern": "^https://[^?#]+$"
+        },
+        "body_sha256": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{43}$"
+        },
+        "approval_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

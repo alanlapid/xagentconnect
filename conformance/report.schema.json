@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Report of xac-check, version 1",
+  "$comment": "Members may be added within a version. Readers ignore those they do not know.",
+  "type": "object",
+  "required": ["report", "reportVersion", "tool", "specification", "kind", "target", "startedAt", "finishedAt", "environment", "verdict", "statement", "counts", "missing", "results", "notChecked"],
+  "properties": {
+    "report": { "const": "xagentconnect-conformance" },
+    "reportVersion": { "const": 1 },
+    "tool": { "type": "object", "required": ["name", "version"], "properties": { "name": { "type": "string" }, "version": { "type": "string" } } },
+    "specification": { "const": "0.1" },
+    "kind": { "enum": ["provider", "site"] },
+    "target": { "type": "string" },
+    "provider": { "type": "string", "pattern": "^https://" },
+    "startedAt": { "type": "string" },
+    "finishedAt": { "type": "string" },
+    "environment": { "enum": ["public", "local"] },
+    "verdict": { "enum": ["pass", "incomplete", "fail", "unreachable"] },
+    "statement": { "type": "string" },
+    "counts": { "type": "object", "required": ["pass", "fail", "warn", "skip"], "properties": { "pass": { "type": "integer" }, "fail": { "type": "integer" }, "warn": { "type": "integer" }, "skip": { "type": "integer" } } },
+    "missing": { "type": "array", "items": { "type": "string" } },
+    "results": { "type": "array", "items": { "type": "object", "required": ["id", "status", "section", "name", "detail"], "properties": {
+      "id": { "type": "string", "pattern": "^[0-9.]+/[a-z0-9-]+$" },
+      "status": { "enum": ["PASS", "FAIL", "WARN", "SKIP"] },
+      "section": { "type": "string" },
+      "name": { "type": "string" },
+      "detail": { "type": "string" },
+      "error": { "const": "unreachable" } } } },
+    "notChecked": { "type": "array", "items": { "type": "string" } }
+  }
+}

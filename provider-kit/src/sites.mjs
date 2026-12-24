@@ -1,0 +1,114 @@
+// Sites: client metadata documents (section 5), client authentication (6.1), and limits by site.
+import { decodeJwt, sha256, signingKeys, verifiedBy } from "./jose.mjs";
+
+const FRESH = 10 * 60_000, OLDEST = 24 * 3600_000; // no copy older than 24 hours is ever used
+const METHODS = ["private_key_jwt", "none"];
+export const refuse = (status, message, error) => Object.assign(new Error(message), { status, error, expected: true });
+
+/** Section 5: no query, fragment, username or password, not even empty ones (URL drops an empty "?" or "#" from search and hash). */
+export function allowedClientId(clientId) {
+  let u; try { u = new URL(clientId); } catch { return null; }
+  return u.protocol === "https:" && u.href === clientId && !/[?#]/.test(clientId) && !u.username && !u.password && u.pathname.startsWith("/.well-known/agent-client/") &&
+    !/\/(\.|%2e){1,2}(\/|$)|%2f|%5c/i.test(clientId) && clientId.length <= 500 ? u : null;
+}
+
+/** What is wrong with a client metadata document, or null. */
+export function metadataProblem(clientId, r) {
+  const u = new URL(clientId), m = r.json;
+  const mine = v => { try { const x = new URL(v); return x.origin === u.origin && !x.hash; } catch { return false; } };
+  if (r.status !== 200) return `it answered ${r.status}, not 200`;
+  if (!/^application\/json\b/i.test(r.headers.get("content-type") ?? "")) return "it is not served as application/json";
+  if (!m || typeof m !== "object" || Array.isArray(m)) return "it is not a JSON object";
+  if (m.client_id !== clientId) return "its client_id is not its own address";
+  if (m.id_token_signed_response_alg !== "ES256") return "id_token_signed_response_alg is not ES256";
+  const methods = m.token_endpoint_auth_methods_supported;
+  if (!Array.isArray(methods) || !methods.some(x => METHODS.includes(x)) || methods.some(x => /secret/.test(x)) || m.client_secret !== undefined) return "it needs private_key_jwt or none, and no shared secret";
+  if (!Array.isArray(m.redirect_uris) || !m.redirect_uris.length || !m.redirect_uris.every(mine)) return "a redirect_uri is on another origin";
+  if (m.jwks_uri !== undefined && !mine(m.jwks_uri)) return "jwks_uri is on another origin";
+  if (m.jwks !== undefined && m.jwks_uri !== undefined) return "it has both jwks and jwks_uri";
+  if (methods.includes("private_key_jwt") && !signingKeys(m.jwks?.keys).length && m.jwks_uri === undefined) return "private_key_jwt without a P-256 key";
+  if (m.agent_actions_mcp_url !== undefined && !mine(m.agent_actions_mcp_url)) return "agent_actions_mcp_url is on another origin";
+  return null;
+}
+
+export function createSites({ store, fetch, now, limit, onError, issuer, registrableDomain, blocked }) {
+  const recordId = clientId => sha256(clientId);
+  const domainOf = clientId => { const h = new URL(clientId).hostname; return registrableDomain(h) ?? h; };
+  const shape = (clientId, held) => {
+    const u = new URL(clientId), keyed = held.metadata.token_endpoint_auth_methods_supported.includes("private_key_jwt");
+    return { clientId, host: u.host, origin: u.origin, domain: domainOf(clientId), held, metadata: held.metadata, keyed,
+      mcpUrl: keyed ? held.metadata.agent_actions_mcp_url : undefined }; // actions need private_key_jwt
+  };
+
+  async function save(clientId, value) {
+    const id = recordId(clientId), options = { expiresAt: value.fetchedAt + OLDEST };
+    for (let n = 0; n < 5; n++) { const old = await store.get("site", id); if (old ? await store.replace("site", id, old.version, value, options) : await store.create("site", id, value, options)) return; }
+  }
+
+  const REASONS = { timeout: "it took too long", too_large: "it is too large", busy: "too many requests to this site: wait a minute" };
+  /** The site behind a client_id. mayFetch false: only a copy already held. by: the owner who asks. */
+  async function site(clientId, { mayFetch = true, by } = {}) {
+    if (!allowedClientId(clientId)) throw refuse(400, "This site’s client_id is not an address the protocol allows.", "invalid_client");
+    const domain = domainOf(clientId), host = new URL(clientId).host;
+    if (await blocked({ clientId, host, domain })) throw refuse(403, "This site is blocked here.", "invalid_client");
+    const held = (await store.get("site", recordId(clientId)))?.value;
+    if (held && now() - held.fetchedAt < FRESH) return shape(clientId, held);
+    if (!mayFetch && !held) throw refuse(401, "unknown client", "invalid_client");
+    let r;
+    try {
+      // A copy that only has to be renewed never waits for strangers. New addresses count for the person who asks, so that
+      // nobody uses up a site's share for others; the wide limit is for the site's sake.
+      const room = held ? await limit(`cimd:${recordId(clientId)}`, 6) : (by === undefined || await limit(`cimd:${domain}:${by}`, 10)) && await limit(`cimd:${domain}`, 300);
+      if (!room) throw Object.assign(new Error("too many requests"), { code: "busy" });
+      r = await fetch(clientId, { timeout: 5000, limit: 5 * 1024, headers: { accept: "application/json" } });
+    } catch (e) {
+      // Out of reach for a moment: the last good copy serves, for a day at most.
+      if (held && e.code !== "too_large" && now() - held.fetchedAt < OLDEST) return shape(clientId, held);
+      if (e.code !== "busy") onError(e, "site"); // what the network said is for the log: on a page it would describe your network to strangers
+      throw refuse(502, `The site’s description could not be read: ${REASONS[e.code] ?? "the site is out of reach"}.`, "invalid_client");
+    }
+    const problem = metadataProblem(clientId, r);
+    if (problem) throw refuse(400, `The site’s description is not usable: ${problem}.`, "invalid_client");
+    const value = { metadata: r.json, fetchedAt: now(), keys: null, keysAt: 0 };
+    await save(clientId, value);
+    return shape(clientId, value);
+  }
+
+  /** The site's keys. An unknown kid causes one more look, at most every 30 seconds. */
+  async function keys(s, kid) {
+    if (s.metadata.jwks_uri === undefined) return signingKeys(s.metadata.jwks?.keys);
+    const have = signingKeys(s.held.keys), age = now() - s.held.keysAt, known = have.some(k => k.kid === kid);
+    if (age < 30_000 || (known && age < FRESH)) return have;
+    const usable = age < OLDEST ? have : [];
+    if (!await limit(`jwks:${recordId(s.clientId)}`, 2, 30_000)) return usable; // also while the site does not answer
+    try {
+      const r = await fetch(s.metadata.jwks_uri, { timeout: 5000, limit: 64 * 1024, headers: { accept: "application/json" } });
+      if (r.status !== 200 || !Array.isArray(r.json?.keys)) return usable;
+      s.held = { ...s.held, keys: signingKeys(r.json.keys).slice(0, 20), keysAt: now() };
+      await save(s.clientId, s.held);
+      return s.held.keys;
+    } catch { return usable; }
+  }
+
+  /**
+   * Who calls the token or revocation endpoint (6.1). `known` says whether the code or token in the request is real:
+   * without that, a stranger could make this server fetch any address.
+   */
+  async function authenticate(form, known) {
+    const assertion = form.get("client_assertion"), no = why => refuse(assertion ? 401 : 400, why, "invalid_client"); let t;
+    const clientId = form.get("client_id"); // required, also beside an assertion (6.1)
+    if (typeof clientId !== "string" || !allowedClientId(clientId)) throw no("client_id is missing or not allowed");
+    if (assertion !== null) { try { t = decodeJwt(assertion); } catch { throw no("the assertion cannot be read"); } }
+    const s = await site(clientId, { mayFetch: known });
+    if (!s.keyed) { if (assertion !== null) throw no("this client uses the method none"); return { ...s, method: "none" }; }
+    if (!t || form.get("client_assertion_type") !== "urn:ietf:params:oauth:client-assertion-type:jwt-bearer") throw no("a client assertion is required");
+    const { claims: c, header: h } = t, seconds = now() / 1000;
+    if (c.iss !== clientId || c.sub !== clientId || c.aud !== issuer || typeof c.jti !== "string" || !c.jti || c.jti.length > 200 || !Number.isInteger(c.iat) || !Number.isInteger(c.exp) ||
+      c.exp - c.iat > 60 || c.exp < c.iat || c.iat > seconds + 30 || c.exp < seconds - 30 || typeof h.kid !== "string") throw no("the assertion’s claims are not acceptable");
+    if (!verifiedBy(assertion, await keys(s, h.kid))) throw no("the assertion’s signature is not valid");
+    if (!await store.create("jti", sha256(`${clientId}\n${c.jti}`), {}, { expiresAt: (c.exp + 31) * 1000 })) throw no("the assertion was used already");
+    return { ...s, method: "private_key_jwt" };
+  }
+
+  return { site, authenticate, domainOf };
+}

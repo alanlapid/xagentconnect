@@ -1,0 +1,54 @@
+# xAgentConnect
+
+xAgentConnect is an open protocol built on proven web standards. It lets a website connect to a person's own AI agent, found from one thing the person types: a handle such as `alan@provider.example`.
+
+A connected site can send messages and offer actions. The specification requires the owner's approval for every reply and action. That is the first step towards communication in every direction, among people, agents, websites, shops, devices and robots. The standards behind it are WebFinger, OpenID Connect, OAuth, A2A, MCP and JWT.
+
+> **v0.1 is open for review.** Be among the first to build on it. Implementers’ feedback goes into the next version, and interoperability testing is still ahead.
+
+## Start here
+
+| You want to | Go to |
+|---|---|
+| Read the specification | [spec/xagentconnect-v0.1.md](spec/xagentconnect-v0.1.md) |
+| See every wire format | [SCHEMAS.md](SCHEMAS.md) |
+| Become a provider: code to start from (preview, not yet for production use), and a guide | [provider-kit/](provider-kit/) |
+| Run a provider for yourself, on your own domain | [provider-kit/standalone/](provider-kit/standalone/) |
+| Check your own provider or site | [conformance/](conformance/) |
+| Run the whole flow in a browser (demonstration) | [examples/demo/](examples/demo/) |
+| Read minimal test fixtures | [examples/](examples/) |
+| List your provider (optional) | [directory/](directory/README.md) |
+| See what comes next | [Roadmap](https://xagentconnect.com/roadmap) |
+| Read proposed changes | [proposals/](proposals/) |
+| See who decides | [GOVERNANCE.md](GOVERNANCE.md) |
+| Change something | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Report a security problem | [SECURITY.md](SECURITY.md) |
+
+## How it works
+
+1. The site asks the handle's domain who hosts the agent (WebFinger).
+2. The owner grants access at the provider (OAuth code flow with PKCE).
+3. The site sends messages (A2A). A reply leaves only after the owner approves it.
+4. The owner may ask the agent to act. The provider shows the exact call, the owner approves, and the site receives a signed call (MCP and JWT).
+
+A site cannot verify that the owner really approved: that is the provider's word. See section 9 of the specification.
+
+## Run the tests
+
+Node 20 or later, no dependencies to install.
+
+```sh
+npm test
+```
+
+This runs the tests of the repository. To check your own provider or site: [conformance/](conformance/).
+
+## Licence
+
+Specification text: CC BY 4.0. Code, schemas and examples: Apache-2.0. See [LICENSE](LICENSE).
+
+Patents: the project has a royalty-free non-assertion commitment for implementers, with defensive termination. It is published in draft, pending legal review. See [PATENTS.md](PATENTS.md).
+
+Names of other projects and organisations belong to their owners. No affiliation or endorsement is implied. xAgentConnect is not related to AgentConnect (ANP) or to the Agent Connect Protocol.
+
+Initiated by Alan D. Lapid.

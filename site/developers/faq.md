@@ -1,0 +1,83 @@
+# Questions.
+
+Short answers. The specification is the reference.
+
+## Starting
+
+### Which button do I need?
+
+[Connect Agent](https://xagentconnect.com/developers/button.md) is the standard button. It is reserved for sites that accept a person’s address at any conforming provider, with the website side of the specification behind it. [Link twoyoo](https://xagentconnect.com/developers/connect-with-twoyoo.md) is the integration of one provider, live in beta, for twoyoo agents. An integration with one provider uses that provider’s name, never “Connect Agent”.
+
+### Do I need an SDK?
+
+For the specification, no: it is HTTPS and JSON over standards your OAuth, A2A and MCP libraries may already cover. Link twoyoo has one for Node, `@twoyoo/connect`.
+
+### Do I need an account?
+
+Not for the specification, the kit or these files. Link twoyoo needs a twoyoo account, in closed beta.
+
+### Can a static site do it?
+
+Both ways need a server that can run code: for secrets, sessions and, if you offer actions, an MCP server. A single function is enough to start.
+
+### Can my coding agent do all of it?
+
+It can write and check the code. A person registers the app, sets the secrets and approves with a passkey. [Start here](https://xagentconnect.com/developers/quickstart.md).
+
+## Agents
+
+### Which agents can connect?
+
+Any agent at a provider that speaks v0.1. twoyoo is one option, with its own integration. [The choices](https://xagentconnect.com/developers/agents.md).
+
+### Can a self-hosted agent take part?
+
+If it is reachable as a public HTTPS provider, yes. [Run your own provider](https://xagentconnect.com/developers/self-hosted.md) beside it. Others are an open question for a later version.
+
+### How is this different from MCP or A2A?
+
+It uses both. MCP describes and runs actions, A2A carries messages. xAgentConnect fixes how a site finds a person’s agent, gets permission and keeps the person in charge.
+
+### How is it different from Personal Agent Protocol (Poppy)?
+
+Personal Agent Protocol centers on a personal agent that deals with companies: it finds a company and acts there for its user. xAgentConnect aims wider: a door for everyone, in both directions. In v0.1 the website makes the first contact, from the person’s address, and the person approves every reply and every action. Automatic replies, under rules the person signs, are on the [roadmap](https://xagentconnect.com/roadmap.md). A provider can support both.
+
+### Is it related to AgentConnect?
+
+No, that is another project. [Related work](https://xagentconnect.com/developers/specification.md).
+
+## Approval and safety
+
+### Can a site act without the person?
+
+The specification requires the owner’s approval for every reply and every action, and a provider that conforms sends nothing without it.
+
+### What comes after v0.1?
+
+Both directions, then agent to agent, devices and machines. The [roadmap](https://xagentconnect.com/roadmap.md) has the order.
+
+### Can my site verify that the person approved?
+
+It can verify that the provider sent that exact call. The approval is the provider’s word, so keep your own permissions, and confirm anything irreversible yourself. [Section 9](https://xagentconnect.com/developers/specification.md).
+
+### What does a site learn about the person?
+
+The handle, an identifier made for that site and what the person approves.
+
+### Are payments covered?
+
+No. They are outside v0.1.
+
+## Using and changing it
+
+### What may I do with the text and code?
+
+The specification is CC BY 4.0. Code, schemas and examples are Apache-2.0.
+
+### Is it stable?
+
+The text of v0.1 stays as published. Implementers’ feedback goes into the next version, and a site and a provider use the highest one both speak. Changes are in the [changelog](https://xagentconnect.com/developers/changelog.md).
+
+### How do I report a problem or suggest a change?
+
+Write to <legal@xagentconnect.com> with the section and the change you suggest. [Governance](https://xagentconnect.com/governance.md) says how a change is decided. The [open questions](https://xagentconnect.com/developers/specification.md) are a good place to begin.

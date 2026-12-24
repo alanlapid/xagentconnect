@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.1/tools-list-response.schema.json",
+  "title": "MCP tools/list response",
+  "$comment": "xAgentConnect v0.1, section 8.1. The nesting, $ref cycle and size limits on inputSchema cannot be expressed here. The specification text prevails.",
+  "type": "object",
+  "required": [
+    "jsonrpc",
+    "id",
+    "result"
+  ],
+  "properties": {
+    "jsonrpc": {
+      "const": "2.0"
+    },
+    "id": {
+      "type": [
+        "string",
+        "integer"
+      ]
+    },
+    "result": {
+      "type": "object",
+      "required": [
+        "resultType",
+        "tools",
+        "ttlMs",
+        "cacheScope"
+      ],
+      "properties": {
+        "resultType": {
+          "const": "complete"
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "inputSchema"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+              },
+              "description": {
+                "type": "string"
+              },
+              "inputSchema": {
+                "type": "object"
+              }
+            }
+          },
+          "maxItems": 50
+        },
+        "ttlMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cacheScope": {
+          "enum": [
+            "public",
+            "private"
+          ]
+        },
+        "nextCursor": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

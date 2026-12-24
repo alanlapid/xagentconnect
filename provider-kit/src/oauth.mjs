@@ -1,0 +1,156 @@
+// Authorization: consent, codes, tokens, refresh, revocation (section 6).
+import { createHmac } from "node:crypto";
+import { random, sha256, signJwt } from "./jose.mjs";
+import { normalizeHandle } from "./handle.mjs";
+import { refuse } from "./sites.mjs";
+import { isStorable } from "./store.mjs";
+
+const MINUTE = 60_000, DAY = 24 * 60 * MINUTE;
+export const VERSIONS = ["0.1"];
+
+export function createOAuth(x) {
+  const { store, issuer, now, keys, sites, connections, agents, auth, pages, respond, limit, limitVisitor, inboxUrl, inboxOnly, local, subjectKey, verify } = x;
+
+  // --- the authorization request, in the owner's browser (6.1, 6.3) --------------------------------
+  async function authorize(request, url) {
+    if (request.method === "POST") return respond.redirect(`/authorize?${await respond.form(request)}`); // OpenID Connect asks for both methods
+    const owner = await auth.owner(request);
+    // Nothing is fetched and nobody is told anything before the owner has signed in.
+    if (!owner) return respond.redirect(await auth.signInUrl(url.pathname + url.search));
+    if (!await limit(`authorize:${owner.id}`, 30)) throw refuse(429, "Too many connection requests. Wait a minute.");
+    const q = url.searchParams, clientId = q.get("client_id"), redirectUri = q.get("redirect_uri");
+    const s = await sites.site(clientId ?? "", { by: owner.id });
+    if (!redirectUri || q.getAll("client_id").length > 1 || q.getAll("redirect_uri").length > 1 || !s.metadata.redirect_uris.includes(redirectUri))
+      throw refuse(400, "The site asked to return to an address it has not declared."); // never send anyone there
+    const back = params => backTo(redirectUri, q.get("state"), params);
+    if ([...new Set(q.keys())].some(k => q.getAll(k).length > 1)) return back({ error: "invalid_request" });
+    if (q.get("request") || q.get("request_uri")) return back({ error: q.get("request") ? "request_not_supported" : "request_uri_not_supported" });
+    if (q.get("response_type") !== "code") return back({ error: "unsupported_response_type" });
+    if (![null, "query"].includes(q.get("response_mode")) || q.get("code_challenge_method") !== "S256" || !/^[A-Za-z0-9_-]{43}$/.test(q.get("code_challenge") ?? "") ||
+      !VERSIONS.includes(q.get("agent_profile_version")) || !q.get("state") || !q.get("nonce") || !isStorable(JSON.stringify([q.get("state"), q.get("nonce")])) || (q.get("prompt") ?? "").split(" ").includes("create")) return back({ error: "invalid_request" });
+    if ((q.get("prompt") ?? "").split(" ").includes("none")) return back({ error: "interaction_required" });
+    const asked = (q.get("scope") ?? "").split(" ");
+    if (!asked.includes("openid") || !asked.includes("agent:inbox")) return back({ error: "invalid_scope" });
+
+    // The grant belongs to the account that signed in, never to the hint. One answer for every mismatch.
+    let handle; try { handle = normalizeHandle(q.get("login_hint") ?? "").handle; } catch { /* no agent has it */ }
+    const agent = handle && await agents.byHandle(handle);
+    if (!agent || agent.ownerId !== owner.id || agent.discoverable === false || q.get("resource") !== inboxUrl(agent.handle)) return back({ error: "access_denied" });
+
+    const act = !inboxOnly && asked.includes("agent:act") && s.mcpUrl !== undefined;
+    const scopes = ["openid", "agent:inbox", ...(act ? ["agent:act"] : [])], id = random();
+    const pending = { ownerId: owner.id, session: sha256(owner.session), clientId, redirectUri, agentId: agent.id, handle: agent.handle, scopes, state: q.get("state"), nonce: q.get("nonce"),
+      challenge: q.get("code_challenge"), version: q.get("agent_profile_version"), again: url.pathname + url.search };
+    await store.create("request", id, pending, { expiresAt: now() + 10 * MINUTE });
+    const held = await connections.find(agent.id, clientId);
+    return respond.page(pages.consent({ siteHost: s.host, claimedName: String(s.metadata.client_name ?? "").slice(0, 100), handle: agent.handle, act, replaces: !!held && connections.live(held.value),
+      fields: { request: id }, options: await verify.options(owner, "connect", binding(id, pending)) }), 200, [new URL(browserUrl(redirectUri)).origin]);
+  }
+  const binding = (id, p) => [id, p.clientId, p.handle, p.scopes];
+  const browserUrl = u => local ? local.browser(u) : u;
+  const backTo = (redirectUri, state, params) => { const u = new URL(browserUrl(redirectUri)); for (const [k, v] of Object.entries({ ...params, iss: issuer, ...(state ? { state } : {}) })) u.searchParams.set(k, v); return respond.redirect(u.href); };
+
+  async function consent(owner, form) {
+    const id = form.get("request") ?? "", held = await store.get("request", id);
+    if (!held || held.value.ownerId !== owner.id || held.value.session !== sha256(owner.session)) throw refuse(403, "This request was answered already, or it is too old. Start again at the site.");
+    const p = held.value;
+    if (form.get("decision") !== "approve") { await store.take("request", id); return backTo(p.redirectUri, p.state, { error: "access_denied" }); }
+    try { await verify.check(owner, "connect", binding(id, p), form.get("assertion")); } catch (e) { throw Object.assign(e, { again: p.again }); }
+    if (!await store.take("request", id)) throw refuse(403, "This request was answered already.");
+    const s = await sites.site(p.clientId, { by: owner.id }); // still allowed?
+    const code = random();
+    await store.create("code", sha256(code), { ...p, again: undefined, act: p.scopes.includes("agent:act"), grantId: random(16), host: s.host }, { expiresAt: now() + MINUTE });
+    return backTo(p.redirectUri, p.state, { code });
+  }
+
+  // --- the token endpoint (6.4) --------------------------------------------------------------------
+  const sub = (agentId, clientId) => createHmac("sha256", subjectKey).update(`${agentId}\n${new URL(clientId).host}`).digest("base64url");
+
+  async function issue(connection, id, { nonce } = {}) {
+    const access = random(), refresh = random(), t = Math.floor(now() / 1000);
+    await store.create("access", sha256(access), { connection: id, grantId: connection.grantId }, { expiresAt: now() + 60 * MINUTE });
+    await store.create("refresh", sha256(refresh), { connection: id, grantId: connection.grantId, clientId: connection.clientId }, { expiresAt: now() + 90 * DAY });
+    const idToken = await signJwt(keys.current(), "JWT", { iss: issuer, sub: connection.sub, aud: connection.clientId, iat: t, exp: t + 600, agent_handle: connection.handle, ...(nonce ? { nonce } : {}) });
+    return { refresh, answer: { access_token: access, token_type: "Bearer", expires_in: 3600, refresh_token: refresh, scope: connection.scopes.join(" "), id_token: idToken } };
+  }
+
+  async function token(request, ip) {
+    if (!await limitVisitor("token", ip, 120)) return respond.json({ error: "temporarily_unavailable" }, 429, { "retry-after": "60" });
+    const form = new URLSearchParams(await respond.form(request)), type = form.get("grant_type");
+    if ([...new Set(form.keys())].some(k => form.getAll(k).length > 1)) return oauthError("invalid_request");
+    if (type !== "authorization_code" && type !== "refresh_token") return oauthError("unsupported_grant_type");
+    const kind = type === "refresh_token" ? "refresh" : "code", id = sha256(form.get(type === "refresh_token" ? "refresh_token" : "code") ?? "");
+    const held = await store.get(kind, id);
+    let who; try { who = await sites.authenticate(form, !!held); } catch (e) { return clientError(e, form); }
+    if (!held || held.value.clientId !== who.clientId) return oauthError("invalid_grant");
+    return kind === "code" ? exchange(form, who, id, held) : renew(form, who, id);
+  }
+
+  async function exchange(form, who, id, held) {
+    const c = held.value, connectionId = connections.idOf(c.agentId, c.clientId);
+    // The code is spent by the first attempt, right or wrong. If it comes back later, what it gave ends too.
+    const spent = { expiresAt: now() + 10 * MINUTE };
+    if (c.used || !await store.replace("code", id, held.version, { ...c, used: true }, spent)) {
+      for (let n = 0; n < 5; n++) { const again = await store.get("code", id); if (!again || again.value.repeated || await store.replace("code", id, again.version, { ...again.value, repeated: true }, spent)) break; }
+      await connections.end(connectionId, "code_reused", c.grantId);
+      return oauthError("invalid_grant");
+    }
+    if (form.get("redirect_uri") !== c.redirectUri || sha256(form.get("code_verifier") ?? "") !== c.challenge) return oauthError("invalid_grant");
+    const agent = await agents.byId(c.agentId);
+    if (!agent || agent.handle !== c.handle || agent.ownerId !== c.ownerId) return oauthError("invalid_grant");
+    if (form.get("resource") !== null && form.get("resource") !== inboxUrl(c.handle)) return oauthError("invalid_target");
+    if (c.act && who.method !== "private_key_jwt") return oauthError("invalid_grant");
+    const connection = await connections.start(connectionId, { agentId: c.agentId, ownerId: c.ownerId, handle: c.handle, clientId: c.clientId, host: who.host, domain: who.domain, scopes: c.scopes, act: c.act,
+      grantId: c.grantId, method: who.method, version: c.version, sub: sub(c.agentId, c.clientId) });
+    // A second use at the very same moment may have looked before there was a connection to end.
+    if ((await store.get("code", id))?.value.repeated) { await connections.end(connectionId, "code_reused", c.grantId); return oauthError("invalid_grant"); }
+    return respond.json((await issue(connection, connectionId, { nonce: c.nonce })).answer);
+  }
+
+  async function renew(form, who, id) {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const held = await store.get("refresh", id); if (!held) return oauthError("invalid_grant");
+      const r = held.value, connection = await connections.usable(r.connection, r.grantId);
+      if (!connection || connection.method !== who.method) return oauthError(connection ? "invalid_client" : "invalid_grant");
+      if (form.get("resource") !== null && form.get("resource") !== inboxUrl(connection.handle)) return oauthError("invalid_target");
+      const reused = async () => { await connections.end(r.connection, "token_reused", r.grantId); return oauthError("invalid_grant"); };
+      if (r.voided) return reused();
+      if (r.usedAt !== undefined) {
+        // The first answer may have been lost. For 60 seconds, and only while the token it gave has not been used,
+        // the same client gets a new answer, and the refresh token of the first stops working (6.4).
+        const next = await store.get("refresh", r.next);
+        if (now() - r.usedAt > MINUTE || !next || next.value.usedAt !== undefined || next.value.voided) return reused();
+        if (!await store.replace("refresh", r.next, next.version, { ...next.value, voided: true }, { expiresAt: now() + 90 * DAY })) continue;
+      }
+      const { refresh, answer } = await issue(connection, r.connection);
+      // Two requests at once: one wins, and the other starts again as a repeated one.
+      if (await store.replace("refresh", id, held.version, { ...r, usedAt: r.usedAt ?? now(), next: sha256(refresh) }, { expiresAt: now() + 90 * DAY })) return respond.json(answer);
+      await store.take("refresh", sha256(refresh)); await store.take("access", sha256(answer.access_token));
+      if (r.usedAt !== undefined) return respond.json({ error: "temporarily_unavailable" }, 503, { "retry-after": "1" });
+    }
+    return respond.json({ error: "temporarily_unavailable" }, 503, { "retry-after": "1" });
+  }
+
+  /** RFC 7009. The end of a refresh token is the end of the connection (6.5). */
+  async function revoke(request, ip) {
+    if (!await limitVisitor("token", ip, 120)) return respond.json({ error: "temporarily_unavailable" }, 429, { "retry-after": "60" });
+    const form = new URLSearchParams(await respond.form(request)), id = sha256(form.get("token") ?? "");
+    const refresh = await store.get("refresh", id), access = refresh ? null : await store.get("access", id), held = refresh ?? access;
+    let who; try { who = await sites.authenticate(form, !!held); } catch (e) { return clientError(e, form); }
+    const connection = held && await connections.usable(held.value.connection, held.value.grantId);
+    if (connection && connection.clientId === who.clientId) {
+      if (connection.method !== who.method) return oauthError("invalid_client");
+      if (refresh) await connections.end(held.value.connection, "site", held.value.grantId); else await store.take("access", id);
+    }
+    return respond.empty(200);
+  }
+
+  const oauthError = (error, status = 400, headers) => respond.json({ error }, status, headers);
+  function clientError(e, form) {
+    if (!e.expected) throw e;
+    if (e.status === 502) return oauthError("temporarily_unavailable", 503, { "retry-after": "5" }); // the site's own description is out of reach
+    return e.status === 401 ? oauthError("invalid_client", 401, { "www-authenticate": form.get("client_assertion") ? 'Bearer error="invalid_token"' : "Bearer" }) : oauthError("invalid_client");
+  }
+
+  return { authorize, consent, token, revoke };
+}

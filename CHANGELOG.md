@@ -1,0 +1,41 @@
+# Changelog
+
+## 0.1: open for review
+
+The first edition. Once published, its text and schemas stay as they are, and changes get a new number (specification, section 2.1).
+
+### Specification
+
+- Finding an agent from a handle: exact normalization with test vectors (3.2), WebFinger, provider metadata and agent card (4), domains of the person's own and domains that already name another OpenID issuer (4.1).
+- Connecting: a site is identified by one file on its own origin, at an address without query, fragment, username or password (5); OAuth with PKCE, consent with fresh user verification, tokens bound to one agent (6); an ID token and a refresh token with every code exchange, both optional after a refresh (6.4); reconnection that keeps earlier messages (6.5); people without a handle can get one and return connected, with OpenID `prompt=create` (6.6).
+- Messages and replies over a declared subset of A2A 1.0, with the owner's approval of every reply (7).
+- Actions over MCP 2026-07-28, with the owner's approval of every call (8): JSON and event streams, signed call tokens, only P-256 signing keys, keys pinned by thumbprint, one execution per approval, and a table of errors and retries (8.5).
+- Immutable versions, unknown members ignored, and the highest version both sides speak (2.1).
+- Introduction: an open protocol built on proven web standards. For implementers, section 2 says that it is a profile of them.
+- Governance: who decides changes, now and as adoption grows, is published (GOVERNANCE.md).
+- Account recovery: only a signed-in session can cancel it. A link in the notice may open the sign-in page and no more, so that whoever reads an old channel cannot block the owner (8.2, rule 5).
+- What a site cannot verify (9), security (10), privacy (11), checklists (12) and the plan to register identifiers (13).
+- Implementation status (15): lists the provider starter kit, the provider for one person, the checker and the optional directory.
+- Appendix A, the Connect Agent button: two words, five colours, three shapes, reserved for sites that accept a handle at any conforming provider.
+
+### Schemas and tools
+
+- A JSON Schema and an example for every wire format, each at an address that stays.
+- A partial checker for providers and sites. With `--connection` it also checks messages, call tokens and errors, and each run lists what to review by hand.
+- A provider starter kit: the provider side in reusable code, with interfaces for your accounts and your database, secure defaults, tests and a guide. It also runs as a program for one person on their own domain, inbox only, beside an agent of their own. It is a preview, not yet for production use.
+- Provider starter kit, hardening: bounded work for patterns, event streams and links; limits by network that strangers cannot use up for others; events that wait in the store and are tried again; limits for every part of a tool; an answered call is never sent again; the AI mark stays with a text; development settings only with `development: true`.
+- Checker: only calls the provider signed count as evidence, and a step stops at a wrong `iss` or `state`.
+- The checker makes a real connection by itself (`--provider`, `--connect`), gives a verdict, and writes a JSON report with a schema. A pass needs a real connection. It reaches other hosts only under the fetch rules of 10.1.
+- A local provider and shop. With `--site` or `--provider` they are the counterpart for testing your own side.
+- The Connect Agent button's script, styles and images: five colours and three shapes. The script carries its version (v0.1.0), at /button/v0.1.0/connect-agent.js, with its hash for `integrity` in the developer downloads.
+- An optional public directory of providers (<https://xagentconnect.com/directory>): automated checks at submission and every day, and a real test connection before a provider is listed. Agents connect without it.
+- Proposal 0001, open for comments: approval that a site can verify.
+
+### Website
+
+- A home page, a demo that finishes with a passkey on this device or a phone, a roadmap and a governance page.
+- A developer center at /developers, with every page in Markdown, search, a full download and the button's own page.
+- "Ask your AI": three prompts to copy, with ask.txt behind them.
+- A setup server for Link twoyoo, the integration of one provider, under that provider's own name.
+- Legal pages in English and Spanish, and security.txt. The publisher's details are filled at build time, and a production build of the real address stops while they are missing.
+- Visits are counted with Vercel Web Analytics, without cookies. The privacy and cookie pages say how.

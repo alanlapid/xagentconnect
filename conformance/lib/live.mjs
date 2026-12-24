@@ -1,0 +1,300 @@
+// A real connection to a provider: this file is a small website that a person connects to their agent, step by step, while
+// it checks what the provider sends and answers. It needs a person, because consent and approval need a passkey.
+// It keeps its keys and tokens in memory, ends the connections it made, and shows nothing but its own words.
+import http from "node:http";
+import { createHash, generateKeyPairSync, randomBytes } from "node:crypto";
+import { signJwt, verifyEs256, signingKeys, decodeJwt, sha256, randomUUID } from "./jwt.mjs";
+
+const rand = (n = 32) => randomBytes(n).toString("base64url");
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const META = "io.modelcontextprotocol/", MCP = "2026-07-28";
+const sleep = ms => new Promise(done => setTimeout(done, ms));
+class Skipped extends Error {}
+class Unusable extends Skipped {}
+
+export const TOOL = { name: "save_note", title: "Save a note", description: "Saves one short note in this test. It changes nothing else.",
+  inputSchema: { type: "object", properties: { text: { type: "string", maxLength: 200 } }, required: ["text"], additionalProperties: false } };
+const OTHER = { name: "clear_note", title: "Clear the note", description: "Clears the note of this test.", inputSchema: { type: "object", properties: {}, additionalProperties: false } };
+
+/**
+ * c: the checker's context. found: what discovery found. site: this website's origin on the wire; browser: where the person's
+ * browser finds it. browserOf(url): where the browser finds an address of the provider. say(line): progress for the terminal.
+ */
+export async function runConnection({ c, found, checkMessaging, site, browser, browserOf, port, say, pollEvery = 30_000, patience = 15 * 60_000, onReady }) {
+  const pair = generateKeyPairSync("ec", { namedCurve: "P-256" }), kid = rand(9);
+  const privateJwk = { ...pair.privateKey.export({ format: "jwk" }), kid }, publicJwk = { ...pair.publicKey.export({ format: "jwk" }), kid, alg: "ES256", use: "sig" };
+  const { handle, issuer, meta, inbox, rpc } = found, REDIRECT = `${site}/agent/callback`, MCP_URL = `${site}/mcp`;
+  const CLIENT = `${site}/.well-known/agent-client/client.json`, PUBLIC = `${site}/.well-known/agent-client/public.json`;
+  const actions = meta.scopes_supported?.includes?.("agent:act") === true;
+  const documentOf = id => ({ client_id: id, client_name: "xAgentConnect conformance check", redirect_uris: [REDIRECT], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], id_token_signed_response_alg: "ES256",
+    ...(id === CLIENT ? { token_endpoint_auth_methods_supported: ["private_key_jwt"], jwks_uri: `${site}/agent/jwks.json`, agent_actions_mcp_url: MCP_URL } : { token_endpoint_auth_methods_supported: ["none"] }) });
+
+  // --- the page: one thing to do at a time -----------------------------------------------------------
+  const key = rand(18); let view = { title: "One moment", text: "The check is starting." }, pressed, skipped, arrived, turn = 1;
+  const show = v => { view = v; turn++; };
+  const page = () => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(view.title)}</title>${view.button ? "" : '<meta http-equiv="refresh" content="3">'}
+<style>body{font:17px/1.55 system-ui,sans-serif;max-width:34rem;margin:0 auto;padding:3rem 1.25rem;color-scheme:light dark}h1{font-size:1.7rem;line-height:1.2}button{font:inherit;font-weight:600;min-height:44px;padding:.5rem 1.2rem;border-radius:10px;margin:.5rem .5rem 0 0}pre{white-space:pre-wrap;border:1px solid;border-radius:8px;padding:.7rem}small{opacity:.75}</style></head><body>
+<p><small>xAgentConnect conformance check${view.step ? `, step ${view.step} of ${actions ? 6 : 5}` : ""}</small></p><h1>${esc(view.title)}</h1><p>${esc(view.text)}</p>${view.copy ? `<pre>${esc(view.copy)}</pre>` : ""}
+${view.button ? `<form method="post" action="/go"><input type="hidden" name="turn" value="${turn}"><button>${esc(view.button)}</button></form>` : ""}${view.skip ? `<form method="post" action="/skip"><input type="hidden" name="turn" value="${turn}"><button>${esc(view.skip)}</button></form>` : ""}</body></html>`;
+
+  // --- the website's side -----------------------------------------------------------------------------
+  const calls = [], jtis = new Set(); let strangers = 0, onCall = () => {}, sub, plan = [];
+  let keys = signingKeys(found.keys), keysAt = Date.now();
+  async function signerOf(token, k) {
+    if (!keys.some(x => x.kid === k) && Date.now() - keysAt > 2000) { keysAt = Date.now(); keys = signingKeys((await c.request(meta.jwks_uri)).json?.keys); }
+    return keys.find(x => x.kid === k && verifyEs256(token, x));
+  }
+  /** What is wrong with a call of the provider, by 8.1 and 8.3. */
+  async function faults(req, raw, m) {
+    const bad = [], need = (ok, why) => { if (!ok) bad.push(why); }, token = /^Bearer (.+)$/.exec(req.headers.authorization ?? "")?.[1]; let t;
+    try { t = decodeJwt(token); } catch { return { bad: ["no call token"], claims: {} }; }
+    const { header: h, claims: x } = t, now = Date.now() / 1000;
+    if (!await signerOf(token, h.kid)) return { bad: ["the signature does not verify with a key of jwks_uri"], claims: {} };
+    need(h.typ === "agent-call+jwt" && h.alg === "ES256", "typ or alg");
+    need(x.iss === issuer, "iss"); need(x.aud === CLIENT, "aud"); need(sub === undefined || x.sub === sub, "sub");
+    need(Number.isInteger(x.iat) && Number.isInteger(x.exp) && x.exp - x.iat <= 60 && x.iat <= now + 30 && x.exp >= now - 30, "iat or exp"); need(x.htm === "POST" && x.htu === MCP_URL, "htm or htu");
+    need(x.body_sha256 === sha256(raw), "body_sha256"); need(typeof x.jti === "string" && x.jti && !jtis.has(x.jti), "jti"); jtis.add(x.jti);
+    need(m.method === "tools/call" ? typeof x.approval_id === "string" && x.approval_id : x.approval_id === undefined, "approval_id");
+    const meta = m.params?._meta ?? {}, abilities = meta[`${META}clientCapabilities`];
+    need(meta[`${META}protocolVersion`] === MCP && typeof abilities === "object" && abilities !== null, "_meta"); need(!["sampling", "elicitation", "roots"].some(k => abilities && k in abilities), "a client capability that 8.1 forbids");
+    need(req.headers["mcp-protocol-version"] === MCP && req.headers["mcp-method"] === m.method && (m.method !== "tools/call" || req.headers["mcp-name"] === m.params?.name), "the MCP headers and the body differ");
+    need(/application\/json/.test(req.headers.accept ?? "") && /text\/event-stream/.test(req.headers.accept ?? ""), "Accept lacks JSON or event streams");
+    return { bad, claims: x, signed: true };
+  }
+  async function mcp(req, res, raw) {
+    let m; try { m = JSON.parse(raw); } catch { return res.writeHead(400).end(); }
+    const { bad, claims, signed } = await faults(req, raw, m), call = { method: m.method, name: m.params?.name, args: m.params?.arguments, cursor: m.params?.cursor, claims, bad, at: Date.now(), origin: req.headers.origin };
+    // This address is public. What the provider did not sign says nothing about the provider: refused, counted, and no more.
+    if (!signed) { strangers++; return res.writeHead(401, { "www-authenticate": 'Bearer error="invalid_token"' }).end(); }
+    calls.push(call);
+    const reply = (status, value, headers = {}) => res.writeHead(status, { "content-type": "application/json", ...headers }).end(value && JSON.stringify({ jsonrpc: "2.0", id: m.id, ...value }));
+    const stream = result => { res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store" }); res.write(`: a stream may stay open\n\nevent: message\ndata: ${JSON.stringify({ jsonrpc: "2.0", id: m.id, result })}\n\n`); };
+    if (bad.length) reply(401, undefined, { "www-authenticate": 'Bearer error="invalid_token"' });
+    else if (m.method === "server/discover") reply(200, { result: { resultType: "complete", supportedVersions: [MCP], capabilities: { tools: {} }, ttlMs: 0, cacheScope: "private" } });
+    // Two pages, the second behind an empty cursor and in a stream that stays open (8.1).
+    else if (m.method === "tools/list" && m.params?.cursor === undefined) reply(200, { result: { resultType: "complete", tools: [TOOL], nextCursor: "", ttlMs: 0, cacheScope: "private" } });
+    else if (m.method === "tools/list") stream({ resultType: "complete", tools: [OTHER], ttlMs: 0, cacheScope: "private" });
+    else if (m.method === "tools/call") (plan.shift() ?? (() => reply(409, { error: { code: 40901, message: "This approval_id was used for another call", data: { reason: "approval_conflict" } } })))({ req, res, reply, stream });
+    else reply(404, { error: { code: -32601, message: "Method not found" } });
+    onCall(call);
+  }
+
+  const server = http.createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url, site), p = url.pathname, chunks = []; let size = 0;
+      for await (const x of req) { if ((size += x.length) > 64 * 1024) return res.writeHead(413).end(); chunks.push(x); }
+      const raw = Buffer.concat(chunks), json = v => res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(v));
+      if (p === new URL(CLIENT).pathname) return json(documentOf(CLIENT));
+      if (p === new URL(PUBLIC).pathname) return json(documentOf(PUBLIC));
+      if (p === "/agent/jwks.json") return json({ keys: [publicJwk] });
+      if (p === "/mcp" && req.method === "POST") return await mcp(req, res, raw);
+      // The rest is for the person who holds the link from the terminal.
+      const go = to => res.writeHead(303, { location: to, "cache-control": "no-store", "referrer-policy": "no-referrer" }).end();
+      if (p === "/start" && url.searchParams.get("k") === key) { res.setHeader("set-cookie", `xac-check=${key}; HttpOnly; SameSite=Lax; Path=/${browser.startsWith("https:") ? "; Secure" : ""}`); return go("/"); }
+      if (!(req.headers.cookie ?? "").split("; ").includes(`xac-check=${key}`)) return res.writeHead(404).end();
+      if (p === "/agent/callback" && arrived) {
+        const answer = arrived; arrived = undefined; const before = turn; answer(url.searchParams);
+        for (let i = 0; i < 1200 && turn === before; i++) await sleep(25); // the checks run; then the next step is known
+        return go(view.onward ?? "/");
+      }
+      if (req.method === "POST") {
+        if (req.headers.origin !== browser) return res.writeHead(403).end();
+        if (new URLSearchParams(raw.toString()).get("turn") === String(turn)) { if (p === "/go" && pressed) return go(pressed() ?? "/"); if (p === "/skip" && skipped) skipped(); }
+        return go("/");
+      }
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'", "referrer-policy": "same-origin" }).end(page());
+    } catch { if (!res.headersSent) res.writeHead(500); res.end(); }
+  });
+  await new Promise((done, failed) => server.once("error", failed).listen(port, "127.0.0.1", done));
+  const link = `${browser}/start?k=${key}`;
+
+  /** Waits for something the person does, with a way out. */
+  const wait = (v, start) => new Promise((done, failed) => {
+    const timer = setTimeout(() => failed(new Skipped("nobody did this step in time")), patience), end = f => x => { clearTimeout(timer); pressed = skipped = undefined; onCall = () => {}; f(x); };
+    skipped = () => end(failed)(new Skipped("the person skipped this step"));
+    start(end(done)); show({ skip: "Skip this step", ...v }); say(`${v.step ? `Step ${v.step}: ` : ""}${v.title}`);
+  });
+
+  // --- the OAuth client -------------------------------------------------------------------------------
+  const assertion = (claims = {}, header = {}, k = privateJwk) => { const t = Math.floor(Date.now() / 1000); return signJwt({ typ: "client-authentication+jwt", alg: "ES256", kid, ...header }, { iss: CLIENT, sub: CLIENT, aud: issuer, jti: randomUUID(), iat: t, exp: t + 60, ...claims }, k); };
+  const auth = (id, a = id === CLIENT ? assertion() : undefined) => ({ client_id: id, ...(a ? { client_assertion_type: "urn:ietf:params:oauth:client-assertion-type:jwt-bearer", client_assertion: a } : {}) });
+  const post = (url, fields) => c.request(url, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(fields).toString() });
+  const exchange = (tx, id, more = {}) => post(meta.token_endpoint, { grant_type: "authorization_code", code: tx.code, redirect_uri: REDIRECT, code_verifier: tx.verifier, resource: inbox, ...auth(id), ...more });
+  const refresh = (token, id = CLIENT, a = auth(id)) => post(meta.token_endpoint, { grant_type: "refresh_token", refresh_token: token, resource: inbox, ...a });
+  const refusedWith = (r, ...errors) => [400, 401].includes(r.status) && (!errors.length || errors.includes(r.json?.error));
+  const told = r => `status ${r.status}, error ${r.json?.error}`;
+
+  const request = (id, change = {}) => {
+    const tx = { verifier: rand(), state: rand(), nonce: rand() };
+    const q = { response_type: "code", client_id: id, redirect_uri: REDIRECT, scope: `openid agent:inbox${actions ? " agent:act" : ""}`, resource: inbox, login_hint: handle, agent_profile_version: "0.1", state: tx.state, nonce: tx.nonce,
+      code_challenge: createHash("sha256").update(tx.verifier).digest("base64url"), code_challenge_method: "S256", ...change };
+    const u = new URL(browserOf(meta.authorization_endpoint)); for (const [k, v] of Object.entries(q)) if (v !== undefined) u.searchParams.set(k, v);
+    return { ...tx, url: u.href };
+  };
+  /** A site stops at an answer with the wrong iss or state, and never uses its code (6.1). So does this one. */
+  const back = (tx, q) => {
+    const iss = c.ok("6.1", "an authorization response carries iss, equal to the issuer", q.get("iss") === issuer, `got ${q.get("iss")}`), state = c.ok("6.1", "an authorization response repeats state", q.get("state") === tx.state, "missing or different");
+    if (!iss || !state) throw new Unusable("the answer had the wrong iss or state, so a site must not use it");
+    return q;
+  };
+  async function connect(step, title, text, id) {
+    const tx = request(id), q = back(tx, await wait({ step, title, text, button: "Continue to your provider" }, done => { pressed = () => { arrived = done; return tx.url; }; }));
+    if (!c.ok("6.3", "a connection the person approves returns a code", !!q.get("code"), `error ${q.get("error")}`)) throw new Skipped("the connection was not approved");
+    return { ...tx, code: q.get("code") };
+  }
+  /** A request that must come back with an error, without a new click where the browser allows it. */
+  async function mustReturn(name, change, wanted) {
+    const tx = request(CLIENT, change);
+    try {
+      const q = back(tx, await wait({ title: "A question for your provider", text: "Your provider should send you straight back. If it shows an error instead, return to this page and press the button.", skip: "It did not send me back", onward: tx.url, button: "Try again" }, done => { arrived = done; pressed = () => { arrived = done; return tx.url; }; }));
+      c.ok("6.1", name, wanted.includes(q.get("error")) && !q.get("code"), `error ${q.get("error")}; expected ${wanted.join(" or ")}`);
+    } catch (e) { if (!(e instanceof Skipped) || e instanceof Unusable) throw e; arrived = undefined; c.ok("6.1", name, false, "the provider did not return to the site"); }
+  }
+  /** Checks a token response and its ID token. */
+  async function accept(r, tx, id, first) {
+    if (!c.ok("6.4", "a code is exchanged for tokens", r.status === 200 && !!r.json?.access_token, told(r))) throw new Skipped("there are no tokens");
+    c.shape("6.4", "the token response has the required members", "token-response", r.json);
+    c.ok("6.4", "a code exchange gives a refresh token", typeof r.json.refresh_token === "string" && r.json.refresh_token !== "", "refresh_token is missing");
+    c.ok("6.4", "the token response is not stored by caches", /no-store/i.test(r.headers.get("cache-control") ?? ""), "no Cache-Control: no-store", "WARN");
+    c.ok("6.4", "access tokens live at most 1 hour (SHOULD)", !(r.json.expires_in > 3600), `expires_in ${r.json.expires_in}`, "WARN");
+    let t; try { t = decodeJwt(r.json.id_token); } catch { c.ok("6.4", "the ID token is a JWT", false, "missing or unreadable"); throw new Skipped("there is no ID token"); }
+    c.ok("6.4", "the ID token is signed with an ES256 key of jwks_uri", !!await signerOf(r.json.id_token, t.header.kid), "it does not verify");
+    c.shape("6.4", "the ID token has the required claims", "id-token", { header: t.header, claims: t.claims });
+    const now = Date.now() / 1000, x = t.claims;
+    c.ok("6.4", "the ID token names this issuer, site and request", x.iss === issuer && [].concat(x.aud).join() === id && x.nonce === tx.nonce && x.exp > now - 30 && x.iat <= now + 30, "iss, aud, nonce, exp or iat");
+    c.ok("6.4", "agent_handle is the normalized handle", x.agent_handle === handle, `got ${x.agent_handle}`);
+    if (first) sub = x.sub; else c.ok("6.4", "sub is the same for the same site and owner", x.sub === sub, "it changed");
+    return { access: r.json.access_token, refresh: r.json.refresh_token, scope: String(r.json.scope ?? "").split(" ") };
+  }
+  const dead = async (token, name, section = "6.5") => { const r = await rpc("GetTask", { id: "xac-none" }, token); c.ok(section, name, r.status === 401, `status ${r.status}; expected 401`); };
+  /** Runs a part. One that is skipped or breaks is reported, named as missing, and does not stop the rest. */
+  async function part(name, title, fn) {
+    try { return await fn(); }
+    catch (e) { c.lacks(name); if (e instanceof Skipped) c.skip("12", `${title}, not finished`, e.message); else c.broke("12", `${title}, finished`, e); }
+  }
+
+  try {
+    onReady?.(link); say(`Open this link in the browser where you use your agent:\n\n  ${link}\n`);
+    let live, sent;
+    await part("connection.codes", "authorization codes", async () => {
+      const tx = await connect(1, "Connect your agent", `Press the button, sign in to your provider as the owner of ${handle}, and allow the connection. This first answer is used up on purpose.`, CLIENT);
+      const wrong = await exchange(tx, CLIENT, { code_verifier: rand() });
+      c.ok("6.1", "a code is refused with the wrong PKCE verifier", refusedWith(wrong, "invalid_grant"), told(wrong));
+      await exchange(tx, CLIENT); // some providers spend the code at the first try, others here: both are fine
+      const again = await exchange(tx, CLIENT);
+      c.ok("6.4", "a used code is refused", refusedWith(again, "invalid_grant"), told(again));
+      await mustReturn("a request without agent_profile_version is refused with invalid_request", { agent_profile_version: undefined }, ["invalid_request"]);
+      await mustReturn("a request for a version the provider does not list is refused with invalid_request", { agent_profile_version: "0.0" }, ["invalid_request"]);
+      const name = `xac-none-${rand(5).toLowerCase().replace(/[^a-z0-9]/g, "x")}`, at = handle.indexOf("@");
+      await mustReturn("a login_hint that is not the owner's is refused with access_denied", { login_hint: at > 0 ? name + handle.slice(at) : `${name}.${handle.split(".").slice(1).join(".")}` }, ["access_denied"]);
+      await mustReturn("a resource that is not the owner's inbox is refused with access_denied", { resource: `${inbox}-xac-none` }, ["access_denied"]);
+    });
+
+    await part("connection.tokens", "tokens", async () => {
+      const tx = await connect(2, "Connect again, to stay", "Allow the connection once more. The rest of the check uses this one.", CLIENT);
+      live = await accept(await exchange(tx, CLIENT), tx, CLIENT, true);
+      const now = Math.floor(Date.now() / 1000), once = assertion(), stranger = { ...generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" }), kid };
+      // The refresh token is good in all of these, so only the assertion can be the reason. The last request proves it.
+      for (const [name, a] of [["for another audience", assertion({ aud: meta.token_endpoint })], ["that lives more than 60 seconds", assertion({ exp: now + 600 })], ["that expired", assertion({ iat: now - 300, exp: now - 240 })], ["issued in the future", assertion({ iat: now + 300, exp: now + 360 })],
+        ["without jti", assertion({ jti: undefined })], ["for another client", assertion({ sub: PUBLIC })], ["signed by another key", assertion({}, {}, stranger)], ["with an unknown kid", assertion({}, { kid: "xac-none" })]]) {
+        const r = await refresh(live.refresh, CLIENT, auth(CLIENT, a)); c.ok("6.1", `a client assertion ${name} is refused`, refusedWith(r), told(r));
+      }
+      const none = await refresh(live.refresh, CLIENT, { client_id: CLIENT }); c.ok("6.4", "a client with private_key_jwt is refused without an assertion", refusedWith(none), told(none));
+      const good = await refresh(live.refresh, CLIENT, auth(CLIENT, once));
+      if (!c.ok("6.4", "a refresh token gives new tokens", good.status === 200 && !!good.json?.access_token, `${told(good)}; the refusals above prove nothing`)) throw new Skipped("the connection cannot be refreshed");
+      c.shape("6.4", "the answer to a refresh has the required members", "token-response", good.json);
+      const replay = await refresh(good.json.refresh_token ?? live.refresh, CLIENT, auth(CLIENT, once)); c.ok("6.1", "a client assertion used twice is refused", refusedWith(replay), told(replay));
+      const next = good.json.refresh_token ?? live.refresh;
+      if (next === live.refresh) live = { ...live, access: good.json.access_token }; // not rotated: allowed for a confidential client
+      else {
+        const lost = await refresh(live.refresh); // as if the answer had been lost
+        c.ok("6.4", "a refresh whose answer was lost can be repeated within 60 seconds", lost.status === 200 && !!lost.json?.access_token, told(lost));
+        live = lost.status === 200 ? { ...live, access: lost.json.access_token, refresh: lost.json.refresh_token ?? next } : { ...live, access: good.json.access_token, refresh: next };
+      }
+      show({ title: "One moment", text: "Checking the inbox." });
+      const word = `check-${rand(6).replace(/[^A-Za-z0-9]/g, "x")}`;
+      sent = await checkMessaging(c, found, live.access, `xAgentConnect conformance check. Please reply with this text: ${word}`);
+      if (!sent) throw new Skipped("the inbox did not take a message");
+      sent.word = word;
+      const long = await rpc("SendMessage", { ...sent.message, message: { ...sent.message.message, messageId: randomUUID(), parts: [{ text: "ñ".repeat(4000) }] } }, live.access);
+      c.ok("7.1", "a message of 4,000 characters is accepted", !!long.json?.result?.task, `status ${long.status}, code ${long.json?.error?.code}`);
+      const other = await rpc("SendMessage", { ...sent.message, message: { ...sent.message.message, messageId: randomUUID(), taskId: "xac-none" } }, live.access);
+      c.ok("7.4", "a message that sets taskId gets -32602", other.json?.error?.code === -32602, `status ${other.status}, code ${other.json?.error?.code}`, "WARN");
+      const odd = await rpc("XacNone", {}, live.access); c.ok("7.4", "an unknown method gets -32601", odd.json?.error?.code === -32601, `status ${odd.status}, code ${odd.json?.error?.code}`, "WARN");
+      const elsewhere = await rpc("GetTask", { id: sent.task.id, tenant: "xac-none" }, live.access); c.ok("6.4", "a tenant that is not the owner's is refused", elsewhere.status === 403 || !!elsewhere.json?.error, `status ${elsewhere.status}`);
+    });
+
+    if (!live || !sent) { c.lacks("connection"); return; }
+    await part("connection.reply", "a reply", async () => {
+      const read = async () => (await rpc("GetTask", { id: sent.task.id }, live.access)).json?.result; let timer, task = await read();
+      c.ok("7.2", "no reply arrives before the owner sends one", !task?.artifacts?.length, "there is an artifact already");
+      try {
+        task = await wait({ step: 3, title: "Reply to the message", text: "In your agent’s own screens, open the message from this site, reply with exactly this text, and approve it. This page looks for it every 30 seconds.", copy: sent.word },
+          done => { const look = async () => { try { const t = await read(); if (t?.artifacts?.length) return done(t); } catch { /* the next look */ } timer = setTimeout(look, pollEvery); }; timer = setTimeout(look, pollEvery); });
+      } finally { clearTimeout(timer); }
+      c.shape("7.2", "the Task with a reply is well formed", "get-task-response", { jsonrpc: "2.0", id: 1, result: task });
+      const parts = task.artifacts.flatMap(a => a.parts ?? []);
+      c.ok("7.2", "a reply holds text parts only", parts.length > 0 && parts.every(p => typeof p.text === "string"), "another kind of part");
+      c.ok("7.2", "each reply has its own artifactId", new Set(task.artifacts.map(a => a.artifactId)).size === task.artifacts.length, "an artifactId is used twice");
+      c.ok("7.2", "the reply is the text the owner sent", parts.map(p => p.text).join("\n").trim() === sent.word, "another text arrived", "WARN");
+      c.ok("7.2", "the Task stays TASK_STATE_WORKING until agent_reply_until", task.status?.state === "TASK_STATE_WORKING", `got ${task.status?.state}`);
+    });
+
+    if (!actions) c.skip("8", "actions", "the provider does not list agent:act (inbox only)");
+    else await part("actions", "an action", async () => { try {
+      if (!live.scope.includes("agent:act")) throw new Skipped("the provider lists agent:act and did not grant it");
+      const word = `blue-${rand(4).toLowerCase().replace(/[^a-z0-9]/g, "x")}`;
+      await wait({ step: 4, title: "Approve one action", text: `Ask your agent, at ${new URL(site).host}, to do this. Check what your provider shows, and approve it.`, copy: `Use ${TOOL.name} with the text ${word}` }, done => {
+        plan = [({ req }) => req.socket.destroy(), // the answer is lost
+          ({ reply }) => reply(409, { error: { code: 40902, message: "The first request is still running", data: { reason: "approval_in_progress" } } }),
+          ({ stream }) => { stream({ resultType: "complete", content: [{ type: "text", text: "The note was saved." }] }); done(); }];
+        onCall = x => { if (x.method === "tools/call") { show({ title: "The action arrived", text: "This site now pretends that its answer was lost, to see your provider repeat the call. It takes a few seconds." }); setTimeout(done, Math.min(patience, 90_000)).unref(); } };
+      });
+      const runs = calls.filter(x => x.method === "tools/call"), first = runs[0], list = calls.slice(0, calls.indexOf(first)).filter(x => x.method === "tools/list");
+      c.ok("8.3", "every call token of the provider is valid, and its headers match the body", calls.every(x => !x.bad.length), [...new Set(calls.flatMap(x => x.bad))].join("; "));
+      c.ok("8.1", "calls carry no Origin header (SHOULD)", calls.every(x => x.origin === undefined), "Origin present", "WARN");
+      c.ok("8.1", "the tool list is read to its last page, also behind an empty cursor", calls.some(x => x.method === "tools/list" && x.cursor === ""), "the second page was never asked for");
+      c.ok("8.1", "the tool list is fetched after the grant, before any action is approved", list.filter(x => x.cursor === undefined).length >= 2, "only one tools/list before the call", "WARN");
+      c.ok("8.1", "the tool list is fetched again right before the call", first && list.length > 0 && first.at - list.at(-1).at < 60_000, "no tools/list in the minute before");
+      c.ok("8.2", "the call names the tool and the arguments that were approved", first?.name === TOOL.name && first.args?.text === word && Object.keys(first.args).length === 1, `got ${JSON.stringify(first?.args)}`);
+      c.ok("8.5", "a call whose answer was lost is repeated (SHOULD)", runs.length >= 2, "it was not repeated", "WARN");
+      c.ok("8.5", "a call still in progress is repeated (SHOULD)", runs.length >= 3, "it was not repeated", "WARN");
+      if (runs.length >= 2) {
+        c.ok("8.3", "a repeated call keeps its approval_id, tool and arguments", runs.every(x => x.claims.approval_id === first.claims.approval_id && x.name === first.name && JSON.stringify(x.args) === JSON.stringify(first.args)), "one of them changed");
+        c.ok("8.5", "the first repeat waits at least 1 second", runs[1].at - first.at >= 950, `${runs[1].at - first.at} ms`);
+      }
+      await sleep(1500);
+      c.ok("8.5", "a final answer is not followed by another call", calls.filter(x => x.method === "tools/call").length <= 3, "the call was sent again");
+    } catch (e) { if (e instanceof Skipped && strangers) e.message += `. ${strangers} requests without a valid signature of the provider reached the action address, and were not counted`; throw e; } });
+
+    await part("connection.reconnect", "reconnecting", async () => {
+      const old = live.access, tx = await connect(actions ? 5 : 4, "Connect a third time", "Allow the connection again, as when somebody comes back. It should replace the one you have.", CLIENT);
+      live = await accept(await exchange(tx, CLIENT), tx, CLIENT);
+      await dead(old, "a new connection ends the earlier one");
+      const kept = await rpc("GetTask", { id: sent.task.id }, live.access); c.ok("6.5", "the new connection reads the messages of the earlier one", kept.json?.result?.id === sent.task.id, `code ${kept.json?.error?.code}`);
+      const same = await rpc("SendMessage", sent.message, live.access); c.ok("6.5", "a messageId keeps identifying the same message", same.json?.result?.task?.id === sent.task.id, "a different Task");
+      const a = await refresh(live.refresh), one = a.json?.refresh_token;
+      if (!c.ok("6.4", "the new connection can be refreshed", a.status === 200, told(a))) return;
+      if (one && one !== live.refresh) {
+        const two = await refresh(one), last = two.json;
+        const thief = await refresh(live.refresh); c.ok("6.4", "a refresh token that comes back later is refused", refusedWith(thief, "invalid_grant"), told(thief));
+        await dead(last?.access_token ?? a.json.access_token, "that reuse ends the whole connection", "6.4");
+      } else c.skip("6.4", "reuse of a rotated refresh token", "this provider does not rotate them for confidential clients");
+    });
+
+    await part("connection.public", "a site without a key", async () => {
+      const tx = await connect(actions ? 6 : 5, "The last connection", "This time the site has no key of its own, so it may only send messages. Allow it. The check ends it at once.", PUBLIC);
+      const r = await exchange(tx, PUBLIC), open = await accept(r, tx, PUBLIC);
+      c.ok("5", "agent:act is not granted to a site without private_key_jwt", !open.scope.includes("agent:act"), "it was granted");
+      const next = await refresh(open.refresh, PUBLIC); c.ok("6.4", "refresh tokens of a public client are rotated", next.status === 200 && next.json?.refresh_token && next.json.refresh_token !== open.refresh, `${told(next)}, or the same token`);
+      const token = next.json?.refresh_token ?? open.refresh, gone = await post(meta.revocation_endpoint, { token, ...auth(PUBLIC) });
+      c.ok("6.5", "the revocation endpoint accepts the site's refresh token", gone.status === 200, told(gone));
+      await dead(next.json?.access_token ?? open.access, "revoking the refresh token stops the access token at once");
+      const after = await refresh(token, PUBLIC); c.ok("6.5", "a revoked refresh token is refused with invalid_grant", refusedWith(after, "invalid_grant"), told(after));
+    });
+    if (live) await post(meta.revocation_endpoint, { token: live.refresh, ...auth(CLIENT) }).catch(() => {}); // leave nothing behind
+  } finally {
+    show({ title: "The check is finished", text: "The result is in the terminal. You can close this page." }); say("Finished.");
+    await sleep(300); server.closeAllConnections(); await new Promise(done => server.close(done));
+  }
+}

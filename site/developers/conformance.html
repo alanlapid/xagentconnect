@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fff8e8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a201d" media="(prefers-color-scheme: dark)">
+<title>Conformance · xAgentConnect</title>
+<meta name="description" content="Check your xAgentConnect implementation: a program for part of the rules, its options, and the full checklists for providers and websites.">
+<link rel="canonical" href="https://xagentconnect.com/developers/conformance">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="xAgentConnect">
+<meta property="og:title" content="Conformance · xAgentConnect">
+<meta property="og:description" content="Check your xAgentConnect implementation: a program for part of the rules, its options, and the full checklists for providers and websites.">
+<meta property="og:url" content="https://xagentconnect.com/developers/conformance">
+<meta property="og:image" content="https://xagentconnect.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="xAgentConnect. A door where there was none. You hold the key. An agent arrives, the door opens, and it meets a website.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/dmsans.e0f7dcb94b.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/anonymouspro-regular.27b0cdf3a6.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="text/markdown" href="/developers/conformance.md" title="This page in Markdown">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="Index for AI agents">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/button/connect-agent.css">
+<link rel="stylesheet" href="/developers.css">
+</head>
+<body class="kcpage">
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap bar">
+<a class="brand" href="/"><svg class="mark" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="45 45 1599 954"><path fill="currentColor" d="M225.8 308.2L234.5 284.6L250.1 257.0L264.7 239.1L287.5 219.0L307 206.6L335.9 193.9L367.4 185.7L401.3 182.2L438.5 183.4L465.3 187.3L497.9 196.5L526.3 209.6L550.1 226.5L569.1 246.7L582.8 270.1L589.6 289.8L593 310.9L593 485.6L551.2 465.8L513.9 452.1L474.3 441.4L432.4 434.0L397.3 430.8L353.9 430.4L322.1 433.2L276.2 442.5L247 451.8L205.7 470.3L167.9 493.8L134.2 521.7L105.2 553.9L88.8 577.4L69.1 615.5L59.4 642.5L52.8 670.8L49.4 700.1L49.4 729.4L55 771.5L62.4 798.5L78.5 836.7L92.3 860.6L117.6 893.5L147.6 922.6L170.2 939.7L207.3 961.5L234.2 973.2L277.2 986.3L307.4 991.8L338.9 994.6L386.2 994.3L426.8 990.9L466.5 984.0L505.7 972.8L534.9 961.2L573.6 940.8L602.8 921.6L642.1 890.2L672.6 861.4L725.7 795.1L1064.3 299.8L1086.3 272.6L1104.2 254.2L1129.9 232.4L1150.7 218.4L1172.8 206.5L1196.2 196.8L1221.1 189.4L1247.4 184.5L1275.3 182.2L1303.4 182.6L1330.1 185.4L1363.9 192.9L1387.9 201.1L1410.6 211.5L1432.2 224.1L1452.5 238.7L1471.5 255.3L1489.2 273.9L1505.6 294.5L1524.9 323.0L1640.1 253.3L1615.9 218.1L1600.4 198.3L1575.4 170.5L1548 145.0L1518.4 122.0L1486.7 101.8L1452.9 84.5L1429.3 74.7L1392.3 62.8L1366.6 56.9L1326.6 51.0L1299.1 49.2L1255.2 50.0L1226.2 53.0L1198 57.9L1157.4 68.8L1131.4 78.3L1106.3 89.4L1082.2 102.2L1059 116.5L1036.7 132.3L1015.4 149.5L975.7 187.8L957.3 208.7L931.6 242.2L720 547.7L720 407.4L776.8 325.5L704.3 205.8L685.7 180.0L672.4 164.0L643.3 134.4L619.2 114.7L593 97.2L564.8 82.1L523.9 66.2L479.3 55.3L430.7 49.7L404.9 49.0L374.9 50.3L331.1 56.7L289.6 68.3L250.7 84.7L215 105.5L182.9 130.4L163.7 149.1L138.6 180.0L124.5 202.4L112.8 226.1L103.5 250.9L96.9 276.7L91.3 318.9L218.1 341.6ZM609.8 711.8L576.7 750.0L543.1 783.1L508.8 810.9L482.8 828.0L447.4 846.0L420.3 855.6L383.5 863.2L355 865.0L321.4 861.8L289.6 852.7L260.4 838.2L234.8 819.2L213.6 796.3L197.6 770.4L191.8 756.5L187.5 742.1L184.9 727.2L184 712.0L184.9 696.1L187.6 680.8L191.9 666.3L197.7 652.5L205.1 639.4L213.9 627.2L235.6 605.2L262.2 587.2L293.1 573.5L327.6 565.0L365 562.0L402.1 564.4L420.7 567.4L448.2 574.0L466.4 579.7L493.2 590.4L536.4 613.4L561.1 630.2L584.7 649.0L607.1 669.9L626.3 690.6ZM991.6 862.7L1027.7 897.6L1069 929.7L1106.3 952.2L1147.7 970.9L1193.6 984.8L1231 991.6L1271 994.8L1324.1 993.3L1362.2 988.2L1411.3 976.1L1458.2 958.2L1502.4 934.6L1543.4 905.5L1581.1 870.9L1606.8 841.6L1639.6 795.5L1530.9 721.7L1498.5 764.2L1467.3 795.7L1447.1 812.0L1425.9 826.3L1403.5 838.4L1388 845.3L1363.9 853.8L1347.2 858.2L1321.3 862.7L1303.4 864.4L1257.7 863.9L1232.3 860.8L1208.4 855.5L1178.7 845.2L1150.7 830.9L1124.1 812.6L1091.7 783.7L1072.6 762.9L1053.7 740.0L957.9 597.0L879.6 711.6L971.7 840.6ZM757.6 890.2L818.4 991.0L984.5 991.0L839.7 770.1Z"/></svg><span class="wordmark"><b>xAgent</b>Connect</span></a>
+<span class="tag">v0.1</span>
+<nav aria-label="Main"><a href="/#what">What it is</a><a href="/developers" aria-current="true">Developers</a><a href="/roadmap">Roadmap</a><a href="/demo">Demo</a></nav>
+<div class="corner" id="connect-slot"><connect-agent id="connect" data-demo size="small" theme="auto"><a class="connect-agent small auto" href="/demo" translate="no"><span class="t">Connect Agent</span></a></connect-agent></div>
+</div></header>
+<p class="headnote wrap note" id="note-1" role="status"></p>
+
+<main id="main" tabindex="-1">
+<div class="kc wrap">
+<div class="kcside"><div class="kcsearch" id="kc-search" hidden><label class="sr" for="kc-q">Search the developer pages</label><input type="search" id="kc-q" placeholder="Search" autocomplete="off" spellcheck="false" aria-controls="kc-results"><kbd aria-hidden="true">/</kbd><p class="sr" id="kc-count" role="status"></p><ul id="kc-results" hidden></ul></div>
+<details class="kcmenu"><summary><span>Developers</span> Conformance</summary><nav aria-label="Developer pages"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance" aria-current="page">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></details>
+<nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance" aria-current="page">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
+<div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/conformance.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/conformance.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
+<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#provider">Provider</a></li><li><a href="#site">Site</a></li><li><a href="#the-result">The result</a></li><li><a href="#the-report">The report</a></li><li><a href="#how-it-treats-other-peoples-servers">How it treats other
+people's servers</a></li><li><a href="#provider-checklist">Provider checklist</a></li><li><a href="#site-checklist">Site checklist</a></li></ul></nav></details><section class="hero slim wrap"><h1>Conformance.</h1><p class="lead">What to check before you say your side speaks xAgentConnect v0.1: a program for part of it, and a list for all of it.</p></section><section class="wrap prose"><p class="actions"><a class="btn" href="/xagentconnect-kit.tar.gz" download>Download the checker</a></p><p>One command checks a provider or a website against xAgentConnect v0.1
+and gives a clear result. <strong>It is partial: a pass does not mean
+that everything conforms</strong>, and it is not a certification or a
+security audit. Every run lists what it did not check.</p>
+<p>Node 20 or later, no dependencies. Run it only against systems you
+own or have permission to test.</p>
+<h2 id="provider">Provider</h2>
+<pre tabindex="0" role="region" aria-label="Example: Provider"><code>node conformance/xac-check.mjs --provider your-provider.example \
+  --handle you@your-provider.example --connect</code></pre>
+<p>Without <code>--connect</code> it needs no person. It checks
+discovery (4.1, 4.4), metadata (4.2), the agent card and resource
+metadata (4.3), keys and endorsements (8.3), and that the endpoints and
+the inbox refuse requests without a valid token (6.1, 7.1). The result
+is then <code>INCOMPLETE</code> at best.</p>
+<p><strong>With <code>--connect</code> it makes a real connection, and
+only that can give a <code>PASS</code>.</strong> The checker becomes a
+small website and prints a link. You follow it for a few minutes: allow
+four connections with your passkey, answer one message and approve one
+action. Meanwhile it checks codes and PKCE, client assertions, ID
+tokens, refresh and its repeats, reconnection, revocation (6), messages
+and replies (7), and the calls your provider signs, including what it
+does when an answer is lost (8). An inbox-only provider is not asked for
+the action.</p>
+<p>Where your provider is decides how it reaches that website:</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: Provider"><table>
+<thead>
+<tr class="header">
+<th>Your provider</th>
+<th>Add</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>on this machine</td>
+<td><code>--map https://your-provider.example=http://localhost:4000</code>.
+In its test configuration, and only there, it sends requests for
+<code>https://site.test</code>, and the browser, to
+<code>http://localhost:4180</code></td>
+</tr>
+<tr class="even">
+<td>on the internet</td>
+<td><code>--public https://check.your-provider.example</code>, an https
+address of yours that leads to port 4180 here (<code>--listen</code>
+changes the port)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use <code>localhost</code> and not <code>127.0.0.1</code> in
+<code>--map</code>: passkeys need a name.</p>
+<p>A test connection that you already have can be used too, and tests
+less: <code>--connection conn.json</code> with
+<code>{"inbox": "...", "accessToken": "..."}</code>, or
+<code>XAC_ACCESS_TOKEN</code> with <code>--inbox</code>. The token is
+sent only when the inbox URL found is exactly the one you gave and its
+resource metadata matches. Take that URL from your own provider, not
+from the output of a check. The local shop of the <a
+href="https://xagentconnect.com/examples/demo/README.md">demo</a> writes
+such a file.</p>
+<h2 id="site">Site</h2>
+<pre tabindex="0" role="region" aria-label="Example: Site"><code>node conformance/xac-check.mjs --site https://your-site.example/.well-known/agent-client/client.json</code></pre>
+<p>Checks the client metadata (5) and that the MCP server rejects
+missing, malformed and unsigned tokens.</p>
+<p>With a connection it checks call token verification (8.3), the MCP
+rules (8.1) and errors and retries (8.5). The simplest way is to connect
+your site to the local provider, which writes the file (<a
+href="https://xagentconnect.com/examples/demo/README.md">how</a>). Or
+configure your <strong>test deployment</strong> to trust a test key as
+if it were a connected provider:</p>
+<pre tabindex="0" role="region" aria-label="Example: Site (2)"><code>node conformance/xac-check.mjs --site &lt;client_id&gt; --connection conn.json --call cancel_order --args &#39;{&quot;order_id&quot;:&quot;TEST-1&quot;}&#39;</code></pre>
+<p><code>conn.json</code> is
+<code>{"iss": "...", "sub": "...", "privateJwk": {... "kid": "..."}}</code>,
+a P-256 private key in JWK form. Never use a production key or
+connection. <code>--call</code> <strong>runs that action</strong>.</p>
+<p><code>vectors/handles.json</code> holds test vectors for handle
+normalization (3.2). Run your own function over them.</p>
+<h2 id="the-result">The result</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: The result"><table>
+<thead>
+<tr class="header">
+<th>Verdict</th>
+<th>Exit status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>pass</code></td>
+<td>0</td>
+<td>every automated check passed, with a real connection</td>
+</tr>
+<tr class="even">
+<td><code>fail</code></td>
+<td>1</td>
+<td>at least one requirement is not met</td>
+</tr>
+<tr class="odd">
+<td><code>incomplete</code></td>
+<td>3</td>
+<td>nothing failed, and a part did not run. <code>missing</code> says
+which</td>
+</tr>
+<tr class="even">
+<td><code>unreachable</code></td>
+<td>4</td>
+<td>it could not be reached. This says nothing about conformance: try
+again later</td>
+</tr>
+</tbody>
+</table></div>
+<p>2 is wrong usage, without a report. Each check is <code>PASS</code>,
+<code>FAIL</code> (a MUST is not met), <code>WARN</code> (a SHOULD, or a
+rule whose rejection the text does not require explicitly) or
+<code>SKIP</code> (not run, with the reason).</p>
+<p>You are done when the verdict is <code>pass</code> and you have
+reviewed by hand each item under "NOT CHECKED".</p>
+<h2 id="the-report">The report</h2>
+<p><code>--json</code> prints the report on standard output, and nothing
+else. <code>--report file.json</code> also writes it to a file. No
+question is ever asked without <code>--connect</code>, so a program can
+run it:</p>
+<pre tabindex="0" role="region" aria-label="Example: The report"><code>node conformance/xac-check.mjs --provider your-provider.example \
+  --handle you@your-provider.example --json</code></pre>
+<pre tabindex="0" role="region" aria-label="Example: The report (2)"><code>{
+  &quot;report&quot;: &quot;xagentconnect-conformance&quot;,
+  &quot;reportVersion&quot;: 1,
+  &quot;tool&quot;: { &quot;name&quot;: &quot;xac-check&quot;, &quot;version&quot;: &quot;0.2.0&quot; },
+  &quot;specification&quot;: &quot;0.1&quot;,
+  &quot;kind&quot;: &quot;provider&quot;,
+  &quot;target&quot;: &quot;you@your-provider.example&quot;,
+  &quot;provider&quot;: &quot;https://your-provider.example&quot;,
+  &quot;startedAt&quot;: &quot;2026-12-23T18:00:00.000Z&quot;,
+  &quot;finishedAt&quot;: &quot;2026-12-23T18:00:04.000Z&quot;,
+  &quot;environment&quot;: &quot;public&quot;,
+  &quot;verdict&quot;: &quot;incomplete&quot;,
+  &quot;statement&quot;: &quot;Nothing failed in what was tested, and part of the check did not run: see missing. This is not a pass.&quot;,
+  &quot;counts&quot;: { &quot;pass&quot;: 34, &quot;fail&quot;: 0, &quot;warn&quot;: 0, &quot;skip&quot;: 2 },
+  &quot;missing&quot;: [&quot;connection&quot;],
+  &quot;results&quot;: [
+    { &quot;id&quot;: &quot;4.1/webfinger-is-served&quot;, &quot;status&quot;: &quot;PASS&quot;, &quot;section&quot;: &quot;4.1&quot;, &quot;name&quot;: &quot;WebFinger is served&quot;, &quot;detail&quot;: &quot;&quot; }
+  ],
+  &quot;notChecked&quot;: [&quot;...&quot;]
+}</code></pre>
+<ul>
+<li><strong>Decide by <code>verdict</code>, <code>environment</code> and
+<code>missing</code>.</strong> <code>environment</code> is
+<code>local</code> as soon as one <code>--map</code> was used: such a
+report says nothing about the public service.</li>
+<li><code>missing</code> holds <code>published</code>,
+<code>handle</code>, <code>connection</code>, one of its steps
+(<code>connection.codes</code>, <code>connection.tokens</code>,
+<code>connection.reply</code>, <code>connection.reconnect</code>,
+<code>connection.public</code>) or <code>actions</code>.</li>
+<li><code>id</code> is the stable name of a check.
+<code>checks.json</code> lists those of a complete provider run;
+<code>name</code> and <code>detail</code> are for people.
+<code>"error": "unreachable"</code> marks a check that the network
+stopped.</li>
+<li><code>detail</code> can repeat text of the server that was checked,
+with control characters escaped. Treat it as untrusted.</li>
+<li><code>report.schema.json</code> is the JSON Schema. Members may be
+added within <code>reportVersion</code> 1; ignore the ones you do not
+know.</li>
+<li>Requests to the test site that your provider did not sign are
+refused and not counted. After an answer with the wrong <code>iss</code>
+or <code>state</code> the check stops that step, as a site must.</li>
+<li>A report is as good as whoever ran it. It is not signed: to rely on
+the result of a third party, run the check yourself.</li>
+</ul>
+<p>Without <code>--handle</code> only the provider's own documents are
+checked: <code>target</code> is then the domain, and
+<code>missing</code> holds <code>handle</code>.</p>
+<h2 id="how-it-treats-other-peoples-servers">How it treats other
+people's servers</h2>
+<p>Requests to a host that you did not map follow the fetch rules of the
+specification (10.1): https only, public addresses only, the connection
+goes to the address that was checked, no redirects except on the same
+host for WebFinger, 10 seconds and 256 KB for each answer, and about 90
+seconds for a run without <code>--connect</code>. It needs a direct
+connection to the internet: a proxy set in the environment is not
+used.</p>
+<p>These lists come from section <a href="/developers/specification#12-conformance">12</a> of the specification. The sections in brackets apply in full.</p><h2 id="provider-checklist">Provider checklist</h2>
+<ul class="check">
+<li><label>WebFinger returns issuer and
+agent-card links with CORS; uniform answer for unknown handles
+(4)</label></li>
+<li><label>Account-specific proof of control
+for any domain the provider does not own, rechecked (3.3)</label></li>
+<li><label>Unknown members ignored;
+<code>agent_profile_version</code> checked and bound to the grant
+(2.1)</label></li>
+<li><label>Provider metadata as in 4.2; agent
+card and RFC 9728 metadata agree (4.3)</label></li>
+<li><label>CIMD clients accepted with no prior
+registration; <code>private_key_jwt</code> and <code>none</code>;
+assertion rules; refuses other <code>client_id</code> paths, and a
+query, fragment, username or password in it; <code>agent:act</code> only
+with <code>private_key_jwt</code> (5, 6.1)</label></li>
+<li><label>Code + PKCE S256,
+<code>resource</code>, <code>iss</code>; consent shows handle and site
+host; fresh user verification for every grant and widening
+(6)</label></li>
+<li><label>Refuses when the signed-in account
+does not own <code>login_hint</code> and <code>resource</code>
+(6.3)</label></li>
+<li><label>Pairwise, never reassigned
+<code>sub</code>; <code>agent_handle</code>; refresh token always
+issued, a lost refresh answer repeated for 60 seconds; authentication
+method fixed per grant (6.4)</label></li>
+<li><label>Owner can revoke, effective at once;
+RFC 7009 ends the grant; a new connection replaces the earlier one and
+keeps its tasks (6.5)</label></li>
+<li><label>Non-blocking
+<code>SendMessage</code>, <code>GetTask</code>, replies as Artifacts,
+fixed reply window, limits (7)</label></li>
+<li><label>Every reply shown in full on own
+screen and sent only on the owner's tap, never automatically; fresh user
+verification for personal data, money, irreversible or doubt
+(7.2)</label></li>
+<li><label>Foreign content and anything derived
+from it isolated from privileged models, and not exposed to
+model-callable interfaces, except as 7.3 allows for the owner's own
+assistant (7.3, 8.2)</label></li>
+<li><label>Reply screen names the recipient and
+shows the message answered (7.2)</label></li>
+<li><label>Tool lists fetched independently of
+proposals, uncached, all pages; schema limits and bounded validation
+(8.1)</label></li>
+<li><label>JSON and event-stream answers both
+read (8.1); retries only where the table allows, with the waits given
+(8.5)</label></li>
+<li><label>No server-initiated requests
+honoured (8.1)</label></li>
+<li><label>Approval on own screen: session plus
+explicit action; fresh user verification for sensitive actions;
+credential enrollment and recovery rules, with cancelling only from a
+signed-in session (8.2)</label></li>
+<li><label>Sensitive actions classified by the
+provider, doubt means sensitive (8.2.1)</label></li>
+<li><label>Inert rendering of site content;
+links only to the site's own origin, in tool results (8.4)</label></li>
+<li><label>Call token and endorsed key rotation
+(8.3)</label></li>
+<li><label>If <code>create</code> is offered:
+handle, account and consent on its own top-level page; token limited to
+the new inbox; conditions for counting the first passkey
+(6.6)</label></li>
+<li><label>Fetch rules (10.1)</label></li>
+</ul>
+<p>A provider MAY claim "inbox only" conformance by omitting
+<code>agent:act</code> and section 8. The rules of section 8 that other
+sections apply still hold: 8.2 rules 2 and 5 (through 6.3 and 7.2), rule
+7 (through 7.3) and the rendering rule of 8.4.</p>
+<h2 id="site-checklist">Site checklist</h2>
+<ul class="check">
+<li><p><label>Handle normalization, passing the
+test vectors, and discovery, no hard-coded providers or paths (3,
+4)</label></p></li>
+<li><p><label>Highest common version sent;
+unknown members ignored (2.1)</label></p></li>
+<li><p><label>CIMD document under
+<code>/.well-known/agent-client/</code>, every URL in it on the same
+origin (5)</label></p></li>
+<li><p><label>Agent card and RFC 9728 metadata
+verified before authorization starts (4.3)</label></p></li>
+<li><p><label>PKCE, <code>state</code>,
+<code>nonce</code>, per-transaction issuer and <code>iss</code> check,
+bound to the starting browser and account (6.1)</label></p></li>
+<li><p><label>Connections started only by a
+same-origin <code>POST</code> with CSRF protection
+(6.4)</label></p></li>
+<li><p><label>ID token validation;
+<strong>fails when <code>agent_handle</code> differs from the typed
+handle</strong>; keyed on (<code>iss</code>, <code>sub</code>), one live
+connection per (<code>iss</code>, <code>sub</code>,
+<code>client_id</code>) (6.4)</label></p></li>
+<li><p><label>One refresh at a time, repeated
+if its answer is lost (6.4)</label></p></li>
+<li><p><label><code>returnImmediately: true</code>; replies treated
+as untrusted; polling with growing intervals (7)</label></p></li>
+<li><p><label>Fetch rules
+(10.1)</label></p></li>
+<li><p><label>If it offers providers: typed
+handle first, equal prominence, none preselected; discovery from
+<code>agent_handle</code> before the token is used
+(6.6)</label></p></li>
+<li><p><label>If it shows the Connect Agent
+button: it accepts a handle at any conforming provider; Appendix
+A</label></p></li>
+<li><p><label>With actions: full call token
+verification, only P-256 signing keys, key pinning by thumbprint and
+dropping of old pins, <code>jti</code> and <code>approval_id</code> once
+(8.3)</label></p></li>
+<li><p><label>With actions: MCP headers
+compared with the body, <code>server/discover</code>, records that
+survive a disconnect (8.1), errors as in 8.5</label></p></li>
+<li><p><label>With actions: tool schemas within
+the limits (8.1)</label></p></li>
+<li><p><label>With actions: own authorization
+and confirmation for risky operations (9)</label></p></li>
+</ul>
+</section>
+<nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/security"><span>Previous</span>Security</a><a class="next" href="/developers/kit"><span>Next</span>Kit and checker</a></nav></div>
+<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#provider">Provider</a></li><li><a href="#site">Site</a></li><li><a href="#the-result">The result</a></li><li><a href="#the-report">The report</a></li><li><a href="#how-it-treats-other-peoples-servers">How it treats other
+people's servers</a></li><li><a href="#provider-checklist">Provider checklist</a></li><li><a href="#site-checklist">Site checklist</a></li></ul></nav></div>
+</div>
+</main>
+<footer><div class="wrap">
+<p>xAgentConnect: an open specification for the agent web. Text CC BY 4.0, code and examples Apache-2.0.</p>
+<p>Initiated by Alan D. Lapid.</p>
+<p class="foot"><a href="/developers/quickstart">Build with your AI</a> <a href="/llms.txt">llms.txt</a> <a href="/ask.txt">ask.txt</a> <a href="/governance">Governance</a> <a href="/directory">Providers</a> <a href="/developers/conformance.md">This page in Markdown</a></p>
+<p class="foot legalfoot" lang="en"><a href="/legal">Legal notice</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/cookies">Cookies</a> <a href="/trademarks">Trademarks</a> <a href="/licences">Licences</a> <a href="/report-vulnerability">Report a vulnerability</a></p>
+</div></footer>
+<script src="/button/connect-agent.js"></script>
+<script src="/try.js"></script>
+<script src="/demo.js"></script>
+</body>
+</html>

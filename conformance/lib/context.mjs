@@ -1,0 +1,90 @@
+// What every check shares: results, requests under the fetch rules, and the words for what is left out.
+import { readFileSync } from "node:fs";
+import { validate } from "./validate.mjs";
+import { sseReader, sseResponse, isEventStream } from "./sse.mjs";
+import { safeFetch } from "./safe-fetch.mjs";
+import { resultId } from "./report.mjs";
+
+const schema = name => JSON.parse(readFileSync(new URL(`../../schemas/${name}.schema.json`, import.meta.url), "utf8"));
+const LIMIT = 256 * 1024;
+// Server-supplied text must not be able to drive the terminal or forge result lines.
+export const printable = v => String(v).slice(0, 400).replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, ch => `\\u{${ch.codePointAt(0).toString(16)}}`);
+
+/** What no run of this tool checks. */
+export const NOT_CHECKED = {
+  provider: [
+    "What the owner's screens show: consent with the site's host and scopes, the full reply with its recipient, every argument of an action, marked values, inert site text (6.3, 7.2, 8.2, 8.4)",
+    "That a grant, a reply and a sensitive action are impossible without fresh user verification, and that other sessions, cross-site forms and replayed forms are refused (6.3, 7.2, 8.2)",
+    "Isolation of foreign content from models with tools, private data or memory (7.3, 8.2)",
+    "Classification of sensitive actions and replies (7.2, 8.2.1). Enrolling, replacing and recovering passkeys (8.2)",
+    "Revocation by the owner, proposals cancelled by it, handles given up or moved (6.5). Pairwise sub across sites (6.4)",
+    "Limits: WebFinger, messages, domains, pending proposals (4.4, 7.1, 8.2). Turning discovery off (4.4)",
+    "Site descriptions that must be refused: other client_id paths, other origins, shared secrets, copies that are too old (5)",
+    "Tools that must be dropped, changed tools that cancel a proposal, answers that must not be retried, the 15 minute limit (8.1, 8.2, 8.5)",
+    "Key rotation over time (8.3). Handles in domains the provider does not own (3.3). People without a handle (6.6)",
+    "Fetch rules against private addresses and redirects (10.1)",
+  ],
+  site: [
+    "Handle normalization and discovery as the site performs them (3, 4)",
+    "The OAuth client: PKCE, state, nonce, issuer and iss checks, agent_handle comparison, connection keying (6)",
+    "Binding of the authorization transaction to the browser and account, CSRF on starting a connection (6.1, 6.4)",
+    "Sending with returnImmediately, polling intervals and backoff, treating replies as untrusted (7)",
+    "Key pinning by thumbprint, ignoring keys other than P-256, endorsements, cache age of provider keys (8.3)",
+    "Atomic replay record, 24 hour retention, a record that survives a disconnect, that an action ran only once (8.1, 8.3)",
+    "The site's own authorization and confirmation of risky operations (9)",
+    "Fetch rules (10.1)",
+  ],
+};
+const WITHOUT_CONNECTION = ["Authorization and tokens: PKCE, client assertions, iss, versions, refresh, reconnection, revocation (6). It needs --connect",
+  "Messages, replies and actions over a connection made in this run (7, 8). It needs --connect"];
+export const notChecked = (kind, missing) => [...(kind === "provider" && missing.includes("connection") ? WITHOUT_CONNECTION : []), ...NOT_CHECKED[kind]];
+
+const NETWORK = new Set(["timeout", "not_public", "EREFUSED", "ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "EHOSTUNREACH", "ENETUNREACH"]);
+const unreachable = e => NETWORK.has(e.code ?? e.cause?.code) || e.name === "TimeoutError";
+
+export function context(options) {
+  const results = [], missing = [], map = options.map ?? {}, startedAt = Date.now();
+  const add = (status, section, name, detail = "", error) => results.push({ id: resultId(section, printable(name)), status, section, name: printable(name), detail: printable(detail), ...(error ? { error } : {}) });
+  const ctx = {
+    results, map, missing,
+    /** A part that did not run, so that no report claims it: published, handle, connection, a step of it, actions. */
+    lacks(part) { if (!missing.includes(part)) missing.push(part); },
+    ok: (section, name, cond, detail = "", level = "FAIL") => { add(cond ? "PASS" : level, section, name, cond ? "" : detail); return !!cond; },
+    /** A check that an exception stopped. Out of reach is told apart from wrong. */
+    broke(section, name, e, level = "FAIL") { const code = e.code ?? e.cause?.code; add(level, section, name, code && !e.message.includes(code) ? `${e.message} (${code})` : e.message, unreachable(e) ? "unreachable" : undefined); return false; },
+    skip: (section, name, detail) => add("SKIP", section, name, detail),
+    shape(section, name, schemaName, value) {
+      const errors = validate(schema(schemaName), value);
+      return ctx.ok(section, name, errors.length === 0, errors.slice(0, 4).join("; "));
+    },
+    /** Never follows a redirect. Another party's host is reached only under the fetch rules of 10.1 (safe-fetch.mjs):
+     *  https, public addresses, bounded size and time. --map sends an https origin to a server of your own instead.
+     *  rpcId: read an event stream up to the JSON-RPC response with that id. */
+    async request(url, init = {}, rpcId) {
+      const u = new URL(url), timeout = options.timeout ?? 10_000;
+      if (u.protocol !== "https:") throw new Error(`refusing a non-https URL: ${url}`);
+      if (options.maxTime && Date.now() - startedAt > options.maxTime) throw Object.assign(new Error("the whole check takes too long"), { code: "timeout" });
+      const stream = headers => isEventStream(headers.get("content-type")), read = sseReader(rpcId), complete = (piece, headers) => stream(headers) && !!read(piece); // the server may keep the stream open
+      let r;
+      if (!map[u.origin]) r = await safeFetch(url, { ...init, timeout, limit: LIMIT, onText: complete, ...options.net });
+      else {
+        const res = await fetch(map[u.origin] + u.pathname + u.search, { redirect: "manual", signal: AbortSignal.timeout(timeout), ...init }), chunks = [], decoder = new TextDecoder(); let size = 0;
+        for await (const c of res.body ?? []) {
+          if ((size += c.length) > LIMIT) throw new Error("response larger than 256 KB");
+          chunks.push(c);
+          if (complete(decoder.decode(c, { stream: true }), res.headers)) break;
+        }
+        r = { status: res.status, headers: res.headers, text: Buffer.concat(chunks).toString("utf8"), size };
+        try { r.json = JSON.parse(r.text); } catch { /* not JSON */ }
+      }
+      return stream(r.headers) ? { ...r, json: sseResponse(r.text, rpcId) } : r;
+    },
+    async document(section, name, url) {
+      try {
+        const r = await ctx.request(url);
+        return ctx.ok(section, `${name} is served`, r.status === 200 && r.json && typeof r.json === "object", `status ${r.status}`) ? r : null;
+      } catch (e) { ctx.broke(section, `${name} is served`, e); return null; }
+    },
+  };
+  return ctx;
+}

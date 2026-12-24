@@ -1,0 +1,2273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fff8e8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a201d" media="(prefers-color-scheme: dark)">
+<title>Specification v0.1 · xAgentConnect</title>
+<meta name="description" content="Full text of xAgentConnect v0.1.">
+<link rel="canonical" href="https://xagentconnect.com/spec/0.1/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="xAgentConnect">
+<meta property="og:title" content="Specification v0.1 · xAgentConnect">
+<meta property="og:description" content="Full text of xAgentConnect v0.1.">
+<meta property="og:url" content="https://xagentconnect.com/spec/0.1/">
+<meta property="og:image" content="https://xagentconnect.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="xAgentConnect. A door where there was none. You hold the key. An agent arrives, the door opens, and it meets a website.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/dmsans.e0f7dcb94b.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/anonymouspro-regular.27b0cdf3a6.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/button/connect-agent.css">
+</head>
+<body class="doc">
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap bar">
+<a class="brand" href="/"><svg class="mark" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="45 45 1599 954"><path fill="currentColor" d="M225.8 308.2L234.5 284.6L250.1 257.0L264.7 239.1L287.5 219.0L307 206.6L335.9 193.9L367.4 185.7L401.3 182.2L438.5 183.4L465.3 187.3L497.9 196.5L526.3 209.6L550.1 226.5L569.1 246.7L582.8 270.1L589.6 289.8L593 310.9L593 485.6L551.2 465.8L513.9 452.1L474.3 441.4L432.4 434.0L397.3 430.8L353.9 430.4L322.1 433.2L276.2 442.5L247 451.8L205.7 470.3L167.9 493.8L134.2 521.7L105.2 553.9L88.8 577.4L69.1 615.5L59.4 642.5L52.8 670.8L49.4 700.1L49.4 729.4L55 771.5L62.4 798.5L78.5 836.7L92.3 860.6L117.6 893.5L147.6 922.6L170.2 939.7L207.3 961.5L234.2 973.2L277.2 986.3L307.4 991.8L338.9 994.6L386.2 994.3L426.8 990.9L466.5 984.0L505.7 972.8L534.9 961.2L573.6 940.8L602.8 921.6L642.1 890.2L672.6 861.4L725.7 795.1L1064.3 299.8L1086.3 272.6L1104.2 254.2L1129.9 232.4L1150.7 218.4L1172.8 206.5L1196.2 196.8L1221.1 189.4L1247.4 184.5L1275.3 182.2L1303.4 182.6L1330.1 185.4L1363.9 192.9L1387.9 201.1L1410.6 211.5L1432.2 224.1L1452.5 238.7L1471.5 255.3L1489.2 273.9L1505.6 294.5L1524.9 323.0L1640.1 253.3L1615.9 218.1L1600.4 198.3L1575.4 170.5L1548 145.0L1518.4 122.0L1486.7 101.8L1452.9 84.5L1429.3 74.7L1392.3 62.8L1366.6 56.9L1326.6 51.0L1299.1 49.2L1255.2 50.0L1226.2 53.0L1198 57.9L1157.4 68.8L1131.4 78.3L1106.3 89.4L1082.2 102.2L1059 116.5L1036.7 132.3L1015.4 149.5L975.7 187.8L957.3 208.7L931.6 242.2L720 547.7L720 407.4L776.8 325.5L704.3 205.8L685.7 180.0L672.4 164.0L643.3 134.4L619.2 114.7L593 97.2L564.8 82.1L523.9 66.2L479.3 55.3L430.7 49.7L404.9 49.0L374.9 50.3L331.1 56.7L289.6 68.3L250.7 84.7L215 105.5L182.9 130.4L163.7 149.1L138.6 180.0L124.5 202.4L112.8 226.1L103.5 250.9L96.9 276.7L91.3 318.9L218.1 341.6ZM609.8 711.8L576.7 750.0L543.1 783.1L508.8 810.9L482.8 828.0L447.4 846.0L420.3 855.6L383.5 863.2L355 865.0L321.4 861.8L289.6 852.7L260.4 838.2L234.8 819.2L213.6 796.3L197.6 770.4L191.8 756.5L187.5 742.1L184.9 727.2L184 712.0L184.9 696.1L187.6 680.8L191.9 666.3L197.7 652.5L205.1 639.4L213.9 627.2L235.6 605.2L262.2 587.2L293.1 573.5L327.6 565.0L365 562.0L402.1 564.4L420.7 567.4L448.2 574.0L466.4 579.7L493.2 590.4L536.4 613.4L561.1 630.2L584.7 649.0L607.1 669.9L626.3 690.6ZM991.6 862.7L1027.7 897.6L1069 929.7L1106.3 952.2L1147.7 970.9L1193.6 984.8L1231 991.6L1271 994.8L1324.1 993.3L1362.2 988.2L1411.3 976.1L1458.2 958.2L1502.4 934.6L1543.4 905.5L1581.1 870.9L1606.8 841.6L1639.6 795.5L1530.9 721.7L1498.5 764.2L1467.3 795.7L1447.1 812.0L1425.9 826.3L1403.5 838.4L1388 845.3L1363.9 853.8L1347.2 858.2L1321.3 862.7L1303.4 864.4L1257.7 863.9L1232.3 860.8L1208.4 855.5L1178.7 845.2L1150.7 830.9L1124.1 812.6L1091.7 783.7L1072.6 762.9L1053.7 740.0L957.9 597.0L879.6 711.6L971.7 840.6ZM757.6 890.2L818.4 991.0L984.5 991.0L839.7 770.1Z"/></svg><span class="wordmark"><b>xAgent</b>Connect</span></a>
+<span class="tag">v0.1</span>
+<nav aria-label="Main"><a href="/#what">What it is</a><a href="/developers">Developers</a><a href="/roadmap">Roadmap</a><a href="/demo">Demo</a></nav>
+<div class="corner" id="connect-slot"><connect-agent id="connect" data-demo size="small" theme="auto"><a class="connect-agent small auto" href="/demo" translate="no"><span class="t">Connect Agent</span></a></connect-agent></div>
+</div></header>
+<p class="headnote wrap note" id="note-1" role="status"></p>
+
+<main id="main" tabindex="-1">
+<article class="wrap"><h1>xAgentConnect v0.1</h1><p class="small">Open for review.</p><details class="toc"><summary>Contents</summary><ul><li><a href="#1-introduction">1. Introduction</a></li><li><a href="#2-conventions-and-terminology">2. Conventions and
+terminology</a></li><li><a href="#3-handles">3. Handles</a></li><li><a href="#4-discovery">4. Discovery</a></li><li><a href="#5-site-registration">5. Site registration</a></li><li><a href="#6-authorization">6. Authorization</a></li><li><a href="#7-writing-to-the-agent">7. Writing to the agent</a></li><li><a href="#8-proposing-actions">8. Proposing actions</a></li><li><a href="#9-what-a-site-cannot-verify">9. What a site cannot verify</a></li><li><a href="#10-security-considerations">10. Security considerations</a></li><li><a href="#11-privacy-gdpr">11. Privacy (GDPR)</a></li><li><a href="#12-conformance">12. Conformance</a></li><li><a href="#13-identifiers-defined-by-this-profile">13. Identifiers defined
+by this profile</a></li><li><a href="#14-open-questions">14. Open questions</a></li><li><a href="#15-implementation-status-non-normative">15. Implementation
+status (non-normative)</a></li><li><a href="#16-references">16. References</a></li><li><a href="#appendix-a-the-connect-agent-button">Appendix A. The Connect
+Agent button</a></li></ul></details>
+<p>The name is "xAgentConnect"; the text below says "this profile", and
+no identifier on the wire contains it.</p>
+<p><strong>Status:</strong> v0.1, open for review, 2026-12-24. Once
+published, this text stays as it is: implementers’ feedback goes into
+the next version number (2.1). Interoperability testing is still
+ahead.</p>
+<p><strong>Licence:</strong> text under <a
+href="https://creativecommons.org/licenses/by/4.0/legalcode">CC BY
+4.0</a>; examples, JSON Schemas and code under Apache-2.0. CC BY 4.0
+licenses no patent or trademark rights.</p>
+<h2 id="1-introduction">1. Introduction</h2>
+<p>xAgentConnect is an open protocol built on proven web standards. It
+lets any website connect to a person's AI agent, hosted by any
+conforming provider, starting from the person's handle. A connected site
+can:</p>
+<ol type="1">
+<li>write to the agent and read the replies the owner authorized;
+and</li>
+<li>offer actions that the agent may only <strong>propose</strong>. The
+owner approves each one; sensitive ones need fresh user verification
+(8.2.1).</li>
+</ol>
+<p>It fixes the options of the standards below, so that a site and a
+provider that have never met can interoperate. It adds only the
+identifiers listed in <a
+href="#13-identifiers-defined-by-this-profile">section 13</a>.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: 1. Introduction"><table>
+<thead>
+<tr class="header">
+<th>Need</th>
+<th>Standard reused</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Handle to provider</td>
+<td>WebFinger (<a href="https://www.rfc-editor.org/rfc/rfc7033">RFC
+7033</a>), <a
+href="https://openid.net/specs/openid-connect-discovery-1_0.html">OpenID
+Connect Discovery 1.0</a></td>
+</tr>
+<tr class="even">
+<td>Site identity without pre-registration</td>
+<td>OAuth Client ID Metadata Documents (<a
+href="https://www.ietf.org/archive/id/draft-ietf-oauth-client-id-metadata-document-03.html">CIMD</a>,
+draft-03)</td>
+</tr>
+<tr class="odd">
+<td>Grant</td>
+<td>OAuth 2.0 code flow, OpenID Connect, PKCE, <a
+href="https://www.rfc-editor.org/rfc/rfc7523">RFC 7523</a> as updated by
+<a href="https://www.rfc-editor.org/rfc/rfc10070">RFC 10070</a>, <a
+href="https://www.rfc-editor.org/rfc/rfc8707">RFC 8707</a>, <a
+href="https://www.rfc-editor.org/rfc/rfc9207">RFC 9207</a>, <a
+href="https://www.rfc-editor.org/rfc/rfc9700">RFC 9700</a>, <a
+href="https://www.rfc-editor.org/rfc/rfc9728">RFC 9728</a></td>
+</tr>
+<tr class="even">
+<td>Writing to the agent</td>
+<td><a href="https://a2a-protocol.org/v1.0.0/specification">A2A
+1.0</a></td>
+</tr>
+<tr class="odd">
+<td>Actions</td>
+<td>Model Context Protocol (<a
+href="https://modelcontextprotocol.io/specification/2026-07-28/basic">MCP
+2026-07-28</a>)</td>
+</tr>
+<tr class="even">
+<td>Signed action calls</td>
+<td>JWT (<a href="https://www.rfc-editor.org/rfc/rfc7519">RFC
+7519</a>)</td>
+</tr>
+<tr class="odd">
+<td>Revocation</td>
+<td><a href="https://www.rfc-editor.org/rfc/rfc7009">RFC 7009</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Out of scope for v0.1:</strong> automatic replies, relays,
+agents without a public HTTPS provider, QR pairing, payments, push of
+replies or outcomes to sites, standing approval of actions,
+agent-to-agent delegation, registries. (The QR code that a browser shows
+to use a passkey held on a phone is part of WebAuthn, not pairing, and
+works at any provider that uses passkeys.)</p>
+<h3 id="11-related-work">1.1 Related work</h3>
+<ul>
+<li><strong><a
+href="https://personalagentprotocol.org/docs/1.0/spec">Personal Agent
+Protocol</a> (PAP, also "Poppy")</strong> is complementary. In PAP the
+personal agent initiates: it discovers a company from the company's
+website and acts there for its user. In this profile the site initiates:
+it is given a person's handle and reaches that person's agent. In PAP
+1.0 and its extensions, no way was found for a company to locate a
+personal agent by handle. PAP may add related features. One provider can
+implement both.</li>
+<li><strong><a
+href="https://github.com/agent-network-protocol/AgentConnect">AgentConnect</a></strong>
+is the SDK and reference implementation of the Agent Network Protocol
+(ANP), for identity and messaging between agents, including its own
+handle resolution. It is a <strong>different project</strong>. This
+profile is not affiliated with it, does not use it and is not wire
+compatible with it. Nor is it related to AGNTCY's Agent Connect
+Protocol.</li>
+<li><strong><a
+href="https://datatracker.ietf.org/doc/draft-zhao-a2a-webfinger/">A2A
+WebFinger</a></strong> (draft-zhao-a2a-webfinger-00, an individual
+Internet-Draft) resolves an <code>acct:</code> address to an Agent Card
+with the registered relation <code>self</code> and a media type. It
+covers that lookup and leaves permission to other layers. This profile
+makes the same kind of lookup and adds what follows it: which provider
+answers for the person, how the person consents, and what may then be
+sent and run. The two can share one WebFinger response, because a site
+ignores links it does not know (2.1). They differ in one detail: that
+draft treats the local part as case-sensitive, and 3.2 lower-cases
+it.</li>
+<li><strong><a
+href="https://datatracker.ietf.org/doc/draft-nemethi-dawn-aid/">AID</a></strong>
+(Agent Identity and Discovery, draft-nemethi-dawn-aid-00, also an
+individual Internet-Draft) starts from a domain: a DNS TXT record at
+<code>_agent.</code> names an endpoint, its protocol and optionally a
+key. It answers where a domain's agent is. This profile starts from a
+person's handle, which can be one of many in a domain, and goes on to
+that person's consent. A domain can publish both.</li>
+<li><strong>IndieAuth</strong> is prior art for starting from a
+user-owned address and identifying clients by URL.</li>
+</ul>
+<h2 id="2-conventions-and-terminology">2. Conventions and
+terminology</h2>
+<p>For implementers, this text is a <strong>profile of existing
+standards</strong>: it selects their options, restricts them where
+interoperability or safety needs it, and adds the identifiers of <a
+href="#13-identifiers-defined-by-this-profile">section 13</a>. "This
+profile" means this specification.</p>
+<p>The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD,
+SHOULD NOT, RECOMMENDED, NOT RECOMMENDED, MAY and OPTIONAL are to be
+interpreted as described in BCP 14 (<a
+href="https://www.rfc-editor.org/rfc/rfc2119">RFC 2119</a>, <a
+href="https://www.rfc-editor.org/rfc/rfc8174">RFC 8174</a>) when, and
+only when, they appear in all capitals.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: 2. Conventions and terminology"><table>
+<thead>
+<tr class="header">
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Owner</strong></td>
+<td>The person whose agent it is.</td>
+</tr>
+<tr class="even">
+<td><strong>Provider</strong></td>
+<td>The service hosting the agent. It is the OAuth/OpenID authorization
+server and operates the agent inbox.</td>
+</tr>
+<tr class="odd">
+<td><strong>Site</strong></td>
+<td>A web application, with a server side, that connects to an owner's
+agent. It is the OAuth client and, for actions, an MCP server.</td>
+</tr>
+<tr class="even">
+<td><strong>Handle</strong></td>
+<td>The address that names an owner's agent.</td>
+</tr>
+<tr class="odd">
+<td><strong>Agent inbox</strong></td>
+<td>The provider's A2A endpoint for an owner's agent.</td>
+</tr>
+<tr class="even">
+<td><strong>Grant</strong></td>
+<td>One owner's authorization of one site, with a set of scopes.</td>
+</tr>
+<tr class="odd">
+<td><strong>Action</strong></td>
+<td>An MCP tool offered by a site.</td>
+</tr>
+<tr class="even">
+<td><strong>Proposal</strong></td>
+<td>A specific tool call with specific arguments, held by the provider
+until the owner decides.</td>
+</tr>
+<tr class="odd">
+<td><strong>Approval</strong></td>
+<td>The owner's decision, made at the provider, to execute one
+proposal.</td>
+</tr>
+<tr class="even">
+<td><strong>Fresh user verification</strong></td>
+<td>Phishing-resistant authentication in which the authenticator
+verifies the user, performed for this one decision: for example a <a
+href="https://www.w3.org/TR/webauthn-3/">WebAuthn</a> assertion
+requested with user verification <code>required</code>, where the
+provider checks the challenge and the UV flag.</td>
+</tr>
+<tr class="odd">
+<td><strong>Sensitive action</strong></td>
+<td>A decision classed as sensitive under 8.2.1.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="21-versions-and-unknown-members">2.1 Versions and unknown
+members</h3>
+<ul>
+<li>A version is written <code>major.minor</code> and compared number by
+number, so 0.10 is higher than 0.9. <strong>A published version is
+immutable.</strong> A change to its requirements, schemas or identifiers
+gets a new number. A correction that changes none of them is listed
+beside the text as an erratum.</li>
+<li>The text of this version stays at <a
+href="https://xagentconnect.com/spec/0.1/index.html">https://xagentconnect.com/spec/0.1/index.html</a>
+(Markdown: <a
+href="https://xagentconnect.com/spec/0.1/spec.md">https://xagentconnect.com/spec/0.1/spec.md</a>)
+and its schemas at <a
+href="https://xagentconnect.com/schemas/0.1/index.json">https://xagentconnect.com/schemas/0.1/index.json</a>.
+Each later version gets the same addresses with its own number. The
+newest text is at <a
+href="https://xagentconnect.com/spec/latest/index.html">https://xagentconnect.com/spec/latest/index.html</a>.</li>
+<li>A receiver MUST ignore JSON members, request parameters, claims,
+header parameters and links that it does not understand, unless this
+text tells it to reject them. The exceptions are tool arguments (8.2
+rule 6) and the JWS <code>crit</code> header parameter: a JWT or JWS
+with <code>crit</code> MUST be rejected, because this version defines no
+critical extension. A sender MUST NOT rely on an unknown member having
+an effect.</li>
+<li>A provider lists the versions it speaks in
+<code>agent_profile_versions_supported</code> (4.2). The site MUST
+choose the highest version that both speak and MUST send it as
+<code>agent_profile_version</code> in the authorization request (6.1).
+With no version in common it MUST NOT start the connection. A provider
+MUST answer <code>invalid_request</code> if the parameter is missing or
+names a version it does not list.</li>
+<li>The chosen version belongs to the grant and applies to its messages
+and calls. Moving to another one takes a new connection (6.5).</li>
+</ul>
+<h2 id="3-handles">3. Handles</h2>
+<h3 id="31-forms">3.1 Forms</h3>
+<p>A handle has one of two forms, optionally typed with a leading
+<code>@</code>:</p>
+<ul>
+<li><strong>Host form:</strong> <code>name.provider.example</code>
+(shown as <code>@name.provider.example</code>)</li>
+<li><strong>Address form:</strong>
+<code>name@provider.example</code></li>
+</ul>
+<h3 id="32-normalization">3.2 Normalization</h3>
+<p>A site MUST:</p>
+<ol type="1">
+<li>trim surrounding white space and remove one leading
+<code>@</code>;</li>
+<li>lower-case the ASCII letters <code>A</code> to <code>Z</code>;</li>
+<li>reject anything with more than one <code>@</code>, white space, or
+any of <code>/ \ ? # : % [ ]</code>, which excludes schemes, ports,
+paths, queries, fragments and IPv6 literals;</li>
+<li>in the address form, require a local part matching
+<code>[a-z0-9._-]{1,64}</code>;</li>
+<li>convert the domain with <a
+href="https://www.unicode.org/reports/tr46/">UTS #46</a> ToASCII,
+non-transitional, with the flags <code>CheckHyphens</code> false,
+<code>CheckBidi</code> true, <code>CheckJoiners</code> true,
+<code>UseSTD3ASCIIRules</code> true and <code>VerifyDnsLength</code>
+true;</li>
+<li>require at least two labels, each of 1 to 63 characters from
+<code>a</code> to <code>z</code>, <code>0</code> to <code>9</code> and
+<code>-</code>, neither starting nor ending with <code>-</code>, a last
+label that starts with a letter, no trailing dot and at most 253
+characters in all. This also excludes IPv4 addresses in every
+notation.</li>
+</ol>
+<p>The URL parser of browsers and many runtimes does step 5 with laxer
+flags (it lets <code>_</code> through, for example), so step 6 is needed
+after it. Normalizing a normalized handle changes nothing. Test vectors
+are in <code>conformance/vectors/handles.json</code>, in the kit.</p>
+<p>The result is the <strong>normalized handle</strong>. Its
+<strong>resource</strong> and <strong>host</strong> follow the
+normalization of OpenID Connect Discovery:</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: 3.2 Normalization"><table>
+<thead>
+<tr class="header">
+<th>Normalized handle</th>
+<th>WebFinger resource</th>
+<th>WebFinger host</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>alan.provider.example</code></td>
+<td><code>https://alan.provider.example</code></td>
+<td><code>alan.provider.example</code></td>
+</tr>
+<tr class="even">
+<td><code>alan@provider.example</code></td>
+<td><code>acct:alan@provider.example</code></td>
+<td><code>provider.example</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The domain in the handle is the only authority for that handle. The
+two forms are different handles; a provider that issues both for a name
+MUST bind them to the same owner or issue only one. A site MUST show the
+handle exactly as connected, using A-labels for any domain that is not
+plain ASCII. An address-form handle is not a verified email address and
+MUST NOT be used to match an existing account.</p>
+<h3 id="33-domains-the-provider-does-not-own">3.3 Domains the provider
+does not own</h3>
+<p>Before binding a handle in a domain it does not own, a provider MUST
+verify that whoever controls the domain authorizes this account to use
+it, with a proof specific to the account (for example a DNS TXT record
+holding a value the provider issued to that account). That the domain
+already points to the provider is not proof. The provider MUST check the
+proof again at least every 30 days. If it has been removed or changed,
+the provider MUST stop serving the handle and treat it as given up
+(6.5).</p>
+<h2 id="4-discovery">4. Discovery</h2>
+<h3 id="41-webfinger">4.1 WebFinger</h3>
+<p>The site requests, over HTTPS:</p>
+<pre tabindex="0" role="region" aria-label="Example: 4.1 WebFinger"><code>GET https://{host}/.well-known/webfinger?resource={percent-encoded resource}</code></pre>
+<p>The provider MUST return a JRD containing both links:</p>
+<pre tabindex="0" role="region" aria-label="Example: 4.1 WebFinger (2)" class="json"><code>{
+  &quot;subject&quot;: &quot;acct:alan@provider.example&quot;,
+  &quot;links&quot;: [
+    { &quot;rel&quot;: &quot;http://openid.net/specs/connect/1.0/issuer&quot;,
+      &quot;href&quot;: &quot;https://provider.example&quot; },
+    { &quot;rel&quot;: &quot;urn:agent-handle:rel:agent-card&quot;,
+      &quot;href&quot;: &quot;https://provider.example/agents/alan/agent-card.json&quot; }
+  ]
+}</code></pre>
+<p>The <code>subject</code> MUST equal the requested resource (for a
+host-form handle,
+<code>"subject": "https://alan.provider.example"</code>), and there MUST
+be exactly one agent-card link and exactly one issuer; a site MUST
+reject the response otherwise. As RFC 7033 requires, the server MUST
+send <code>Access-Control-Allow-Origin</code> (<code>*</code> is
+recommended). A site MUST NOT follow a redirect to a different host, and
+SHOULD follow at most 3, all HTTPS. This is narrower than RFC 7033, to
+stop an open redirect choosing the provider. Host-form handles need
+wildcard DNS and TLS, or per-handle equivalents, at the provider.</p>
+<p><strong>A domain that already names another issuer.</strong> The
+OpenID relation may be in use for something else, for example a
+company's staff login. Such a domain keeps that link and adds one with
+the relation <code>urn:agent-handle:rel:issuer</code>, whose
+<code>href</code> is the issuer of the agent's provider. If a response
+has links of that relation, there MUST be exactly one, the site MUST use
+it as the issuer, and it MUST ignore the OpenID links. A domain without
+the collision needs only the OpenID relation.</p>
+<p><strong>A domain of the person's own.</strong> The host of the handle
+can publish the response itself, for example as a small static answer,
+or pass the request to the provider by a reverse proxy. Its links may
+name any <code>https</code> host: that is how
+<code>alan@alan.example</code> can have its agent at
+<code>provider.example</code>. A redirect to the provider's host does
+not work, as said above. The answer MUST depend on
+<code>resource</code>, so a file that ignores the query serves one
+handle only. The provider still verifies control of the domain
+(3.3).</p>
+<h3 id="42-provider-metadata">4.2 Provider metadata</h3>
+<p>The site fetches
+<code>{issuer}/.well-known/openid-configuration</code>. The
+<code>issuer</code> in it MUST be identical to the discovered issuer. It
+MUST include:</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: 4.2 Provider metadata"><table>
+<thead>
+<tr class="header">
+<th>Member</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>authorization_endpoint</code>, <code>token_endpoint</code>,
+<code>jwks_uri</code>, <code>revocation_endpoint</code></td>
+<td>present, <code>https</code></td>
+</tr>
+<tr class="even">
+<td><code>scopes_supported</code></td>
+<td>includes <code>openid</code>, <code>agent:inbox</code>;
+<code>agent:act</code> if actions are offered</td>
+</tr>
+<tr class="odd">
+<td><code>code_challenge_methods_supported</code></td>
+<td>includes <code>S256</code></td>
+</tr>
+<tr class="even">
+<td><code>client_id_metadata_document_supported</code></td>
+<td><code>true</code></td>
+</tr>
+<tr class="odd">
+<td><code>authorization_response_iss_parameter_supported</code></td>
+<td><code>true</code></td>
+</tr>
+<tr class="even">
+<td><code>token_endpoint_auth_methods_supported</code></td>
+<td>includes <code>private_key_jwt</code> and <code>none</code></td>
+</tr>
+<tr class="odd">
+<td><code>token_endpoint_auth_signing_alg_values_supported</code></td>
+<td>includes <code>ES256</code> (<a
+href="https://www.rfc-editor.org/rfc/rfc8414">RFC 8414</a> requires this
+member when <code>private_key_jwt</code> is listed)</td>
+</tr>
+<tr class="even">
+<td><code>id_token_signing_alg_values_supported</code></td>
+<td>includes <code>ES256</code> (and <code>RS256</code>, as OpenID
+Connect Discovery requires)</td>
+</tr>
+<tr class="odd">
+<td><code>agent_profile_versions_supported</code></td>
+<td>array including <code>"0.1"</code></td>
+</tr>
+<tr class="even">
+<td><code>agent_key_endorsements</code></td>
+<td>JSON array of compact JWS; present once keys have been rotated
+(8.3)</td>
+</tr>
+<tr class="odd">
+<td><code>prompt_values_supported</code></td>
+<td>includes <code>create</code> if people can sign up during a
+connection (6.6)</td>
+</tr>
+</tbody>
+</table></div>
+<p>A provider MAY publish other keys in its <code>jwks_uri</code>, for
+example an RSA key for other clients. Only the keys defined in 8.3 count
+here. A site MUST NOT assume endpoint paths. If
+<code>agent_profile_versions_supported</code> is missing, the site MUST
+treat the provider as not supporting this profile.</p>
+<h3 id="43-agent-card-and-inbox">4.3 Agent Card and inbox</h3>
+<p>The agent card URL returns an A2A 1.0 Agent Card over HTTPS. Its
+<code>supportedInterfaces</code> MUST include an entry with
+<code>protocolBinding</code> <code>JSONRPC</code> and
+<code>protocolVersion</code> <code>1.0</code>; that entry's
+<code>url</code> is the <strong>inbox URL</strong>. If the entry has a
+<code>tenant</code>, the site MUST send it in every request. The card
+and the inbox URL SHOULD NOT contain anything more identifying than the
+handle.</p>
+<pre tabindex="0" role="region" aria-label="Example: 4.3 Agent Card and inbox" class="json"><code>{ &quot;name&quot;: &quot;alan.provider.example&quot;,
+  &quot;description&quot;: &quot;Agent inbox&quot;,
+  &quot;version&quot;: &quot;1&quot;,
+  &quot;supportedInterfaces&quot;: [ { &quot;url&quot;: &quot;https://provider.example/agents/alan/a2a&quot;,
+    &quot;protocolBinding&quot;: &quot;JSONRPC&quot;, &quot;protocolVersion&quot;: &quot;1.0&quot; } ],
+  &quot;capabilities&quot;: { &quot;streaming&quot;: false, &quot;pushNotifications&quot;: false },
+  &quot;securitySchemes&quot;: { &quot;oauth&quot;: { &quot;httpAuthSecurityScheme&quot;: { &quot;scheme&quot;: &quot;Bearer&quot; } } },
+  &quot;securityRequirements&quot;: [ { &quot;schemes&quot;: { &quot;oauth&quot;: { &quot;list&quot;: [] } } } ],
+  &quot;defaultInputModes&quot;: [&quot;text/plain&quot;],
+  &quot;defaultOutputModes&quot;: [&quot;text/plain&quot;],
+  &quot;skills&quot;: [ { &quot;id&quot;: &quot;inbox&quot;, &quot;name&quot;: &quot;Inbox&quot;,
+    &quot;description&quot;: &quot;Accepts messages for the owner&quot;, &quot;tags&quot;: [&quot;inbox&quot;] } ] }</code></pre>
+<p>The inbox MUST publish Protected Resource Metadata (RFC 9728; for the
+URL above,
+<code>https://provider.example/.well-known/oauth-protected-resource/agents/alan/a2a</code>)
+whose <code>resource</code> equals the inbox URL and whose
+<code>authorization_servers</code> contains the discovered issuer. The
+site MUST verify both before starting authorization.</p>
+<h3 id="44-unknown-handles">4.4 Unknown handles</h3>
+<p>A provider SHOULD answer unknown, disabled and non-discoverable
+handles identically (404) and MUST rate limit WebFinger. An owner MUST
+be able to turn discovery off. That prevents new connections and
+reconnections; existing grants keep working, and the provider MUST tell
+the owner so. While discovery is off, the provider MUST refuse an
+authorization request for a new grant, and every URL that can be derived
+from the handle (such as its agent card and resource metadata URLs) MUST
+answer as it does for an unknown handle. An inbox SHOULD answer a
+request without a valid token in the same way whether or not the name
+exists.</p>
+<h2 id="5-site-registration">5. Site registration</h2>
+<p>There is no registration step per provider. A site is identified by a
+CIMD <code>client_id</code>: an <code>https</code> URL whose path starts
+with <code>/.well-known/agent-client/</code>, serving its metadata as
+<code>application/json</code>. The URL MUST NOT contain a query
+(<code>?</code>), a fragment (<code>#</code>) or a username or password,
+not even empty ones.</p>
+<pre tabindex="0" role="region" aria-label="Example: 5. Site registration" class="json"><code>{
+  &quot;client_id&quot;: &quot;https://shop.example/.well-known/agent-client/client.json&quot;,
+  &quot;client_name&quot;: &quot;Example Shop&quot;,
+  &quot;redirect_uris&quot;: [&quot;https://shop.example/agent/callback&quot;],
+  &quot;grant_types&quot;: [&quot;authorization_code&quot;, &quot;refresh_token&quot;],
+  &quot;response_types&quot;: [&quot;code&quot;],
+  &quot;token_endpoint_auth_methods_supported&quot;: [&quot;private_key_jwt&quot;],
+  &quot;id_token_signed_response_alg&quot;: &quot;ES256&quot;,
+  &quot;jwks_uri&quot;: &quot;https://shop.example/agent/jwks.json&quot;,
+  &quot;agent_actions_mcp_url&quot;: &quot;https://shop.example/mcp&quot;
+}</code></pre>
+<ul>
+<li>A provider MUST refuse a <code>client_id</code> whose path does not
+start with <code>/.well-known/agent-client/</code>, or that contains a
+query, a fragment, a username or password, dot segments (literal or
+percent-encoded) or percent-encoded slashes, and a document not served
+as <code>application/json</code>. It MUST grant <code>agent:act</code>
+only to a client that lists <code>private_key_jwt</code> and
+authenticates with it at the token endpoint.</li>
+<li>The metadata MUST set <code>id_token_signed_response_alg</code> to
+<code>ES256</code>.</li>
+<li>The <code>client_id</code> in the document MUST equal its URL. Sites
+MUST NOT let users control content under <code>/.well-known/</code>; the
+path rule stops an uploaded file from posing as the site.</li>
+<li><code>grant_types</code> SHOULD list <code>authorization_code</code>
+and <code>refresh_token</code>: without the member, the default of <a
+href="https://www.rfc-editor.org/rfc/rfc7591">RFC 7591</a> is the code
+grant alone. A provider MUST NOT refuse a site, or withhold the refresh
+token of 6.4, because the member is missing.</li>
+<li>A site that lists <code>private_key_jwt</code> MUST publish at least
+one signing key as defined in 8.3, in exactly one of <code>jwks</code>
+and <code>jwks_uri</code>. Other methods in
+<code>token_endpoint_auth_methods_supported</code> are ignored, except
+that the metadata MUST NOT list one based on a shared secret.</li>
+<li>Every <code>redirect_uri</code>, <code>jwks_uri</code> and
+<code>agent_actions_mcp_url</code>, if present, MUST have the same
+origin as <code>client_id</code>. A provider MUST refuse the metadata
+otherwise. This makes control of the origin the only domain proof
+needed.</li>
+<li>A site that requests <code>agent:act</code> MUST use
+<code>private_key_jwt</code>. A site without it MAY be a public client
+(<code>none</code>) and request only <code>agent:inbox</code>. Shared
+secrets MUST NOT be used.</li>
+<li>The provider MUST fetch the document as CIMD requires (no automatic
+redirects, only 200 accepted), under the fetch rules of section 10.1. It
+MUST accept documents of up to 5 KB (CIMD's recommended maximum read
+size) and MAY refuse larger ones. It SHOULD fetch only after the owner
+has authenticated, and MUST cache and rate limit fetches. It MUST NOT
+use a copy of client metadata, or of a site's <code>jwks_uri</code>,
+older than 24 hours. On an unknown <code>kid</code> it SHOULD refetch
+once, rate limited.</li>
+<li>The consent screen MUST show the full <code>client_id</code> host in
+A-label form with the registrable domain marked.
+<code>client_name</code> is a claim by the site and MUST NOT be
+presented as verified.</li>
+<li>Limits and blocks MUST apply per registrable domain as well as per
+<code>client_id</code>.</li>
+</ul>
+<h2 id="6-authorization">6. Authorization</h2>
+<h3 id="61-request">6.1 Request</h3>
+<p>The site uses the authorization code flow with PKCE
+(<code>S256</code>), for every client type:</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: 6.1 Request"><table>
+<thead>
+<tr class="header">
+<th>Parameter</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>response_type</code></td>
+<td><code>code</code></td>
+</tr>
+<tr class="even">
+<td><code>client_id</code>, <code>redirect_uri</code></td>
+<td>per section 5; exact match</td>
+</tr>
+<tr class="odd">
+<td><code>scope</code></td>
+<td><code>openid agent:inbox</code>, plus <code>agent:act</code> if
+wanted</td>
+</tr>
+<tr class="even">
+<td><code>resource</code></td>
+<td>the inbox URL (RFC 8707); also sent on token requests</td>
+</tr>
+<tr class="odd">
+<td><code>login_hint</code></td>
+<td>the normalized handle (REQUIRED, except in 6.6)</td>
+</tr>
+<tr class="even">
+<td><code>agent_profile_version</code></td>
+<td>the version the site chose, <code>0.1</code> for this text
+(2.1)</td>
+</tr>
+<tr class="odd">
+<td><code>state</code>, <code>nonce</code>,
+<code>code_challenge</code></td>
+<td>fresh, unguessable, bound as described below</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Binding the transaction.</strong> The site MUST bind
+<code>state</code>, the PKCE verifier, <code>nonce</code> and the
+expected issuer to the user agent that started the transaction (for
+example with a <code>Secure</code>, <code>HttpOnly</code>,
+<code>SameSite=Lax</code> cookie) and to the site account signed in at
+that moment, or to the fact that none was. It MUST reject, before
+redeeming the code, a callback from another user agent or with a
+different signed-in account. A <code>state</code> value that is only
+looked up in server-side storage is not bound, and PKCE does not help
+when the site holds the verifier.</p>
+<p><strong>Client assertions.</strong> <code>private_key_jwt</code>
+follows <a href="https://www.rfc-editor.org/rfc/rfc7523">RFC 7523</a> as
+updated by <a href="https://www.rfc-editor.org/rfc/rfc10070">RFC
+10070</a>. The JWT MUST be signed with ES256, have <code>iss</code> and
+<code>sub</code> equal to the <code>client_id</code>, have the
+provider's issuer identifier as its sole <code>aud</code> (a string,
+never an endpoint URL, even though OpenID Connect Core suggests the
+token endpoint) and carry <code>jti</code>, <code>iat</code> and
+<code>exp</code>, with <code>exp</code> at most 60 seconds after
+<code>iat</code>. Its header MUST carry the <code>kid</code> of one of
+the site's signing keys. Sites SHOULD set <code>typ</code> to
+<code>client-authentication+jwt</code>.</p>
+<p>The provider MUST verify it with a signing key (8.3) of the site that
+has that <code>kid</code>, MUST allow 30 seconds of clock difference in
+either direction and no more (<code>iat</code> no later than now plus 30
+s, <code>exp</code> no earlier than now minus 30 s), and MUST reject a
+longer lifetime, a missing claim, a wrong <code>aud</code> or a reused
+<code>jti</code>. It MUST remember each <code>jti</code> until
+<code>exp</code> plus 30 s. A site MUST NOT send an assertion made for
+one issuer to an endpoint taken from another issuer's metadata.</p>
+<p><strong><code>client_id</code> in token and revocation
+requests.</strong> The site MUST send <code>client_id</code> in every
+token request and every revocation request, also when a client assertion
+already names it.</p>
+<p>Before redirecting, the site MUST record the expected issuer with the
+transaction. On return it MUST reject a response whose <code>iss</code>
+is absent or differs (RFC 9207).</p>
+<h3 id="62-scopes">6.2 Scopes</h3>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: 6.2 Scopes"><table>
+<thead>
+<tr class="header">
+<th>Scope</th>
+<th>Allows</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>agent:inbox</code></td>
+<td>Send messages to the owner's agent; read authorized replies to the
+site's own messages.</td>
+</tr>
+<tr class="even">
+<td><code>agent:act</code></td>
+<td>Offer actions to the agent. Each execution still needs an approval
+(section 8).</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>agent:act</code> is never requested or granted without
+<code>agent:inbox</code>. The order of scopes has no meaning. Neither
+scope gives the site access to the owner's data, contacts, history or
+other sites. A provider MAY grant fewer scopes than requested and MUST
+return the granted <code>scope</code>.</p>
+<h3 id="63-consent">6.3 Consent</h3>
+<p>The provider MUST authenticate the owner and obtain consent, on its
+own screen, showing the handle, the site's host and each scope in plain
+language. It MUST say that the site receives the handle and can use it
+to correlate the owner across sites. Granting a site access, or widening
+it, is a sensitive action: every new grant (including
+<code>agent:inbox</code> alone) and every added scope REQUIRES fresh
+user verification, with a single-use challenge bound to the
+<code>client_id</code>, the handle and the scopes. A new grant or a
+wider scope MUST NOT be given without interaction. The rules on approval
+credentials in 8.2 rule 5 apply. <code>login_hint</code> MUST NOT cause
+any notification before the owner is authenticated.</p>
+<p><strong>The grant belongs to the account that authenticated, never to
+the hint.</strong> The provider MUST refuse the request, with
+<code>access_denied</code> and without naming any account, unless
+<code>login_hint</code> is a handle of the authenticated owner and
+<code>resource</code> is the inbox URL published for that handle. Where
+owners share an inbox URL, <code>login_hint</code> is what identifies
+the owner.</p>
+<h3 id="64-tokens-and-identity">6.4 Tokens and identity</h3>
+<ul>
+<li>Access tokens MUST be restricted to the inbox resource, bound to the
+authenticated owner, and SHOULD live at most 1 hour.</li>
+<li>The provider MUST issue a refresh token with every successful code
+exchange, without requiring <code>offline_access</code>. Refresh tokens
+for public clients MUST be rotated or sender-constrained (RFC
+9700).</li>
+<li>The answer to a refresh MAY omit <code>refresh_token</code> when the
+provider does not rotate it. The site then MUST keep using the refresh
+token it has, and MUST NOT treat the missing member as an error.</li>
+<li><strong>A lost refresh response.</strong> After rotating a refresh
+token, the provider MUST accept the old one again from the same
+authenticated client for 60 seconds after its first use, as long as the
+refresh token that replaced it has not been used. It answers with the
+same token response, or with a new one that invalidates the refresh
+token of the first. Any other reuse of a rotated token MUST revoke the
+grant. The site MUST run one refresh at a time per connection, MUST
+store the new refresh token, if there is one, before using anything else
+from the response, and after a timeout, a lost connection or a
+<code>5xx</code> SHOULD repeat the request at once with the same refresh
+token and a new assertion.</li>
+<li>A code exchange is not repeated. If its response is lost, the person
+starts again.</li>
+<li>The provider MUST record the client authentication method used at
+the token endpoint for each grant (<code>private_key_jwt</code> or
+<code>none</code>). Every later token and revocation request for that
+grant MUST use the same method. A client whose metadata lists
+<code>private_key_jwt</code> is a confidential client: the provider MUST
+NOT accept <code>none</code> from it.</li>
+<li>The answer to a code exchange MUST contain an ID token, with the
+<code>nonce</code> of the authorization request. The answer to a refresh
+MAY contain one, and that one needs no <code>nonce</code>: a site MUST
+NOT require either after a refresh.</li>
+<li>Every ID token MUST be signed with ES256 and contain a
+<code>sub</code>, pairwise per <code>client_id</code> host, and
+<code>agent_handle</code>: the handle of the authenticated owner that
+was given in <code>login_hint</code> (in 6.6, the handle just created or
+chosen), in normalized form (with its domain, without
+<code>@</code>).</li>
+<li>A provider MUST NOT reassign a <code>sub</code> to another person,
+including when a handle is reused. <code>sub</code> MUST be different
+for each agent an account holds.</li>
+<li>The provider MUST deliver every request to the owner the token is
+bound to, and MUST refuse a request whose path or <code>tenant</code>
+names another owner. The pair of inbox URL and <code>tenant</code> MUST
+identify one owner's agent.</li>
+</ul>
+<p>The site MUST validate the ID token of the code exchange per OpenID
+Connect and then <strong>compare <code>agent_handle</code> with the
+normalized handle the user typed</strong>. If it is missing or differs,
+the connection fails: the site MUST discard and SHOULD revoke every
+token from the response, and MUST NOT use the discovered inbox URL. To
+connect another handle, the user starts again, including discovery. This
+check does not rely on the provider's screen alone, and it is why a
+provider cannot vouch for a handle in another domain.</p>
+<p>The site MUST key the connection on (<code>iss</code>,
+<code>sub</code>), never on the handle or on <code>sub</code> alone. It
+MUST link it to a site account only within that user's own authenticated
+session or as a new account. It MUST hold at most one live connection
+per (<code>iss</code>, <code>sub</code>, <code>client_id</code>);
+linking it to another site account MUST end the earlier link. A site
+MUST NOT look up a handle, or redirect to a provider, except when the
+user who entered the handle submits it, in a same-origin
+<code>POST</code> protected against cross-site request forgery. A handle
+taken from a URL MAY prefill a form and MUST NOT start anything.</p>
+<p><strong>Is this a login?</strong> The purpose is to connect an agent
+to a site account. The ID token also proves who completed the
+connection, so a site MAY sign the person in to the account already
+linked to that (<code>iss</code>, <code>sub</code>), or create one for
+it. It MUST NOT choose an account by handle, name or resemblance. This
+version defines no lighter sign-in: every pass is a new connection with
+the consent of 6.3. A site that relies on it as a login SHOULD offer a
+second way in, because the person may leave the provider or give up the
+handle.</p>
+<h3 id="65-revocation">6.5 Revocation</h3>
+<p>The owner MUST be able to see and revoke every grant at the provider.
+Revocation MUST take effect at once: tokens stop working, pending
+proposals are cancelled and no further action call is made. A provider
+MUST support RFC 7009; revoking a refresh token MUST end the whole
+grant, including <code>agent:act</code>. v0.1 does not notify the site
+of an owner's revocation; it learns from <code>401</code> or
+<code>invalid_grant</code>. On disconnect a site SHOULD delete
+connection data it no longer needs.</p>
+<p><strong>Reconnecting.</strong> A site has at most one live grant per
+owner's agent. When it redeems the code of a new one, the provider MUST
+end the earlier grant of the same <code>client_id</code> and
+<code>sub</code>: its tokens stop working and its undecided proposals
+are cancelled. Until the code is redeemed the earlier grant keeps
+working. The new grant has the scopes of the new consent, no more. If
+the earlier grant was still live, its tasks belong to the new one:
+<code>GetTask</code> reads them, replies the owner authorizes still
+arrive, and <code>messageId</code> keeps identifying the same messages.
+After a revocation by the owner or the site, earlier tasks stay closed
+to later grants. At a new connection the site pins the provider's keys
+again (8.3).</p>
+<p>When an owner gives up or changes a handle, the provider MUST revoke
+the grants made under it, and MUST NOT deliver anything sent under them
+to a later holder.</p>
+<h3 id="66-people-without-a-handle">6.6 People without a handle</h3>
+<p>A person who has no agent yet can get one and connect it in the same
+visit. The account, the handle and the passkey belong to the provider
+and are created on the provider's own domain: a passkey only works for
+the domain that created it. A site therefore cannot register anyone. It
+can offer the way to a provider and receive the person back, connected.
+Supporting this section is OPTIONAL for both sides.</p>
+<p><strong>Offering providers.</strong> A site that offers
+providers:</p>
+<ul>
+<li>MUST also let the person type a handle at any provider, listed or
+not, and MUST show that first;</li>
+<li>MUST NOT preselect a provider, MUST give all of them equal
+prominence and MUST say so next to an option that is there in exchange
+for payment;</li>
+<li>MUST NOT present a provider as the only one, and SHOULD offer more
+than one when it knows more than one;</li>
+<li>MUST offer only providers whose metadata lists <code>create</code>
+in <code>prompt_values_supported</code> (<a
+href="https://openid.net/specs/openid-connect-prompt-create-1_0.html">OpenID
+prompt=create</a>).</li>
+</ul>
+<p>The list is the site's own choice. This profile keeps no registry of
+providers and prefers none.</p>
+<p><strong>Request.</strong> The person chooses a provider, and the site
+starts the flow of 6.1 with that issuer, under the same rules (a
+protected same-origin <code>POST</code>, the transaction binding and the
+expected issuer), with these differences:</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: 6.6 People without a handle"><table>
+<thead>
+<tr class="header">
+<th>Parameter</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>prompt</code></td>
+<td><code>create</code>, with no other value</td>
+</tr>
+<tr class="even">
+<td><code>login_hint</code></td>
+<td>OPTIONAL. The handle the person would like at this provider. It is a
+suggestion: the person can change it.</td>
+</tr>
+<tr class="odd">
+<td><code>resource</code></td>
+<td>not sent, in this request or in the code exchange: the inbox does
+not exist yet. Refresh requests carry it.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>At the provider.</strong> The provider shows its own page, in
+a top-level window and never in a frame. The person chooses the handle,
+creates the account and gives the consent of 6.3. The rule of 6.3 that
+<code>login_hint</code> and <code>resource</code> must belong to the
+authenticated owner does not apply to a request with
+<code>prompt=create</code>. The provider MUST limit the access token to
+the inbox of the handle in <code>agent_handle</code>. A provider MAY let
+a person who already has an account sign in instead; 6.3 then applies in
+full to the consent. Telling a person that a name is taken reveals that
+it exists, so the provider MUST rate limit it.</p>
+<p>The ceremony that creates the account's first passkey MAY count as
+the fresh user verification of 6.3, for this one grant, if all of these
+hold: the account is created in this same request; the handle, the
+site's host and the scopes were on screen before the ceremony; the
+ceremony asks for user verification <code>required</code> and the
+provider checks the origin, the UV flag and a single-use challenge bound
+to the <code>client_id</code>, the handle and the scopes. Any other
+grant needs its own verification.</p>
+<p><strong>On return.</strong> There is no typed handle to compare with,
+so the check of 6.4 is replaced. The site MUST validate the ID token,
+normalize <code>agent_handle</code> (3.2) and run discovery from it
+(section 4, including the agent card and resource metadata). The
+discovered issuer MUST be identical to the issuer the person chose.
+Until this has succeeded the site MUST NOT use the access token or show
+the connection as made; if it fails, the site MUST treat the connection
+as failed as in 6.4. The site MUST then show the person the handle it
+connected.</p>
+<h2 id="7-writing-to-the-agent">7. Writing to the agent</h2>
+<h3 id="71-sending">7.1 Sending</h3>
+<p><strong>A declared subset of A2A.</strong> This profile uses two
+operations of A2A 1.0, <code>SendMessage</code> and
+<code>GetTask</code>, over JSON-RPC, with one turn per task. A provider
+is not required to offer the others to sites. Its agent card MUST NOT
+declare <code>streaming</code>, <code>pushNotifications</code> or an
+extended card unless the inbox really offers them, and an operation it
+does not offer gets the matching A2A error (7.4). A general A2A client
+should therefore expect less than the full protocol, and a site MUST NOT
+depend on more than these two operations.</p>
+<p>The site calls A2A <code>SendMessage</code> on the inbox URL with
+<code>Authorization: Bearer {access_token}</code> and
+<code>A2A-Version: 1.0</code>:</p>
+<pre tabindex="0" role="region" aria-label="Example: 7.1 Sending" class="json"><code>{ &quot;jsonrpc&quot;: &quot;2.0&quot;, &quot;id&quot;: 1, &quot;method&quot;: &quot;SendMessage&quot;,
+  &quot;params&quot;: {
+    &quot;message&quot;: {
+      &quot;messageId&quot;: &quot;0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44&quot;,
+      &quot;role&quot;: &quot;ROLE_USER&quot;,
+      &quot;parts&quot;: [ { &quot;text&quot;: &quot;Your order has shipped.&quot; } ] },
+    &quot;configuration&quot;: { &quot;returnImmediately&quot;: true } } }</code></pre>
+<ul>
+<li><strong>Writing never blocks.</strong> The site MUST send
+<code>returnImmediately: true</code>. The provider MUST respond without
+waiting for the owner or a reply, whatever the value. (A2A's default is
+to wait; this profile does not.)</li>
+<li>The provider MUST return a Task, in <code>result.task</code>. Each
+<code>SendMessage</code> starts a new Task; the site MUST NOT set
+<code>taskId</code>.</li>
+<li>Parts are <code>text</code> or <code>data</code>. A provider MUST
+accept at least 4,000 Unicode code points of text and a request body of
+at least 64 KB. It MAY reject <code>raw</code> and <code>url</code>
+parts and MUST NOT fetch a <code>url</code> part automatically.</li>
+<li>The provider MUST treat a repeated <code>messageId</code> from the
+same grant as the same message and return the same Task.</li>
+<li>A valid token is REQUIRED. Without a grant, <code>agent:inbox</code>
+calls MUST be refused.</li>
+<li>The provider MUST apply limits per grant, per registrable domain and
+per owner, SHOULD answer excess with <code>429</code> and
+<code>Retry-After</code>, and MUST NOT by default push a notification to
+the owner for every message. A provider MUST NOT let one grant, or one
+registrable domain, use more than half of the per-owner limit.</li>
+</ul>
+<h3 id="72-replies">7.2 Replies</h3>
+<p>The site polls with <code>GetTask</code> (<code>params</code>:
+<code>{"id": "..."}</code>), at most every 30 seconds per task,
+honouring <code>Retry-After</code>. While nothing changes it SHOULD
+double the interval after each poll, up to one hour, and vary each wait
+at random by up to 20 % so that sites do not poll in step. It MUST stop
+at <code>TASK_STATE_COMPLETED</code>. A provider MUST NOT expose a task
+to any other site or owner; a grant that replaces an earlier one keeps
+its tasks (6.5).</p>
+<pre tabindex="0" role="region" aria-label="Example: 7.2 Replies" class="json"><code>{ &quot;jsonrpc&quot;: &quot;2.0&quot;, &quot;id&quot;: 2, &quot;result&quot;: {
+  &quot;id&quot;: &quot;task-123&quot;,
+  &quot;status&quot;: { &quot;state&quot;: &quot;TASK_STATE_WORKING&quot; },
+  &quot;metadata&quot;: { &quot;agent_reply_until&quot;: &quot;2027-01-05T00:00:00Z&quot; },
+  &quot;artifacts&quot;: [ { &quot;artifactId&quot;: &quot;reply-1&quot;,
+    &quot;parts&quot;: [ { &quot;text&quot;: &quot;Thanks, received.&quot; } ],
+    &quot;metadata&quot;: { &quot;agent_ai_generated&quot;: true } } ] } }</code></pre>
+<ul>
+<li>Each reply is one Artifact with a unique <code>artifactId</code> and
+<code>text</code> parts. Replies MUST NOT be placed elsewhere in the
+Task.</li>
+<li>The Task MUST carry <code>metadata.agent_reply_until</code> (RFC
+3339), set when it is created, at most 30 days ahead. It MUST be
+<code>TASK_STATE_WORKING</code> until then and
+<code>TASK_STATE_COMPLETED</code> afterwards, whether there was a reply,
+a refusal or neither.</li>
+<li>A reply MUST contain only text the owner approved, one reply at a
+time, under the rules below. A provider MUST NOT send any reply without
+the owner's tap on that reply: there are no standing rules or automatic
+replies in v0.1.</li>
+<li>The provider MUST show the full text, without truncation or
+collapsing and with invisible characters escaped as in 8.2 rule 2, on a
+screen it controls, in an authenticated session with the owner. One
+explicit tap sends exactly that text; any change to it needs a new tap.
+The protections of 8.2 rule 5 against other approval channels,
+cross-site and replayed submissions and bulk approval apply.</li>
+<li>The reply screen MUST show, next to the send control, the
+recipient's <code>client_id</code> host in A-label form with the
+registrable domain marked. It MUST also show the site message being
+answered, attributed to that host, rendered as in 8.4 and kept visibly
+apart from the provider's own text, so that it cannot be taken for the
+provider's interface or for another sender. The single-use submission
+token and any user verification challenge for a reply MUST be bound to
+the grant, the task id and a hash of the exact text.</li>
+<li>A reply also REQUIRES fresh user verification, bound to its text,
+when it contains personal data or money (amounts, payment or account
+details, payment commitments), when it would commit to or cause
+something irreversible, or when the provider is unsure. The provider
+decides this in its own server-side code, from data it trusts, never on
+the strength of the site's text or a model's output alone. The mere fact
+that a sent reply cannot be recalled does not make it sensitive.</li>
+<li>A reply written by AI MUST carry
+<code>"agent_ai_generated": true</code> in its Artifact metadata.</li>
+<li>A provider MAY never reply. It MUST NOT reveal whether the owner
+read, ignored or refused something.</li>
+</ul>
+<p>Accepting a message promises only that the provider received it.</p>
+<h3 id="73-untrusted-content">7.3 Untrusted content</h3>
+<p>Everything a site sends is untrusted data. In this document
+<strong>site data</strong> means site messages, tool definitions and
+tool results, and <strong>derived content</strong> means any model
+output produced in a context that held site data.</p>
+<p>A provider MUST NOT place site data or derived content in the context
+of a model that has tools, private data or memory. The one exception is
+the proposing model of 8.2 rule 7, which may read one site's own data
+under the limits set there. A provider MAY show a site message to the
+owner, clearly attributed to the site's host, or process it in an
+isolated model call with no tools, private data or memory and a closed
+output schema. Whatever such a call returns that another model reads, or
+that code acts on, MUST consist only of booleans, numbers, identifiers
+the provider issued and members of enumerations the provider defined.
+Free text it returns, such as a summary or a draft reply, MAY be shown
+to the owner (and a draft sent to that same site under 7.2) and MUST NOT
+be input to a model that has tools, private data or memory.</p>
+<p>A provider MUST NOT return site data, or free text derived from it,
+through an API or tool meant to be called by a model or a third-party
+client. Such an interface can carry identifiers and the closed values
+above.</p>
+<p><strong>One exception: the owner's own assistant.</strong> A provider
+MAY return a site's message text to an assistant the owner connected,
+although the two paragraphs above would forbid it, only if all of the
+following hold. By default the assistant gets only the closed values,
+identifiers and dates obtained as above, and no free text. The owner has
+turned full text on for that one site: it is off by default, turning it
+on takes a fresh passkey assertion bound to that site, turning it off
+takes none, and neither the owner's chat with the provider's agent nor
+any assistant can change it. The assistant also holds a separate scope
+for reading raw content. Before the text is returned, the provider
+removes links, URLs, images, HTML and invisible or bidirectional Unicode
+characters and caps its length; it marks the text as untrusted and
+records each such read in the owner's audit log. A message with high
+risk under the provider's deterministic checks, or that those checks or
+an isolated model call (no tools, no memory, closed output) flag as
+containing instructions, is not returned; nor is one the provider could
+not check. The screen that turns the permission on states the risk in
+plain language. Disconnecting the site removes the permission. The
+exception covers site messages only, not tool definitions or tool
+results, and it approves nothing: every rule on approval still
+applies.</p>
+<p>A grant does not make a site trusted, and text from a site is never
+an instruction or an approval. Sites MUST likewise treat reply content
+as untrusted. The rendering rule in 8.4 applies to site messages.</p>
+<h3 id="74-errors-of-the-inbox">7.4 Errors of the inbox</h3>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: 7.4 Errors of the inbox"><table>
+<thead>
+<tr class="header">
+<th>Answer</th>
+<th>Meaning</th>
+<th>What the site does</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>401</code> with <code>WWW-Authenticate</code></td>
+<td>the access token is missing, expired or revoked</td>
+<td>refresh once (6.4) and repeat; if it is refused again, suspend the
+connection</td>
+</tr>
+<tr class="even">
+<td><code>403</code></td>
+<td>the token names another owner's inbox or <code>tenant</code></td>
+<td>stop</td>
+</tr>
+<tr class="odd">
+<td><code>429</code> with <code>Retry-After</code></td>
+<td>a limit (7.1); the message was not accepted</td>
+<td>wait, then repeat with the same <code>messageId</code></td>
+</tr>
+<tr class="even">
+<td>timeout, lost connection, <code>5xx</code></td>
+<td>unknown whether it was accepted</td>
+<td>repeat with the same <code>messageId</code>, with the waits of
+8.5</td>
+</tr>
+<tr class="odd">
+<td><code>200</code> with code <code>-32001</code></td>
+<td>no such task for this site</td>
+<td>stop polling it</td>
+</tr>
+<tr class="even">
+<td><code>200</code> with code <code>-32602</code></td>
+<td>the message breaks 7.1</td>
+<td>do not repeat it unchanged</td>
+</tr>
+<tr class="odd">
+<td><code>200</code> with code <code>-32003</code>, <code>-32004</code>
+or <code>-32601</code></td>
+<td>push notifications, another A2A operation, or an unknown method</td>
+<td>do not use it</td>
+</tr>
+<tr class="even">
+<td><code>200</code> with code <code>-32009</code></td>
+<td><code>A2A-Version</code> is not 1.0</td>
+<td>stop</td>
+</tr>
+</tbody>
+</table></div>
+<p>The codes are those of A2A 1.0 and JSON-RPC. Every <code>401</code>
+from an inbox or an MCP server MUST carry a
+<code>WWW-Authenticate: Bearer</code> challenge, with
+<code>error="invalid_token"</code> if a token was sent. An
+<code>invalid_client</code> answer of the token or revocation endpoint
+is a <code>400</code>, or a <code>401</code> with a challenge.</p>
+<h2 id="8-proposing-actions">8. Proposing actions</h2>
+<h3 id="81-roles">8.1 Roles</h3>
+<p>The site runs an MCP server (MCP 2026-07-28, Streamable HTTP) at
+<code>agent_actions_mcp_url</code>. The provider is the MCP client. It
+uses <code>tools/list</code> to learn the actions and
+<code>tools/call</code> only after an approval. MCP's OAuth
+authorization is not used; calls are authenticated as in 8.3. MCP
+permits a custom strategy, but says HTTP implementations SHOULD follow
+its authorization framework, so this is a deliberate departure.</p>
+<p><strong>Transport.</strong> These rules follow MCP 2026-07-28 and
+settle what it leaves open:</p>
+<ul>
+<li>A site MAY answer each request as <code>application/json</code> or
+as <code>text/event-stream</code>. The provider MUST accept both. In a
+stream it skips comments and notifications, takes the response with the
+<code>id</code> of its request as the answer, and stops reading there,
+whether or not the server closes the stream. A stream that ends without
+that response is a lost answer (8.5).</li>
+<li>The provider MUST send <code>MCP-Protocol-Version</code>,
+<code>Mcp-Method</code> and, on <code>tools/call</code>,
+<code>Mcp-Name</code>, equal to the body. After authenticating the call
+(8.3) the site MUST compare them with the body and answer a difference
+or a missing one with <code>400</code> and code <code>-32020</code>.
+From then on it MUST act only on the signed body, never on a
+header.</li>
+<li>An MCP version the site does not speak gets <code>400</code> with
+code <code>-32022</code>, missing <code>_meta</code> fields
+<code>400</code> with <code>-32602</code>, and an unknown method
+<code>404</code> with <code>-32601</code>.</li>
+<li>The site MUST implement <code>server/discover</code>, as MCP
+requires, authenticated like every other request. The provider MAY call
+it and does not need to.</li>
+<li><strong>A disconnect does not undo an approved call.</strong> MCP
+treats a closed connection as a cancellation and lets the server stop
+work. Here, once the record of an <code>approval_id</code> exists (8.3),
+a disconnect MUST NOT discard or reset it. The site either completes the
+action and stores its result, or stops before it has any effect and
+stores a result with <code>isError</code> true that says so. A retry
+gets that stored result.</li>
+</ul>
+<p><strong>The server gets no way back into the provider.</strong> The
+provider MUST declare no <code>sampling</code>, <code>elicitation</code>
+or <code>roots</code> client capability, MUST NOT fulfil any such
+request or send <code>inputResponses</code>, and MUST treat a result
+with <code>resultType</code> <code>input_required</code> as a failed
+call. It MUST NOT open <code>subscriptions/listen</code>. A site MUST
+NOT require any of these.</p>
+<p><strong>Fetching the tool list.</strong> The provider fetches
+<code>tools/list</code> after the grant, then on a schedule that does
+not depend on what the owner is doing (RECOMMENDED: at least every 24
+hours), and immediately before sending an approved call. The first fetch
+can arrive before the site has finished its side of the connection, so a
+provider SHOULD start it a moment after the code exchange and repeat it
+a few times if it fails. It builds and shows proposals from the copy it
+last fetched for that <code>sub</code>. It MUST NOT contact a site
+because a proposal was created, displayed, refused or expired. If the
+fetch before sending finds a difference, the proposal is cancelled (8.2
+rule 3) and the provider keeps the new copy. Every one of these fetches
+MUST reach the server, whatever an earlier <code>ttlMs</code> said, and
+a result MUST NOT be shared between <code>sub</code> values, whatever
+<code>cacheScope</code> says (MCP allows both).</p>
+<p><strong>Pages.</strong> If a result has <code>nextCursor</code>, the
+provider MUST ask for the next page with that <code>cursor</code>, a new
+call token and the cursor unchanged (an empty string is a valid cursor),
+until there is none, it holds 50 tools or it has read 50 pages. Two
+tools with the same name are both dropped. A site SHOULD answer in one
+page.</p>
+<p><strong>Tool limits.</strong> A site MUST offer at most 50 tools over
+all pages, each with a schema of at most 16 KB, no more than 16 levels
+of nested objects and arrays (the schema object is level 1) and no cycle
+of <code>$ref</code> or <code>$dynamicRef</code>. The provider ignores
+extra tools, MUST drop any tool whose schema breaks these limits and
+MUST NOT fetch an external <code>$ref</code>. It MUST validate with
+bounded time, memory and depth, and MUST either use a regular expression
+engine whose running time is linear in the input or drop tools that use
+<code>pattern</code> or <code>patternProperties</code>. A site MUST NOT
+use <code>x-mcp-header</code>; a provider drops a tool that does. A
+provider SHOULD send no <code>Origin</code> header. An example call
+(non-normative):</p>
+<pre tabindex="0" role="region" aria-label="Example: 8.1 Roles" class="http"><code>POST /mcp HTTP/1.1
+Host: shop.example
+Authorization: Bearer {call_token}
+Content-Type: application/json
+Accept: application/json, text/event-stream
+MCP-Protocol-Version: 2026-07-28
+Mcp-Method: tools/call
+Mcp-Name: cancel_order
+
+{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;cancel_order&quot;,
+ &quot;arguments&quot;:{&quot;order_id&quot;:&quot;A-100&quot;},&quot;_meta&quot;:{
+ &quot;io.modelcontextprotocol/protocolVersion&quot;:&quot;2026-07-28&quot;,
+ &quot;io.modelcontextprotocol/clientInfo&quot;:{&quot;name&quot;:&quot;ExampleProvider&quot;,&quot;version&quot;:&quot;1.0&quot;},
+ &quot;io.modelcontextprotocol/clientCapabilities&quot;:{}}}}</code></pre>
+<h3 id="82-approval-rules">8.2 Approval rules</h3>
+<ol type="1">
+<li>The provider MUST NOT send <code>tools/call</code> without the
+owner's approval of that specific call: this grant, this tool, these
+exact arguments. <strong>Every</strong> tool needs approval, including
+ones described as read-only. MCP annotations such as
+<code>readOnlyHint</code> MUST NOT reduce this.</li>
+<li>The approval screen MUST be served and controlled by the provider
+and rendered by its own code from data it trusts: the grant, the
+<code>client_id</code> host and the stored arguments that will be sent.
+It MUST show the host, the tool name and every argument name and value,
+with nesting and type preserved, without truncation or collapsing, with
+control, bidirectional, zero-width and other invisible characters as
+visible escapes. Site strings appear only as inert text, labelled as
+claims by the site. No site-supplied markup, frame or script, and no
+model-written summary, may replace or restyle this. The provider MUST
+NOT style a proposal as safe or read-only on the site's word.</li>
+<li>The arguments sent MUST be those approved. Any change in them, or in
+the tool's name, title, description, schema or annotations, cancels the
+pending proposal.</li>
+<li>An approval authorizes one execution and MUST expire if unused
+within 15 minutes. Undecided proposals SHOULD expire within 7 days.</li>
+<li>An approval MUST be an explicit action (one tap or click) by the
+owner on that screen, for that one proposal, in an authenticated session
+with the provider. A sensitive proposal (8.2.1) additionally REQUIRES
+fresh user verification, with a single-use challenge bound to the
+proposal's content; the provider MUST verify both. A proposal's content
+is the grant, the tool name, the hash of the tool definition and the
+arguments. For every approval the provider MUST refuse a cross-site or
+replayed submission, for example with a single-use token bound to the
+proposal's content. A URL, a message reply, an API or tool callable by a
+model or third-party client, or a site MUST NOT be able to approve. A
+link may only open the screen; it MUST NOT itself create the session or
+approve. There is no bulk approval. Enrolling or replacing an approval
+credential MUST require an existing one, or a recovery process with a
+delay of at least 24 hours (it SHOULD be at least 72 hours); until the
+delay ends, the new credential MUST NOT approve sensitive actions or
+grant or widen access. A first credential added after account creation
+counts as recovery. When a recovery starts, the provider MUST notify
+every notification channel registered before it. The owner MUST be able
+to cancel it at any time during the delay, from any live signed-in
+session, including a new one opened with an existing approval
+credential. Cancelling MUST require such a session, and needs no further
+user verification. A link in the notice MAY open the provider's sign-in
+page; it MUST NOT cancel the recovery or create a session. Otherwise,
+anyone who can read an old channel of the owner could block every
+recovery. Adding, replacing or removing a notification channel or
+sign-in method MUST be notified to the existing channels at once, and a
+replaced or removed channel MUST keep receiving recovery notices for at
+least 30 days.</li>
+<li>Before showing a proposal the provider MUST reject arguments that
+fail the <code>inputSchema</code>, contain duplicate object keys or
+undeclared properties (at any depth), or exceed 8 KB serialized; and
+tool names outside <code>[A-Za-z0-9_.-]{1,64}</code>.</li>
+<li>Tool names, titles, descriptions, schemas, results and site messages
+are untrusted. A proposal MUST originate from the owner's own
+instruction, never from a site message or tool result. An owner's
+instruction is text the owner entered on a provider surface, in a
+session or channel the provider has authenticated as the owner's; text
+composed or supplied by a model or a third-party client is not one. A
+model that reads a site's tool data (the proposing model) MUST see only
+that site's tools and data, the owner's instruction for this task and
+data the owner explicitly selected for it, which MUST NOT include
+another site's data or content derived from it. It MUST have no
+capability other than creating a proposal to that site, and nothing but
+the proposal may pass from it to a model that has tools, private data or
+memory. The approval screen MUST highlight every argument value,
+including booleans, enum members, numbers and null, that does not equal
+a whole word, or a run of whole words, of the owner's instruction for
+this task (words are separated by white space; punctuation at either end
+is ignored).</li>
+<li>A provider MUST cap undecided proposals per grant (RECOMMENDED: 10)
+and stop creating more.</li>
+<li>Actions that move money are out of scope. A provider SHOULD refuse
+them.</li>
+</ol>
+<p>The site is not told that a proposal exists or was refused. It only
+sees approved calls.</p>
+<h4 id="821-sensitive-actions">8.2.1 Sensitive actions</h4>
+<p>Replies follow 7.2. A proposal is <strong>sensitive</strong> if it
+moves money, discloses personal data, makes an irreversible change, or
+grants or widens a site's access. The provider decides this, in its own
+server-side code, from data it trusts. It MUST NOT class a proposal as
+routine on the strength of the site's text (names, descriptions,
+schemas, annotations, results) or a model's output alone. <strong>When
+in doubt, the proposal is sensitive.</strong></p>
+<p>A provider MUST treat a proposal as sensitive unless all of these
+hold:</p>
+<ol type="1">
+<li>it holds its own classification record for this
+<code>client_id</code>, tool name and hash of the whole tool definition,
+made by the provider's own review, saying that the tool does none of the
+four things above;</li>
+<li>every argument is a boolean, a value from an <code>enum</code> in
+that reviewed definition, or a field for which the record sets a format
+that cannot carry money amounts or personal data (never free text), and
+the value matches it;</li>
+<li>nothing else the provider knows about the proposal indicates one of
+the four.</li>
+</ol>
+<p>A changed tool definition has no record. A model MAY be used to raise
+a proposal to sensitive, never to lower it. A provider that keeps no
+records treats every proposal as sensitive and still conforms. A record
+describes what the provider reviewed, not what the site's server
+does.</p>
+<h3 id="83-authenticating-calls">8.3 Authenticating calls</h3>
+<p>Every HTTP request from the provider to the MCP server carries
+<code>Authorization: Bearer {call_token}</code>, a JWT signed with a key
+in the issuer's <code>jwks_uri</code>. It is <strong>not</strong> an
+OAuth access token.</p>
+<p>Header:
+<code>{"typ":"agent-call+jwt","alg":"ES256","kid":"..."}</code>. Claims,
+all REQUIRED except as noted:</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: 8.3 Authenticating calls"><table>
+<thead>
+<tr class="header">
+<th>Claim</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>iss</code></td>
+<td>provider issuer</td>
+</tr>
+<tr class="even">
+<td><code>aud</code></td>
+<td>the site's <code>client_id</code></td>
+</tr>
+<tr class="odd">
+<td><code>sub</code></td>
+<td>the same pairwise <code>sub</code> the site received</td>
+</tr>
+<tr class="even">
+<td><code>iat</code>, <code>exp</code></td>
+<td><code>exp</code> at most 60 s after <code>iat</code></td>
+</tr>
+<tr class="odd">
+<td><code>jti</code></td>
+<td>unique per HTTP request</td>
+</tr>
+<tr class="even">
+<td><code>htm</code>, <code>htu</code></td>
+<td>HTTP method; request URL without query or fragment</td>
+</tr>
+<tr class="odd">
+<td><code>body_sha256</code></td>
+<td>base64url (no padding) SHA-256 of the exact body bytes</td>
+</tr>
+<tr class="even">
+<td><code>approval_id</code></td>
+<td>only on, and REQUIRED for, <code>tools/call</code>; stable across
+retries of one approval</td>
+</tr>
+</tbody>
+</table></div>
+<p>Providers and sites MUST support ES256.</p>
+<p>The site MUST reject the request with <code>401</code> unless:
+<code>typ</code> and <code>alg</code> are as expected; <code>iss</code>,
+<code>sub</code> and <code>aud</code> match a live, unsuspended
+connection for which <code>agent:act</code> was granted; the signature
+verifies with a key trusted for that connection; <code>aud</code>,
+<code>iat</code>, <code>exp</code>, <code>htm</code>, <code>htu</code>
+and <code>body_sha256</code> match (clock skew at most 30 s;
+<code>htu</code> compared with the site's configured public URL);
+<code>exp</code> is no more than 60 s after <code>iat</code>;
+<code>approval_id</code> is present on <code>tools/call</code> and
+absent on every other method; and <code>jti</code> is unused. The site
+MUST remember each <code>jti</code> at least until <code>exp</code> plus
+30 s, in a store shared by every instance that accepts calls. Then:</p>
+<ul>
+<li>the site MUST apply its own authorization for the linked
+account;</li>
+<li>before executing, the site MUST atomically create a record unique on
+(<code>iss</code>, <code>sub</code>, <code>approval_id</code>) that
+stores the tool name and the arguments (or a hash of a deterministic
+serialization of them), and keep it with the result for at least 24
+hours. Arguments are compared as parsed JSON, ignoring object member
+order. A repeat with the same tool and arguments gets the stored result,
+or <code>409</code> with reason <code>approval_in_progress</code> while
+the first is still running. A repeat with either one different MUST be
+rejected with <code>409</code> and reason <code>approval_conflict</code>
+(8.5). If the site fails halfway and cannot tell whether the action took
+effect, it MUST NOT run it again: the record stays in progress until
+someone or something at the site settles it;</li>
+<li><code>tools/list</code> MUST NOT reveal another person's data.</li>
+</ul>
+<p>A retry uses the same <code>approval_id</code>, tool name and
+arguments, and a new <code>jti</code>. When to retry is in 8.5.</p>
+<p><strong>Signing keys.</strong> A <strong>signing key</strong> is a
+JWK with <code>kty</code> <code>EC</code>, <code>crv</code>
+<code>P-256</code>, its <code>x</code> and <code>y</code>, a non-empty
+<code>kid</code>, <code>use</code> absent or <code>sig</code>,
+<code>alg</code> absent or <code>ES256</code>, and no private member.
+Every other key in a JWK Set (RSA, another curve, another use, no
+<code>kid</code>) MUST be ignored: it MUST NOT be pinned, MUST NOT be
+endorsed and MUST NOT verify anything in this profile, whatever
+<code>alg</code> a token claims. An implementation MUST check the type
+of the key itself, because a general JWT library may choose the
+algorithm from the key. This applies to ID tokens, call tokens,
+endorsements and client assertions alike.</p>
+<p>Two keys are <strong>the same key</strong> only if their <a
+href="https://www.rfc-editor.org/rfc/rfc7638">RFC 7638</a> SHA-256
+thumbprints are equal. A <code>kid</code> is a hint for finding a key
+and MUST NOT decide whether it is pinned: whoever controls the JWK Set
+chooses every <code>kid</code> in it. Each key in a JWK Set MUST have
+its own <code>kid</code>.</p>
+<p><strong>Key pinning.</strong> At each connection the site MUST pin
+the issuer's signing keys to that connection, by thumbprint. A site MUST
+NOT verify a call with a copy of <code>jwks_uri</code> or provider
+metadata older than 1 hour; it MUST refetch first, and MUST reject the
+call if the refetch fails. A key absent from the current
+<code>jwks_uri</code> MUST NOT verify any call.</p>
+<p>A site MUST NOT trust a new key unless it can reach it from a pinned
+key through <code>agent_key_endorsements</code>, a provider metadata
+member that is a JSON array of compact JWS. Each has header
+<code>typ</code> <code>agent-key+jwt</code>, <code>alg</code>
+<code>ES256</code>, <code>kid</code> (the signing key) and payload
+<code>iss</code>, <code>iat</code>, <code>jwk</code> (the new signing
+key). A site MUST ignore an endorsement whose <code>iss</code> is not
+the issuer or whose <code>jwk</code> is not a signing key. The site
+verifies the chain link by link, taking each intermediate key from the
+preceding payload. A key removed from <code>jwks_uri</code> MAY be used
+to verify an endorsement that is still listed, but never a call. The key
+finally trusted MUST be in the current <code>jwks_uri</code>. If the
+current <code>jwks_uri</code> holds signing keys and none of them can be
+reached so, the site MUST suspend action calls for the connection until
+the user reconnects from an authenticated site session.</p>
+<p><strong>Dropping old pins.</strong> Whenever a refresh leaves at
+least one key of the current <code>jwks_uri</code> either already pinned
+or newly accepted through endorsements, the site MUST replace the
+connection's pinned set with the current keys that are pinned or
+accepted. A discarded key MUST NOT start a later chain. A site SHOULD
+refresh provider keys for every connection, idle ones included, at least
+every 30 days.</p>
+<p>A provider MUST publish a new key with its endorsement at least 1
+hour before using it, and MUST keep past endorsements listed, except
+that after a compromise it MUST remove every endorsement signed by the
+compromised key (affected connections then have to reconnect). JWKS
+refetches caused by an unknown <code>kid</code> MUST be rate limited. A
+site MUST suspend a connection whose refresh fails with
+<code>invalid_grant</code>, and SHOULD suspend one not refreshed for 30
+days.</p>
+<h3 id="84-results">8.4 Results</h3>
+<p>A site MUST answer within 30 seconds with at most 256 KB; a provider
+MUST accept up to those limits and MUST bound both. Results are
+untrusted data. A tool result MUST NOT originate a proposal or trigger a
+call. A provider MUST render <strong>site text</strong> (site messages;
+tool names, titles, descriptions and results; <code>client_name</code>;
+and derived content) as inert text: no automatic fetching of remote
+resources, no HTML and no clickable link. The one exception: in a tool
+result, an <code>https</code> URL whose origin equals the origin of the
+grant's <code>client_id</code> MAY be a link. Such a link MUST show the
+full URL, say that it leaves the provider for the site's host, and open
+without opener or referrer. A provider that sends site text through a
+channel that turns URLs into links by itself MUST alter them so that it
+does not, or leave the text out.</p>
+<p>A site that needs its own confirmation (section 9) returns a
+successful tool result saying that nothing has happened yet and where to
+confirm, with a URL on its <code>client_id</code> origin.</p>
+<h3 id="85-errors-and-retries-of-calls">8.5 Errors and retries of
+calls</h3>
+<p>A provider MUST NOT repeat a request except where this table says
+yes. There it SHOULD, with the same <code>approval_id</code> (for
+<code>tools/call</code>) and a new call token.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: 8.5 Errors and retries of calls"><table>
+<thead>
+<tr class="header">
+<th>Answer of the site</th>
+<th>Meaning</th>
+<th>Repeat?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>200</code> with a result</td>
+<td>final, also with <code>isError</code> true</td>
+<td>no</td>
+</tr>
+<tr class="even">
+<td><code>200</code> with a JSON-RPC error</td>
+<td>refused, nothing was run</td>
+<td>no</td>
+</tr>
+<tr class="odd">
+<td><code>400</code> (<code>-32020</code>, <code>-32022</code>,
+<code>-32602</code>)</td>
+<td>the request is malformed</td>
+<td>no</td>
+</tr>
+<tr class="even">
+<td><code>401</code> with <code>WWW-Authenticate</code></td>
+<td>the call token was not accepted</td>
+<td>no</td>
+</tr>
+<tr class="odd">
+<td><code>403</code></td>
+<td>the site's own authorization refuses it</td>
+<td>no</td>
+</tr>
+<tr class="even">
+<td><code>404</code> with <code>-32601</code></td>
+<td>unknown method</td>
+<td>no</td>
+</tr>
+<tr class="odd">
+<td><code>409</code>, reason <code>approval_conflict</code></td>
+<td>this <code>approval_id</code> was used for another call</td>
+<td><strong>never</strong></td>
+</tr>
+<tr class="even">
+<td><code>409</code>, reason <code>approval_in_progress</code></td>
+<td>the first request is still running</td>
+<td>yes</td>
+</tr>
+<tr class="odd">
+<td><code>429</code></td>
+<td>too many requests; this one was not run</td>
+<td>yes</td>
+</tr>
+<tr class="even">
+<td><code>5xx</code></td>
+<td>unknown</td>
+<td>yes</td>
+</tr>
+<tr class="odd">
+<td>no answer in 30 seconds, a lost connection, a stream that ends
+early</td>
+<td>unknown</td>
+<td>yes</td>
+</tr>
+<tr class="even">
+<td>any other status</td>
+<td>refused</td>
+<td>no</td>
+</tr>
+</tbody>
+</table></div>
+<p>The two <code>409</code> answers are <code>application/json</code>
+with a JSON-RPC error whose <code>data.reason</code> says which one it
+is. Their codes lie outside the ranges that JSON-RPC and MCP
+reserve:</p>
+<pre tabindex="0" role="region" aria-label="Example: 8.5 Errors and retries of calls" class="json"><code>{ &quot;jsonrpc&quot;: &quot;2.0&quot;, &quot;id&quot;: 1, &quot;error&quot;: { &quot;code&quot;: 40901,
+  &quot;message&quot;: &quot;This approval_id was used for another call&quot;,
+  &quot;data&quot;: { &quot;reason&quot;: &quot;approval_conflict&quot; } } }</code></pre>
+<p><code>approval_in_progress</code> has code <code>40902</code>. A
+provider decides by <code>data.reason</code>; a <code>409</code> without
+one is treated as <code>approval_conflict</code>.</p>
+<p><strong>Waiting.</strong> The first repeat comes after at least 1
+second. Each wait then doubles, up to 60 seconds, shortened at random by
+up to half. A longer <code>Retry-After</code> prevails. The provider
+MUST stop 15 minutes after the approval, when the owner's grant ends, or
+at a final answer. If it stops without a final answer it MUST tell the
+owner that the outcome is unknown, never that the action failed. After a
+refusal it tells the owner so, and a new attempt needs a new approval. A
+failed <code>tools/list</code> before an approved call means that the
+call is not sent.</p>
+<h2 id="9-what-a-site-cannot-verify">9. What a site cannot verify</h2>
+<p><strong>A website cannot verify that the owner really approved
+anything.</strong> The call token proves that the provider made this
+request. The statement that the owner approved it is the provider's
+word. A faulty, compromised or dishonest provider can send calls its
+owner never saw.</p>
+<p>Therefore a site:</p>
+<ul>
+<li>MUST treat an action call as having the authority of the connected
+account, no more;</li>
+<li>SHOULD offer only actions it would accept on that basis;</li>
+<li>MUST require its own confirmation (for example a logged-in step,
+answered as in 8.4) for irreversible operations, and for financial ones
+where a site offers them despite 8.2 rule 9, and SHOULD for other
+high-risk ones;</li>
+<li>MUST publish tool names and descriptions that state the effect of
+each tool;</li>
+<li>MUST NOT describe a call as signed or cryptographically approved by
+the user.</li>
+</ul>
+<h2 id="10-security-considerations">10. Security considerations</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: 10. Security considerations"><table>
+<thead>
+<tr class="header">
+<th>Threat</th>
+<th>Required or recommended defence</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Lookalike handle</td>
+<td>Sites MUST show the full handle and MUST NOT match accounts by
+resemblance.</td>
+</tr>
+<tr class="even">
+<td>Wrong account signed in</td>
+<td>Provider binding (6.3) and the site's handle comparison (6.4).</td>
+</tr>
+<tr class="odd">
+<td>Hostile provider behind a typed handle</td>
+<td>It is authoritative only for handles whose domain names it (6.4).
+Validate every response as hostile input.</td>
+</tr>
+<tr class="even">
+<td>Mix-up between providers</td>
+<td>Per-transaction issuer binding and <code>iss</code> check
+(6.1).</td>
+</tr>
+<tr class="odd">
+<td>SSRF</td>
+<td>Section 10.1.</td>
+</tr>
+<tr class="even">
+<td>Account linking CSRF</td>
+<td><code>state</code>, PKCE and <code>nonce</code> bound to the
+starting browser and account (6.1), connections started only by a
+protected <code>POST</code>, and linking only inside the user's own
+session (6.4).</td>
+</tr>
+<tr class="odd">
+<td>Prompt injection</td>
+<td>Sections 7.3 and 8.2. Approval does not protect a provider that
+feeds foreign text to a privileged model.</td>
+</tr>
+<tr class="even">
+<td>Phishing from site text</td>
+<td>No links except to the site's own origin, replies show their
+recipient (7.2, 8.4). <strong>A visible URL can still be copied, and the
+site's own origin can be hostile or redirect elsewhere.</strong></td>
+</tr>
+<tr class="odd">
+<td>Site watching the owner's decisions</td>
+<td>Tool lists are fetched independently of proposals (8.1).</td>
+</tr>
+<tr class="even">
+<td>Spam and flooding</td>
+<td>Limits per grant, registrable domain, owner and IP; mute and revoke.
+CIMD lets any domain ask to connect.</td>
+</tr>
+<tr class="odd">
+<td>Approval fatigue</td>
+<td>Capped pending proposals; no bulk approval (8.2).</td>
+</tr>
+<tr class="even">
+<td>Stolen owner session</td>
+<td>Sensitive actions and grants need fresh user verification; new
+credentials are delayed (6.3, 8.2). <strong>Whoever holds the session
+can approve routine proposals and send routine replies.</strong></td>
+</tr>
+<tr class="odd">
+<td>Blocked account recovery</td>
+<td>Only a signed-in session can cancel a recovery, so whoever merely
+reads an old channel of the owner cannot (8.2 rule 5). <strong>Whoever
+holds a stolen session can cancel each recovery the owner starts, for as
+long as that session lives.</strong> Short-lived sessions limit it.</td>
+</tr>
+<tr class="even">
+<td>Sensitive free-text reply classed as routine</td>
+<td>Full text shown, a tap for every reply, doubt means fresh user
+verification (7.2). <strong>A provider may misclassify free
+text</strong>, for example miss personal data that is paraphrased or
+encoded; a site message can try to steer a draft that way.</td>
+</tr>
+<tr class="odd">
+<td>Sensitive action classed as routine</td>
+<td>Provider's own review, closed argument types, doubt means sensitive
+(8.2.1). <strong>A site can still do something other than what was
+reviewed.</strong></td>
+</tr>
+<tr class="even">
+<td>Token theft</td>
+<td>Short lifetimes, audience restriction, rotation; DPoP (<a
+href="https://www.rfc-editor.org/rfc/rfc9449">RFC 9449</a>) MAY be used.
+The 60 second grace of 6.4 repeats one answer to the same client; it
+opens no second line of tokens, and later reuse still ends the
+grant.</td>
+</tr>
+<tr class="odd">
+<td>Key confusion</td>
+<td>Only P-256 signing keys count, whatever a token or a key claims, and
+identity is the thumbprint, never the <code>kid</code> (8.3).</td>
+</tr>
+<tr class="even">
+<td>Replay</td>
+<td>Body and URL binding, <code>jti</code>, <code>approval_id</code>;
+single-use client assertions.</td>
+</tr>
+<tr class="odd">
+<td>Issuer domain takeover</td>
+<td>Key pinning (8.3) stops a new owner of the domain from calling
+existing connections with new keys. <strong>It does not help if the
+attacker also holds a trusted private key (including a retired one that
+a site still pins), or if a user reconnects after the
+takeover.</strong></td>
+</tr>
+<tr class="even">
+<td>Site domain takeover</td>
+<td>A new owner of a <code>client_id</code> domain inherits its identity
+and grants. Providers SHOULD watch for unexpected key changes.</td>
+</tr>
+<tr class="odd">
+<td>Clickjacking</td>
+<td>Consent and approval pages MUST NOT be frameable.</td>
+</tr>
+<tr class="even">
+<td>Imitated provider screen</td>
+<td>The site never asks for a passkey or draws a sign-in QR code; both
+appear only at the provider (Appendix A). <strong>A hostile site can
+still imitate one.</strong> A passkey does not work on the wrong domain,
+so nothing is approved there.</td>
+</tr>
+<tr class="odd">
+<td>Steered sign-up</td>
+<td>Typed handle first, equal prominence, paid places disclosed
+(6.6).</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="101-fetch-rules">10.1 Fetch rules</h3>
+<p>These apply to providers and sites, for every request to a URL
+derived from a handle, metadata or <code>client_id</code>. Such a
+request MUST use HTTPS; MUST refuse special-purpose addresses (the IANA
+registries of <a href="https://www.rfc-editor.org/info/rfc6890">RFC
+6890</a>, as updated), including private, loopback, link-local, shared
+(100.64.0.0/10) and IPv4-mapped IPv6 forms, and also multicast
+(224.0.0.0/4, ff00::/8) and IPv6 forms that embed a refused IPv4
+address; MUST connect to the address it validated; and MUST limit size
+and time. Redirects MUST NOT be followed, except same-host WebFinger
+redirects (4.1), each hop revalidated.</p>
+<h2 id="11-privacy-gdpr">11. Privacy (GDPR)</h2>
+<p>This section is design guidance, not legal advice. Roles depend on
+the facts: provider and site will often each be a controller for their
+own processing, and either may be a processor in some deployments.</p>
+<ul>
+<li><strong>Minimization.</strong> A site receives only a pairwise
+<code>sub</code>, the handle and what the owner approves. Providers MUST
+NOT add profile claims that were not requested and consented.</li>
+<li><strong>Personal data.</strong> Handles, <code>sub</code>, IP
+addresses, messages and action arguments are personal data and need a
+lawful basis, a stated purpose and a retention period.</li>
+<li><strong>Retention.</strong> Each side SHOULD delete messages, tasks
+and proposals when no longer needed and publish its periods.</li>
+<li><strong>Logs.</strong> Providers and sites MUST NOT keep full
+authorization URLs or WebFinger queries longer than security purposes
+require, and MUST state that period.</li>
+<li><strong>Rights.</strong> Each side MUST handle access and erasure
+requests for its own data. Revocation stops future access; it does not
+by itself erase data already received.</li>
+<li><strong>Discovery.</strong> WebFinger reveals that a handle exists.
+Discoverability SHOULD be a choice the owner can reverse (4.4).</li>
+<li><strong>Correlation.</strong> A handle is a stable identifier across
+sites, so pairwise <code>sub</code> does not prevent sites from
+correlating an owner who shows them the same handle.</li>
+<li><strong>Third parties.</strong> Messages and arguments may concern
+other people. Providers that send content to model vendors MUST disclose
+this and any transfer outside the EEA.</li>
+<li><strong>AI disclosure.</strong> Providers SHOULD check transparency
+duties that apply to AI-written messages, such as EU AI Act Article
+50.</li>
+</ul>
+<h2 id="12-conformance">12. Conformance</h2>
+<p>These checklists summarize; the requirements in the sections cited
+apply in full.</p>
+<h3 id="121-provider">12.1 Provider</h3>
+<ul class="check">
+<li><label>WebFinger returns issuer and
+agent-card links with CORS; uniform answer for unknown handles
+(4)</label></li>
+<li><label>Account-specific proof of control
+for any domain the provider does not own, rechecked (3.3)</label></li>
+<li><label>Unknown members ignored;
+<code>agent_profile_version</code> checked and bound to the grant
+(2.1)</label></li>
+<li><label>Provider metadata as in 4.2; agent
+card and RFC 9728 metadata agree (4.3)</label></li>
+<li><label>CIMD clients accepted with no prior
+registration; <code>private_key_jwt</code> and <code>none</code>;
+assertion rules; refuses other <code>client_id</code> paths, and a
+query, fragment, username or password in it; <code>agent:act</code> only
+with <code>private_key_jwt</code> (5, 6.1)</label></li>
+<li><label>Code + PKCE S256,
+<code>resource</code>, <code>iss</code>; consent shows handle and site
+host; fresh user verification for every grant and widening
+(6)</label></li>
+<li><label>Refuses when the signed-in account
+does not own <code>login_hint</code> and <code>resource</code>
+(6.3)</label></li>
+<li><label>Pairwise, never reassigned
+<code>sub</code>; <code>agent_handle</code>; refresh token always
+issued, a lost refresh answer repeated for 60 seconds; authentication
+method fixed per grant (6.4)</label></li>
+<li><label>Owner can revoke, effective at once;
+RFC 7009 ends the grant; a new connection replaces the earlier one and
+keeps its tasks (6.5)</label></li>
+<li><label>Non-blocking
+<code>SendMessage</code>, <code>GetTask</code>, replies as Artifacts,
+fixed reply window, limits (7)</label></li>
+<li><label>Every reply shown in full on own
+screen and sent only on the owner's tap, never automatically; fresh user
+verification for personal data, money, irreversible or doubt
+(7.2)</label></li>
+<li><label>Foreign content and anything derived
+from it isolated from privileged models, and not exposed to
+model-callable interfaces, except as 7.3 allows for the owner's own
+assistant (7.3, 8.2)</label></li>
+<li><label>Reply screen names the recipient and
+shows the message answered (7.2)</label></li>
+<li><label>Tool lists fetched independently of
+proposals, uncached, all pages; schema limits and bounded validation
+(8.1)</label></li>
+<li><label>JSON and event-stream answers both
+read (8.1); retries only where the table allows, with the waits given
+(8.5)</label></li>
+<li><label>No server-initiated requests
+honoured (8.1)</label></li>
+<li><label>Approval on own screen: session plus
+explicit action; fresh user verification for sensitive actions;
+credential enrollment and recovery rules, with cancelling only from a
+signed-in session (8.2)</label></li>
+<li><label>Sensitive actions classified by the
+provider, doubt means sensitive (8.2.1)</label></li>
+<li><label>Inert rendering of site content;
+links only to the site's own origin, in tool results (8.4)</label></li>
+<li><label>Call token and endorsed key rotation
+(8.3)</label></li>
+<li><label>If <code>create</code> is offered:
+handle, account and consent on its own top-level page; token limited to
+the new inbox; conditions for counting the first passkey
+(6.6)</label></li>
+<li><label>Fetch rules (10.1)</label></li>
+</ul>
+<p>A provider MAY claim "inbox only" conformance by omitting
+<code>agent:act</code> and section 8. The rules of section 8 that other
+sections apply still hold: 8.2 rules 2 and 5 (through 6.3 and 7.2), rule
+7 (through 7.3) and the rendering rule of 8.4.</p>
+<h3 id="122-site">12.2 Site</h3>
+<ul class="check">
+<li><label>Handle normalization, passing the
+test vectors, and discovery, no hard-coded providers or paths (3,
+4)</label></li>
+<li><label>Highest common version sent; unknown
+members ignored (2.1)</label></li>
+<li><label>CIMD document under
+<code>/.well-known/agent-client/</code>, every URL in it on the same
+origin (5)</label></li>
+<li><label>Agent card and RFC 9728 metadata
+verified before authorization starts (4.3)</label></li>
+<li><label>PKCE, <code>state</code>,
+<code>nonce</code>, per-transaction issuer and <code>iss</code> check,
+bound to the starting browser and account (6.1)</label></li>
+<li><label>Connections started only by a
+same-origin <code>POST</code> with CSRF protection (6.4)</label></li>
+<li><label>ID token validation; <strong>fails
+when <code>agent_handle</code> differs from the typed handle</strong>;
+keyed on (<code>iss</code>, <code>sub</code>), one live connection per
+(<code>iss</code>, <code>sub</code>, <code>client_id</code>)
+(6.4)</label></li>
+<li><label>One refresh at a time, repeated if
+its answer is lost (6.4)</label></li>
+<li><label><code>returnImmediately: true</code>; replies treated
+as untrusted; polling with growing intervals (7)</label></li>
+<li><label>Fetch rules (10.1)</label></li>
+<li><label>If it offers providers: typed handle
+first, equal prominence, none preselected; discovery from
+<code>agent_handle</code> before the token is used (6.6)</label></li>
+<li><label>If it shows the Connect Agent
+button: it accepts a handle at any conforming provider; Appendix
+A</label></li>
+<li><label>With actions: full call token
+verification, only P-256 signing keys, key pinning by thumbprint and
+dropping of old pins, <code>jti</code> and <code>approval_id</code> once
+(8.3)</label></li>
+<li><label>With actions: MCP headers compared
+with the body, <code>server/discover</code>, records that survive a
+disconnect (8.1), errors as in 8.5</label></li>
+<li><label>With actions: tool schemas within
+the limits (8.1)</label></li>
+<li><label>With actions: own authorization and
+confirmation for risky operations (9)</label></li>
+</ul>
+<h2 id="13-identifiers-defined-by-this-profile">13. Identifiers defined
+by this profile</h2>
+<p>All are unregistered. They do not change within a version (2.1).</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: 13. Identifiers defined by this profile"><table>
+<thead>
+<tr class="header">
+<th>Identifier</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>urn:agent-handle:rel:agent-card</code>,
+<code>urn:agent-handle:rel:issuer</code></td>
+<td>WebFinger link relations</td>
+</tr>
+<tr class="even">
+<td><code>/.well-known/agent-client/</code></td>
+<td><code>client_id</code> path prefix</td>
+</tr>
+<tr class="odd">
+<td><code>agent_profile_versions_supported</code>,
+<code>agent_key_endorsements</code></td>
+<td>provider metadata</td>
+</tr>
+<tr class="even">
+<td><code>agent_actions_mcp_url</code></td>
+<td>client metadata</td>
+</tr>
+<tr class="odd">
+<td><code>agent:inbox</code>, <code>agent:act</code></td>
+<td>OAuth scopes</td>
+</tr>
+<tr class="even">
+<td><code>agent_profile_version</code></td>
+<td>authorization request parameter</td>
+</tr>
+<tr class="odd">
+<td><code>agent_handle</code></td>
+<td>ID token claim</td>
+</tr>
+<tr class="even">
+<td><code>agent_ai_generated</code>, <code>agent_reply_until</code></td>
+<td>A2A Artifact and Task metadata</td>
+</tr>
+<tr class="odd">
+<td><code>agent-key+jwt</code>, <code>jwk</code> payload member</td>
+<td>key endorsement</td>
+</tr>
+<tr class="even">
+<td><code>agent-call+jwt</code>, <code>body_sha256</code>,
+<code>approval_id</code></td>
+<td>call token (<code>htm</code> and <code>htu</code> borrow the meaning
+of RFC 9449)</td>
+</tr>
+<tr class="odd">
+<td><code>40901</code> <code>approval_conflict</code>,
+<code>40902</code> <code>approval_in_progress</code></td>
+<td>JSON-RPC error codes and <code>data.reason</code> (8.5)</td>
+</tr>
+</tbody>
+</table></div>
+<p>CIMD draws client metadata from an IANA registry.
+<code>agent_actions_mcp_url</code> is not registered; RFC 7591 tells
+servers to ignore metadata they do not understand, so other
+authorization servers should be unaffected.</p>
+<p><strong>Registration plan (non-normative).</strong> Nothing has been
+submitted yet. Before a version 1.0, and once the names have been tried
+by independent implementations, the plan is:</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: 13. Identifiers defined by this profile (2)"><table>
+<thead>
+<tr class="header">
+<th>Identifiers</th>
+<th>Where they would be registered</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>/.well-known/agent-client/</code></td>
+<td>IANA Well-Known URIs (<a
+href="https://www.rfc-editor.org/rfc/rfc8615">RFC 8615</a>)</td>
+</tr>
+<tr class="even">
+<td><code>agent_profile_versions_supported</code>,
+<code>agent_key_endorsements</code></td>
+<td>IANA OAuth Authorization Server Metadata (<a
+href="https://www.rfc-editor.org/rfc/rfc8414">RFC 8414</a>)</td>
+</tr>
+<tr class="odd">
+<td><code>agent_actions_mcp_url</code></td>
+<td>IANA OAuth Dynamic Client Registration Metadata (<a
+href="https://www.rfc-editor.org/rfc/rfc7591">RFC 7591</a>)</td>
+</tr>
+<tr class="even">
+<td><code>agent_profile_version</code></td>
+<td>IANA OAuth Parameters</td>
+</tr>
+<tr class="odd">
+<td><code>agent_handle</code>, <code>body_sha256</code>,
+<code>approval_id</code></td>
+<td>IANA JSON Web Token Claims (<a
+href="https://www.rfc-editor.org/rfc/rfc7519">RFC 7519</a>)</td>
+</tr>
+<tr class="even">
+<td><code>agent-call+jwt</code>, <code>agent-key+jwt</code></td>
+<td>IANA Media Types, as <code>application/agent-call+jwt</code> and
+<code>application/agent-key+jwt</code></td>
+</tr>
+<tr class="odd">
+<td><code>urn:agent-handle:rel:...</code></td>
+<td><code>agent-handle</code> is not a registered URN namespace (<a
+href="https://www.rfc-editor.org/rfc/rfc8141">RFC 8141</a>). Either the
+namespace is registered, or the relations become <code>https</code> URLs
+on a neutral domain, which need no registration</td>
+</tr>
+</tbody>
+</table></div>
+<p>If a name changes on the way, it does so in a new version. Providers
+and sites that speak both versions then publish and accept both names
+during the overlap.</p>
+<h2 id="14-open-questions">14. Open questions</h2>
+<p>Planned for a later version (non-normative): standing rules that the
+owner signs with a passkey, letting a provider send low-risk replies
+without a tap for each one. Risk signals would override any rule, and
+widening a rule would need a passkey again. Nothing in v0.1 permits
+this: every reply needs the owner's tap.</p>
+<ol type="1">
+<li><strong>Link relations.</strong> A registered URN namespace or
+<code>https</code> URLs on a neutral domain (section 13)?</li>
+<li><strong>Call signing.</strong> Should v0.2 move to HTTP Message
+Signatures (<a href="https://www.rfc-editor.org/rfc/rfc9421">RFC
+9421</a>) as used by the Web Bot Auth drafts? v0.1 uses a JWT because it
+is smaller to implement.</li>
+<li><strong>Verifiable approval.</strong> An owner-held key (for example
+a passkey signature over the proposal) could let sites check approval.
+It needs key enrollment that does not merely trust the provider.</li>
+<li><strong>Outcomes and push.</strong> Status callbacks, MCP Events or
+A2A push notifications.</li>
+<li><strong>Receipts.</strong> Should sites sign results so both sides
+hold evidence?</li>
+<li><strong>Sites without a server</strong>, and agents that no public
+HTTPS provider hosts.</li>
+<li><strong>Governance.</strong> Who decides changes, now and as
+adoption grows, is published at <a
+href="https://xagentconnect.com/governance">https://xagentconnect.com/governance</a>.
+Still open: where the text lives, and what patent commitment (if any)
+contributors give.</li>
+<li><strong>Moving drafts.</strong> CIMD and OAuth 2.1 are not RFCs.
+v0.1 pins CIMD draft-03, while MCP 2026-07-28 references draft-00.</li>
+</ol>
+<h2 id="15-implementation-status-non-normative">15. Implementation
+status (non-normative)</h2>
+<p>This is the first edition, and it is open to its first conforming
+implementations. No conforming implementation is known yet, and
+interoperability testing is still ahead.</p>
+<p><strong>twoyoo</strong>, a service by the initiator of this profile,
+is in beta. As a provider, its public metadata declares support for
+version 0.1. The check with a real connection, approved by a person with
+their passkey, has not been run against it yet, so its conformance is
+<strong>not yet verified</strong>. twoyoo also has an integration of its
+own for websites, Link twoyoo, for its own agents and under its own
+name. That integration is separate from this profile, so it does not use
+the Connect Agent button (A.4).</p>
+<p>The repository that holds this text also holds:</p>
+<ul>
+<li>a <strong>provider starter kit</strong>: the provider side of this
+profile in reusable code. It runs the whole protocol, except the
+optional sign-up of 6.6, and on one machine it passes the checker below
+with a real connection. It is a preview, not yet for production
+use;</li>
+<li>a <strong>provider for one person</strong>, built on the kit, for a
+handle on that person's own domain. It is "inbox only" (12.1) and a
+preview too;</li>
+<li>a <strong>partial conformance checker</strong> for providers and
+sites. A pass for a provider needs a real connection, and every run
+lists what it did not check;</li>
+<li>an optional <strong>public directory of providers</strong>:
+automated checks, and a real test connection before a provider is
+listed. It is not a registry, and nothing in this profile depends on
+it;</li>
+<li>a local demonstration of both sides, and a minimal example provider
+and site used to test the checker. These are not conforming
+implementations and are not safe to deploy.</li>
+</ul>
+<h2 id="16-references">16. References</h2>
+<p><a href="https://www.rfc-editor.org/rfc/rfc2119">RFC 2119</a> · <a
+href="https://www.rfc-editor.org/rfc/rfc8174">RFC 8174</a> · <a
+href="https://www.rfc-editor.org/rfc/rfc7009">RFC 7009</a> · <a
+href="https://www.rfc-editor.org/rfc/rfc7033">RFC 7033</a> · <a
+href="https://www.rfc-editor.org/rfc/rfc7519">RFC 7519</a> · <a
+href="https://www.rfc-editor.org/info/rfc6890">RFC 6890</a> · <a
+href="https://www.rfc-editor.org/rfc/rfc7523">RFC 7523</a> · <a
+href="https://www.rfc-editor.org/rfc/rfc7591">RFC 7591</a> · <a
+href="https://www.rfc-editor.org/rfc/rfc7638">RFC 7638</a> · <a
+href="https://www.rfc-editor.org/rfc/rfc8141">RFC 8141</a> · <a
+href="https://www.rfc-editor.org/rfc/rfc8414">RFC 8414</a> · <a
+href="https://www.rfc-editor.org/rfc/rfc8615">RFC 8615</a> · <a
+href="https://www.rfc-editor.org/rfc/rfc8707">RFC 8707</a> · <a
+href="https://www.rfc-editor.org/rfc/rfc9207">RFC 9207</a> · <a
+href="https://www.rfc-editor.org/rfc/rfc9421">RFC 9421</a> · <a
+href="https://www.rfc-editor.org/rfc/rfc9449">RFC 9449</a> · <a
+href="https://www.rfc-editor.org/rfc/rfc9700">RFC 9700</a> · <a
+href="https://www.rfc-editor.org/rfc/rfc9728">RFC 9728</a> · <a
+href="https://www.rfc-editor.org/rfc/rfc10070">RFC 10070</a> · <a
+href="https://www.unicode.org/reports/tr46/">UTS #46</a> · <a
+href="https://openid.net/specs/openid-connect-discovery-1_0.html">OpenID
+Connect Discovery 1.0</a> · <a
+href="https://www.ietf.org/archive/id/draft-ietf-oauth-client-id-metadata-document-03.html">CIMD</a>
+· <a
+href="https://openid.net/specs/openid-connect-prompt-create-1_0.html">OpenID
+prompt=create</a> · <a
+href="https://www.w3.org/TR/webauthn-3/">WebAuthn</a> · <a
+href="https://a2a-protocol.org/v1.0.0/specification">A2A 1.0</a> · <a
+href="https://modelcontextprotocol.io/specification/2026-07-28/basic">MCP
+2026-07-28</a> · <a
+href="https://personalagentprotocol.org/docs/1.0/spec">Personal Agent
+Protocol</a> · <a
+href="https://github.com/agent-network-protocol/AgentConnect">AgentConnect</a>
+· <a
+href="https://datatracker.ietf.org/doc/draft-zhao-a2a-webfinger/">A2A
+WebFinger</a> · <a
+href="https://datatracker.ietf.org/doc/draft-nemethi-dawn-aid/">AID</a></p>
+<p>Also: <a
+href="https://openid.net/specs/openid-connect-core-1_0.html">OpenID
+Connect Core 1.0</a>; PKCE (<a
+href="https://www.rfc-editor.org/rfc/rfc7636">RFC 7636</a>); JSON Web
+Signature (<a href="https://www.rfc-editor.org/rfc/rfc7515">RFC
+7515</a>), Key (<a href="https://www.rfc-editor.org/rfc/rfc7517">RFC
+7517</a>) and Algorithms, including ES256 (<a
+href="https://www.rfc-editor.org/rfc/rfc7518">RFC 7518</a>); date and
+time format (<a href="https://www.rfc-editor.org/rfc/rfc3339">RFC
+3339</a>); <a
+href="https://indieauth.spec.indieweb.org/">IndieAuth</a>.</p>
+<h2 id="appendix-a-the-connect-agent-button">Appendix A. The Connect
+Agent button</h2>
+<p>The <strong>Connect Agent button</strong> says the same two words on
+every site, and it means one thing: a person can connect their agent
+from any conforming provider. Showing it is OPTIONAL. A site that shows
+it MUST follow this appendix. Files, a script and examples: <a
+href="https://xagentconnect.com/developers/button">the button
+page</a>.</p>
+<h3 id="a1-appearance">A.1 Appearance</h3>
+<p>The button contains the words <code>Connect Agent</code> and nothing
+else: no logo, no icon, no provider's name and no other text. This is
+the same for every provider. The words are not translated.</p>
+<p>A site chooses the colour, shape and size that suit its page:</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: A.1 Appearance"><table>
+<thead>
+<tr class="header">
+<th>Colour</th>
+<th>Background</th>
+<th>Text</th>
+<th>Border</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Black (default on light pages)</td>
+<td><code>#111111</code></td>
+<td><code>#ffffff</code></td>
+<td>none; 1 px <code>#8a8a8a</code> on dark pages</td>
+</tr>
+<tr class="even">
+<td>White (default on dark pages)</td>
+<td><code>#ffffff</code></td>
+<td><code>#111111</code></td>
+<td>1 px <code>#767676</code></td>
+</tr>
+<tr class="odd">
+<td>Outline</td>
+<td>none</td>
+<td><code>#111111</code>, or <code>#ffffff</code> on dark pages</td>
+<td>1 px, as the text</td>
+</tr>
+<tr class="even">
+<td>Amber</td>
+<td><code>#ffb000</code></td>
+<td><code>#171d1a</code></td>
+<td>none</td>
+</tr>
+<tr class="odd">
+<td>Green</td>
+<td><code>#17593f</code></td>
+<td><code>#ffffff</code></td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: A.1 Appearance (2)"><table>
+<thead>
+<tr class="header">
+<th>Part</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Shape</td>
+<td>rounded (10 px corners, default), pill (fully round ends) or square
+(straight corners)</td>
+</tr>
+<tr class="even">
+<td>Size</td>
+<td>40 px (small), 44 px (medium, default) or 52 px (large) high, with
+14, 16 or 18 px semibold text; it is never drawn smaller</td>
+</tr>
+<tr class="odd">
+<td>Clear space</td>
+<td>at least half the button's height on every side</td>
+</tr>
+</tbody>
+</table></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: A.1 Appearance (3)"><table>
+<thead>
+<tr class="header">
+<th>State</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Ready</td>
+<td><code>Connect Agent</code></td>
+</tr>
+<tr class="even">
+<td>Hover, pressed</td>
+<td>a slightly different background; pressed moves by 1 px</td>
+</tr>
+<tr class="odd">
+<td>Focus</td>
+<td>an outline of 3 px, separated from the button</td>
+</tr>
+<tr class="even">
+<td>Connecting</td>
+<td><code>Connect Agent</code>, faded; a second press does nothing</td>
+</tr>
+<tr class="odd">
+<td>Disabled</td>
+<td><code>Connect Agent</code>, faded, not pressable</td>
+</tr>
+<tr class="even">
+<td>Connected</td>
+<td>the connected handle with a leading <code>@</code>, as text only. A
+narrow button may cut it short on screen, with the whole handle in its
+accessible name and in the panel or page it opens.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="a2-accessibility">A.2 Accessibility</h3>
+<p>It MUST be a real button (or a link, where the page has no scripts)
+that works with the keyboard, and its accessible name MUST contain the
+text shown. Text contrast MUST be at least 4.5:1 and the focus outline
+3:1, also where an outline button sits on a coloured page. Changes of
+state MUST be announced to assistive technology. It MUST respect reduced
+motion and forced colours.</p>
+<h3 id="a3-what-happens-when-it-is-pressed">A.3 What happens when it is
+pressed</h3>
+<ol type="1">
+<li>The site opens a panel, or a page, that asks for the person's
+handle. Until the person submits it, the site MUST NOT contact any
+provider or tell one about the visit.</li>
+<li>For people without a handle, the panel MAY list providers under the
+rules of 6.6. If it lists none, it SHOULD say that any conforming
+provider will do.</li>
+<li>The site sends the choice to its own server by a protected
+<code>POST</code> (6.4), which runs discovery (4) or the request of 6.6
+and sends the person to the provider's own page, top-level: the same
+window or a new one, never a frame.</li>
+<li>The person approves there with a passkey (6.3). With a passkey on
+another device, the browser or operating system draws the QR code and
+checks that the phone is near.</li>
+<li>The person returns, the site completes 6.4 or 6.6, and the button
+shows the connected handle. Pressing it again leads to where the person
+can disconnect.</li>
+</ol>
+<p>The site MUST NOT ask for the passkey itself, imitate a provider's
+page or draw a sign-in QR code of its own.</p>
+<h3 id="a4-use">A.4 Use</h3>
+<ul>
+<li><strong>The button is reserved for connections open to every
+provider.</strong> It MUST start a connection under this profile, for a
+handle at any conforming provider, and any conforming provider MUST be
+able to complete it (A.3, 6.6). A site MUST NOT limit it to a list of
+providers.</li>
+<li>An integration that accepts the agents of one provider only, or of a
+closed list, MUST NOT use this button, its words or its script. It uses
+that provider's own name and branding, for example "Link Provider
+Example". A site can offer both, as separate buttons.</li>
+<li>A demonstration that uses the button to show how it works MUST say,
+before the person approves, that it is one.</li>
+<li>A site MUST NOT add anything to the button or change its words. Its
+colours, shapes and sizes MUST be those of A.1.</li>
+<li>Showing the button does not mean that a site or provider was tested,
+certified or approved.</li>
+</ul>
+<h3 id="a5-the-script-non-normative">A.5 The script (non-normative)</h3>
+<p><code>connect-agent.js</code> defines the element
+<code>&lt;connect-agent&gt;</code>. It is meant to be served from the
+site's own origin, makes no request except the final form post to the
+site, and stores nothing. The site's server receives
+<code>handle</code>, or <code>provider</code> with the issuer of the
+chosen provider, together with the site's own hidden fields.</p>
+</article>
+</main>
+<footer><div class="wrap">
+<p>xAgentConnect: an open specification for the agent web. Text CC BY 4.0, code and examples Apache-2.0.</p>
+<p>Initiated by Alan D. Lapid.</p>
+<p class="foot"><a href="/developers/quickstart">Build with your AI</a> <a href="/llms.txt">llms.txt</a> <a href="/ask.txt">ask.txt</a> <a href="/governance">Governance</a> <a href="/directory">Providers</a></p>
+<p class="foot legalfoot" lang="en"><a href="/legal">Legal notice</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/cookies">Cookies</a> <a href="/trademarks">Trademarks</a> <a href="/licences">Licences</a> <a href="/report-vulnerability">Report a vulnerability</a></p>
+</div></footer>
+<script src="/button/connect-agent.js"></script>
+<script src="/try.js"></script>
+<script src="/demo.js"></script>
+</body>
+</html>

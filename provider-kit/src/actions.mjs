@@ -1,0 +1,200 @@
+// Actions: reading a site's tools, proposals, the owner's approval, and the signed call with its retries (section 8).
+import { random, sha256, signJwt } from "./jose.mjs";
+import { isStorable } from "./store.mjs";
+import { depth, parseStrict, problemWith, usableTools } from "./schema.mjs";
+import { typedBy } from "./pages.mjs";
+import { createQueue } from "./queue.mjs";
+import { isEventStream, sseReader, sseResponse } from "./sse.mjs";
+import { refuse } from "./sites.mjs";
+
+const SECOND = 1000, MINUTE = 60 * SECOND, DAY = 24 * 60 * MINUTE;
+const META = "io.modelcontextprotocol/", MCP = "2026-07-28", MAX_CALL = 15 * MINUTE, MAX_LIST = 2 * 1024 * 1024;
+
+const SAY = { pending: "Waiting for you", approved: "Approved, being sent", sent: "Done", site_error: "The site reported an error", refused: "The site refused it. Nothing was run", not_sent: "Not sent",
+  unknown: "Outcome unknown. The site may have done it: check there", cancelled: "Cancelled", rejected: "You refused it", expired: "Expired" };
+const WHY = { tool_changed: "the site changed this action", connection_ended: "the connection ended", late: "the approval ran out", list_failed: "the site’s actions could not be read again" };
+export const say = p => SAY[p.status] + (p.why ? `: ${WHY[p.why]}.` : ".");
+
+/** The JSON-RPC response to request 1, in a JSON body or an event stream. undefined: it did not arrive. */
+export function rpcAnswer(type, text) {
+  if (isEventStream(type)) return sseResponse(text, 1);
+  let m; try { m = JSON.parse(text); } catch { return; }
+  return m && typeof m === "object" && m.id === 1 && (m.result !== undefined || m.error !== undefined) ? m : undefined;
+}
+
+/** The wait before attempt n + 1: at least 1 second, doubling up to 60, shortened at random by up to half (8.5). */
+export const waitAfter = (n, random = Math.random) => Math.max(SECOND, Math.min(60, 2 ** n) * SECOND * (1 - random() / 2));
+
+/** What an answer means, by the table of 8.5: { final, result } or { again }. */
+export function meaning(r) {
+  if (!r) return { again: true };
+  const { status, answer } = r;
+  if (status === 200) {
+    if (!answer) return { again: true }; // it broke off
+    if (answer.error) return { final: "refused" };
+    const { result } = answer;
+    // An answer all the same, so the call is over. It does not say what happened.
+    if (result === null || typeof result !== "object" || Array.isArray(result)) return { final: "unknown" };
+    return (result.resultType ?? "complete") === "complete" ? { final: result.isError === true ? "site_error" : "sent", result } : { final: "refused" }; // input_required: nothing is given back
+  }
+  if (status === 409) return answer?.error?.data?.reason === "approval_in_progress" ? { again: true } : { final: "refused" };
+  return status === 429 || status >= 500 ? { again: true } : { final: "refused" };
+}
+
+export function createActions({ path, store, issuer, name, now, keys, sites, connections, fetch, pages, respond, verify, emit, allowTool, onError }) {
+  // --- one signed request (8.1, 8.3) ----------------------------------------------------------------
+  async function call(id, c, method, params = {}, claims = {}) {
+    const url = (await sites.site(c.clientId)).mcpUrl; // from metadata that is never older than 24 hours
+    if (!url) throw Object.assign(new Error("the site offers no actions now"), { final: true });
+    const body = Buffer.from(JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: { ...params, _meta: { [`${META}protocolVersion`]: MCP, [`${META}clientInfo`]: { name, version: "0.1" }, [`${META}clientCapabilities`]: {} } } }));
+    const t = Math.floor(now() / 1000), target = new URL(url); target.search = target.hash = "";
+    const token = await signJwt(keys.current(), "agent-call+jwt", { iss: issuer, aud: c.clientId, sub: c.sub, iat: t, exp: t + 60, jti: random(18), htm: "POST", htu: target.href, body_sha256: sha256(body), ...claims });
+    if (!await connections.usable(id, c.grantId)) throw Object.assign(new Error("the connection ended"), { final: true });
+    const read = sseReader(1), r = await fetch(url, { method: "POST", body, timeout: 30 * SECOND, limit: 256 * 1024, onText: (piece, headers) => isEventStream(headers.get("content-type")) && !!read(piece),
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": MCP, "mcp-method": method, ...(params.name ? { "mcp-name": params.name } : {}) } });
+    const after = r.headers.get("retry-after"), seconds = after === null ? 0 : /^\d{1,9}$/.test(after.trim()) ? Number(after) : Math.max(0, (Date.parse(after) - now()) / SECOND) || 0;
+    return { status: r.status, answer: rpcAnswer(r.headers.get("content-type"), r.text), after: seconds * SECOND, length: r.text.length };
+  }
+
+  // --- the site's tools (8.1) -----------------------------------------------------------------------
+  /** Reads every page and keeps the copy. Never called because a proposal was made, shown or refused: the site would learn of it. */
+  async function readTools(id, grantId) {
+    const c = await connections.usable(id, grantId); if (!c) throw new Error("the connection ended");
+    const all = [], stop = now() + MINUTE; let cursor, length = 0;
+    for (let page = 0; page < 50 && all.length < 50; page++) {
+      if (now() > stop) throw new Error("the site takes too long");
+      const r = await call(id, c, "tools/list", cursor === undefined ? {} : { cursor }), { final, result } = meaning(r);
+      if ((length += r.length) > MAX_LIST) throw new Error("the site’s list is too long");
+      if (final !== "sent" || !Array.isArray(result.tools)) throw new Error("the site did not answer with its tools");
+      all.push(...result.tools);
+      cursor = result.nextCursor; // an empty string is a cursor like any other
+      if (cursor === undefined || cursor === null) break;
+    }
+    const tools = usableTools(all, tool => allowTool({ host: c.host, tool })).map(tool => ({ hash: hashOf(tool), tool }));
+    await connections.keepTools(id, c, tools);
+    // A proposal made from a definition that is no longer there cannot be approved any more (8.2 rule 3).
+    for (const p of await store.list("proposal", c.ownerId, 200)) if (p.value.connection === id && p.value.status === "pending" && !tools.some(t => t.hash === p.value.toolHash)) await settle(p.id, "pending", "cancelled", { why: "tool_changed" });
+    return tools;
+  }
+  const hashOf = ({ name, title, description, inputSchema, outputSchema, annotations }) => sha256(JSON.stringify([name, title ?? null, description ?? null, inputSchema, outputSchema ?? null, annotations ?? null]));
+
+  // --- proposals (8.2) ------------------------------------------------------------------------------
+  const proposalOptions = p => ({ group: p.ownerId, expiresAt: (p.status === "pending" ? p.until : now()) + 30 * DAY });
+  async function settle(id, from, status, more = {}) {
+    for (let n = 0; n < 5; n++) {
+      const held = await store.get("proposal", id); if (!held || held.value.status !== from) return null;
+      const next = { ...held.value, ...more, status };
+      if (await store.replace("proposal", id, held.version, next, proposalOptions(next))) {
+        if (!["pending", "approved"].includes(status)) await emit({ type: "action", ownerId: next.ownerId, connectionId: next.connection, proposalId: id, status });
+        return next;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Prepares an action for the owner to decide. Your proposing model calls this and can do nothing else (8.2 rule 7).
+   * instruction: what the owner typed, word for word. args: an object, or the JSON text a model wrote.
+   */
+  async function propose({ ownerId, connectionId, tool: toolName, args, instruction }) {
+    const c = (await connections.get(connectionId))?.value;
+    if (!c || c.ownerId !== ownerId || !await connections.usable(connectionId, c.grantId) || !c.act) throw refuse(404, "There is no such connection with actions.");
+    if (typeof instruction !== "string" || !instruction.trim() || instruction.length > 4000) throw refuse(400, "An instruction of the owner is needed, of at most 4,000 characters.");
+    const offered = await connections.toolsOf(connectionId, c);
+    if (!offered) throw refuse(409, "The site’s list of actions has not arrived yet.");
+    const found = offered.find(t => t.tool.name === toolName);
+    if (!found) throw refuse(404, "The site offers no such action.");
+    let value; try { value = typeof args === "string" ? parseStrict(args) : JSON.parse(JSON.stringify(args ?? {})); } catch (e) { throw refuse(400, `The arguments are not usable: ${e.message}.`); }
+    if (value === null || typeof value !== "object" || Array.isArray(value) || depth(value, 33) > 32) throw refuse(400, "The arguments must be an object.");
+    if (!isStorable(JSON.stringify(value))) throw refuse(400, "The arguments hold characters that cannot be shown.");
+    if (Buffer.byteLength(JSON.stringify(value)) > 8 * 1024) throw refuse(400, "The arguments are larger than 8 KB.");
+    const problem = problemWith(found.tool.inputSchema, value); if (problem) throw refuse(400, `The arguments do not fit the action. ${problem}.`);
+    const waiting = (await store.list("proposal", ownerId, 500)).filter(p => p.value.connection === connectionId && p.value.grantId === c.grantId && p.value.status === "pending" && p.value.until > now()).length;
+    if (waiting >= 10) throw refuse(429, "Ten actions for this site are waiting already.");
+    const id = random(18), { title, description } = found.tool;
+    const p = { ownerId, connection: connectionId, grantId: c.grantId, host: c.host, clientId: c.clientId, tool: toolName, title, description, toolHash: found.hash, args: value, instruction, status: "pending", at: now(), until: now() + 7 * DAY };
+    await store.create("proposal", id, p, proposalOptions(p));
+    await emit({ type: "proposal", ownerId, connectionId, proposalId: id });
+    return { id, url: `${issuer}${path}/proposals/${id}` };
+  }
+
+  /** The proposal as it stands: one whose time ran out, or whose connection ended, is settled when it is looked at. */
+  async function current(ownerId, id) {
+    const held = await store.get("proposal", id); let p = held?.value;
+    if (!p || p.ownerId !== ownerId) throw refuse(404, "There is no such action.");
+    if (p.status === "pending" && p.until <= now()) p = await settle(id, "pending", "expired") ?? p;
+    if (p.status === "pending" && !await connections.usable(p.connection, p.grantId)) p = await settle(id, "pending", "cancelled", { why: "connection_ended" }) ?? p;
+    return p;
+  }
+  const binding = (id, p) => [id, p.grantId, p.tool, p.toolHash, sha256(JSON.stringify(p.args))];
+
+  async function page(owner, id) {
+    const p = await current(owner.id, id);
+    return respond.page(pages.proposal({ id, siteHost: p.host, origin: new URL(p.clientId).origin, tool: p.tool, title: p.title, description: p.description, args: p.args, typed: typedBy(p.instruction), instruction: p.instruction,
+      say: say(p), result: p.result, fields: {}, options: p.status === "pending" ? await verify.options(owner, "approve", binding(id, p)) : undefined }));
+  }
+
+  /** The owner's decision. The kit keeps no reviews of tools, so every action counts as sensitive and needs the passkey (8.2.1). */
+  async function decide(owner, id, form) {
+    const p = await current(owner.id, id), there = respond.redirect(`${path}/proposals/${id}`);
+    if (p.status !== "pending") return there;
+    if (form.get("decision") !== "approve") {
+      if (form.get("answer") !== "refuse") return there;
+      await settle(id, "pending", "rejected"); return there;
+    }
+    await verify.check(owner, "approve", binding(id, p), form.get("assertion"));
+    // This one write is the approval. Whoever makes it sends the call; a second submission finds another status.
+    if (!await settle(id, "pending", "approved", { approvedAt: now(), approvalId: random(18), attempts: 0 })) return there;
+    await store.create("job", `call:${id}`, { type: "call", proposal: id }, { at: now() });
+    await jobs.run(`call:${id}`).catch(e => onError(e, "call"));
+    return there;
+  }
+
+  // --- work that outlives a request: calls being retried, tool lists being refreshed -----------------
+  /** One step of an approved call. Answers when to come back, or undefined when it is over. */
+  async function stepCall(id) {
+    const p = (await store.get("proposal", id))?.value;
+    if (p?.status !== "approved") return;
+    const over = (status, more) => settle(id, "approved", status, more).then(() => undefined);
+    if (finished.has(id)) return finish(id, ...finished.get(id)); // answered, and only the record of it is missing
+    const c = await connections.usable(p.connection, p.grantId), deadline = p.approvedAt + MAX_CALL;
+    // Once a request has left, only an answer says what happened.
+    if (!c || now() >= deadline) return over(p.attempts ? "unknown" : c ? "expired" : "cancelled", p.attempts ? {} : { why: c ? "late" : "connection_ended" });
+    if (!p.attempts) {
+      let tools; try { tools = await readTools(p.connection, p.grantId); } catch { return over("not_sent", { why: "list_failed" }); }
+      if (!tools.some(t => t.hash === p.toolHash)) return over("cancelled", { why: "tool_changed" });
+    }
+    if (!await settle(id, "approved", "approved", { attempts: p.attempts + 1 })) return;
+    let r;
+    try { r = await call(p.connection, c, "tools/call", { name: p.tool, arguments: p.args }, { approval_id: p.approvalId }); }
+    catch (e) { if (e.final || e.code === "too_large") return over(e.final && !p.attempts ? "not_sent" : "unknown"); } // anything else: no answer
+    const m = meaning(r);
+    if (m.final) return finish(id, m.final, m.result ? { result: resultText(m.result) } : {});
+    const next = now() + Math.max(waitAfter(p.attempts + 1), r?.after ?? 0);
+    return next < deadline ? next : over("unknown");
+  }
+  const finished = new Map();
+  /** Keeps a final answer. A call that has one is never sent again, also when the database refuses the text of the answer or is away. */
+  async function finish(id, status, more) {
+    finished.set(id, [status, more]);
+    try { await settle(id, "approved", status, more); }
+    catch (e) { onError(e, "result"); if (more.result === undefined) throw e; return finish(id, status, {}); }
+    finished.delete(id);
+  }
+  /** Text only. Other kinds of content are named and not fetched. */
+  const resultText = r => (Array.isArray(r.content) ? r.content : []).map(x => x?.type === "text" && typeof x.text === "string" ? x.text : `[${String(x?.type ?? "unknown").slice(0, 40)}]`).join("\n").slice(0, 256 * 1024);
+
+  async function stepTools(job) {
+    if (!await connections.usable(job.connection, job.grantId)) return;
+    try { await readTools(job.connection, job.grantId); return { at: now() + DAY, attempt: 1 }; }
+    // The first list can come before the site has finished its side: a few tries, then daily.
+    catch { return { at: now() + (job.attempt < 7 ? 2 ** job.attempt * SECOND : DAY), attempt: job.attempt + 1 }; }
+  }
+
+  const jobs = createQueue({ store, kind: "job", now, onError, step: job => job.type === "call" ? stepCall(job.proposal).then(at => at === undefined ? undefined : { at }) : stepTools(job) });
+
+  /** One that waits is looked at first: its time may have run out, or its connection may have been replaced. */
+  const list = async ownerId => (await Promise.all((await store.list("proposal", ownerId, 50)).map(async ({ id, value }) => ({ id, value: value.status === "pending" ? await current(ownerId, id).catch(() => value) : value })))).map(({ id, value: p }) => ({ id, connectionId: p.connection, host: p.host, tool: p.tool, status: p.status, say: say(p), at: p.at }));
+  const tools = async (ownerId, connectionId) => { const c = (await connections.get(connectionId))?.value; return c?.ownerId === ownerId && connections.live(c) ? (await connections.toolsOf(connectionId, c) ?? []).map(t => t.tool) : []; };
+  return { propose, page, decide, tick: jobs.tick, list, tools };
+}

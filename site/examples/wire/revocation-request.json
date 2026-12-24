@@ -1,0 +1,7 @@
+{
+  "token": "8xLOxBtZp8",
+  "token_type_hint": "refresh_token",
+  "client_id": "https://shop.example/.well-known/agent-client/client.json",
+  "client_assertion_type": "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
+  "client_assertion": "eyJ.eyJ.sig"
+}

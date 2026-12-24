@@ -1,0 +1,2440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fff8e8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a201d" media="(prefers-color-scheme: dark)">
+<title>Schemas · xAgentConnect</title>
+<meta name="description" content="JSON Schemas (2020-12) and an example for every xAgentConnect message on the wire, from client metadata to signed call tokens. Free to download.">
+<link rel="canonical" href="https://xagentconnect.com/developers/schemas">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="xAgentConnect">
+<meta property="og:title" content="Schemas · xAgentConnect">
+<meta property="og:description" content="JSON Schemas (2020-12) and an example for every xAgentConnect message on the wire, from client metadata to signed call tokens. Free to download.">
+<meta property="og:url" content="https://xagentconnect.com/developers/schemas">
+<meta property="og:image" content="https://xagentconnect.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="xAgentConnect. A door where there was none. You hold the key. An agent arrives, the door opens, and it meets a website.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/dmsans.e0f7dcb94b.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/anonymouspro-regular.27b0cdf3a6.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="text/markdown" href="/developers/schemas.md" title="This page in Markdown">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="Index for AI agents">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/button/connect-agent.css">
+<link rel="stylesheet" href="/developers.css">
+</head>
+<body class="kcpage">
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap bar">
+<a class="brand" href="/"><svg class="mark" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="45 45 1599 954"><path fill="currentColor" d="M225.8 308.2L234.5 284.6L250.1 257.0L264.7 239.1L287.5 219.0L307 206.6L335.9 193.9L367.4 185.7L401.3 182.2L438.5 183.4L465.3 187.3L497.9 196.5L526.3 209.6L550.1 226.5L569.1 246.7L582.8 270.1L589.6 289.8L593 310.9L593 485.6L551.2 465.8L513.9 452.1L474.3 441.4L432.4 434.0L397.3 430.8L353.9 430.4L322.1 433.2L276.2 442.5L247 451.8L205.7 470.3L167.9 493.8L134.2 521.7L105.2 553.9L88.8 577.4L69.1 615.5L59.4 642.5L52.8 670.8L49.4 700.1L49.4 729.4L55 771.5L62.4 798.5L78.5 836.7L92.3 860.6L117.6 893.5L147.6 922.6L170.2 939.7L207.3 961.5L234.2 973.2L277.2 986.3L307.4 991.8L338.9 994.6L386.2 994.3L426.8 990.9L466.5 984.0L505.7 972.8L534.9 961.2L573.6 940.8L602.8 921.6L642.1 890.2L672.6 861.4L725.7 795.1L1064.3 299.8L1086.3 272.6L1104.2 254.2L1129.9 232.4L1150.7 218.4L1172.8 206.5L1196.2 196.8L1221.1 189.4L1247.4 184.5L1275.3 182.2L1303.4 182.6L1330.1 185.4L1363.9 192.9L1387.9 201.1L1410.6 211.5L1432.2 224.1L1452.5 238.7L1471.5 255.3L1489.2 273.9L1505.6 294.5L1524.9 323.0L1640.1 253.3L1615.9 218.1L1600.4 198.3L1575.4 170.5L1548 145.0L1518.4 122.0L1486.7 101.8L1452.9 84.5L1429.3 74.7L1392.3 62.8L1366.6 56.9L1326.6 51.0L1299.1 49.2L1255.2 50.0L1226.2 53.0L1198 57.9L1157.4 68.8L1131.4 78.3L1106.3 89.4L1082.2 102.2L1059 116.5L1036.7 132.3L1015.4 149.5L975.7 187.8L957.3 208.7L931.6 242.2L720 547.7L720 407.4L776.8 325.5L704.3 205.8L685.7 180.0L672.4 164.0L643.3 134.4L619.2 114.7L593 97.2L564.8 82.1L523.9 66.2L479.3 55.3L430.7 49.7L404.9 49.0L374.9 50.3L331.1 56.7L289.6 68.3L250.7 84.7L215 105.5L182.9 130.4L163.7 149.1L138.6 180.0L124.5 202.4L112.8 226.1L103.5 250.9L96.9 276.7L91.3 318.9L218.1 341.6ZM609.8 711.8L576.7 750.0L543.1 783.1L508.8 810.9L482.8 828.0L447.4 846.0L420.3 855.6L383.5 863.2L355 865.0L321.4 861.8L289.6 852.7L260.4 838.2L234.8 819.2L213.6 796.3L197.6 770.4L191.8 756.5L187.5 742.1L184.9 727.2L184 712.0L184.9 696.1L187.6 680.8L191.9 666.3L197.7 652.5L205.1 639.4L213.9 627.2L235.6 605.2L262.2 587.2L293.1 573.5L327.6 565.0L365 562.0L402.1 564.4L420.7 567.4L448.2 574.0L466.4 579.7L493.2 590.4L536.4 613.4L561.1 630.2L584.7 649.0L607.1 669.9L626.3 690.6ZM991.6 862.7L1027.7 897.6L1069 929.7L1106.3 952.2L1147.7 970.9L1193.6 984.8L1231 991.6L1271 994.8L1324.1 993.3L1362.2 988.2L1411.3 976.1L1458.2 958.2L1502.4 934.6L1543.4 905.5L1581.1 870.9L1606.8 841.6L1639.6 795.5L1530.9 721.7L1498.5 764.2L1467.3 795.7L1447.1 812.0L1425.9 826.3L1403.5 838.4L1388 845.3L1363.9 853.8L1347.2 858.2L1321.3 862.7L1303.4 864.4L1257.7 863.9L1232.3 860.8L1208.4 855.5L1178.7 845.2L1150.7 830.9L1124.1 812.6L1091.7 783.7L1072.6 762.9L1053.7 740.0L957.9 597.0L879.6 711.6L971.7 840.6ZM757.6 890.2L818.4 991.0L984.5 991.0L839.7 770.1Z"/></svg><span class="wordmark"><b>xAgent</b>Connect</span></a>
+<span class="tag">v0.1</span>
+<nav aria-label="Main"><a href="/#what">What it is</a><a href="/developers" aria-current="true">Developers</a><a href="/roadmap">Roadmap</a><a href="/demo">Demo</a></nav>
+<div class="corner" id="connect-slot"><connect-agent id="connect" data-demo size="small" theme="auto"><a class="connect-agent small auto" href="/demo" translate="no"><span class="t">Connect Agent</span></a></connect-agent></div>
+</div></header>
+<p class="headnote wrap note" id="note-1" role="status"></p>
+
+<main id="main" tabindex="-1">
+<div class="kc wrap">
+<div class="kcside"><div class="kcsearch" id="kc-search" hidden><label class="sr" for="kc-q">Search the developer pages</label><input type="search" id="kc-q" placeholder="Search" autocomplete="off" spellcheck="false" aria-controls="kc-results"><kbd aria-hidden="true">/</kbd><p class="sr" id="kc-count" role="status"></p><ul id="kc-results" hidden></ul></div>
+<details class="kcmenu"><summary><span>Developers</span> Schemas</summary><nav aria-label="Developer pages"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas" aria-current="page">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></details>
+<nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas" aria-current="page">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
+<div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/schemas.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/schemas.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
+<section class="hero slim wrap"><h1>Schemas.</h1><p class="lead">Every message on the wire, with a JSON Schema (2020-12) and an example.</p></section><section class="wrap prose"><p class="actions"><a class="btn quiet" href="/schemas/index.json">index.json, for tools</a><a class="btn quiet" href="/xagentconnect-docs.zip" download>All of them, in the bundle</a></p><p>JWTs are shown decoded; form and query parameters as JSON objects. The schemas check shape only. Rules about time, signatures or another document are in the specification.</p><h2 id="all-formats">All formats</h2><div class="scroll" tabindex="0" role="region" aria-label="Formats"><table><thead><tr><th>Name</th><th>Format</th><th>Section</th></tr></thead><tbody><tr><td><a href="#webfinger"><code>webfinger</code></a></td><td>WebFinger response (JRD)</td><td><a href="/developers/specification#41-webfinger">4.1</a></td></tr><tr><td><a href="#provider-metadata"><code>provider-metadata</code></a></td><td>Provider metadata (only the members this profile constrains)</td><td><a href="/developers/specification#42-provider-metadata">4.2</a></td></tr><tr><td><a href="#agent-card"><code>agent-card</code></a></td><td>A2A 1.0 Agent Card (required members and the inbox interface)</td><td><a href="/developers/specification#43-agent-card-and-inbox">4.3</a></td></tr><tr><td><a href="#protected-resource-metadata"><code>protected-resource-metadata</code></a></td><td>Inbox protected resource metadata (RFC 9728)</td><td><a href="/developers/specification#43-agent-card-and-inbox">4.3</a></td></tr><tr><td><a href="#client-metadata"><code>client-metadata</code></a></td><td>Site client metadata document</td><td><a href="/developers/specification#5-site-registration">5</a></td></tr><tr><td><a href="#jwks"><code>jwks</code></a></td><td>Public JWK Set (provider or site)</td><td><a href="/developers/specification#83-authenticating-calls">8.3</a></td></tr><tr><td><a href="#authorization-request"><code>authorization-request</code></a></td><td>Authorization request query parameters</td><td><a href="/developers/specification#61-request">6.1</a>, <a href="/developers/specification#66-people-without-a-handle">6.6</a></td></tr><tr><td><a href="#authorization-response"><code>authorization-response</code></a></td><td>Authorization response parameters (success)</td><td><a href="/developers/specification#61-request">6.1</a></td></tr><tr><td><a href="#token-request"><code>token-request</code></a></td><td>Token request form parameters</td><td><a href="/developers/specification#61-request">6.1</a>, <a href="/developers/specification#66-people-without-a-handle">6.6</a></td></tr><tr><td><a href="#client-assertion"><code>client-assertion</code></a></td><td>Client assertion JWT, decoded</td><td><a href="/developers/specification#61-request">6.1</a></td></tr><tr><td><a href="#token-response"><code>token-response</code></a></td><td>Token response</td><td><a href="/developers/specification#64-tokens-and-identity">6.4</a></td></tr><tr><td><a href="#id-token"><code>id-token</code></a></td><td>ID token, decoded</td><td><a href="/developers/specification#64-tokens-and-identity">6.4</a></td></tr><tr><td><a href="#revocation-request"><code>revocation-request</code></a></td><td>Revocation request form parameters (RFC 7009)</td><td><a href="/developers/specification#65-revocation">6.5</a></td></tr><tr><td><a href="#send-message-request"><code>send-message-request</code></a></td><td>A2A SendMessage request</td><td><a href="/developers/specification#71-sending">7.1</a></td></tr><tr><td><a href="#send-message-response"><code>send-message-response</code></a></td><td>A2A SendMessage response</td><td><a href="/developers/specification#71-sending">7.1</a></td></tr><tr><td><a href="#get-task-request"><code>get-task-request</code></a></td><td>A2A GetTask request</td><td><a href="/developers/specification#72-replies">7.2</a></td></tr><tr><td><a href="#get-task-response"><code>get-task-response</code></a></td><td>A2A GetTask response with an owner-approved reply</td><td><a href="/developers/specification#72-replies">7.2</a></td></tr><tr><td><a href="#tools-list-request"><code>tools-list-request</code></a></td><td>MCP tools/list request body</td><td><a href="/developers/specification#81-roles">8.1</a></td></tr><tr><td><a href="#tools-list-response"><code>tools-list-response</code></a></td><td>MCP tools/list response</td><td><a href="/developers/specification#81-roles">8.1</a></td></tr><tr><td><a href="#tools-call-request"><code>tools-call-request</code></a></td><td>MCP tools/call request body</td><td><a href="/developers/specification#81-roles">8.1</a></td></tr><tr><td><a href="#tools-call-response"><code>tools-call-response</code></a></td><td>MCP tools/call response</td><td><a href="/developers/specification#84-results">8.4</a></td></tr><tr><td><a href="#call-error"><code>call-error</code></a></td><td>MCP error response to a call</td><td><a href="/developers/specification#85-errors-and-retries-of-calls">8.5</a></td></tr><tr><td><a href="#call-token"><code>call-token</code></a></td><td>Call token JWT, decoded</td><td><a href="/developers/specification#83-authenticating-calls">8.3</a></td></tr><tr><td><a href="#key-endorsement"><code>key-endorsement</code></a></td><td>Key endorsement JWS, decoded</td><td><a href="/developers/specification#83-authenticating-calls">8.3</a></td></tr></tbody></table></div><h2 class="minor" id="webfinger">webfinger</h2><p>WebFinger response (JRD). Section <a href="/developers/specification#41-webfinger">4.1</a>. <a href="/schemas/webfinger.schema.json" download>Schema</a> · <a href="/examples/wire/webfinger.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>webfinger.json<button type="button" class="copy" data-copy="code-webfinger-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="webfinger.json"><code id="code-webfinger-json">{
+  <span class="k">&quot;subject&quot;</span>: <span class="s">&quot;acct:alan@provider.example&quot;</span>,
+  <span class="k">&quot;links&quot;</span>: [
+    {
+      <span class="k">&quot;rel&quot;</span>: <span class="s">&quot;http://openid.net/specs/connect/1.0/issuer&quot;</span>,
+      <span class="k">&quot;href&quot;</span>: <span class="s">&quot;https://provider.example&quot;</span>
+    },
+    {
+      <span class="k">&quot;rel&quot;</span>: <span class="s">&quot;urn:agent-handle:rel:agent-card&quot;</span>,
+      <span class="k">&quot;href&quot;</span>: <span class="s">&quot;https://provider.example/agents/alan/agent-card.json&quot;</span>
+    }
+  ]
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>webfinger.schema.json<button type="button" class="copy" data-copy="code-webfinger-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="webfinger.schema.json"><code id="code-webfinger-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/webfinger.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;WebFinger response (JRD)&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, section 4.1: one agent card, and one issuer. The profile&#x27;s own issuer relation, if present, replaces the OpenID one. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;subject&quot;</span>,
+    <span class="s">&quot;links&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;subject&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;minLength&quot;</span>: 1
+    },
+    <span class="k">&quot;links&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+      <span class="k">&quot;allOf&quot;</span>: [
+        {
+          <span class="k">&quot;contains&quot;</span>: {
+            <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+            <span class="k">&quot;required&quot;</span>: [
+              <span class="s">&quot;rel&quot;</span>,
+              <span class="s">&quot;href&quot;</span>
+            ],
+            <span class="k">&quot;properties&quot;</span>: {
+              <span class="k">&quot;rel&quot;</span>: {
+                <span class="k">&quot;const&quot;</span>: <span class="s">&quot;urn:agent-handle:rel:agent-card&quot;</span>
+              },
+              <span class="k">&quot;href&quot;</span>: {
+                <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+                <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://&quot;</span>
+              }
+            }
+          },
+          <span class="k">&quot;minContains&quot;</span>: 1,
+          <span class="k">&quot;maxContains&quot;</span>: 1
+        },
+        {
+          <span class="k">&quot;anyOf&quot;</span>: [
+            {
+              <span class="k">&quot;contains&quot;</span>: {
+                <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+                <span class="k">&quot;required&quot;</span>: [
+                  <span class="s">&quot;rel&quot;</span>,
+                  <span class="s">&quot;href&quot;</span>
+                ],
+                <span class="k">&quot;properties&quot;</span>: {
+                  <span class="k">&quot;rel&quot;</span>: {
+                    <span class="k">&quot;const&quot;</span>: <span class="s">&quot;urn:agent-handle:rel:issuer&quot;</span>
+                  },
+                  <span class="k">&quot;href&quot;</span>: {
+                    <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+                    <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://&quot;</span>
+                  }
+                }
+              },
+              <span class="k">&quot;minContains&quot;</span>: 1,
+              <span class="k">&quot;maxContains&quot;</span>: 1
+            },
+            {
+              <span class="k">&quot;allOf&quot;</span>: [
+                {
+                  <span class="k">&quot;contains&quot;</span>: {
+                    <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+                    <span class="k">&quot;required&quot;</span>: [
+                      <span class="s">&quot;rel&quot;</span>
+                    ],
+                    <span class="k">&quot;properties&quot;</span>: {
+                      <span class="k">&quot;rel&quot;</span>: {
+                        <span class="k">&quot;const&quot;</span>: <span class="s">&quot;urn:agent-handle:rel:issuer&quot;</span>
+                      }
+                    }
+                  },
+                  <span class="k">&quot;minContains&quot;</span>: 0,
+                  <span class="k">&quot;maxContains&quot;</span>: 0
+                },
+                {
+                  <span class="k">&quot;contains&quot;</span>: {
+                    <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+                    <span class="k">&quot;required&quot;</span>: [
+                      <span class="s">&quot;rel&quot;</span>,
+                      <span class="s">&quot;href&quot;</span>
+                    ],
+                    <span class="k">&quot;properties&quot;</span>: {
+                      <span class="k">&quot;rel&quot;</span>: {
+                        <span class="k">&quot;const&quot;</span>: <span class="s">&quot;http://openid.net/specs/connect/1.0/issuer&quot;</span>
+                      },
+                      <span class="k">&quot;href&quot;</span>: {
+                        <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+                        <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://&quot;</span>
+                      }
+                    }
+                  },
+                  <span class="k">&quot;minContains&quot;</span>: 1,
+                  <span class="k">&quot;maxContains&quot;</span>: 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}</code></pre></figure></details><h2 class="minor" id="provider-metadata">provider-metadata</h2><p>Provider metadata (only the members this profile constrains). Section <a href="/developers/specification#42-provider-metadata">4.2</a>. <a href="/schemas/provider-metadata.schema.json" download>Schema</a> · <a href="/examples/wire/provider-metadata.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>provider-metadata.json<button type="button" class="copy" data-copy="code-provider-metadata-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="provider-metadata.json"><code id="code-provider-metadata-json">{
+  <span class="k">&quot;issuer&quot;</span>: <span class="s">&quot;https://provider.example&quot;</span>,
+  <span class="k">&quot;authorization_endpoint&quot;</span>: <span class="s">&quot;https://provider.example/authorize&quot;</span>,
+  <span class="k">&quot;token_endpoint&quot;</span>: <span class="s">&quot;https://provider.example/token&quot;</span>,
+  <span class="k">&quot;jwks_uri&quot;</span>: <span class="s">&quot;https://provider.example/jwks.json&quot;</span>,
+  <span class="k">&quot;revocation_endpoint&quot;</span>: <span class="s">&quot;https://provider.example/revoke&quot;</span>,
+  <span class="k">&quot;response_types_supported&quot;</span>: [
+    <span class="s">&quot;code&quot;</span>
+  ],
+  <span class="k">&quot;subject_types_supported&quot;</span>: [
+    <span class="s">&quot;pairwise&quot;</span>
+  ],
+  <span class="k">&quot;scopes_supported&quot;</span>: [
+    <span class="s">&quot;openid&quot;</span>,
+    <span class="s">&quot;agent:inbox&quot;</span>,
+    <span class="s">&quot;agent:act&quot;</span>
+  ],
+  <span class="k">&quot;code_challenge_methods_supported&quot;</span>: [
+    <span class="s">&quot;S256&quot;</span>
+  ],
+  <span class="k">&quot;client_id_metadata_document_supported&quot;</span>: true,
+  <span class="k">&quot;authorization_response_iss_parameter_supported&quot;</span>: true,
+  <span class="k">&quot;token_endpoint_auth_methods_supported&quot;</span>: [
+    <span class="s">&quot;private_key_jwt&quot;</span>,
+    <span class="s">&quot;none&quot;</span>
+  ],
+  <span class="k">&quot;token_endpoint_auth_signing_alg_values_supported&quot;</span>: [
+    <span class="s">&quot;ES256&quot;</span>
+  ],
+  <span class="k">&quot;id_token_signing_alg_values_supported&quot;</span>: [
+    <span class="s">&quot;ES256&quot;</span>,
+    <span class="s">&quot;RS256&quot;</span>
+  ],
+  <span class="k">&quot;agent_profile_versions_supported&quot;</span>: [
+    <span class="s">&quot;0.1&quot;</span>
+  ]
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>provider-metadata.schema.json<button type="button" class="copy" data-copy="code-provider-metadata-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="provider-metadata.schema.json"><code id="code-provider-metadata-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/provider-metadata.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;Provider metadata (only the members this profile constrains)&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, section 4.2. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;issuer&quot;</span>,
+    <span class="s">&quot;authorization_endpoint&quot;</span>,
+    <span class="s">&quot;token_endpoint&quot;</span>,
+    <span class="s">&quot;jwks_uri&quot;</span>,
+    <span class="s">&quot;revocation_endpoint&quot;</span>,
+    <span class="s">&quot;scopes_supported&quot;</span>,
+    <span class="s">&quot;code_challenge_methods_supported&quot;</span>,
+    <span class="s">&quot;client_id_metadata_document_supported&quot;</span>,
+    <span class="s">&quot;authorization_response_iss_parameter_supported&quot;</span>,
+    <span class="s">&quot;token_endpoint_auth_methods_supported&quot;</span>,
+    <span class="s">&quot;token_endpoint_auth_signing_alg_values_supported&quot;</span>,
+    <span class="s">&quot;id_token_signing_alg_values_supported&quot;</span>,
+    <span class="s">&quot;agent_profile_versions_supported&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;issuer&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://&quot;</span>
+    },
+    <span class="k">&quot;authorization_endpoint&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://&quot;</span>
+    },
+    <span class="k">&quot;token_endpoint&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://&quot;</span>
+    },
+    <span class="k">&quot;jwks_uri&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://&quot;</span>
+    },
+    <span class="k">&quot;revocation_endpoint&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://&quot;</span>
+    },
+    <span class="k">&quot;scopes_supported&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+      <span class="k">&quot;allOf&quot;</span>: [
+        {
+          <span class="k">&quot;contains&quot;</span>: {
+            <span class="k">&quot;const&quot;</span>: <span class="s">&quot;openid&quot;</span>
+          }
+        },
+        {
+          <span class="k">&quot;contains&quot;</span>: {
+            <span class="k">&quot;const&quot;</span>: <span class="s">&quot;agent:inbox&quot;</span>
+          }
+        }
+      ]
+    },
+    <span class="k">&quot;code_challenge_methods_supported&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+      <span class="k">&quot;contains&quot;</span>: {
+        <span class="k">&quot;const&quot;</span>: <span class="s">&quot;S256&quot;</span>
+      }
+    },
+    <span class="k">&quot;client_id_metadata_document_supported&quot;</span>: {
+      <span class="k">&quot;const&quot;</span>: true
+    },
+    <span class="k">&quot;authorization_response_iss_parameter_supported&quot;</span>: {
+      <span class="k">&quot;const&quot;</span>: true
+    },
+    <span class="k">&quot;token_endpoint_auth_methods_supported&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+      <span class="k">&quot;allOf&quot;</span>: [
+        {
+          <span class="k">&quot;contains&quot;</span>: {
+            <span class="k">&quot;const&quot;</span>: <span class="s">&quot;private_key_jwt&quot;</span>
+          }
+        },
+        {
+          <span class="k">&quot;contains&quot;</span>: {
+            <span class="k">&quot;const&quot;</span>: <span class="s">&quot;none&quot;</span>
+          }
+        }
+      ]
+    },
+    <span class="k">&quot;token_endpoint_auth_signing_alg_values_supported&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+      <span class="k">&quot;contains&quot;</span>: {
+        <span class="k">&quot;const&quot;</span>: <span class="s">&quot;ES256&quot;</span>
+      }
+    },
+    <span class="k">&quot;id_token_signing_alg_values_supported&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+      <span class="k">&quot;allOf&quot;</span>: [
+        {
+          <span class="k">&quot;contains&quot;</span>: {
+            <span class="k">&quot;const&quot;</span>: <span class="s">&quot;ES256&quot;</span>
+          }
+        },
+        {
+          <span class="k">&quot;contains&quot;</span>: {
+            <span class="k">&quot;const&quot;</span>: <span class="s">&quot;RS256&quot;</span>
+          }
+        }
+      ]
+    },
+    <span class="k">&quot;agent_profile_versions_supported&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+      <span class="k">&quot;contains&quot;</span>: {
+        <span class="k">&quot;const&quot;</span>: <span class="s">&quot;0.1&quot;</span>
+      }
+    },
+    <span class="k">&quot;agent_key_endorsements&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+      <span class="k">&quot;items&quot;</span>: {
+        <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+        <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$&quot;</span>
+      }
+    },
+    <span class="k">&quot;prompt_values_supported&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+      <span class="k">&quot;items&quot;</span>: {
+        <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+        <span class="k">&quot;minLength&quot;</span>: 1
+      }
+    }
+  }
+}</code></pre></figure></details><h2 class="minor" id="agent-card">agent-card</h2><p>A2A 1.0 Agent Card (required members and the inbox interface). Section <a href="/developers/specification#43-agent-card-and-inbox">4.3</a>. <a href="/schemas/agent-card.schema.json" download>Schema</a> · <a href="/examples/wire/agent-card.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>agent-card.json<button type="button" class="copy" data-copy="code-agent-card-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="agent-card.json"><code id="code-agent-card-json">{
+  <span class="k">&quot;name&quot;</span>: <span class="s">&quot;alan.provider.example&quot;</span>,
+  <span class="k">&quot;description&quot;</span>: <span class="s">&quot;Agent inbox&quot;</span>,
+  <span class="k">&quot;version&quot;</span>: <span class="s">&quot;1&quot;</span>,
+  <span class="k">&quot;supportedInterfaces&quot;</span>: [
+    {
+      <span class="k">&quot;url&quot;</span>: <span class="s">&quot;https://provider.example/agents/alan/a2a&quot;</span>,
+      <span class="k">&quot;protocolBinding&quot;</span>: <span class="s">&quot;JSONRPC&quot;</span>,
+      <span class="k">&quot;protocolVersion&quot;</span>: <span class="s">&quot;1.0&quot;</span>
+    }
+  ],
+  <span class="k">&quot;capabilities&quot;</span>: {
+    <span class="k">&quot;streaming&quot;</span>: false,
+    <span class="k">&quot;pushNotifications&quot;</span>: false
+  },
+  <span class="k">&quot;securitySchemes&quot;</span>: {
+    <span class="k">&quot;oauth&quot;</span>: {
+      <span class="k">&quot;httpAuthSecurityScheme&quot;</span>: {
+        <span class="k">&quot;scheme&quot;</span>: <span class="s">&quot;Bearer&quot;</span>
+      }
+    }
+  },
+  <span class="k">&quot;securityRequirements&quot;</span>: [
+    {
+      <span class="k">&quot;schemes&quot;</span>: {
+        <span class="k">&quot;oauth&quot;</span>: {
+          <span class="k">&quot;list&quot;</span>: []
+        }
+      }
+    }
+  ],
+  <span class="k">&quot;defaultInputModes&quot;</span>: [
+    <span class="s">&quot;text/plain&quot;</span>
+  ],
+  <span class="k">&quot;defaultOutputModes&quot;</span>: [
+    <span class="s">&quot;text/plain&quot;</span>
+  ],
+  <span class="k">&quot;skills&quot;</span>: [
+    {
+      <span class="k">&quot;id&quot;</span>: <span class="s">&quot;inbox&quot;</span>,
+      <span class="k">&quot;name&quot;</span>: <span class="s">&quot;Inbox&quot;</span>,
+      <span class="k">&quot;description&quot;</span>: <span class="s">&quot;Accepts messages for the owner&quot;</span>,
+      <span class="k">&quot;tags&quot;</span>: [
+        <span class="s">&quot;inbox&quot;</span>
+      ]
+    }
+  ]
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>agent-card.schema.json<button type="button" class="copy" data-copy="code-agent-card-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="agent-card.schema.json"><code id="code-agent-card-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/agent-card.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;A2A 1.0 Agent Card (required members and the inbox interface)&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, section 4.3. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;name&quot;</span>,
+    <span class="s">&quot;description&quot;</span>,
+    <span class="s">&quot;version&quot;</span>,
+    <span class="s">&quot;supportedInterfaces&quot;</span>,
+    <span class="s">&quot;capabilities&quot;</span>,
+    <span class="s">&quot;defaultInputModes&quot;</span>,
+    <span class="s">&quot;defaultOutputModes&quot;</span>,
+    <span class="s">&quot;skills&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;name&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;minLength&quot;</span>: 1
+    },
+    <span class="k">&quot;description&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;minLength&quot;</span>: 1
+    },
+    <span class="k">&quot;version&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;minLength&quot;</span>: 1
+    },
+    <span class="k">&quot;capabilities&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>
+    },
+    <span class="k">&quot;defaultInputModes&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+      <span class="k">&quot;items&quot;</span>: {
+        <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+        <span class="k">&quot;minLength&quot;</span>: 1
+      }
+    },
+    <span class="k">&quot;defaultOutputModes&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+      <span class="k">&quot;items&quot;</span>: {
+        <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+        <span class="k">&quot;minLength&quot;</span>: 1
+      }
+    },
+    <span class="k">&quot;skills&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+      <span class="k">&quot;items&quot;</span>: {
+        <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+        <span class="k">&quot;required&quot;</span>: [
+          <span class="s">&quot;id&quot;</span>,
+          <span class="s">&quot;name&quot;</span>,
+          <span class="s">&quot;description&quot;</span>,
+          <span class="s">&quot;tags&quot;</span>
+        ],
+        <span class="k">&quot;properties&quot;</span>: {}
+      },
+      <span class="k">&quot;minItems&quot;</span>: 1
+    },
+    <span class="k">&quot;supportedInterfaces&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+      <span class="k">&quot;items&quot;</span>: {
+        <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+        <span class="k">&quot;required&quot;</span>: [
+          <span class="s">&quot;url&quot;</span>,
+          <span class="s">&quot;protocolBinding&quot;</span>,
+          <span class="s">&quot;protocolVersion&quot;</span>
+        ],
+        <span class="k">&quot;properties&quot;</span>: {}
+      },
+      <span class="k">&quot;contains&quot;</span>: {
+        <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+        <span class="k">&quot;required&quot;</span>: [
+          <span class="s">&quot;url&quot;</span>,
+          <span class="s">&quot;protocolBinding&quot;</span>,
+          <span class="s">&quot;protocolVersion&quot;</span>
+        ],
+        <span class="k">&quot;properties&quot;</span>: {
+          <span class="k">&quot;url&quot;</span>: {
+            <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+            <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://&quot;</span>
+          },
+          <span class="k">&quot;protocolBinding&quot;</span>: {
+            <span class="k">&quot;const&quot;</span>: <span class="s">&quot;JSONRPC&quot;</span>
+          },
+          <span class="k">&quot;protocolVersion&quot;</span>: {
+            <span class="k">&quot;const&quot;</span>: <span class="s">&quot;1.0&quot;</span>
+          }
+        }
+      }
+    }
+  }
+}</code></pre></figure></details><h2 class="minor" id="protected-resource-metadata">protected-resource-metadata</h2><p>Inbox protected resource metadata (RFC 9728). Section <a href="/developers/specification#43-agent-card-and-inbox">4.3</a>. <a href="/schemas/protected-resource-metadata.schema.json" download>Schema</a> · <a href="/examples/wire/protected-resource-metadata.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>protected-resource-metadata.json<button type="button" class="copy" data-copy="code-protected-resource-metadata-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="protected-resource-metadata.json"><code id="code-protected-resource-metadata-json">{
+  <span class="k">&quot;resource&quot;</span>: <span class="s">&quot;https://provider.example/agents/alan/a2a&quot;</span>,
+  <span class="k">&quot;authorization_servers&quot;</span>: [
+    <span class="s">&quot;https://provider.example&quot;</span>
+  ]
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>protected-resource-metadata.schema.json<button type="button" class="copy" data-copy="code-protected-resource-metadata-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="protected-resource-metadata.schema.json"><code id="code-protected-resource-metadata-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/protected-resource-metadata.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;Inbox protected resource metadata (RFC 9728)&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, section 4.3. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;resource&quot;</span>,
+    <span class="s">&quot;authorization_servers&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;resource&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://&quot;</span>
+    },
+    <span class="k">&quot;authorization_servers&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+      <span class="k">&quot;items&quot;</span>: {
+        <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+        <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://&quot;</span>
+      },
+      <span class="k">&quot;minItems&quot;</span>: 1
+    }
+  }
+}</code></pre></figure></details><h2 class="minor" id="client-metadata">client-metadata</h2><p>Site client metadata document. Section <a href="/developers/specification#5-site-registration">5</a>. <a href="/schemas/client-metadata.schema.json" download>Schema</a> · <a href="/examples/wire/client-metadata.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>client-metadata.json<button type="button" class="copy" data-copy="code-client-metadata-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="client-metadata.json"><code id="code-client-metadata-json">{
+  <span class="k">&quot;client_id&quot;</span>: <span class="s">&quot;https://shop.example/.well-known/agent-client/client.json&quot;</span>,
+  <span class="k">&quot;client_name&quot;</span>: <span class="s">&quot;Example Shop&quot;</span>,
+  <span class="k">&quot;redirect_uris&quot;</span>: [
+    <span class="s">&quot;https://shop.example/agent/callback&quot;</span>
+  ],
+  <span class="k">&quot;grant_types&quot;</span>: [
+    <span class="s">&quot;authorization_code&quot;</span>,
+    <span class="s">&quot;refresh_token&quot;</span>
+  ],
+  <span class="k">&quot;response_types&quot;</span>: [
+    <span class="s">&quot;code&quot;</span>
+  ],
+  <span class="k">&quot;token_endpoint_auth_methods_supported&quot;</span>: [
+    <span class="s">&quot;private_key_jwt&quot;</span>
+  ],
+  <span class="k">&quot;id_token_signed_response_alg&quot;</span>: <span class="s">&quot;ES256&quot;</span>,
+  <span class="k">&quot;jwks_uri&quot;</span>: <span class="s">&quot;https://shop.example/agent/jwks.json&quot;</span>,
+  <span class="k">&quot;agent_actions_mcp_url&quot;</span>: <span class="s">&quot;https://shop.example/mcp&quot;</span>
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>client-metadata.schema.json<button type="button" class="copy" data-copy="code-client-metadata-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="client-metadata.schema.json"><code id="code-client-metadata-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/client-metadata.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;Site client metadata document&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, section 5. That jwks_uri, every redirect_uri and agent_actions_mcp_url have the origin of client_id cannot be expressed here. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;client_id&quot;</span>,
+    <span class="s">&quot;redirect_uris&quot;</span>,
+    <span class="s">&quot;id_token_signed_response_alg&quot;</span>,
+    <span class="s">&quot;token_endpoint_auth_methods_supported&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;client_id&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://[^/?#@]+/\\.well-known/agent-client/[^?#]+$&quot;</span>
+    },
+    <span class="k">&quot;client_name&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;minLength&quot;</span>: 1
+    },
+    <span class="k">&quot;redirect_uris&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+      <span class="k">&quot;items&quot;</span>: {
+        <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+        <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://&quot;</span>
+      },
+      <span class="k">&quot;minItems&quot;</span>: 1
+    },
+    <span class="k">&quot;token_endpoint_auth_methods_supported&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+      <span class="k">&quot;items&quot;</span>: {
+        <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+        <span class="k">&quot;minLength&quot;</span>: 1,
+        <span class="k">&quot;not&quot;</span>: {
+          <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^client_secret_&quot;</span>
+        }
+      },
+      <span class="k">&quot;contains&quot;</span>: {
+        <span class="k">&quot;enum&quot;</span>: [
+          <span class="s">&quot;private_key_jwt&quot;</span>,
+          <span class="s">&quot;none&quot;</span>
+        ]
+      }
+    },
+    <span class="k">&quot;id_token_signed_response_alg&quot;</span>: {
+      <span class="k">&quot;const&quot;</span>: <span class="s">&quot;ES256&quot;</span>
+    },
+    <span class="k">&quot;jwks_uri&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://&quot;</span>
+    },
+    <span class="k">&quot;jwks&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+      <span class="k">&quot;required&quot;</span>: [
+        <span class="s">&quot;keys&quot;</span>
+      ],
+      <span class="k">&quot;properties&quot;</span>: {
+        <span class="k">&quot;keys&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+          <span class="k">&quot;items&quot;</span>: {
+            <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+            <span class="k">&quot;required&quot;</span>: [
+              <span class="s">&quot;kty&quot;</span>
+            ],
+            <span class="k">&quot;properties&quot;</span>: {
+              <span class="k">&quot;kty&quot;</span>: {
+                <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+                <span class="k">&quot;minLength&quot;</span>: 1
+              },
+              <span class="k">&quot;kid&quot;</span>: {
+                <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+                <span class="k">&quot;minLength&quot;</span>: 1
+              }
+            },
+            <span class="k">&quot;not&quot;</span>: {
+              <span class="k">&quot;anyOf&quot;</span>: [
+                {
+                  <span class="k">&quot;required&quot;</span>: [
+                    <span class="s">&quot;d&quot;</span>
+                  ]
+                },
+                {
+                  <span class="k">&quot;required&quot;</span>: [
+                    <span class="s">&quot;p&quot;</span>
+                  ]
+                },
+                {
+                  <span class="k">&quot;required&quot;</span>: [
+                    <span class="s">&quot;q&quot;</span>
+                  ]
+                },
+                {
+                  <span class="k">&quot;required&quot;</span>: [
+                    <span class="s">&quot;k&quot;</span>
+                  ]
+                }
+              ]
+            }
+          },
+          <span class="k">&quot;contains&quot;</span>: {
+            <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+            <span class="k">&quot;required&quot;</span>: [
+              <span class="s">&quot;kty&quot;</span>,
+              <span class="s">&quot;crv&quot;</span>,
+              <span class="s">&quot;x&quot;</span>,
+              <span class="s">&quot;y&quot;</span>,
+              <span class="s">&quot;kid&quot;</span>
+            ],
+            <span class="k">&quot;properties&quot;</span>: {
+              <span class="k">&quot;kty&quot;</span>: {
+                <span class="k">&quot;const&quot;</span>: <span class="s">&quot;EC&quot;</span>
+              },
+              <span class="k">&quot;crv&quot;</span>: {
+                <span class="k">&quot;const&quot;</span>: <span class="s">&quot;P-256&quot;</span>
+              },
+              <span class="k">&quot;x&quot;</span>: {
+                <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+                <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^[A-Za-z0-9_-]{43}$&quot;</span>
+              },
+              <span class="k">&quot;y&quot;</span>: {
+                <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+                <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^[A-Za-z0-9_-]{43}$&quot;</span>
+              },
+              <span class="k">&quot;kid&quot;</span>: {
+                <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+                <span class="k">&quot;minLength&quot;</span>: 1
+              },
+              <span class="k">&quot;use&quot;</span>: {
+                <span class="k">&quot;const&quot;</span>: <span class="s">&quot;sig&quot;</span>
+              },
+              <span class="k">&quot;alg&quot;</span>: {
+                <span class="k">&quot;const&quot;</span>: <span class="s">&quot;ES256&quot;</span>
+              }
+            },
+            <span class="k">&quot;not&quot;</span>: {
+              <span class="k">&quot;required&quot;</span>: [
+                <span class="s">&quot;d&quot;</span>
+              ]
+            }
+          }
+        }
+      }
+    },
+    <span class="k">&quot;agent_actions_mcp_url&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://&quot;</span>
+    },
+    <span class="k">&quot;grant_types&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+      <span class="k">&quot;contains&quot;</span>: {
+        <span class="k">&quot;const&quot;</span>: <span class="s">&quot;authorization_code&quot;</span>
+      }
+    },
+    <span class="k">&quot;response_types&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+      <span class="k">&quot;contains&quot;</span>: {
+        <span class="k">&quot;const&quot;</span>: <span class="s">&quot;code&quot;</span>
+      }
+    }
+  },
+  <span class="k">&quot;not&quot;</span>: {
+    <span class="k">&quot;required&quot;</span>: [
+      <span class="s">&quot;client_secret&quot;</span>
+    ]
+  },
+  <span class="k">&quot;allOf&quot;</span>: [
+    {
+      <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;private_key_jwt needs exactly one of jwks and jwks_uri&quot;</span>,
+      <span class="k">&quot;anyOf&quot;</span>: [
+        {
+          <span class="k">&quot;not&quot;</span>: {
+            <span class="k">&quot;properties&quot;</span>: {
+              <span class="k">&quot;token_endpoint_auth_methods_supported&quot;</span>: {
+                <span class="k">&quot;contains&quot;</span>: {
+                  <span class="k">&quot;const&quot;</span>: <span class="s">&quot;private_key_jwt&quot;</span>
+                }
+              }
+            }
+          }
+        },
+        {
+          <span class="k">&quot;required&quot;</span>: [
+            <span class="s">&quot;jwks_uri&quot;</span>
+          ],
+          <span class="k">&quot;not&quot;</span>: {
+            <span class="k">&quot;required&quot;</span>: [
+              <span class="s">&quot;jwks&quot;</span>
+            ]
+          }
+        },
+        {
+          <span class="k">&quot;required&quot;</span>: [
+            <span class="s">&quot;jwks&quot;</span>
+          ],
+          <span class="k">&quot;not&quot;</span>: {
+            <span class="k">&quot;required&quot;</span>: [
+              <span class="s">&quot;jwks_uri&quot;</span>
+            ]
+          }
+        }
+      ]
+    },
+    {
+      <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;actions need private_key_jwt&quot;</span>,
+      <span class="k">&quot;anyOf&quot;</span>: [
+        {
+          <span class="k">&quot;not&quot;</span>: {
+            <span class="k">&quot;required&quot;</span>: [
+              <span class="s">&quot;agent_actions_mcp_url&quot;</span>
+            ]
+          }
+        },
+        {
+          <span class="k">&quot;properties&quot;</span>: {
+            <span class="k">&quot;token_endpoint_auth_methods_supported&quot;</span>: {
+              <span class="k">&quot;contains&quot;</span>: {
+                <span class="k">&quot;const&quot;</span>: <span class="s">&quot;private_key_jwt&quot;</span>
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}</code></pre></figure></details><h2 class="minor" id="jwks">jwks</h2><p>Public JWK Set (provider or site). Section <a href="/developers/specification#83-authenticating-calls">8.3</a>. <a href="/schemas/jwks.schema.json" download>Schema</a> · <a href="/examples/wire/jwks.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>jwks.json<button type="button" class="copy" data-copy="code-jwks-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="jwks.json"><code id="code-jwks-json">{
+  <span class="k">&quot;keys&quot;</span>: [
+    {
+      <span class="k">&quot;kty&quot;</span>: <span class="s">&quot;EC&quot;</span>,
+      <span class="k">&quot;crv&quot;</span>: <span class="s">&quot;P-256&quot;</span>,
+      <span class="k">&quot;kid&quot;</span>: <span class="s">&quot;2026-12&quot;</span>,
+      <span class="k">&quot;use&quot;</span>: <span class="s">&quot;sig&quot;</span>,
+      <span class="k">&quot;alg&quot;</span>: <span class="s">&quot;ES256&quot;</span>,
+      <span class="k">&quot;x&quot;</span>: <span class="s">&quot;f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU&quot;</span>,
+      <span class="k">&quot;y&quot;</span>: <span class="s">&quot;x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0&quot;</span>
+    }
+  ]
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>jwks.schema.json<button type="button" class="copy" data-copy="code-jwks-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="jwks.schema.json"><code id="code-jwks-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/jwks.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;Public JWK Set (provider or site)&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, section 8.3: at least one P-256 signing key with a kid. Other keys may be present and are ignored. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;keys&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;keys&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+      <span class="k">&quot;items&quot;</span>: {
+        <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+        <span class="k">&quot;required&quot;</span>: [
+          <span class="s">&quot;kty&quot;</span>
+        ],
+        <span class="k">&quot;properties&quot;</span>: {
+          <span class="k">&quot;kty&quot;</span>: {
+            <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+            <span class="k">&quot;minLength&quot;</span>: 1
+          },
+          <span class="k">&quot;kid&quot;</span>: {
+            <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+            <span class="k">&quot;minLength&quot;</span>: 1
+          }
+        },
+        <span class="k">&quot;not&quot;</span>: {
+          <span class="k">&quot;anyOf&quot;</span>: [
+            {
+              <span class="k">&quot;required&quot;</span>: [
+                <span class="s">&quot;d&quot;</span>
+              ]
+            },
+            {
+              <span class="k">&quot;required&quot;</span>: [
+                <span class="s">&quot;p&quot;</span>
+              ]
+            },
+            {
+              <span class="k">&quot;required&quot;</span>: [
+                <span class="s">&quot;q&quot;</span>
+              ]
+            },
+            {
+              <span class="k">&quot;required&quot;</span>: [
+                <span class="s">&quot;k&quot;</span>
+              ]
+            }
+          ]
+        }
+      },
+      <span class="k">&quot;minItems&quot;</span>: 1,
+      <span class="k">&quot;contains&quot;</span>: {
+        <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+        <span class="k">&quot;required&quot;</span>: [
+          <span class="s">&quot;kty&quot;</span>,
+          <span class="s">&quot;crv&quot;</span>,
+          <span class="s">&quot;x&quot;</span>,
+          <span class="s">&quot;y&quot;</span>,
+          <span class="s">&quot;kid&quot;</span>
+        ],
+        <span class="k">&quot;properties&quot;</span>: {
+          <span class="k">&quot;kty&quot;</span>: {
+            <span class="k">&quot;const&quot;</span>: <span class="s">&quot;EC&quot;</span>
+          },
+          <span class="k">&quot;crv&quot;</span>: {
+            <span class="k">&quot;const&quot;</span>: <span class="s">&quot;P-256&quot;</span>
+          },
+          <span class="k">&quot;x&quot;</span>: {
+            <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+            <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^[A-Za-z0-9_-]{43}$&quot;</span>
+          },
+          <span class="k">&quot;y&quot;</span>: {
+            <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+            <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^[A-Za-z0-9_-]{43}$&quot;</span>
+          },
+          <span class="k">&quot;kid&quot;</span>: {
+            <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+            <span class="k">&quot;minLength&quot;</span>: 1
+          },
+          <span class="k">&quot;use&quot;</span>: {
+            <span class="k">&quot;const&quot;</span>: <span class="s">&quot;sig&quot;</span>
+          },
+          <span class="k">&quot;alg&quot;</span>: {
+            <span class="k">&quot;const&quot;</span>: <span class="s">&quot;ES256&quot;</span>
+          }
+        },
+        <span class="k">&quot;not&quot;</span>: {
+          <span class="k">&quot;required&quot;</span>: [
+            <span class="s">&quot;d&quot;</span>
+          ]
+        }
+      }
+    }
+  }
+}</code></pre></figure></details><h2 class="minor" id="authorization-request">authorization-request</h2><p>Authorization request query parameters. Section <a href="/developers/specification#61-request">6.1</a>, <a href="/developers/specification#66-people-without-a-handle">6.6</a>. <a href="/schemas/authorization-request.schema.json" download>Schema</a> · <a href="/examples/wire/authorization-request.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>authorization-request.json<button type="button" class="copy" data-copy="code-authorization-request-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="authorization-request.json"><code id="code-authorization-request-json">{
+  <span class="k">&quot;response_type&quot;</span>: <span class="s">&quot;code&quot;</span>,
+  <span class="k">&quot;client_id&quot;</span>: <span class="s">&quot;https://shop.example/.well-known/agent-client/client.json&quot;</span>,
+  <span class="k">&quot;redirect_uri&quot;</span>: <span class="s">&quot;https://shop.example/agent/callback&quot;</span>,
+  <span class="k">&quot;scope&quot;</span>: <span class="s">&quot;openid agent:inbox agent:act&quot;</span>,
+  <span class="k">&quot;resource&quot;</span>: <span class="s">&quot;https://provider.example/agents/alan/a2a&quot;</span>,
+  <span class="k">&quot;login_hint&quot;</span>: <span class="s">&quot;alan@provider.example&quot;</span>,
+  <span class="k">&quot;state&quot;</span>: <span class="s">&quot;AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&quot;</span>,
+  <span class="k">&quot;nonce&quot;</span>: <span class="s">&quot;BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB&quot;</span>,
+  <span class="k">&quot;code_challenge&quot;</span>: <span class="s">&quot;CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC&quot;</span>,
+  <span class="k">&quot;code_challenge_method&quot;</span>: <span class="s">&quot;S256&quot;</span>,
+  <span class="k">&quot;agent_profile_version&quot;</span>: <span class="s">&quot;0.1&quot;</span>
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>authorization-request.schema.json<button type="button" class="copy" data-copy="code-authorization-request-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="authorization-request.schema.json"><code id="code-authorization-request-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/authorization-request.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;Authorization request query parameters&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, sections 2.1, 6.1 and 6.6 (prompt=create). The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;response_type&quot;</span>,
+    <span class="s">&quot;client_id&quot;</span>,
+    <span class="s">&quot;redirect_uri&quot;</span>,
+    <span class="s">&quot;scope&quot;</span>,
+    <span class="s">&quot;state&quot;</span>,
+    <span class="s">&quot;nonce&quot;</span>,
+    <span class="s">&quot;code_challenge&quot;</span>,
+    <span class="s">&quot;code_challenge_method&quot;</span>,
+    <span class="s">&quot;agent_profile_version&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;response_type&quot;</span>: {
+      <span class="k">&quot;const&quot;</span>: <span class="s">&quot;code&quot;</span>
+    },
+    <span class="k">&quot;client_id&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://[^/?#@]+/\\.well-known/agent-client/[^?#]+$&quot;</span>
+    },
+    <span class="k">&quot;redirect_uri&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://&quot;</span>
+    },
+    <span class="k">&quot;scope&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^(?=(.* )?openid( |$))(?=(.* )?agent:inbox( |$))(openid|agent:inbox|agent:act)( (openid|agent:inbox|agent:act))*$&quot;</span>
+    },
+    <span class="k">&quot;resource&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://&quot;</span>
+    },
+    <span class="k">&quot;login_hint&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^([a-z0-9._-]{1,64}@)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$&quot;</span>,
+      <span class="k">&quot;maxLength&quot;</span>: 318
+    },
+    <span class="k">&quot;state&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;minLength&quot;</span>: 1
+    },
+    <span class="k">&quot;nonce&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;minLength&quot;</span>: 1
+    },
+    <span class="k">&quot;code_challenge&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;minLength&quot;</span>: 43,
+      <span class="k">&quot;maxLength&quot;</span>: 43
+    },
+    <span class="k">&quot;code_challenge_method&quot;</span>: {
+      <span class="k">&quot;const&quot;</span>: <span class="s">&quot;S256&quot;</span>
+    },
+    <span class="k">&quot;prompt&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;minLength&quot;</span>: 1
+    },
+    <span class="k">&quot;agent_profile_version&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$&quot;</span>
+    }
+  },
+  <span class="k">&quot;anyOf&quot;</span>: [
+    {
+      <span class="k">&quot;required&quot;</span>: [
+        <span class="s">&quot;resource&quot;</span>,
+        <span class="s">&quot;login_hint&quot;</span>
+      ],
+      <span class="k">&quot;not&quot;</span>: {
+        <span class="k">&quot;properties&quot;</span>: {
+          <span class="k">&quot;prompt&quot;</span>: {
+            <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;(^| )create( |$)&quot;</span>
+          }
+        },
+        <span class="k">&quot;required&quot;</span>: [
+          <span class="s">&quot;prompt&quot;</span>
+        ]
+      }
+    },
+    {
+      <span class="k">&quot;properties&quot;</span>: {
+        <span class="k">&quot;prompt&quot;</span>: {
+          <span class="k">&quot;const&quot;</span>: <span class="s">&quot;create&quot;</span>
+        }
+      },
+      <span class="k">&quot;required&quot;</span>: [
+        <span class="s">&quot;prompt&quot;</span>
+      ],
+      <span class="k">&quot;not&quot;</span>: {
+        <span class="k">&quot;required&quot;</span>: [
+          <span class="s">&quot;resource&quot;</span>
+        ]
+      }
+    }
+  ]
+}</code></pre></figure></details><h2 class="minor" id="authorization-response">authorization-response</h2><p>Authorization response parameters (success). Section <a href="/developers/specification#61-request">6.1</a>. <a href="/schemas/authorization-response.schema.json" download>Schema</a> · <a href="/examples/wire/authorization-response.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>authorization-response.json<button type="button" class="copy" data-copy="code-authorization-response-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="authorization-response.json"><code id="code-authorization-response-json">{
+  <span class="k">&quot;code&quot;</span>: <span class="s">&quot;SplxlOBeZQQYbYS6WxSbIA&quot;</span>,
+  <span class="k">&quot;state&quot;</span>: <span class="s">&quot;AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&quot;</span>,
+  <span class="k">&quot;iss&quot;</span>: <span class="s">&quot;https://provider.example&quot;</span>
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>authorization-response.schema.json<button type="button" class="copy" data-copy="code-authorization-response-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="authorization-response.schema.json"><code id="code-authorization-response-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/authorization-response.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;Authorization response parameters (success)&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, section 6.1. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;code&quot;</span>,
+    <span class="s">&quot;state&quot;</span>,
+    <span class="s">&quot;iss&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;code&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;minLength&quot;</span>: 1
+    },
+    <span class="k">&quot;state&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;minLength&quot;</span>: 1
+    },
+    <span class="k">&quot;iss&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://&quot;</span>
+    }
+  }
+}</code></pre></figure></details><h2 class="minor" id="token-request">token-request</h2><p>Token request form parameters. Section <a href="/developers/specification#61-request">6.1</a>, <a href="/developers/specification#66-people-without-a-handle">6.6</a>. <a href="/schemas/token-request.schema.json" download>Schema</a> · <a href="/examples/wire/token-request.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>token-request.json<button type="button" class="copy" data-copy="code-token-request-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="token-request.json"><code id="code-token-request-json">{
+  <span class="k">&quot;grant_type&quot;</span>: <span class="s">&quot;authorization_code&quot;</span>,
+  <span class="k">&quot;client_id&quot;</span>: <span class="s">&quot;https://shop.example/.well-known/agent-client/client.json&quot;</span>,
+  <span class="k">&quot;code&quot;</span>: <span class="s">&quot;SplxlOBeZQQYbYS6WxSbIA&quot;</span>,
+  <span class="k">&quot;redirect_uri&quot;</span>: <span class="s">&quot;https://shop.example/agent/callback&quot;</span>,
+  <span class="k">&quot;code_verifier&quot;</span>: <span class="s">&quot;DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD&quot;</span>,
+  <span class="k">&quot;resource&quot;</span>: <span class="s">&quot;https://provider.example/agents/alan/a2a&quot;</span>,
+  <span class="k">&quot;client_assertion_type&quot;</span>: <span class="s">&quot;urn:ietf:params:oauth:client-assertion-type:jwt-bearer&quot;</span>,
+  <span class="k">&quot;client_assertion&quot;</span>: <span class="s">&quot;eyJ.eyJ.sig&quot;</span>
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>token-request.schema.json<button type="button" class="copy" data-copy="code-token-request-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="token-request.schema.json"><code id="code-token-request-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/token-request.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;Token request form parameters&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, sections 6.1, 6.4 and 6.6. Only a code exchange after prompt=create omits resource, which this schema cannot check. The method (client assertion or none) is fixed per grant, which this schema cannot express. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;grant_type&quot;</span>,
+    <span class="s">&quot;client_id&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;grant_type&quot;</span>: {
+      <span class="k">&quot;enum&quot;</span>: [
+        <span class="s">&quot;authorization_code&quot;</span>,
+        <span class="s">&quot;refresh_token&quot;</span>
+      ]
+    },
+    <span class="k">&quot;client_id&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://[^/?#@]+/\\.well-known/agent-client/[^?#]+$&quot;</span>
+    },
+    <span class="k">&quot;resource&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://&quot;</span>
+    },
+    <span class="k">&quot;client_assertion_type&quot;</span>: {
+      <span class="k">&quot;const&quot;</span>: <span class="s">&quot;urn:ietf:params:oauth:client-assertion-type:jwt-bearer&quot;</span>
+    },
+    <span class="k">&quot;client_assertion&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;minLength&quot;</span>: 1
+    }
+  },
+  <span class="k">&quot;anyOf&quot;</span>: [
+    {
+      <span class="k">&quot;properties&quot;</span>: {
+        <span class="k">&quot;grant_type&quot;</span>: {
+          <span class="k">&quot;const&quot;</span>: <span class="s">&quot;authorization_code&quot;</span>
+        }
+      },
+      <span class="k">&quot;required&quot;</span>: [
+        <span class="s">&quot;code&quot;</span>,
+        <span class="s">&quot;redirect_uri&quot;</span>,
+        <span class="s">&quot;code_verifier&quot;</span>
+      ]
+    },
+    {
+      <span class="k">&quot;properties&quot;</span>: {
+        <span class="k">&quot;grant_type&quot;</span>: {
+          <span class="k">&quot;const&quot;</span>: <span class="s">&quot;refresh_token&quot;</span>
+        }
+      },
+      <span class="k">&quot;required&quot;</span>: [
+        <span class="s">&quot;refresh_token&quot;</span>,
+        <span class="s">&quot;resource&quot;</span>
+      ]
+    }
+  ],
+  <span class="k">&quot;allOf&quot;</span>: [
+    {
+      <span class="k">&quot;anyOf&quot;</span>: [
+        {
+          <span class="k">&quot;required&quot;</span>: [
+            <span class="s">&quot;client_assertion&quot;</span>,
+            <span class="s">&quot;client_assertion_type&quot;</span>
+          ]
+        },
+        {
+          <span class="k">&quot;not&quot;</span>: {
+            <span class="k">&quot;anyOf&quot;</span>: [
+              {
+                <span class="k">&quot;required&quot;</span>: [
+                  <span class="s">&quot;client_assertion&quot;</span>
+                ]
+              },
+              {
+                <span class="k">&quot;required&quot;</span>: [
+                  <span class="s">&quot;client_assertion_type&quot;</span>
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}</code></pre></figure></details><h2 class="minor" id="client-assertion">client-assertion</h2><p>Client assertion JWT, decoded. Section <a href="/developers/specification#61-request">6.1</a>. <a href="/schemas/client-assertion.schema.json" download>Schema</a> · <a href="/examples/wire/client-assertion.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>client-assertion.json<button type="button" class="copy" data-copy="code-client-assertion-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="client-assertion.json"><code id="code-client-assertion-json">{
+  <span class="k">&quot;header&quot;</span>: {
+    <span class="k">&quot;alg&quot;</span>: <span class="s">&quot;ES256&quot;</span>,
+    <span class="k">&quot;typ&quot;</span>: <span class="s">&quot;client-authentication+jwt&quot;</span>,
+    <span class="k">&quot;kid&quot;</span>: <span class="s">&quot;site-1&quot;</span>
+  },
+  <span class="k">&quot;claims&quot;</span>: {
+    <span class="k">&quot;iss&quot;</span>: <span class="s">&quot;https://shop.example/.well-known/agent-client/client.json&quot;</span>,
+    <span class="k">&quot;sub&quot;</span>: <span class="s">&quot;https://shop.example/.well-known/agent-client/client.json&quot;</span>,
+    <span class="k">&quot;aud&quot;</span>: <span class="s">&quot;https://provider.example&quot;</span>,
+    <span class="k">&quot;jti&quot;</span>: <span class="s">&quot;0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44&quot;</span>,
+    <span class="k">&quot;iat&quot;</span>: 1782000000,
+    <span class="k">&quot;exp&quot;</span>: 1782000060
+  }
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>client-assertion.schema.json<button type="button" class="copy" data-copy="code-client-assertion-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="client-assertion.schema.json"><code id="code-client-assertion-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/client-assertion.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;Client assertion JWT, decoded&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, section 6.1. That exp is at most 60 s after iat, and that both are current within 30 s, cannot be expressed here. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;header&quot;</span>,
+    <span class="s">&quot;claims&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;header&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+      <span class="k">&quot;required&quot;</span>: [
+        <span class="s">&quot;alg&quot;</span>,
+        <span class="s">&quot;kid&quot;</span>
+      ],
+      <span class="k">&quot;properties&quot;</span>: {
+        <span class="k">&quot;alg&quot;</span>: {
+          <span class="k">&quot;const&quot;</span>: <span class="s">&quot;ES256&quot;</span>
+        },
+        <span class="k">&quot;typ&quot;</span>: {
+          <span class="k">&quot;const&quot;</span>: <span class="s">&quot;client-authentication+jwt&quot;</span>
+        },
+        <span class="k">&quot;kid&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;minLength&quot;</span>: 1
+        }
+      }
+    },
+    <span class="k">&quot;claims&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+      <span class="k">&quot;required&quot;</span>: [
+        <span class="s">&quot;iss&quot;</span>,
+        <span class="s">&quot;sub&quot;</span>,
+        <span class="s">&quot;aud&quot;</span>,
+        <span class="s">&quot;jti&quot;</span>,
+        <span class="s">&quot;exp&quot;</span>,
+        <span class="s">&quot;iat&quot;</span>
+      ],
+      <span class="k">&quot;properties&quot;</span>: {
+        <span class="k">&quot;iss&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://[^/?#@]+/\\.well-known/agent-client/[^?#]+$&quot;</span>
+        },
+        <span class="k">&quot;sub&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://[^/?#@]+/\\.well-known/agent-client/[^?#]+$&quot;</span>
+        },
+        <span class="k">&quot;aud&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://&quot;</span>
+        },
+        <span class="k">&quot;jti&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;minLength&quot;</span>: 1
+        },
+        <span class="k">&quot;iat&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;integer&quot;</span>,
+          <span class="k">&quot;minimum&quot;</span>: 0
+        },
+        <span class="k">&quot;exp&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;integer&quot;</span>,
+          <span class="k">&quot;minimum&quot;</span>: 0
+        }
+      }
+    }
+  }
+}</code></pre></figure></details><h2 class="minor" id="token-response">token-response</h2><p>Token response. Section <a href="/developers/specification#64-tokens-and-identity">6.4</a>. <a href="/schemas/token-response.schema.json" download>Schema</a> · <a href="/examples/wire/token-response.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>token-response.json<button type="button" class="copy" data-copy="code-token-response-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="token-response.json"><code id="code-token-response-json">{
+  <span class="k">&quot;access_token&quot;</span>: <span class="s">&quot;SlAV32hkKG&quot;</span>,
+  <span class="k">&quot;token_type&quot;</span>: <span class="s">&quot;Bearer&quot;</span>,
+  <span class="k">&quot;expires_in&quot;</span>: 3600,
+  <span class="k">&quot;refresh_token&quot;</span>: <span class="s">&quot;8xLOxBtZp8&quot;</span>,
+  <span class="k">&quot;id_token&quot;</span>: <span class="s">&quot;eyJ.eyJ.sig&quot;</span>,
+  <span class="k">&quot;scope&quot;</span>: <span class="s">&quot;openid agent:inbox agent:act&quot;</span>
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>token-response.schema.json<button type="button" class="copy" data-copy="code-token-response-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="token-response.schema.json"><code id="code-token-response-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/token-response.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;Token response&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, section 6.4. The answer to a code exchange must contain id_token and refresh_token, and the answer to a refresh may omit both (a public client always gets a new refresh_token, unless its tokens are sender-constrained), which this schema cannot check. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;access_token&quot;</span>,
+    <span class="s">&quot;token_type&quot;</span>,
+    <span class="s">&quot;scope&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;access_token&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;minLength&quot;</span>: 1
+    },
+    <span class="k">&quot;token_type&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^[Bb]earer$&quot;</span>
+    },
+    <span class="k">&quot;expires_in&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;integer&quot;</span>,
+      <span class="k">&quot;minimum&quot;</span>: 0
+    },
+    <span class="k">&quot;refresh_token&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;minLength&quot;</span>: 1
+    },
+    <span class="k">&quot;id_token&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;minLength&quot;</span>: 1
+    },
+    <span class="k">&quot;scope&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^(?=(.* )?openid( |$))(?=(.* )?agent:inbox( |$))(openid|agent:inbox|agent:act)( (openid|agent:inbox|agent:act))*$&quot;</span>
+    }
+  }
+}</code></pre></figure></details><h2 class="minor" id="id-token">id-token</h2><p>ID token, decoded. Section <a href="/developers/specification#64-tokens-and-identity">6.4</a>. <a href="/schemas/id-token.schema.json" download>Schema</a> · <a href="/examples/wire/id-token.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>id-token.json<button type="button" class="copy" data-copy="code-id-token-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="id-token.json"><code id="code-id-token-json">{
+  <span class="k">&quot;header&quot;</span>: {
+    <span class="k">&quot;alg&quot;</span>: <span class="s">&quot;ES256&quot;</span>,
+    <span class="k">&quot;kid&quot;</span>: <span class="s">&quot;2026-12&quot;</span>
+  },
+  <span class="k">&quot;claims&quot;</span>: {
+    <span class="k">&quot;iss&quot;</span>: <span class="s">&quot;https://provider.example&quot;</span>,
+    <span class="k">&quot;sub&quot;</span>: <span class="s">&quot;f4a1c9d0b7e24a6f&quot;</span>,
+    <span class="k">&quot;aud&quot;</span>: <span class="s">&quot;https://shop.example/.well-known/agent-client/client.json&quot;</span>,
+    <span class="k">&quot;exp&quot;</span>: 1782000600,
+    <span class="k">&quot;iat&quot;</span>: 1782000000,
+    <span class="k">&quot;nonce&quot;</span>: <span class="s">&quot;BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB&quot;</span>,
+    <span class="k">&quot;agent_handle&quot;</span>: <span class="s">&quot;alan@provider.example&quot;</span>
+  }
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>id-token.schema.json<button type="button" class="copy" data-copy="code-id-token-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="id-token.schema.json"><code id="code-id-token-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/id-token.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;ID token, decoded&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, section 6.4. The ID token of a code exchange must contain the nonce of the request and one from a refresh may omit it, which this schema cannot check. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;header&quot;</span>,
+    <span class="s">&quot;claims&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;header&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+      <span class="k">&quot;required&quot;</span>: [
+        <span class="s">&quot;alg&quot;</span>
+      ],
+      <span class="k">&quot;properties&quot;</span>: {
+        <span class="k">&quot;alg&quot;</span>: {
+          <span class="k">&quot;const&quot;</span>: <span class="s">&quot;ES256&quot;</span>
+        }
+      }
+    },
+    <span class="k">&quot;claims&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+      <span class="k">&quot;required&quot;</span>: [
+        <span class="s">&quot;iss&quot;</span>,
+        <span class="s">&quot;sub&quot;</span>,
+        <span class="s">&quot;aud&quot;</span>,
+        <span class="s">&quot;exp&quot;</span>,
+        <span class="s">&quot;iat&quot;</span>,
+        <span class="s">&quot;agent_handle&quot;</span>
+      ],
+      <span class="k">&quot;properties&quot;</span>: {
+        <span class="k">&quot;iss&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://&quot;</span>
+        },
+        <span class="k">&quot;sub&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;minLength&quot;</span>: 1
+        },
+        <span class="k">&quot;aud&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: [
+            <span class="s">&quot;string&quot;</span>,
+            <span class="s">&quot;array&quot;</span>
+          ]
+        },
+        <span class="k">&quot;exp&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;integer&quot;</span>,
+          <span class="k">&quot;minimum&quot;</span>: 0
+        },
+        <span class="k">&quot;iat&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;integer&quot;</span>,
+          <span class="k">&quot;minimum&quot;</span>: 0
+        },
+        <span class="k">&quot;nonce&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;minLength&quot;</span>: 1
+        },
+        <span class="k">&quot;agent_handle&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^([a-z0-9._-]{1,64}@)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$&quot;</span>,
+          <span class="k">&quot;maxLength&quot;</span>: 318
+        }
+      }
+    }
+  }
+}</code></pre></figure></details><h2 class="minor" id="revocation-request">revocation-request</h2><p>Revocation request form parameters (RFC 7009). Section <a href="/developers/specification#65-revocation">6.5</a>. <a href="/schemas/revocation-request.schema.json" download>Schema</a> · <a href="/examples/wire/revocation-request.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>revocation-request.json<button type="button" class="copy" data-copy="code-revocation-request-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="revocation-request.json"><code id="code-revocation-request-json">{
+  <span class="k">&quot;token&quot;</span>: <span class="s">&quot;8xLOxBtZp8&quot;</span>,
+  <span class="k">&quot;token_type_hint&quot;</span>: <span class="s">&quot;refresh_token&quot;</span>,
+  <span class="k">&quot;client_id&quot;</span>: <span class="s">&quot;https://shop.example/.well-known/agent-client/client.json&quot;</span>,
+  <span class="k">&quot;client_assertion_type&quot;</span>: <span class="s">&quot;urn:ietf:params:oauth:client-assertion-type:jwt-bearer&quot;</span>,
+  <span class="k">&quot;client_assertion&quot;</span>: <span class="s">&quot;eyJ.eyJ.sig&quot;</span>
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>revocation-request.schema.json<button type="button" class="copy" data-copy="code-revocation-request-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="revocation-request.schema.json"><code id="code-revocation-request-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/revocation-request.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;Revocation request form parameters (RFC 7009)&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, section 6.5. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;token&quot;</span>,
+    <span class="s">&quot;client_id&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;token&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;minLength&quot;</span>: 1
+    },
+    <span class="k">&quot;token_type_hint&quot;</span>: {
+      <span class="k">&quot;enum&quot;</span>: [
+        <span class="s">&quot;refresh_token&quot;</span>,
+        <span class="s">&quot;access_token&quot;</span>
+      ]
+    },
+    <span class="k">&quot;client_id&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://[^/?#@]+/\\.well-known/agent-client/[^?#]+$&quot;</span>
+    },
+    <span class="k">&quot;client_assertion_type&quot;</span>: {
+      <span class="k">&quot;const&quot;</span>: <span class="s">&quot;urn:ietf:params:oauth:client-assertion-type:jwt-bearer&quot;</span>
+    },
+    <span class="k">&quot;client_assertion&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+      <span class="k">&quot;minLength&quot;</span>: 1
+    }
+  },
+  <span class="k">&quot;allOf&quot;</span>: [
+    {
+      <span class="k">&quot;anyOf&quot;</span>: [
+        {
+          <span class="k">&quot;required&quot;</span>: [
+            <span class="s">&quot;client_assertion&quot;</span>,
+            <span class="s">&quot;client_assertion_type&quot;</span>
+          ]
+        },
+        {
+          <span class="k">&quot;not&quot;</span>: {
+            <span class="k">&quot;anyOf&quot;</span>: [
+              {
+                <span class="k">&quot;required&quot;</span>: [
+                  <span class="s">&quot;client_assertion&quot;</span>
+                ]
+              },
+              {
+                <span class="k">&quot;required&quot;</span>: [
+                  <span class="s">&quot;client_assertion_type&quot;</span>
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}</code></pre></figure></details><h2 class="minor" id="send-message-request">send-message-request</h2><p>A2A SendMessage request. Section <a href="/developers/specification#71-sending">7.1</a>. <a href="/schemas/send-message-request.schema.json" download>Schema</a> · <a href="/examples/wire/send-message-request.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>send-message-request.json<button type="button" class="copy" data-copy="code-send-message-request-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="send-message-request.json"><code id="code-send-message-request-json">{
+  <span class="k">&quot;jsonrpc&quot;</span>: <span class="s">&quot;2.0&quot;</span>,
+  <span class="k">&quot;id&quot;</span>: 1,
+  <span class="k">&quot;method&quot;</span>: <span class="s">&quot;SendMessage&quot;</span>,
+  <span class="k">&quot;params&quot;</span>: {
+    <span class="k">&quot;message&quot;</span>: {
+      <span class="k">&quot;messageId&quot;</span>: <span class="s">&quot;0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44&quot;</span>,
+      <span class="k">&quot;role&quot;</span>: <span class="s">&quot;ROLE_USER&quot;</span>,
+      <span class="k">&quot;parts&quot;</span>: [
+        {
+          <span class="k">&quot;text&quot;</span>: <span class="s">&quot;Your order has shipped.&quot;</span>
+        }
+      ]
+    },
+    <span class="k">&quot;configuration&quot;</span>: {
+      <span class="k">&quot;returnImmediately&quot;</span>: true
+    }
+  }
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>send-message-request.schema.json<button type="button" class="copy" data-copy="code-send-message-request-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="send-message-request.schema.json"><code id="code-send-message-request-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/send-message-request.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;A2A SendMessage request&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, section 7.1. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;jsonrpc&quot;</span>,
+    <span class="s">&quot;id&quot;</span>,
+    <span class="s">&quot;method&quot;</span>,
+    <span class="s">&quot;params&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;jsonrpc&quot;</span>: {
+      <span class="k">&quot;const&quot;</span>: <span class="s">&quot;2.0&quot;</span>
+    },
+    <span class="k">&quot;id&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: [
+        <span class="s">&quot;string&quot;</span>,
+        <span class="s">&quot;integer&quot;</span>
+      ]
+    },
+    <span class="k">&quot;method&quot;</span>: {
+      <span class="k">&quot;const&quot;</span>: <span class="s">&quot;SendMessage&quot;</span>
+    },
+    <span class="k">&quot;params&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+      <span class="k">&quot;required&quot;</span>: [
+        <span class="s">&quot;message&quot;</span>,
+        <span class="s">&quot;configuration&quot;</span>
+      ],
+      <span class="k">&quot;properties&quot;</span>: {
+        <span class="k">&quot;tenant&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;minLength&quot;</span>: 1
+        },
+        <span class="k">&quot;message&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+          <span class="k">&quot;required&quot;</span>: [
+            <span class="s">&quot;messageId&quot;</span>,
+            <span class="s">&quot;role&quot;</span>,
+            <span class="s">&quot;parts&quot;</span>
+          ],
+          <span class="k">&quot;properties&quot;</span>: {
+            <span class="k">&quot;messageId&quot;</span>: {
+              <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+              <span class="k">&quot;minLength&quot;</span>: 1
+            },
+            <span class="k">&quot;role&quot;</span>: {
+              <span class="k">&quot;const&quot;</span>: <span class="s">&quot;ROLE_USER&quot;</span>
+            },
+            <span class="k">&quot;parts&quot;</span>: {
+              <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+              <span class="k">&quot;items&quot;</span>: {
+                <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+                <span class="k">&quot;anyOf&quot;</span>: [
+                  {
+                    <span class="k">&quot;required&quot;</span>: [
+                      <span class="s">&quot;text&quot;</span>
+                    ]
+                  },
+                  {
+                    <span class="k">&quot;required&quot;</span>: [
+                      <span class="s">&quot;data&quot;</span>
+                    ]
+                  }
+                ],
+                <span class="k">&quot;properties&quot;</span>: {
+                  <span class="k">&quot;text&quot;</span>: {
+                    <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>
+                  }
+                }
+              },
+              <span class="k">&quot;minItems&quot;</span>: 1
+            }
+          },
+          <span class="k">&quot;not&quot;</span>: {
+            <span class="k">&quot;required&quot;</span>: [
+              <span class="s">&quot;taskId&quot;</span>
+            ]
+          }
+        },
+        <span class="k">&quot;configuration&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+          <span class="k">&quot;required&quot;</span>: [
+            <span class="s">&quot;returnImmediately&quot;</span>
+          ],
+          <span class="k">&quot;properties&quot;</span>: {
+            <span class="k">&quot;returnImmediately&quot;</span>: {
+              <span class="k">&quot;const&quot;</span>: true
+            }
+          }
+        }
+      }
+    }
+  }
+}</code></pre></figure></details><h2 class="minor" id="send-message-response">send-message-response</h2><p>A2A SendMessage response. Section <a href="/developers/specification#71-sending">7.1</a>. <a href="/schemas/send-message-response.schema.json" download>Schema</a> · <a href="/examples/wire/send-message-response.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>send-message-response.json<button type="button" class="copy" data-copy="code-send-message-response-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="send-message-response.json"><code id="code-send-message-response-json">{
+  <span class="k">&quot;jsonrpc&quot;</span>: <span class="s">&quot;2.0&quot;</span>,
+  <span class="k">&quot;id&quot;</span>: 1,
+  <span class="k">&quot;result&quot;</span>: {
+    <span class="k">&quot;task&quot;</span>: {
+      <span class="k">&quot;id&quot;</span>: <span class="s">&quot;task-123&quot;</span>,
+      <span class="k">&quot;status&quot;</span>: {
+        <span class="k">&quot;state&quot;</span>: <span class="s">&quot;TASK_STATE_WORKING&quot;</span>
+      },
+      <span class="k">&quot;metadata&quot;</span>: {
+        <span class="k">&quot;agent_reply_until&quot;</span>: <span class="s">&quot;2027-01-05T00:00:00Z&quot;</span>
+      }
+    }
+  }
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>send-message-response.schema.json<button type="button" class="copy" data-copy="code-send-message-response-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="send-message-response.schema.json"><code id="code-send-message-response-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/send-message-response.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;A2A SendMessage response&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, section 7.1. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;jsonrpc&quot;</span>,
+    <span class="s">&quot;id&quot;</span>,
+    <span class="s">&quot;result&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;jsonrpc&quot;</span>: {
+      <span class="k">&quot;const&quot;</span>: <span class="s">&quot;2.0&quot;</span>
+    },
+    <span class="k">&quot;id&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: [
+        <span class="s">&quot;string&quot;</span>,
+        <span class="s">&quot;integer&quot;</span>
+      ]
+    },
+    <span class="k">&quot;result&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+      <span class="k">&quot;required&quot;</span>: [
+        <span class="s">&quot;task&quot;</span>
+      ],
+      <span class="k">&quot;properties&quot;</span>: {
+        <span class="k">&quot;task&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+          <span class="k">&quot;required&quot;</span>: [
+            <span class="s">&quot;id&quot;</span>,
+            <span class="s">&quot;status&quot;</span>,
+            <span class="s">&quot;metadata&quot;</span>
+          ],
+          <span class="k">&quot;properties&quot;</span>: {
+            <span class="k">&quot;id&quot;</span>: {
+              <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+              <span class="k">&quot;minLength&quot;</span>: 1
+            },
+            <span class="k">&quot;status&quot;</span>: {
+              <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+              <span class="k">&quot;required&quot;</span>: [
+                <span class="s">&quot;state&quot;</span>
+              ],
+              <span class="k">&quot;properties&quot;</span>: {
+                <span class="k">&quot;state&quot;</span>: {
+                  <span class="k">&quot;enum&quot;</span>: [
+                    <span class="s">&quot;TASK_STATE_WORKING&quot;</span>,
+                    <span class="s">&quot;TASK_STATE_COMPLETED&quot;</span>
+                  ]
+                }
+              }
+            },
+            <span class="k">&quot;metadata&quot;</span>: {
+              <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+              <span class="k">&quot;required&quot;</span>: [
+                <span class="s">&quot;agent_reply_until&quot;</span>
+              ],
+              <span class="k">&quot;properties&quot;</span>: {
+                <span class="k">&quot;agent_reply_until&quot;</span>: {
+                  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+                  <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?(Z|[+-]\\d\\d:\\d\\d)$&quot;</span>
+                }
+              }
+            },
+            <span class="k">&quot;artifacts&quot;</span>: {
+              <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+              <span class="k">&quot;items&quot;</span>: {
+                <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+                <span class="k">&quot;required&quot;</span>: [
+                  <span class="s">&quot;artifactId&quot;</span>,
+                  <span class="s">&quot;parts&quot;</span>
+                ],
+                <span class="k">&quot;properties&quot;</span>: {
+                  <span class="k">&quot;artifactId&quot;</span>: {
+                    <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+                    <span class="k">&quot;minLength&quot;</span>: 1
+                  },
+                  <span class="k">&quot;parts&quot;</span>: {
+                    <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+                    <span class="k">&quot;items&quot;</span>: {
+                      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+                      <span class="k">&quot;required&quot;</span>: [
+                        <span class="s">&quot;text&quot;</span>
+                      ],
+                      <span class="k">&quot;properties&quot;</span>: {
+                        <span class="k">&quot;text&quot;</span>: {
+                          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>
+                        }
+                      }
+                    },
+                    <span class="k">&quot;minItems&quot;</span>: 1
+                  },
+                  <span class="k">&quot;metadata&quot;</span>: {
+                    <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+                    <span class="k">&quot;required&quot;</span>: [],
+                    <span class="k">&quot;properties&quot;</span>: {
+                      <span class="k">&quot;agent_ai_generated&quot;</span>: {
+                        <span class="k">&quot;type&quot;</span>: <span class="s">&quot;boolean&quot;</span>
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}</code></pre></figure></details><h2 class="minor" id="get-task-request">get-task-request</h2><p>A2A GetTask request. Section <a href="/developers/specification#72-replies">7.2</a>. <a href="/schemas/get-task-request.schema.json" download>Schema</a> · <a href="/examples/wire/get-task-request.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>get-task-request.json<button type="button" class="copy" data-copy="code-get-task-request-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="get-task-request.json"><code id="code-get-task-request-json">{
+  <span class="k">&quot;jsonrpc&quot;</span>: <span class="s">&quot;2.0&quot;</span>,
+  <span class="k">&quot;id&quot;</span>: 2,
+  <span class="k">&quot;method&quot;</span>: <span class="s">&quot;GetTask&quot;</span>,
+  <span class="k">&quot;params&quot;</span>: {
+    <span class="k">&quot;id&quot;</span>: <span class="s">&quot;task-123&quot;</span>
+  }
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>get-task-request.schema.json<button type="button" class="copy" data-copy="code-get-task-request-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="get-task-request.schema.json"><code id="code-get-task-request-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/get-task-request.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;A2A GetTask request&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, section 7.2. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;jsonrpc&quot;</span>,
+    <span class="s">&quot;id&quot;</span>,
+    <span class="s">&quot;method&quot;</span>,
+    <span class="s">&quot;params&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;jsonrpc&quot;</span>: {
+      <span class="k">&quot;const&quot;</span>: <span class="s">&quot;2.0&quot;</span>
+    },
+    <span class="k">&quot;id&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: [
+        <span class="s">&quot;string&quot;</span>,
+        <span class="s">&quot;integer&quot;</span>
+      ]
+    },
+    <span class="k">&quot;method&quot;</span>: {
+      <span class="k">&quot;const&quot;</span>: <span class="s">&quot;GetTask&quot;</span>
+    },
+    <span class="k">&quot;params&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+      <span class="k">&quot;required&quot;</span>: [
+        <span class="s">&quot;id&quot;</span>
+      ],
+      <span class="k">&quot;properties&quot;</span>: {
+        <span class="k">&quot;id&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;minLength&quot;</span>: 1
+        },
+        <span class="k">&quot;tenant&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;minLength&quot;</span>: 1
+        }
+      }
+    }
+  }
+}</code></pre></figure></details><h2 class="minor" id="get-task-response">get-task-response</h2><p>A2A GetTask response with an owner-approved reply. Section <a href="/developers/specification#72-replies">7.2</a>. <a href="/schemas/get-task-response.schema.json" download>Schema</a> · <a href="/examples/wire/get-task-response.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>get-task-response.json<button type="button" class="copy" data-copy="code-get-task-response-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="get-task-response.json"><code id="code-get-task-response-json">{
+  <span class="k">&quot;jsonrpc&quot;</span>: <span class="s">&quot;2.0&quot;</span>,
+  <span class="k">&quot;id&quot;</span>: 2,
+  <span class="k">&quot;result&quot;</span>: {
+    <span class="k">&quot;id&quot;</span>: <span class="s">&quot;task-123&quot;</span>,
+    <span class="k">&quot;status&quot;</span>: {
+      <span class="k">&quot;state&quot;</span>: <span class="s">&quot;TASK_STATE_WORKING&quot;</span>
+    },
+    <span class="k">&quot;metadata&quot;</span>: {
+      <span class="k">&quot;agent_reply_until&quot;</span>: <span class="s">&quot;2027-01-05T00:00:00Z&quot;</span>
+    },
+    <span class="k">&quot;artifacts&quot;</span>: [
+      {
+        <span class="k">&quot;artifactId&quot;</span>: <span class="s">&quot;reply-1&quot;</span>,
+        <span class="k">&quot;parts&quot;</span>: [
+          {
+            <span class="k">&quot;text&quot;</span>: <span class="s">&quot;Thanks, received.&quot;</span>
+          }
+        ],
+        <span class="k">&quot;metadata&quot;</span>: {
+          <span class="k">&quot;agent_ai_generated&quot;</span>: true
+        }
+      }
+    ]
+  }
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>get-task-response.schema.json<button type="button" class="copy" data-copy="code-get-task-response-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="get-task-response.schema.json"><code id="code-get-task-response-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/get-task-response.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;A2A GetTask response with an owner-approved reply&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, section 7.2. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;jsonrpc&quot;</span>,
+    <span class="s">&quot;id&quot;</span>,
+    <span class="s">&quot;result&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;jsonrpc&quot;</span>: {
+      <span class="k">&quot;const&quot;</span>: <span class="s">&quot;2.0&quot;</span>
+    },
+    <span class="k">&quot;id&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: [
+        <span class="s">&quot;string&quot;</span>,
+        <span class="s">&quot;integer&quot;</span>
+      ]
+    },
+    <span class="k">&quot;result&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+      <span class="k">&quot;required&quot;</span>: [
+        <span class="s">&quot;id&quot;</span>,
+        <span class="s">&quot;status&quot;</span>,
+        <span class="s">&quot;metadata&quot;</span>
+      ],
+      <span class="k">&quot;properties&quot;</span>: {
+        <span class="k">&quot;id&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;minLength&quot;</span>: 1
+        },
+        <span class="k">&quot;status&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+          <span class="k">&quot;required&quot;</span>: [
+            <span class="s">&quot;state&quot;</span>
+          ],
+          <span class="k">&quot;properties&quot;</span>: {
+            <span class="k">&quot;state&quot;</span>: {
+              <span class="k">&quot;enum&quot;</span>: [
+                <span class="s">&quot;TASK_STATE_WORKING&quot;</span>,
+                <span class="s">&quot;TASK_STATE_COMPLETED&quot;</span>
+              ]
+            }
+          }
+        },
+        <span class="k">&quot;metadata&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+          <span class="k">&quot;required&quot;</span>: [
+            <span class="s">&quot;agent_reply_until&quot;</span>
+          ],
+          <span class="k">&quot;properties&quot;</span>: {
+            <span class="k">&quot;agent_reply_until&quot;</span>: {
+              <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+              <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?(Z|[+-]\\d\\d:\\d\\d)$&quot;</span>
+            }
+          }
+        },
+        <span class="k">&quot;artifacts&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+          <span class="k">&quot;items&quot;</span>: {
+            <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+            <span class="k">&quot;required&quot;</span>: [
+              <span class="s">&quot;artifactId&quot;</span>,
+              <span class="s">&quot;parts&quot;</span>
+            ],
+            <span class="k">&quot;properties&quot;</span>: {
+              <span class="k">&quot;artifactId&quot;</span>: {
+                <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+                <span class="k">&quot;minLength&quot;</span>: 1
+              },
+              <span class="k">&quot;parts&quot;</span>: {
+                <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+                <span class="k">&quot;items&quot;</span>: {
+                  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+                  <span class="k">&quot;required&quot;</span>: [
+                    <span class="s">&quot;text&quot;</span>
+                  ],
+                  <span class="k">&quot;properties&quot;</span>: {
+                    <span class="k">&quot;text&quot;</span>: {
+                      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>
+                    }
+                  }
+                },
+                <span class="k">&quot;minItems&quot;</span>: 1
+              },
+              <span class="k">&quot;metadata&quot;</span>: {
+                <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+                <span class="k">&quot;required&quot;</span>: [],
+                <span class="k">&quot;properties&quot;</span>: {
+                  <span class="k">&quot;agent_ai_generated&quot;</span>: {
+                    <span class="k">&quot;type&quot;</span>: <span class="s">&quot;boolean&quot;</span>
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}</code></pre></figure></details><h2 class="minor" id="tools-list-request">tools-list-request</h2><p>MCP tools/list request body. Section <a href="/developers/specification#81-roles">8.1</a>. <a href="/schemas/tools-list-request.schema.json" download>Schema</a> · <a href="/examples/wire/tools-list-request.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>tools-list-request.json<button type="button" class="copy" data-copy="code-tools-list-request-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="tools-list-request.json"><code id="code-tools-list-request-json">{
+  <span class="k">&quot;jsonrpc&quot;</span>: <span class="s">&quot;2.0&quot;</span>,
+  <span class="k">&quot;id&quot;</span>: 1,
+  <span class="k">&quot;method&quot;</span>: <span class="s">&quot;tools/list&quot;</span>,
+  <span class="k">&quot;params&quot;</span>: {
+    <span class="k">&quot;_meta&quot;</span>: {
+      <span class="k">&quot;io.modelcontextprotocol/protocolVersion&quot;</span>: <span class="s">&quot;2026-07-28&quot;</span>,
+      <span class="k">&quot;io.modelcontextprotocol/clientInfo&quot;</span>: {
+        <span class="k">&quot;name&quot;</span>: <span class="s">&quot;ExampleProvider&quot;</span>,
+        <span class="k">&quot;version&quot;</span>: <span class="s">&quot;1.0&quot;</span>
+      },
+      <span class="k">&quot;io.modelcontextprotocol/clientCapabilities&quot;</span>: {}
+    }
+  }
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>tools-list-request.schema.json<button type="button" class="copy" data-copy="code-tools-list-request-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="tools-list-request.schema.json"><code id="code-tools-list-request-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/tools-list-request.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;MCP tools/list request body&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, section 8.1. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;jsonrpc&quot;</span>,
+    <span class="s">&quot;id&quot;</span>,
+    <span class="s">&quot;method&quot;</span>,
+    <span class="s">&quot;params&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;jsonrpc&quot;</span>: {
+      <span class="k">&quot;const&quot;</span>: <span class="s">&quot;2.0&quot;</span>
+    },
+    <span class="k">&quot;id&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: [
+        <span class="s">&quot;string&quot;</span>,
+        <span class="s">&quot;integer&quot;</span>
+      ]
+    },
+    <span class="k">&quot;method&quot;</span>: {
+      <span class="k">&quot;const&quot;</span>: <span class="s">&quot;tools/list&quot;</span>
+    },
+    <span class="k">&quot;params&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+      <span class="k">&quot;required&quot;</span>: [
+        <span class="s">&quot;_meta&quot;</span>
+      ],
+      <span class="k">&quot;properties&quot;</span>: {
+        <span class="k">&quot;_meta&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+          <span class="k">&quot;required&quot;</span>: [
+            <span class="s">&quot;io.modelcontextprotocol/protocolVersion&quot;</span>,
+            <span class="s">&quot;io.modelcontextprotocol/clientCapabilities&quot;</span>
+          ],
+          <span class="k">&quot;properties&quot;</span>: {
+            <span class="k">&quot;io.modelcontextprotocol/protocolVersion&quot;</span>: {
+              <span class="k">&quot;const&quot;</span>: <span class="s">&quot;2026-07-28&quot;</span>
+            },
+            <span class="k">&quot;io.modelcontextprotocol/clientCapabilities&quot;</span>: {
+              <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+              <span class="k">&quot;not&quot;</span>: {
+                <span class="k">&quot;anyOf&quot;</span>: [
+                  {
+                    <span class="k">&quot;required&quot;</span>: [
+                      <span class="s">&quot;sampling&quot;</span>
+                    ]
+                  },
+                  {
+                    <span class="k">&quot;required&quot;</span>: [
+                      <span class="s">&quot;elicitation&quot;</span>
+                    ]
+                  },
+                  {
+                    <span class="k">&quot;required&quot;</span>: [
+                      <span class="s">&quot;roots&quot;</span>
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        <span class="k">&quot;cursor&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>
+        }
+      }
+    }
+  }
+}</code></pre></figure></details><h2 class="minor" id="tools-list-response">tools-list-response</h2><p>MCP tools/list response. Section <a href="/developers/specification#81-roles">8.1</a>. <a href="/schemas/tools-list-response.schema.json" download>Schema</a> · <a href="/examples/wire/tools-list-response.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>tools-list-response.json<button type="button" class="copy" data-copy="code-tools-list-response-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="tools-list-response.json"><code id="code-tools-list-response-json">{
+  <span class="k">&quot;jsonrpc&quot;</span>: <span class="s">&quot;2.0&quot;</span>,
+  <span class="k">&quot;id&quot;</span>: 1,
+  <span class="k">&quot;result&quot;</span>: {
+    <span class="k">&quot;resultType&quot;</span>: <span class="s">&quot;complete&quot;</span>,
+    <span class="k">&quot;ttlMs&quot;</span>: 0,
+    <span class="k">&quot;cacheScope&quot;</span>: <span class="s">&quot;private&quot;</span>,
+    <span class="k">&quot;tools&quot;</span>: [
+      {
+        <span class="k">&quot;name&quot;</span>: <span class="s">&quot;cancel_order&quot;</span>,
+        <span class="k">&quot;description&quot;</span>: <span class="s">&quot;Cancels an order that has not shipped. This cannot be undone.&quot;</span>,
+        <span class="k">&quot;inputSchema&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+          <span class="k">&quot;properties&quot;</span>: {
+            <span class="k">&quot;order_id&quot;</span>: {
+              <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>
+            }
+          },
+          <span class="k">&quot;required&quot;</span>: [
+            <span class="s">&quot;order_id&quot;</span>
+          ],
+          <span class="k">&quot;additionalProperties&quot;</span>: false
+        }
+      }
+    ]
+  }
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>tools-list-response.schema.json<button type="button" class="copy" data-copy="code-tools-list-response-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="tools-list-response.schema.json"><code id="code-tools-list-response-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/tools-list-response.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;MCP tools/list response&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, section 8.1. The nesting, $ref cycle and size limits on inputSchema cannot be expressed here. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;jsonrpc&quot;</span>,
+    <span class="s">&quot;id&quot;</span>,
+    <span class="s">&quot;result&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;jsonrpc&quot;</span>: {
+      <span class="k">&quot;const&quot;</span>: <span class="s">&quot;2.0&quot;</span>
+    },
+    <span class="k">&quot;id&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: [
+        <span class="s">&quot;string&quot;</span>,
+        <span class="s">&quot;integer&quot;</span>
+      ]
+    },
+    <span class="k">&quot;result&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+      <span class="k">&quot;required&quot;</span>: [
+        <span class="s">&quot;resultType&quot;</span>,
+        <span class="s">&quot;tools&quot;</span>,
+        <span class="s">&quot;ttlMs&quot;</span>,
+        <span class="s">&quot;cacheScope&quot;</span>
+      ],
+      <span class="k">&quot;properties&quot;</span>: {
+        <span class="k">&quot;resultType&quot;</span>: {
+          <span class="k">&quot;const&quot;</span>: <span class="s">&quot;complete&quot;</span>
+        },
+        <span class="k">&quot;tools&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+          <span class="k">&quot;items&quot;</span>: {
+            <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+            <span class="k">&quot;required&quot;</span>: [
+              <span class="s">&quot;name&quot;</span>,
+              <span class="s">&quot;inputSchema&quot;</span>
+            ],
+            <span class="k">&quot;properties&quot;</span>: {
+              <span class="k">&quot;name&quot;</span>: {
+                <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+                <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^[A-Za-z0-9_.-]{1,64}$&quot;</span>
+              },
+              <span class="k">&quot;description&quot;</span>: {
+                <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>
+              },
+              <span class="k">&quot;inputSchema&quot;</span>: {
+                <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>
+              }
+            }
+          },
+          <span class="k">&quot;maxItems&quot;</span>: 50
+        },
+        <span class="k">&quot;ttlMs&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;integer&quot;</span>,
+          <span class="k">&quot;minimum&quot;</span>: 0
+        },
+        <span class="k">&quot;cacheScope&quot;</span>: {
+          <span class="k">&quot;enum&quot;</span>: [
+            <span class="s">&quot;public&quot;</span>,
+            <span class="s">&quot;private&quot;</span>
+          ]
+        },
+        <span class="k">&quot;nextCursor&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>
+        }
+      }
+    }
+  }
+}</code></pre></figure></details><h2 class="minor" id="tools-call-request">tools-call-request</h2><p>MCP tools/call request body. Section <a href="/developers/specification#81-roles">8.1</a>. <a href="/schemas/tools-call-request.schema.json" download>Schema</a> · <a href="/examples/wire/tools-call-request.json" download>Example</a> · <a href="/examples/wire/tools-call-request.body" download>Exact bytes</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>tools-call-request.json<button type="button" class="copy" data-copy="code-tools-call-request-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="tools-call-request.json"><code id="code-tools-call-request-json">{
+  <span class="k">&quot;jsonrpc&quot;</span>: <span class="s">&quot;2.0&quot;</span>,
+  <span class="k">&quot;id&quot;</span>: 1,
+  <span class="k">&quot;method&quot;</span>: <span class="s">&quot;tools/call&quot;</span>,
+  <span class="k">&quot;params&quot;</span>: {
+    <span class="k">&quot;name&quot;</span>: <span class="s">&quot;cancel_order&quot;</span>,
+    <span class="k">&quot;arguments&quot;</span>: {
+      <span class="k">&quot;order_id&quot;</span>: <span class="s">&quot;A-100&quot;</span>
+    },
+    <span class="k">&quot;_meta&quot;</span>: {
+      <span class="k">&quot;io.modelcontextprotocol/protocolVersion&quot;</span>: <span class="s">&quot;2026-07-28&quot;</span>,
+      <span class="k">&quot;io.modelcontextprotocol/clientInfo&quot;</span>: {
+        <span class="k">&quot;name&quot;</span>: <span class="s">&quot;ExampleProvider&quot;</span>,
+        <span class="k">&quot;version&quot;</span>: <span class="s">&quot;1.0&quot;</span>
+      },
+      <span class="k">&quot;io.modelcontextprotocol/clientCapabilities&quot;</span>: {}
+    }
+  }
+}</code></pre></figure></details><details class="fold"><summary>Exact bytes</summary><figure class="code"><figcaption>tools-call-request.body<button type="button" class="copy" data-copy="code-tools-call-request-body" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="tools-call-request.body"><code id="code-tools-call-request-body">{<span class="k">&quot;jsonrpc&quot;</span>:<span class="s">&quot;2.0&quot;</span>,<span class="k">&quot;id&quot;</span>:1,<span class="k">&quot;method&quot;</span>:<span class="s">&quot;tools/call&quot;</span>,<span class="k">&quot;params&quot;</span>:{<span class="k">&quot;name&quot;</span>:<span class="s">&quot;cancel_order&quot;</span>,<span class="k">&quot;arguments&quot;</span>:{<span class="k">&quot;order_id&quot;</span>:<span class="s">&quot;A-100&quot;</span>},<span class="k">&quot;_meta&quot;</span>:{<span class="k">&quot;io.modelcontextprotocol/protocolVersion&quot;</span>:<span class="s">&quot;2026-07-28&quot;</span>,<span class="k">&quot;io.modelcontextprotocol/clientInfo&quot;</span>:{<span class="k">&quot;name&quot;</span>:<span class="s">&quot;ExampleProvider&quot;</span>,<span class="k">&quot;version&quot;</span>:<span class="s">&quot;1.0&quot;</span>},<span class="k">&quot;io.modelcontextprotocol/clientCapabilities&quot;</span>:{}}}}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>tools-call-request.schema.json<button type="button" class="copy" data-copy="code-tools-call-request-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="tools-call-request.schema.json"><code id="code-tools-call-request-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/tools-call-request.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;MCP tools/call request body&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, section 8.1. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;jsonrpc&quot;</span>,
+    <span class="s">&quot;id&quot;</span>,
+    <span class="s">&quot;method&quot;</span>,
+    <span class="s">&quot;params&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;jsonrpc&quot;</span>: {
+      <span class="k">&quot;const&quot;</span>: <span class="s">&quot;2.0&quot;</span>
+    },
+    <span class="k">&quot;id&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: [
+        <span class="s">&quot;string&quot;</span>,
+        <span class="s">&quot;integer&quot;</span>
+      ]
+    },
+    <span class="k">&quot;method&quot;</span>: {
+      <span class="k">&quot;const&quot;</span>: <span class="s">&quot;tools/call&quot;</span>
+    },
+    <span class="k">&quot;params&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+      <span class="k">&quot;required&quot;</span>: [
+        <span class="s">&quot;name&quot;</span>,
+        <span class="s">&quot;arguments&quot;</span>,
+        <span class="s">&quot;_meta&quot;</span>
+      ],
+      <span class="k">&quot;properties&quot;</span>: {
+        <span class="k">&quot;name&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^[A-Za-z0-9_.-]{1,64}$&quot;</span>
+        },
+        <span class="k">&quot;arguments&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>
+        },
+        <span class="k">&quot;_meta&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+          <span class="k">&quot;required&quot;</span>: [
+            <span class="s">&quot;io.modelcontextprotocol/protocolVersion&quot;</span>,
+            <span class="s">&quot;io.modelcontextprotocol/clientCapabilities&quot;</span>
+          ],
+          <span class="k">&quot;properties&quot;</span>: {
+            <span class="k">&quot;io.modelcontextprotocol/protocolVersion&quot;</span>: {
+              <span class="k">&quot;const&quot;</span>: <span class="s">&quot;2026-07-28&quot;</span>
+            },
+            <span class="k">&quot;io.modelcontextprotocol/clientCapabilities&quot;</span>: {
+              <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+              <span class="k">&quot;not&quot;</span>: {
+                <span class="k">&quot;anyOf&quot;</span>: [
+                  {
+                    <span class="k">&quot;required&quot;</span>: [
+                      <span class="s">&quot;sampling&quot;</span>
+                    ]
+                  },
+                  {
+                    <span class="k">&quot;required&quot;</span>: [
+                      <span class="s">&quot;elicitation&quot;</span>
+                    ]
+                  },
+                  {
+                    <span class="k">&quot;required&quot;</span>: [
+                      <span class="s">&quot;roots&quot;</span>
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}</code></pre></figure></details><h2 class="minor" id="tools-call-response">tools-call-response</h2><p>MCP tools/call response. Section <a href="/developers/specification#84-results">8.4</a>. <a href="/schemas/tools-call-response.schema.json" download>Schema</a> · <a href="/examples/wire/tools-call-response.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>tools-call-response.json<button type="button" class="copy" data-copy="code-tools-call-response-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="tools-call-response.json"><code id="code-tools-call-response-json">{
+  <span class="k">&quot;jsonrpc&quot;</span>: <span class="s">&quot;2.0&quot;</span>,
+  <span class="k">&quot;id&quot;</span>: 1,
+  <span class="k">&quot;result&quot;</span>: {
+    <span class="k">&quot;resultType&quot;</span>: <span class="s">&quot;complete&quot;</span>,
+    <span class="k">&quot;content&quot;</span>: [
+      {
+        <span class="k">&quot;type&quot;</span>: <span class="s">&quot;text&quot;</span>,
+        <span class="k">&quot;text&quot;</span>: <span class="s">&quot;Order A-100 cancelled.&quot;</span>
+      }
+    ]
+  }
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>tools-call-response.schema.json<button type="button" class="copy" data-copy="code-tools-call-response-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="tools-call-response.schema.json"><code id="code-tools-call-response-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/tools-call-response.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;MCP tools/call response&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, section 8.4. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;jsonrpc&quot;</span>,
+    <span class="s">&quot;id&quot;</span>,
+    <span class="s">&quot;result&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;jsonrpc&quot;</span>: {
+      <span class="k">&quot;const&quot;</span>: <span class="s">&quot;2.0&quot;</span>
+    },
+    <span class="k">&quot;id&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: [
+        <span class="s">&quot;string&quot;</span>,
+        <span class="s">&quot;integer&quot;</span>
+      ]
+    },
+    <span class="k">&quot;result&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+      <span class="k">&quot;required&quot;</span>: [
+        <span class="s">&quot;resultType&quot;</span>,
+        <span class="s">&quot;content&quot;</span>
+      ],
+      <span class="k">&quot;properties&quot;</span>: {
+        <span class="k">&quot;resultType&quot;</span>: {
+          <span class="k">&quot;const&quot;</span>: <span class="s">&quot;complete&quot;</span>
+        },
+        <span class="k">&quot;content&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;array&quot;</span>,
+          <span class="k">&quot;items&quot;</span>: {
+            <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>
+          }
+        },
+        <span class="k">&quot;isError&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;boolean&quot;</span>
+        }
+      }
+    }
+  }
+}</code></pre></figure></details><h2 class="minor" id="call-error">call-error</h2><p>MCP error response to a call. Section <a href="/developers/specification#85-errors-and-retries-of-calls">8.5</a>. <a href="/schemas/call-error.schema.json" download>Schema</a> · <a href="/examples/wire/call-error.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>call-error.json<button type="button" class="copy" data-copy="code-call-error-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="call-error.json"><code id="code-call-error-json">{
+  <span class="k">&quot;jsonrpc&quot;</span>: <span class="s">&quot;2.0&quot;</span>,
+  <span class="k">&quot;id&quot;</span>: 1,
+  <span class="k">&quot;error&quot;</span>: {
+    <span class="k">&quot;code&quot;</span>: 40901,
+    <span class="k">&quot;message&quot;</span>: <span class="s">&quot;This approval_id was used for another call&quot;</span>,
+    <span class="k">&quot;data&quot;</span>: {
+      <span class="k">&quot;reason&quot;</span>: <span class="s">&quot;approval_conflict&quot;</span>
+    }
+  }
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>call-error.schema.json<button type="button" class="copy" data-copy="code-call-error-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="call-error.schema.json"><code id="code-call-error-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/call-error.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;MCP error response to a call&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, section 8.5. The two reasons are sent with HTTP status 409; other errors are those of MCP. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;jsonrpc&quot;</span>,
+    <span class="s">&quot;error&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;jsonrpc&quot;</span>: {
+      <span class="k">&quot;const&quot;</span>: <span class="s">&quot;2.0&quot;</span>
+    },
+    <span class="k">&quot;id&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: [
+        <span class="s">&quot;string&quot;</span>,
+        <span class="s">&quot;integer&quot;</span>
+      ]
+    },
+    <span class="k">&quot;error&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+      <span class="k">&quot;required&quot;</span>: [
+        <span class="s">&quot;code&quot;</span>,
+        <span class="s">&quot;message&quot;</span>
+      ],
+      <span class="k">&quot;properties&quot;</span>: {
+        <span class="k">&quot;code&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;integer&quot;</span>
+        },
+        <span class="k">&quot;message&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>
+        },
+        <span class="k">&quot;data&quot;</span>: {}
+      },
+      <span class="k">&quot;anyOf&quot;</span>: [
+        {
+          <span class="k">&quot;properties&quot;</span>: {
+            <span class="k">&quot;code&quot;</span>: {
+              <span class="k">&quot;const&quot;</span>: 40901
+            },
+            <span class="k">&quot;data&quot;</span>: {
+              <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+              <span class="k">&quot;required&quot;</span>: [
+                <span class="s">&quot;reason&quot;</span>
+              ],
+              <span class="k">&quot;properties&quot;</span>: {
+                <span class="k">&quot;reason&quot;</span>: {
+                  <span class="k">&quot;const&quot;</span>: <span class="s">&quot;approval_conflict&quot;</span>
+                }
+              }
+            }
+          },
+          <span class="k">&quot;required&quot;</span>: [
+            <span class="s">&quot;data&quot;</span>
+          ]
+        },
+        {
+          <span class="k">&quot;properties&quot;</span>: {
+            <span class="k">&quot;code&quot;</span>: {
+              <span class="k">&quot;const&quot;</span>: 40902
+            },
+            <span class="k">&quot;data&quot;</span>: {
+              <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+              <span class="k">&quot;required&quot;</span>: [
+                <span class="s">&quot;reason&quot;</span>
+              ],
+              <span class="k">&quot;properties&quot;</span>: {
+                <span class="k">&quot;reason&quot;</span>: {
+                  <span class="k">&quot;const&quot;</span>: <span class="s">&quot;approval_in_progress&quot;</span>
+                }
+              }
+            }
+          },
+          <span class="k">&quot;required&quot;</span>: [
+            <span class="s">&quot;data&quot;</span>
+          ]
+        },
+        {
+          <span class="k">&quot;not&quot;</span>: {
+            <span class="k">&quot;properties&quot;</span>: {
+              <span class="k">&quot;code&quot;</span>: {
+                <span class="k">&quot;enum&quot;</span>: [
+                  40901,
+                  40902
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}</code></pre></figure></details><h2 class="minor" id="call-token">call-token</h2><p>Call token JWT, decoded. Section <a href="/developers/specification#83-authenticating-calls">8.3</a>. <a href="/schemas/call-token.schema.json" download>Schema</a> · <a href="/examples/wire/call-token.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>call-token.json<button type="button" class="copy" data-copy="code-call-token-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="call-token.json"><code id="code-call-token-json">{
+  <span class="k">&quot;header&quot;</span>: {
+    <span class="k">&quot;typ&quot;</span>: <span class="s">&quot;agent-call+jwt&quot;</span>,
+    <span class="k">&quot;alg&quot;</span>: <span class="s">&quot;ES256&quot;</span>,
+    <span class="k">&quot;kid&quot;</span>: <span class="s">&quot;2026-12&quot;</span>
+  },
+  <span class="k">&quot;claims&quot;</span>: {
+    <span class="k">&quot;iss&quot;</span>: <span class="s">&quot;https://provider.example&quot;</span>,
+    <span class="k">&quot;aud&quot;</span>: <span class="s">&quot;https://shop.example/.well-known/agent-client/client.json&quot;</span>,
+    <span class="k">&quot;sub&quot;</span>: <span class="s">&quot;f4a1c9d0b7e24a6f&quot;</span>,
+    <span class="k">&quot;iat&quot;</span>: 1782000000,
+    <span class="k">&quot;exp&quot;</span>: 1782000060,
+    <span class="k">&quot;jti&quot;</span>: <span class="s">&quot;0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44&quot;</span>,
+    <span class="k">&quot;htm&quot;</span>: <span class="s">&quot;POST&quot;</span>,
+    <span class="k">&quot;htu&quot;</span>: <span class="s">&quot;https://shop.example/mcp&quot;</span>,
+    <span class="k">&quot;body_sha256&quot;</span>: <span class="s">&quot;2lF0XowB49aDuAsBk66sa0Dve31OlHxf1OE126DjODs&quot;</span>,
+    <span class="k">&quot;approval_id&quot;</span>: <span class="s">&quot;appr-7f3k&quot;</span>
+  }
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>call-token.schema.json<button type="button" class="copy" data-copy="code-call-token-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="call-token.schema.json"><code id="code-call-token-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/call-token.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;Call token JWT, decoded&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, section 8.3. That exp is at most 60 s after iat, and approval_id is present only on tools/call, cannot be expressed here. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;header&quot;</span>,
+    <span class="s">&quot;claims&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;header&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+      <span class="k">&quot;required&quot;</span>: [
+        <span class="s">&quot;typ&quot;</span>,
+        <span class="s">&quot;alg&quot;</span>,
+        <span class="s">&quot;kid&quot;</span>
+      ],
+      <span class="k">&quot;properties&quot;</span>: {
+        <span class="k">&quot;typ&quot;</span>: {
+          <span class="k">&quot;const&quot;</span>: <span class="s">&quot;agent-call+jwt&quot;</span>
+        },
+        <span class="k">&quot;alg&quot;</span>: {
+          <span class="k">&quot;const&quot;</span>: <span class="s">&quot;ES256&quot;</span>
+        },
+        <span class="k">&quot;kid&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;minLength&quot;</span>: 1
+        }
+      }
+    },
+    <span class="k">&quot;claims&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+      <span class="k">&quot;required&quot;</span>: [
+        <span class="s">&quot;iss&quot;</span>,
+        <span class="s">&quot;aud&quot;</span>,
+        <span class="s">&quot;sub&quot;</span>,
+        <span class="s">&quot;iat&quot;</span>,
+        <span class="s">&quot;exp&quot;</span>,
+        <span class="s">&quot;jti&quot;</span>,
+        <span class="s">&quot;htm&quot;</span>,
+        <span class="s">&quot;htu&quot;</span>,
+        <span class="s">&quot;body_sha256&quot;</span>
+      ],
+      <span class="k">&quot;properties&quot;</span>: {
+        <span class="k">&quot;iss&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://&quot;</span>
+        },
+        <span class="k">&quot;aud&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://[^/?#@]+/\\.well-known/agent-client/[^?#]+$&quot;</span>
+        },
+        <span class="k">&quot;sub&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;minLength&quot;</span>: 1
+        },
+        <span class="k">&quot;iat&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;integer&quot;</span>,
+          <span class="k">&quot;minimum&quot;</span>: 0
+        },
+        <span class="k">&quot;exp&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;integer&quot;</span>,
+          <span class="k">&quot;minimum&quot;</span>: 0
+        },
+        <span class="k">&quot;jti&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;minLength&quot;</span>: 1
+        },
+        <span class="k">&quot;htm&quot;</span>: {
+          <span class="k">&quot;const&quot;</span>: <span class="s">&quot;POST&quot;</span>
+        },
+        <span class="k">&quot;htu&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://[^?#]+$&quot;</span>
+        },
+        <span class="k">&quot;body_sha256&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^[A-Za-z0-9_-]{43}$&quot;</span>
+        },
+        <span class="k">&quot;approval_id&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;minLength&quot;</span>: 1
+        }
+      }
+    }
+  }
+}</code></pre></figure></details><h2 class="minor" id="key-endorsement">key-endorsement</h2><p>Key endorsement JWS, decoded. Section <a href="/developers/specification#83-authenticating-calls">8.3</a>. <a href="/schemas/key-endorsement.schema.json" download>Schema</a> · <a href="/examples/wire/key-endorsement.json" download>Example</a></p><details class="fold"><summary>Example</summary><figure class="code"><figcaption>key-endorsement.json<button type="button" class="copy" data-copy="code-key-endorsement-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="key-endorsement.json"><code id="code-key-endorsement-json">{
+  <span class="k">&quot;header&quot;</span>: {
+    <span class="k">&quot;typ&quot;</span>: <span class="s">&quot;agent-key+jwt&quot;</span>,
+    <span class="k">&quot;alg&quot;</span>: <span class="s">&quot;ES256&quot;</span>,
+    <span class="k">&quot;kid&quot;</span>: <span class="s">&quot;2026-06&quot;</span>
+  },
+  <span class="k">&quot;payload&quot;</span>: {
+    <span class="k">&quot;iss&quot;</span>: <span class="s">&quot;https://provider.example&quot;</span>,
+    <span class="k">&quot;iat&quot;</span>: 1782000000,
+    <span class="k">&quot;jwk&quot;</span>: {
+      <span class="k">&quot;kty&quot;</span>: <span class="s">&quot;EC&quot;</span>,
+      <span class="k">&quot;crv&quot;</span>: <span class="s">&quot;P-256&quot;</span>,
+      <span class="k">&quot;kid&quot;</span>: <span class="s">&quot;2026-12&quot;</span>,
+      <span class="k">&quot;use&quot;</span>: <span class="s">&quot;sig&quot;</span>,
+      <span class="k">&quot;alg&quot;</span>: <span class="s">&quot;ES256&quot;</span>,
+      <span class="k">&quot;x&quot;</span>: <span class="s">&quot;f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU&quot;</span>,
+      <span class="k">&quot;y&quot;</span>: <span class="s">&quot;x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0&quot;</span>
+    }
+  }
+}</code></pre></figure></details><details class="fold"><summary>Schema</summary><figure class="code"><figcaption>key-endorsement.schema.json<button type="button" class="copy" data-copy="code-key-endorsement-schema-json" hidden>Copy</button></figcaption><pre tabindex="0" role="region" aria-label="key-endorsement.schema.json"><code id="code-key-endorsement-schema-json">{
+  <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://json-schema.org/draft/2020-12/schema&quot;</span>,
+  <span class="k">&quot;$id&quot;</span>: <span class="s">&quot;https://xagentconnect.com/schemas/0.1/key-endorsement.schema.json&quot;</span>,
+  <span class="k">&quot;title&quot;</span>: <span class="s">&quot;Key endorsement JWS, decoded&quot;</span>,
+  <span class="k">&quot;$comment&quot;</span>: <span class="s">&quot;xAgentConnect v0.1, section 8.3. The specification text prevails.&quot;</span>,
+  <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+  <span class="k">&quot;required&quot;</span>: [
+    <span class="s">&quot;header&quot;</span>,
+    <span class="s">&quot;payload&quot;</span>
+  ],
+  <span class="k">&quot;properties&quot;</span>: {
+    <span class="k">&quot;header&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+      <span class="k">&quot;required&quot;</span>: [
+        <span class="s">&quot;typ&quot;</span>,
+        <span class="s">&quot;alg&quot;</span>,
+        <span class="s">&quot;kid&quot;</span>
+      ],
+      <span class="k">&quot;properties&quot;</span>: {
+        <span class="k">&quot;typ&quot;</span>: {
+          <span class="k">&quot;const&quot;</span>: <span class="s">&quot;agent-key+jwt&quot;</span>
+        },
+        <span class="k">&quot;alg&quot;</span>: {
+          <span class="k">&quot;const&quot;</span>: <span class="s">&quot;ES256&quot;</span>
+        },
+        <span class="k">&quot;kid&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;minLength&quot;</span>: 1
+        }
+      }
+    },
+    <span class="k">&quot;payload&quot;</span>: {
+      <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+      <span class="k">&quot;required&quot;</span>: [
+        <span class="s">&quot;iss&quot;</span>,
+        <span class="s">&quot;iat&quot;</span>,
+        <span class="s">&quot;jwk&quot;</span>
+      ],
+      <span class="k">&quot;properties&quot;</span>: {
+        <span class="k">&quot;iss&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+          <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^https://&quot;</span>
+        },
+        <span class="k">&quot;iat&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;integer&quot;</span>,
+          <span class="k">&quot;minimum&quot;</span>: 0
+        },
+        <span class="k">&quot;jwk&quot;</span>: {
+          <span class="k">&quot;type&quot;</span>: <span class="s">&quot;object&quot;</span>,
+          <span class="k">&quot;required&quot;</span>: [
+            <span class="s">&quot;kty&quot;</span>,
+            <span class="s">&quot;crv&quot;</span>,
+            <span class="s">&quot;x&quot;</span>,
+            <span class="s">&quot;y&quot;</span>,
+            <span class="s">&quot;kid&quot;</span>
+          ],
+          <span class="k">&quot;properties&quot;</span>: {
+            <span class="k">&quot;kty&quot;</span>: {
+              <span class="k">&quot;const&quot;</span>: <span class="s">&quot;EC&quot;</span>
+            },
+            <span class="k">&quot;crv&quot;</span>: {
+              <span class="k">&quot;const&quot;</span>: <span class="s">&quot;P-256&quot;</span>
+            },
+            <span class="k">&quot;x&quot;</span>: {
+              <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+              <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^[A-Za-z0-9_-]{43}$&quot;</span>
+            },
+            <span class="k">&quot;y&quot;</span>: {
+              <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+              <span class="k">&quot;pattern&quot;</span>: <span class="s">&quot;^[A-Za-z0-9_-]{43}$&quot;</span>
+            },
+            <span class="k">&quot;kid&quot;</span>: {
+              <span class="k">&quot;type&quot;</span>: <span class="s">&quot;string&quot;</span>,
+              <span class="k">&quot;minLength&quot;</span>: 1
+            },
+            <span class="k">&quot;use&quot;</span>: {
+              <span class="k">&quot;const&quot;</span>: <span class="s">&quot;sig&quot;</span>
+            },
+            <span class="k">&quot;alg&quot;</span>: {
+              <span class="k">&quot;const&quot;</span>: <span class="s">&quot;ES256&quot;</span>
+            }
+          },
+          <span class="k">&quot;not&quot;</span>: {
+            <span class="k">&quot;required&quot;</span>: [
+              <span class="s">&quot;d&quot;</span>
+            ]
+          }
+        }
+      }
+    }
+  }
+}</code></pre></figure></details></section>
+<nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/specification"><span>Previous</span>Specification v0.1</a><a class="next" href="/developers/examples"><span>Next</span>Examples</a></nav></div>
+<div class="kcrail"></div>
+</div>
+</main>
+<footer><div class="wrap">
+<p>xAgentConnect: an open specification for the agent web. Text CC BY 4.0, code and examples Apache-2.0.</p>
+<p>Initiated by Alan D. Lapid.</p>
+<p class="foot"><a href="/developers/quickstart">Build with your AI</a> <a href="/llms.txt">llms.txt</a> <a href="/ask.txt">ask.txt</a> <a href="/governance">Governance</a> <a href="/directory">Providers</a> <a href="/developers/schemas.md">This page in Markdown</a></p>
+<p class="foot legalfoot" lang="en"><a href="/legal">Legal notice</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/cookies">Cookies</a> <a href="/trademarks">Trademarks</a> <a href="/licences">Licences</a> <a href="/report-vulnerability">Report a vulnerability</a></p>
+</div></footer>
+<script src="/button/connect-agent.js"></script>
+<script src="/try.js"></script>
+<script src="/demo.js"></script>
+</body>
+</html>

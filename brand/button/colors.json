@@ -1,0 +1,9 @@
+{
+  "black": {"bg": "#111111", "ink": "#ffffff", "line": "#111111", "over": "#333333", "say": "Default on light pages"},
+  "white": {"bg": "#ffffff", "ink": "#111111", "line": "#767676", "over": "#ececec", "say": "Default on dark pages"},
+  "outline": {"bg": "transparent", "ink": "#111111", "line": "#111111", "over": "rgba(17,17,17,.08)", "say": "Takes the page behind it"},
+  "amber": {"bg": "#ffb000", "ink": "#171d1a", "line": "#ffb000", "over": "#ffc445", "say": "Warm accent"},
+  "green": {"bg": "#17593f", "ink": "#ffffff", "line": "#17593f", "over": "#1f7050", "say": "Quiet accent"},
+  "outline-on-dark": {"bg": "transparent", "ink": "#ffffff", "line": "#ffffff", "over": "rgba(255,255,255,.14)"},
+  "black-on-dark": {"bg": "#111111", "ink": "#ffffff", "line": "#8a8a8a", "over": "#333333"}
+}

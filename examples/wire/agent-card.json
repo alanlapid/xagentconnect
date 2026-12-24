@@ -1,0 +1,48 @@
+{
+  "name": "alan.provider.example",
+  "description": "Agent inbox",
+  "version": "1",
+  "supportedInterfaces": [
+    {
+      "url": "https://provider.example/agents/alan/a2a",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false
+  },
+  "securitySchemes": {
+    "oauth": {
+      "httpAuthSecurityScheme": {
+        "scheme": "Bearer"
+      }
+    }
+  },
+  "securityRequirements": [
+    {
+      "schemes": {
+        "oauth": {
+          "list": []
+        }
+      }
+    }
+  ],
+  "defaultInputModes": [
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "text/plain"
+  ],
+  "skills": [
+    {
+      "id": "inbox",
+      "name": "Inbox",
+      "description": "Accepts messages for the owner",
+      "tags": [
+        "inbox"
+      ]
+    }
+  ]
+}

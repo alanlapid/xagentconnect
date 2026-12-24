@@ -1,0 +1,121 @@
+// The agent's inbox: the two A2A operations of the specification, and replies that only the owner sends (section 7).
+import { random, sha256 } from "./jose.mjs";
+import { refuse } from "./sites.mjs";
+import { storable } from "./store.mjs";
+import { depth } from "./schema.mjs";
+
+const DAY = 24 * 3600_000, MAX_BODY = 256 * 1024, MAX_TEXT = 20_000;
+const OTHER_A2A = ["SendStreamingMessage", "SubscribeToTask", "ListTasks", "CancelTask", "GetExtendedAgentCard"];
+const PUSH = /^(Create|Get|List|Delete)TaskPushNotificationConfigs?$/;
+
+export function createInbox({ path, store, now, connections, pages, respond, limit, limits, replyDays, keepDays, resourceMetadata, verify, emit, draft, csrf }) {
+  const taskOptions = t => ({ group: t.ownerId, expiresAt: t.until + keepDays * DAY });
+  const open = t => t.until > now();
+
+  async function rpc(request, handle) {
+    const authorization = request.headers.get("authorization"), token = /^Bearer +([A-Za-z0-9_-]{20,200})$/i.exec(authorization ?? "")?.[1];
+    const held = token && (await store.get("access", sha256(token)))?.value;
+    const c = held && await connections.usable(held.connection, held.grantId);
+    // The same answer whether or not the handle exists (4.4).
+    if (!c) return respond.empty(401, { "www-authenticate": `Bearer resource_metadata="${resourceMetadata(handle)}"${authorization ? ', error="invalid_token"' : ""}` });
+    if (c.handle !== handle) return respond.empty(403);
+    const text = await respond.body(request, MAX_BODY); let m;
+    const answer = v => respond.json({ jsonrpc: "2.0", id: m?.id ?? null, ...v }), error = (code, message) => answer({ error: { code, message } });
+    try { m = JSON.parse(text); } catch { return error(-32700, "Parse error"); }
+    if (m === null || typeof m !== "object" || Array.isArray(m) || m.jsonrpc !== "2.0" || typeof m.method !== "string") { m = undefined; return error(-32600, "Invalid Request"); }
+    if (request.headers.get("a2a-version") !== "1.0") return error(-32009, "A2A-Version 1.0 is required");
+    const p = m.params ?? {};
+    if (p.tenant !== undefined) return respond.empty(403); // no tenant is advertised: any would name somebody else
+    if (m.method === "SendMessage") return send(p, c, held.connection, answer, error);
+    if (m.method === "GetTask") {
+      if (typeof p.id !== "string") return error(-32602, "id is required");
+      if (!await limit(`poll:${held.connection}`, limits.polls)) return respond.empty(429, { "retry-after": "60" });
+      const t = (await store.get("task", p.id))?.value;
+      return t && t.thread === c.thread ? answer({ result: view(p.id, t) }) : error(-32001, "Task not found");
+    }
+    if (PUSH.test(m.method)) return error(-32003, "Push notifications are not supported");
+    if (OTHER_A2A.includes(m.method)) return error(-32004, "This operation is not supported");
+    return error(-32601, "Method not found");
+  }
+
+  async function send(p, c, connectionId, answer, error) {
+    const msg = p.message, parts = Array.isArray(msg?.parts) ? msg.parts : [];
+    const fine = x => x && typeof x === "object" && x.raw === undefined && x.url === undefined && (typeof x.text === "string") !== (x.data !== undefined);
+    if (typeof msg?.messageId !== "string" || !msg.messageId || msg.messageId.length > 200 || msg.taskId !== undefined || !parts.length || parts.length > 50 || !parts.every(fine)) return error(-32602, "A message needs a messageId and text or data parts, and starts a new task");
+    // Shown with indentation, deep nesting grows with the square of its depth: a few KB would become many MB.
+    if (parts.some(x => x.data !== undefined && depth(x.data, 33) > 32)) return error(-32602, "The data of a message may have 32 levels");
+    const text = parts.map(x => typeof x.text === "string" ? x.text : JSON.stringify(x.data, null, 2)).join("\n\n");
+    if ([...text].length > MAX_TEXT) return error(-32602, `A message may have ${MAX_TEXT} characters`);
+    // The id comes from the messageId, so the same message can only ever be one task, also when it arrives twice at once.
+    const id = sha256(`${c.thread}\n${msg.messageId}`), again = await store.get("task", id);
+    if (again) return answer({ result: { task: view(id, again.value) } });
+    // In this order, and stopping at the first: what one site sends in excess does not use up the owner's allowance.
+    // No grant and no registrable domain gets more than half of it (7.1).
+    for (const [key, max] of [[`send:${connectionId}`, limits.perConnection], [`send:${c.domain}:${c.ownerId}`, limits.perOwner / 2], [`send:${c.domain}`, limits.perDomain], [`send:${c.ownerId}`, limits.perOwner]])
+      if (!await limit(key, max)) return respond.empty(429, { "retry-after": "60" });
+    const t = { connection: connectionId, ownerId: c.ownerId, thread: c.thread, host: c.host, clientId: c.clientId, at: now(), until: now() + replyDays * DAY, text, replies: [] };
+    if (!await store.create("task", id, t, taskOptions(t))) return answer({ result: { task: view(id, (await store.get("task", id)).value) } });
+    await emit({ type: "message", ownerId: c.ownerId, connectionId, messageId: id });
+    return answer({ result: { task: view(id, t) } });
+  }
+
+  /** What the site sees. It never learns whether the owner read, ignored or refused something (7.2). */
+  const view = (id, t) => ({ id, status: { state: open(t) ? "TASK_STATE_WORKING" : "TASK_STATE_COMPLETED" }, metadata: { agent_reply_until: new Date(t.until).toISOString() },
+    ...(t.replies.length ? { artifacts: t.replies.map(r => ({ artifactId: r.id, parts: [{ text: r.text }], ...(r.ai ? { metadata: { agent_ai_generated: true } } : {}) })) } : {}) });
+
+  // --- the owner's side ------------------------------------------------------------------------------
+  async function mine(owner, id) {
+    const held = await store.get("task", id);
+    if (!held || held.value.ownerId !== owner.id) throw refuse(404, "There is no such message.");
+    const t = held.value, c = (await connections.get(t.connection))?.value;
+    return { t, version: held.version, c, open: open(t) && connections.live(c) && c.thread === t.thread };
+  }
+  const page = async (owner, id) => { const { t, open } = await mine(owner, id); return respond.page(pages.message({ id, siteHost: t.host, at: t.at, text: t.text, replies: t.replies, open, draft: t.draft, csrf: csrf(owner), canDraft: open && !!draft && !t.draft })); };
+  const cleanReply = text => { const v = storable(String(text ?? "").replace(/\r\n?/g, "\n")); if (!v.trim() || [...v].length > 10_000) throw refuse(400, "A reply needs some text, and at most 10,000 characters."); return v; };
+  /** Written with AI: there is a draft, the form was filled with one, or the text is that of an earlier one. */
+  const isAi = (t, form, reply) => !!t.draft || form.get("ai") === "1" || !!t.drafts?.includes(sha256(reply.trim()));
+  const binding = (id, c, ai, reply) => [id, c.grantId, sha256(reply), ai];
+
+  async function review(owner, id, form) {
+    const { t, c, open } = await mine(owner, id), reply = cleanReply(form.get("text")), ai = isAi(t, form, reply);
+    if (!open) throw refuse(400, "This message can no longer be answered.");
+    return respond.page(pages.review({ id, siteHost: t.host, text: t.text, reply, ai, fields: { text: reply, ai: ai ? "1" : "" }, options: await verify.options(owner, "reply", binding(id, c, ai, reply)) }));
+  }
+
+  /** Every reply needs the passkey. The kit cannot know which ones are harmless, and in doubt they are not (7.2). */
+  async function sendReply(owner, id, form) {
+    if (form.get("decision") !== "approve") return respond.redirect(`${path}/messages/${id}`);
+    const { t, c, open: still } = await mine(owner, id), reply = cleanReply(form.get("text")), ai = isAi(t, form, reply);
+    if (!still) throw refuse(400, "This message can no longer be answered.");
+    await verify.check(owner, "reply", binding(id, c, ai, reply), form.get("assertion"));
+    const said = { id: `reply-${random(9)}`, text: reply, at: now(), ...(ai ? { ai: true } : {}) };
+    for (let n = 0; n < 5; n++) {
+      const m = await mine(owner, id);
+      if (!m.open || m.c.grantId !== c.grantId) throw refuse(400, "The connection ended before the reply was sent.");
+      const next = { ...m.t, replies: [...m.t.replies, said], draft: undefined };
+      if (await store.replace("task", id, m.version, next, taskOptions(next))) return respond.redirect(`${path}/messages/${id}`);
+    }
+    throw new Error("the message is changing too often");
+  }
+
+  /** Stores a draft for the owner to look at. It sends nothing. */
+  async function setDraft(ownerId, id, text) {
+    for (let n = 0; n < 5; n++) {
+      const m = await mine({ id: ownerId }, id); if (!m.open) throw refuse(400, "This message can no longer be answered.");
+      const draft = cleanReply(text), next = { ...m.t, draft, drafts: [...(m.t.drafts ?? []), sha256(draft.trim())].slice(-20) };
+      if (await store.replace("task", id, m.version, next, taskOptions(next))) return;
+    }
+    throw new Error("the message is changing too often");
+  }
+  /** The owner asked for a suggestion: one model call that sees this message and nothing else (7.3). */
+  async function suggest(owner, id) {
+    const { t, open } = await mine(owner, id);
+    if (!draft || !open) throw refuse(400, "No suggestion is possible here.");
+    if (!await limit(`draft:${owner.id}`, 10)) throw refuse(429, "Too many suggestions. Wait a minute.");
+    await setDraft(owner.id, id, await draft({ untrustedText: t.text }));
+    return respond.redirect(`${path}/messages/${id}`);
+  }
+
+  const list = async ownerId => (await store.list("task", ownerId, 100)).map(({ id, value: t }) => ({ id, connectionId: t.connection, host: t.host, at: t.at, open: open(t), replies: t.replies.length }));
+  return { rpc, page, review, sendReply, suggest, setDraft, list, mine };
+}

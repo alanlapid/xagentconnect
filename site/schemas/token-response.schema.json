@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.1/token-response.schema.json",
+  "title": "Token response",
+  "$comment": "xAgentConnect v0.1, section 6.4. The answer to a code exchange must contain id_token and refresh_token, and the answer to a refresh may omit both (a public client always gets a new refresh_token, unless its tokens are sender-constrained), which this schema cannot check. The specification text prevails.",
+  "type": "object",
+  "required": [
+    "access_token",
+    "token_type",
+    "scope"
+  ],
+  "properties": {
+    "access_token": {
+      "type": "string",
+      "minLength": 1
+    },
+    "token_type": {
+      "type": "string",
+      "pattern": "^[Bb]earer$"
+    },
+    "expires_in": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "refresh_token": {
+      "type": "string",
+      "minLength": 1
+    },
+    "id_token": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "type": "string",
+      "pattern": "^(?=(.* )?openid( |$))(?=(.* )?agent:inbox( |$))(openid|agent:inbox|agent:act)( (openid|agent:inbox|agent:act))*$"
+    }
+  }
+}
