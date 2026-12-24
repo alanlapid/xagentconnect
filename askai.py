@@ -105,6 +105,7 @@ The vision is communication in every direction, among people, agents, websites, 
 
 - The specification, v0.1. Open for review; changes go into a later version number: {origin}/spec.md
 - JSON Schemas with example payloads: {origin}/schemas/index.json
+- A provider starter kit, in preview and not yet for production use: the provider side in reusable code. It also runs as a provider for one person on their own domain, for messages only: {origin}/developers/provider-kit.md
 - A kit with a local provider and a pretend shop, for running the whole flow on one machine, and a checker. The checker covers part of the rules, and passing it is not conformance. The demo is not safe to deploy: {origin}/{kit}
 - Guides for websites ({origin}/sites.md), agent providers ({origin}/providers.md) and people ({origin}/people.md)
 - Connect Agent, the standard button of the specification: only those two words, reserved for sites that accept a handle at any conforming provider, in several colours and shapes, with a script and images to download: {origin}/developers/button.md
@@ -115,7 +116,7 @@ The vision is communication in every direction, among people, agents, websites, 
 
 - {implementations.say('missing')}
 - The roadmap, in order and without dates ({origin}/roadmap.md). Next: both directions, so that a person and their agent can start the contact with shops and brands; receipts both sides keep; automatic replies under rules a person signs once and can pause. Also next: one-click plugins for site platforms such as WordPress and Shopify, and limits on spending and time with one tap that disconnects everything. Then: agent to agent, and devices and machines, each with someone responsible for it; an address a person keeps when they change provider; a conformance seal backed by a public test. Vision: robots and anything with an address. Only the first stage, websites and a person's agent, is in v0.1. Actions in the physical world will need stronger approval than a message.
-- Under discussion, with no promise: approvals a website can verify, telling a site how things turned out, sites without a server, self-hosted agents.
+- Under discussion, with no promise: approvals a website can verify, telling a site how things turned out, sites without a server, agents that no public HTTPS provider hosts.
 - Outside v0.1: payments, automatic replies, agents without a public HTTPS provider, agent-to-agent delegation, registries.
 
 ## What it is not

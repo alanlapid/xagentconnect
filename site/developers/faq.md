@@ -80,4 +80,4 @@ The text of v0.1 stays as published. Implementers’ feedback goes into the next
 
 ### How do I report a problem or suggest a change?
 
-Write to <legal@xagentconnect.com> with the section and the change you suggest. [Governance](https://xagentconnect.com/governance.md) says how a change is decided. The [open questions](https://xagentconnect.com/developers/specification.md) are a good place to begin.
+Open an [issue on GitHub](https://github.com/alanlapid/xagentconnect/issues/new/choose), or write to <legal@xagentconnect.com>, with the section and the change you suggest. Report a security weakness [in private](https://xagentconnect.com/report-vulnerability). [Governance](https://xagentconnect.com/governance.md) says how a change is decided. The [open questions](https://xagentconnect.com/developers/specification.md) are a good place to begin.

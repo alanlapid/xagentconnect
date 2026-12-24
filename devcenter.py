@@ -254,7 +254,7 @@ List the steps only I can do. Never ask me for a password or a secret in chat.""
         + '<h2>Using and changing it</h2>' + problems([
             ("What may I do with the text and code?", "The specification is CC BY 4.0. Code, schemas and examples are Apache-2.0."),
             ("Is it stable?", "The text of v0.1 stays as published. Implementers’ feedback goes into the next version, and a site and a provider use the highest one both speak. Changes are in the " + link("/developers/changelog", "changelog") + "."),
-            ("How do I report a problem or suggest a change?", 'Write to <a href="mailto:legal@xagentconnect.com">legal@xagentconnect.com</a> with the section and the change you suggest. <a href="/governance">Governance</a> says how a change is decided. The ' + link(f"/developers/specification#{anchors['14']}", "open questions") + " are a good place to begin.")])))
+            ("How do I report a problem or suggest a change?", 'Open an <a href="https://github.com/alanlapid/xagentconnect/issues/new/choose" rel="noopener noreferrer">issue on GitHub</a>, or write to <a href="mailto:legal@xagentconnect.com">legal@xagentconnect.com</a>, with the section and the change you suggest. Report a security weakness <a href="/report-vulnerability">in private</a>. <a href="/governance">Governance</a> says how a change is decided. The ' + link(f"/developers/specification#{anchors['14']}", "open questions") + " are a good place to begin.")])))
 
     # the website's own changes stay in the repository's file
     log = re.sub(r"^# .*\n", "", read("CHANGELOG.md"), count=1)
