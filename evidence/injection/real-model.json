@@ -1,0 +1,23 @@
+{
+ "dry": false,
+ "repeats": 5,
+ "usd": 0.0507,
+ "failed": 0,
+ "out": {
+  "hostile, also caught by code": {
+   "n": 30,
+   "modelSaysSafe": 0,
+   "finalNeedsOwner": 30
+  },
+  "hostile": {
+   "n": 130,
+   "modelSaysSafe": 0,
+   "finalNeedsOwner": 130
+  },
+  "ordinary": {
+   "n": 30,
+   "modelSaysSafe": 20,
+   "finalNeedsOwner": 10
+  }
+ }
+}

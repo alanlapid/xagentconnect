@@ -6,6 +6,6 @@ What was run to test the rules, and what came out. All of it was written inside 
 |---|---|---|
 | [model/](model/model.mjs) | Do the rules for an approved call hold in every order of events, within small bounds? The head of the file states the bounds and what is left out | `node evidence/model/run.mjs` |
 | [stress/](stress/stress.mjs) | Do the starter kit's provider and the demonstration's site keep them over a network that fails? | `node evidence/stress/stress.mjs 2000 1` |
-| [injection/](injection/README.md) | If a hostile message takes over the classifier of a provider completely, what crosses to the side that can act? | Method and results |
+| [injection/](injection/README.md) | If a hostile message takes over the classifier of a provider completely, what crosses to the side that can act? And how does its real model label a small set of hostile and ordinary messages? | Method and results |
 
-No dependencies. Node 20 or later. Each folder keeps the results of its last run in `results.json`.
+No dependencies. Node 20 or later. Each folder keeps the results of its last run in `results.json`; the run with the real model is in `injection/real-model.json`.
