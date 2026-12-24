@@ -4,7 +4,9 @@ xAgentConnect is an open protocol built on proven web standards. It lets a websi
 
 A connected site can send messages and offer actions. The specification requires the owner's approval for every reply and action. That is the first step towards communication in every direction, among people, agents, websites, shops, devices and robots. The standards behind it are WebFinger, OpenID Connect, OAuth, A2A, MCP and JWT.
 
-> **v0.1 is open for review.** Be among the first to build on it. Implementers’ feedback goes into the next version, and interoperability testing is still ahead.
+> **v0.1 is open for review.** Be among the first to build on it. Implementers’ feedback goes into the next version.
+>
+> **First implementation: twoyoo.** On 24 December 2026 its live service passed the conformance checker with a real connection: 136 checks passed, none failed. The checker covers what software can observe from outside and is not a certification or a security audit; twoyoo and the checker are by the same author. [The result](conformance/README.md#first-result). Testing between independent implementations comes next.
 
 ## Start here
 

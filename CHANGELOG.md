@@ -31,6 +31,10 @@ The first edition. Once published, its text and schemas stay as they are, and ch
 - An optional public directory of providers (<https://xagentconnect.com/directory>): automated checks at submission and every day, and a real test connection before a provider is listed. Agents connect without it.
 - Proposal 0001, open for comments: approval that a site can verify.
 
+### Implementations
+
+- 24 December 2026: twoyoo is the first implementation to pass the checker, on its live service and with a real connection ([result](https://xagentconnect.com/developers/conformance#first-result)).
+
 ### Website
 
 - A home page, a demo that finishes with a passkey on this device or a phone, a roadmap and a governance page.

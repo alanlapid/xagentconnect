@@ -45,7 +45,7 @@ Start with the skill file. It asks which of the two the user wants and says how 
 
 - [Facts and conversation guide](https://xagentconnect.com/ask.txt): what it is, what exists today, what is planned, what it does not do, and the prompts visitors copy for site owners, agent builders and the curious
 
-Status in short: v0.1 is open for review. No conforming implementation is known yet; the button, a provider starter kit (preview, not yet for production use), a passkey demo on this site, a local demo of both sides and a partial checker exist. Link twoyoo is in beta and separate.
+Status in short: v0.1 is open for review. First implementation: twoyoo, in beta, whose provider side passes the partial conformance checker with a real connection. Independent implementations are still to come; the button, a provider starter kit (preview, not yet for production use), a passkey demo on this site, a local demo of both sides and a partial checker exist. Link twoyoo is in beta and separate.
 
 ## Setup server (MCP)
 

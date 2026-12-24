@@ -4,6 +4,16 @@ One command checks a provider or a website against xAgentConnect v0.1 and gives 
 
 Node 20 or later, no dependencies. Run it only against systems you own or have permission to test.
 
+## First result
+
+**twoyoo is the first implementation to pass.** On 24 December 2026 the checker made a real connection to its live service, twoyoo.com, which a person approved with a passkey.
+
+| Passed | Failed | Warnings | Skipped |
+|---|---|---|---|
+| 136 | 0 | 0 | 1: key endorsements (8.3), required only after a key rotation |
+
+The checker covers what software can observe from outside and is not a certification or a security audit; twoyoo and the checker are by the same author. Independent implementations are welcome to be next. The result came after v0.1 was frozen, so section 15 of the specification describes the state before it.
+
 ## Provider
 
 ```sh

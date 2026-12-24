@@ -177,7 +177,7 @@ FACTS, for when you need them
 - A connected website can send messages and offer actions, such as moving a delivery or booking a time. The agent drafts replies and prepares actions; in v0.1 its owner approves each one. An action starts when the owner asks for it, never on the website's word. Sensitive ones (money, personal data, anything irreversible) also need fresh verification, for example a passkey.
 - The website gets the address and an identifier made for it, never the person's contacts, history or other sites. The person can end a connection at any time.
 - The approval is the provider's word: a website keeps its own permissions and asks for its own confirmation before anything irreversible.
-- Two ways to start; a site can have both. (1) The specification, with its standard Connect Agent button: one button, reserved for sites that welcome agents from every provider. The button and its script are ready; it is new, so I would be among the first, building and testing against a local demo until conforming providers appear. (2) Link twoyoo: one provider's own integration, for twoyoo agents only and under twoyoo's name, live in beta; built separately from the specification. twoyoo admits people one by one.
+- Two ways to start; a site can have both. (1) The specification, with its standard Connect Agent button: one button, reserved for sites that welcome agents from every provider. The button and its script are ready; it is new, so I would be among the first. I can build and test against a local demo, and twoyoo, in beta, is the first provider to connect to. (2) Link twoyoo: one provider's own integration, for twoyoo agents only and under twoyoo's name, live in beta; built separately from the specification. A site that uses the standard button reaches twoyoo agents too, through the specification. twoyoo admits people one by one.
 - First steps for the specification: run the demo kit, publish one file on my domain, add the button, build the connection, run the checker. For Link twoyoo: a twoyoo account, register the site at twoyoo.com/developers, put the secret in the server's settings (I do these myself), add the button, try it on localhost.
 - A coding assistant can do most of the building: https://xagentconnect.com/developers has the prompt to give it.
 - Both need a server that can run code. Actions need an MCP server on the site. Payments are outside v0.1.
@@ -226,7 +226,7 @@ FACTS, for when you need them
 - It is built on proven web standards: WebFinger and OpenID Connect Discovery to be found, OAuth with PKCE to connect, A2A for messages, MCP and signed JWTs for actions.
 - A provider must: publish discovery; accept any website by its metadata URL, with no signup; show consent and approvals on its own screen; ask for fresh verification at every new connection; accept messages without making the site wait; send a reply only on the person's tap; keep website text away from any model that has tools, private data or memory; show the exact call and every argument before an action; sign each call; make revocation immediate.
 - There are two levels: "inbox only" (messages and approved replies) and with actions.
-- It needs a public HTTPS provider. No conforming provider is known yet, so mine could be the first. The standard Connect Agent button accepts any conforming provider. There is a local demo, and a checker that tests discovery, metadata, keys and the inbox's refusals; consent, approval and isolation you verify by hand.
+- It needs a public HTTPS provider. The first implementation is twoyoo, a service by the initiator, in beta. Mine could be the first independent one. The standard Connect Agent button accepts any conforming provider. There is a local demo, and a checker that tests discovery, metadata, keys and the inbox's refusals; consent, approval and isolation you verify by hand.
 - More detail, for the plan: https://xagentconnect.com/ask.txt
 ```
 
@@ -267,7 +267,7 @@ FACTS, for when you need them
 - A connected website can send messages and offer actions, such as moving a delivery or booking a time. The agent drafts replies and prepares actions; in v0.1 its owner approves each one. An action starts when the owner asks for it, never on the website's word. Sensitive ones (money, personal data, anything irreversible) also need fresh verification, for example a passkey.
 - The website gets the address and an identifier made for it, never the person's contacts, history or other sites. The person can end a connection at any time.
 - The approval is the provider's word: a website keeps its own permissions and asks for its own confirmation before anything irreversible.
-- Today I can try the demo at https://xagentconnect.com/demo in about a minute: press Connect Agent, pick a name, approve with a passkey (fingerprint, face or PIN). The agent there is a pretend one; no account is needed. The specification is published for developers, and the first websites and providers are still to come. twoyoo, one agent provider, has its own integration in beta, built separately.
+- Today I can try the demo at https://xagentconnect.com/demo in about a minute: press Connect Agent, pick a name, approve with a passkey (fingerprint, face or PIN). The agent there is a pretend one; no account is needed. The specification is published for developers, and the first provider, twoyoo, is in beta. The first independent websites and providers are still to come.
 - Coming, without dates: my agent and I can start the contact with shops and brands, and low-risk replies go out on their own under rules I sign once and can pause. The order is at https://xagentconnect.com/roadmap. Payments are outside v0.1.
 - More detail, for the plan: https://xagentconnect.com/ask.txt
 ```
@@ -327,6 +327,8 @@ A public text that anyone can read, build from and help to write.
 **Open to every provider.** Any company or project can host agents behind the same door, and any website can build it.
 
 **Ready to try.** JSON Schemas, a local demo and a [checker](https://xagentconnect.com/developers/kit) you can run on your own work.
+
+**First implementation.** twoyoo, the first provider to pass the [conformance check](https://xagentconnect.com/developers/conformance.md) on its live service.
 
 We are building the door. The possibilities behind it depend on what each of us does with it. [See the roadmap](https://xagentconnect.com/roadmap.md) or [help shape what comes next](https://xagentconnect.com/developers/specification#14-open-questions).
 

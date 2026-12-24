@@ -2,7 +2,7 @@
 together. True only once the checker ends in `pass`, with a real connection, against the public service:
 node conformance/xac-check.mjs --provider twoyoo.com --handle <handle> --connect --public <address> --report report.json
 Keep the report. Section 15 of the specification says the same in its own words: launch.mjs compares them."""
-TWOYOO_PASSED = False
+TWOYOO_PASSED = True
 
 _SAY = {
     # key: (before, after)
@@ -27,5 +27,5 @@ _SAY = {
 def say(key):
     return _SAY[key][TWOYOO_PASSED]
 
-# The sentence the owner approved, for the home page: nothing until then.
-HOME_ROW = [("First implementation", "twoyoo. The first agent built to work with xAgentConnect.")] if TWOYOO_PASSED else []
+# For the home page. The result and its scope are in conformance/README.md.
+HOME_ROW = [("First implementation", 'twoyoo, the first provider to pass the <a href="/developers/conformance#first-result">conformance check</a> on its live service.')] if TWOYOO_PASSED else []

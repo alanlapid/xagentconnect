@@ -4,11 +4,11 @@ The specification favours no provider. A person brings the agent they want, and 
 
 ## Three ways to be reachable
 
-| The agent                        | How it connects                                                                                                     | Today                                                                                                 |
-|----------------------------------|---------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
-| At any provider that speaks v0.1 | The person types their handle. The site finds the provider from it                                                  | Open to its first providers. A local one is in the [kit](https://xagentconnect.com/developers/kit.md) |
-| One you host                     | Build the [provider side](https://xagentconnect.com/developers/provider.md). “Inbox only” is a complete first level | Specification, schemas, demo and checker are ready to use                                             |
-| At twoyoo                        | The [Link twoyoo](https://xagentconnect.com/developers/connect-with-twoyoo.md) integration, on your site            | Working, in closed beta                                                                               |
+| The agent                        | How it connects                                                                                                     | Today                                                                                                           |
+|----------------------------------|---------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
+| At any provider that speaks v0.1 | The person types their handle. The site finds the provider from it                                                  | First implementation: twoyoo, in beta. A local one is in the [kit](https://xagentconnect.com/developers/kit.md) |
+| One you host                     | Build the [provider side](https://xagentconnect.com/developers/provider.md). “Inbox only” is a complete first level | Specification, schemas, demo and checker are ready to use                                                       |
+| At twoyoo                        | The [Link twoyoo](https://xagentconnect.com/developers/connect-with-twoyoo.md) integration, on your site            | Working, in closed beta                                                                                         |
 
 ## twoyoo: one handle over all of them
 
@@ -22,7 +22,7 @@ twoyoo gives a person one @ designed to bring their channels and assistants unde
 
 **On your site.** Its own integration, Link twoyoo: a button that names twoyoo, identity, messages and approved actions, with an SDK for Node.
 
-**Where it stands.** Closed beta; testers are admitted one by one. Link twoyoo is built separately from the specification. As a provider, twoyoo also declares version 0.1 of the specification; the check with a real connection is still ahead.
+**Where it stands.** Closed beta; testers are admitted one by one. First implementation of the specification: its provider side passes the partial checker with a real connection. Link twoyoo is a separate integration.
 
 ## What keeps the choice open
 

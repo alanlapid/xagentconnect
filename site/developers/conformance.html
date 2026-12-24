@@ -48,13 +48,40 @@
 <details class="kcmenu"><summary><span>Developers</span> Conformance</summary><nav aria-label="Developer pages"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance" aria-current="page">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></details>
 <nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance" aria-current="page">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
 <div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/conformance.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/conformance.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
-<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#provider">Provider</a></li><li><a href="#site">Site</a></li><li><a href="#the-result">The result</a></li><li><a href="#the-report">The report</a></li><li><a href="#how-it-treats-other-peoples-servers">How it treats other
+<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#first-result">First result</a></li><li><a href="#provider">Provider</a></li><li><a href="#site">Site</a></li><li><a href="#the-result">The result</a></li><li><a href="#the-report">The report</a></li><li><a href="#how-it-treats-other-peoples-servers">How it treats other
 people's servers</a></li><li><a href="#provider-checklist">Provider checklist</a></li><li><a href="#site-checklist">Site checklist</a></li></ul></nav></details><section class="hero slim wrap"><h1>Conformance.</h1><p class="lead">What to check before you say your side speaks xAgentConnect v0.1: a program for part of it, and a list for all of it.</p></section><section class="wrap prose"><p class="actions"><a class="btn" href="/xagentconnect-kit.tar.gz" download>Download the checker</a></p><p>One command checks a provider or a website against xAgentConnect v0.1
 and gives a clear result. <strong>It is partial: a pass does not mean
 that everything conforms</strong>, and it is not a certification or a
 security audit. Every run lists what it did not check.</p>
 <p>Node 20 or later, no dependencies. Run it only against systems you
 own or have permission to test.</p>
+<h2 id="first-result">First result</h2>
+<p><strong>twoyoo is the first implementation to pass.</strong> On 24
+December 2026 the checker made a real connection to its live service,
+twoyoo.com, which a person approved with a passkey.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: First result"><table>
+<thead>
+<tr class="header">
+<th>Passed</th>
+<th>Failed</th>
+<th>Warnings</th>
+<th>Skipped</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>136</td>
+<td>0</td>
+<td>0</td>
+<td>1: key endorsements (8.3), required only after a key rotation</td>
+</tr>
+</tbody>
+</table></div>
+<p>The checker covers what software can observe from outside and is not
+a certification or a security audit; twoyoo and the checker are by the
+same author. Independent implementations are welcome to be next. The
+result came after v0.1 was frozen, so section 15 of the specification
+describes the state before it.</p>
 <h2 id="provider">Provider</h2>
 <pre tabindex="0" role="region" aria-label="Example: Provider"><code>node conformance/xac-check.mjs --provider your-provider.example \
   --handle you@your-provider.example --connect</code></pre>
@@ -351,7 +378,7 @@ and confirmation for risky operations (9)</label></p></li>
 </ul>
 </section>
 <nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/security"><span>Previous</span>Security</a><a class="next" href="/developers/kit"><span>Next</span>Kit and checker</a></nav></div>
-<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#provider">Provider</a></li><li><a href="#site">Site</a></li><li><a href="#the-result">The result</a></li><li><a href="#the-report">The report</a></li><li><a href="#how-it-treats-other-peoples-servers">How it treats other
+<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#first-result">First result</a></li><li><a href="#provider">Provider</a></li><li><a href="#site">Site</a></li><li><a href="#the-result">The result</a></li><li><a href="#the-report">The report</a></li><li><a href="#how-it-treats-other-peoples-servers">How it treats other
 people's servers</a></li><li><a href="#provider-checklist">Provider checklist</a></li><li><a href="#site-checklist">Site checklist</a></li></ul></nav></div>
 </div>
 </main>
