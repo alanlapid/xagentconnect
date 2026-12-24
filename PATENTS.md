@@ -1,6 +1,6 @@
 # Patent non-assertion commitment
 
-This is the project's royalty-free non-assertion commitment to everyone who implements xAgentConnect. **It is published in draft, pending legal review**, so that implementers can read its terms and comment on them now. The text is final once this notice is gone.
+This is the project's royalty-free non-assertion commitment to everyone who implements xAgentConnect. **It is published as a draft, open for comments**, so that implementers can read its terms and comment on them now: legal@xagentconnect.com. The text is final once this notice is gone.
 
 ## Commitment
 

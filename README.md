@@ -47,7 +47,7 @@ This runs the tests of the repository. To check your own provider or site: [conf
 
 Specification text: CC BY 4.0. Code, schemas and examples: Apache-2.0. See [LICENSE](LICENSE).
 
-Patents: the project has a royalty-free non-assertion commitment for implementers, with defensive termination. It is published in draft, pending legal review. See [PATENTS.md](PATENTS.md).
+Patents: the project has a royalty-free non-assertion commitment for implementers, with defensive termination. It is published as a draft, open for comments at legal@xagentconnect.com. See [PATENTS.md](PATENTS.md).
 
 Names of other projects and organisations belong to their owners. No affiliation or endorsement is implied. xAgentConnect is not related to AgentConnect (ANP) or to the Agent Connect Protocol.
 
