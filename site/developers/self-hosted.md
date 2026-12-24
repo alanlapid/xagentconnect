@@ -19,13 +19,15 @@ You need a domain, a machine that is always on, an HTTPS proxy such as Caddy or 
 **2. Run it**, as a user of its own or in a container:
 
 ```
-cd provider-kit && npm install
+npm install xagentconnect-provider-kit@preview
 export XAC_ISSUER=https://agent.alan.example
 export XAC_HANDLE=alan@alan.example
 export XAC_DATA=/var/lib/xagentconnect
 export XAC_TRUST_PROXY=1
-npm start
+node node_modules/xagentconnect-provider-kit/standalone/server.mjs
 ```
+
+In the repository or the download, run `npm install` and `npm start` in `provider-kit/` instead.
 
 `XAC_TRUST_PROXY=1` says that the proxy adds each visitor's address, as Caddy does. Without it every visitor counts as one, and strangers could use up your tries to sign in.
 
@@ -45,7 +47,7 @@ alan.example {
 
 **4. Make your account.** Open `https://agent.alan.example/account/setup` and type the code from the terminal. Add a second passkey while you are there.
 
-**5. Check it.** From the folder above `provider-kit/`: `node conformance/xac-check.mjs --provider agent.alan.example --handle alan@alan.example`. It covers what your provider publishes. For the whole check, with a real connection, add `--connect --public` and an https address of yours that leads to port 4180.
+**5. Check it.** `npx xac-check --provider agent.alan.example --handle alan@alan.example`. It covers what your provider publishes. For the whole check, with a real connection, add `--connect --public` and an https address of yours that leads to port 4180.
 
 ## Tell your agent
 
@@ -69,6 +71,6 @@ Adapters for particular agents are community work. They are not made, endorsed o
 ## Keep it
 
 - **Back up `XAC_DATA`.** It holds your keys, your messages and your passkeys' public parts. Whoever reads `secrets.json` can speak as your provider.
-- **If you lose your passkeys**, run `node standalone/server.mjs recover` with the same settings. The new passkey signs in at once and approves after 72 hours. Until then, any session can cancel it.
+- **If you lose your passkeys**, run `node node_modules/xagentconnect-provider-kit/standalone/server.mjs recover` with the same settings. The new passkey signs in at once and approves after 72 hours. Until then, any session can cancel it.
 - **To stop being found**, turn discovery off in your account. Connected sites keep working, and you can end each one.
-- **To change the signing key**, stop the program, run `node bin/keys.mjs rotate <your data folder>/secrets.json <your issuer>` and start it again. The kit's guide has the later steps.
+- **To change the signing key**, stop the program, run `npx xac-keys rotate <your data folder>/secrets.json <your issuer>` and start it again. The kit's guide has the later steps.

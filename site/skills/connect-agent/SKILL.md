@@ -67,7 +67,7 @@ node conformance/xac-check.mjs site https://your-site.example/.well-known/agent-
   --map https://your-site.example=http://127.0.0.1:3000 --connection conn.json --call your_tool --args '{}'
 ```
 
-For a provider, start from `provider-kit/` in the kit: it is a preview to build and test on, not yet for production use. Its README is the guide, step by step, and `npm run dev` shows it working. The check for any provider is one command, and a person follows the link it prints: `node conformance/xac-check.mjs --provider your-provider.example --handle name@your-provider.example --map https://your-provider.example=http://localhost:4000 --connect`. Done when it says `PASS`.
+For a provider, start from `provider-kit/` in the kit, or from npm with `npm install xagentconnect-provider-kit@preview`: it is a preview to build and test on, not yet for production use. Its README is the guide, step by step, and `npm run dev` shows it working. The check for any provider is one command, and a person follows the link it prints: `node conformance/xac-check.mjs --provider your-provider.example --handle name@your-provider.example --map https://your-provider.example=http://localhost:4000 --connect`. Done when it says `PASS`.
 
 **Done when** all three hold:
 

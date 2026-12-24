@@ -14,7 +14,7 @@ A connected site can send messages and offer actions. The specification requires
 |---|---|
 | Read the specification | [spec/xagentconnect-v0.1.md](spec/xagentconnect-v0.1.md) |
 | See every wire format | [SCHEMAS.md](SCHEMAS.md) |
-| Become a provider: code to start from (preview, not yet for production use), and a guide | [provider-kit/](provider-kit/) |
+| Become a provider: code to start from (preview, not yet for production use; `npm install xagentconnect-provider-kit@preview`), and a guide | [provider-kit/](provider-kit/) |
 | Run a provider for yourself, on your own domain | [provider-kit/standalone/](provider-kit/standalone/) |
 | Check your own provider or site | [conformance/](conformance/) |
 | Run the whole flow in a browser (demonstration) | [examples/demo/](examples/demo/) |

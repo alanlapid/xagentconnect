@@ -20,13 +20,15 @@ Node 20 or later. The code in `src/` has no dependencies. Licence: Apache-2.0.
 
 ## See it work
 
-From the folder of the kit, `provider-kit/`:
-
 ```
+npm install xagentconnect-provider-kit@preview
+cd node_modules/xagentconnect-provider-kit
 npm run dev
 ```
 
-It starts a provider on this machine and prints a link and a code. Use them to create an account with a passkey. Then, in a second terminal:
+In the repository or the download, go to `provider-kit/` and run the last line.
+
+It starts a provider on this machine and prints a link and a code. Use them to create an account with a passkey. Then, in a second terminal, in the same folder:
 
 ```
 npm run check
@@ -36,7 +38,9 @@ This is the conformance check, with a real connection. Follow the link it prints
 
 ## Put it in your product
 
-Copy the folder `provider-kit/` into your project and add it: `npm install ./provider-kit`. The code is yours to read and change.
+`npm install xagentconnect-provider-kit@preview`. The code is yours to read and change.
+
+To keep the code in your project instead, copy the folder `provider-kit/` from the download and run `npm install ./provider-kit`. The checker is then `node conformance/xac-check.mjs`, in the download.
 
 ### 1. Choose the domains
 
@@ -48,7 +52,7 @@ Handles at `name@example.com` can keep the issuer at `agents.example.com`. Send 
 ### 2. Make the secrets
 
 ```
-node bin/keys.mjs create keys.json     # the signing key
+npx xac-keys create keys.json     # the signing key
 openssl rand -base64 48                # the pairwise secret
 ```
 
@@ -129,7 +133,7 @@ If you do not offer actions yet, pass `inboxOnly: true`. That is a complete form
 ### 7. Check it
 
 ```
-node conformance/xac-check.mjs --provider agents.example --handle you@agents.example \
+npx xac-check --provider agents.example --handle you@agents.example \
   --connect --public https://check.agents.example --report report.json
 ```
 
@@ -183,8 +187,8 @@ node conformance/xac-check.mjs --provider agents.example --handle you@agents.exa
 ## Change the signing key
 
 ```
-node bin/keys.mjs rotate keys.json https://agents.example   # publishes the next key; it signs after two hours
-node bin/keys.mjs retire keys.json <old kid>                # some weeks later
+npx xac-keys rotate keys.json https://agents.example   # publishes the next key; it signs after two hours
+npx xac-keys retire keys.json <old kid>                # some weeks later
 ```
 
 Give the new file to every instance after each step. If a key is stolen: `compromise keys.json <kid>`. Sites that trusted only that key ask people to connect again.

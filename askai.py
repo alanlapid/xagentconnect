@@ -105,7 +105,7 @@ The vision is communication in every direction, among people, agents, websites, 
 
 - The specification, v0.1. A draft, open for review; every change is listed in it with its date: {origin}/spec.md
 - JSON Schemas with example payloads: {origin}/schemas/index.json
-- A provider starter kit, in preview and not yet for production use: the provider side in reusable code. It also runs as a provider for one person on their own domain, for messages only: {origin}/developers/provider-kit.md
+- A provider starter kit, in preview and not yet for production use: the provider side in reusable code, on npm (`npm install xagentconnect-provider-kit@preview`). It also runs as a provider for one person on their own domain, for messages only: {origin}/developers/provider-kit.md
 - A kit with a local provider and a pretend shop, for running the whole flow on one machine, and a checker. The checker covers part of the rules, and passing it is not conformance. The demo is not safe to deploy: {origin}/{kit}
 - Guides for websites ({origin}/sites.md), agent providers ({origin}/providers.md) and people ({origin}/people.md)
 - Connect Agent, the standard button of the specification: only those two words, reserved for sites that accept a handle at any conforming provider, in several colours and shapes, with a script and images to download: {origin}/developers/button.md

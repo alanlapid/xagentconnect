@@ -9,11 +9,9 @@ You do not start from zero. The [provider starter kit](https://xagentconnect.com
 **Terminal**
 
 ``` sh
-curl -fsSO https://xagentconnect.com/xagentconnect-kit.tar.gz
-tar xzf xagentconnect-kit.tar.gz && cd xagentconnect-kit
-
 # The starter kit, running on this machine
-cd provider-kit && npm run dev
+npm install xagentconnect-provider-kit@preview
+cd node_modules/xagentconnect-provider-kit && npm run dev
 
 # In a second terminal, in the same folder: the check, with a real connection
 npm run check

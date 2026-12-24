@@ -11,15 +11,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const repo = fileURLToPath(new URL("../", import.meta.url));
 const KIT = ["README.md", "src", "bin", "dev", "standalone"], CHECKER = ["README.md", "xac-check.mjs", "checks.json", "report.schema.json", "lib", "vectors"];
 
-/** The guides are written for the repository. Whoever installs the package has other commands for the same things. */
+/** The guides start from this package. What they say about the repository and the download means nothing inside it. */
 const COMMANDS = {
   "README.md": [
-    ["From the folder of the kit, `provider-kit/`:", "Install it, and go to its folder:\n\n```sh\nnpm install xagentconnect-provider-kit@preview\ncd node_modules/xagentconnect-provider-kit\n```\n\nThen:"],
-    ["Copy the folder `provider-kit/` into your project and add it: `npm install ./provider-kit`. The code is yours to read and change.", "`npm install xagentconnect-provider-kit@preview`. The code is yours to read and change."],
-    ["node bin/keys.mjs", "npx xac-keys"], ["node conformance/xac-check.mjs", "npx xac-check"]],
-  "standalone/README.md": [
-    ["cd provider-kit && npm install\n", "npm install xagentconnect-provider-kit@preview\n"], ["\nnpm start\n", "\nnode node_modules/xagentconnect-provider-kit/standalone/server.mjs\n"],
-    ["From the folder above `provider-kit/`: `node conformance/xac-check.mjs", "`npx xac-check"], ["`node standalone/server.mjs recover`", "`node node_modules/xagentconnect-provider-kit/standalone/server.mjs recover`"], ["node bin/keys.mjs", "npx xac-keys"]],
+    ["\nIn the repository or the download, go to `provider-kit/` and run the last line.\n", ""],
+    ["\nTo keep the code in your project instead, copy the folder `provider-kit/` from the download and run `npm install ./provider-kit`. The checker is then `node conformance/xac-check.mjs`, in the download.\n", ""]],
+  "standalone/README.md": [["\nIn the repository or the download, run `npm install` and `npm start` in `provider-kit/` instead.\n", ""]],
   "conformance/README.md": [["node conformance/xac-check.mjs", "npx xac-check"]],
 };
 function adapt(file, changes) {

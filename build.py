@@ -464,7 +464,7 @@ node conformance/xac-check.mjs site \\
   --call hold_order --args '{{"order_id":"A-101"}}'"""
 
 KIT_PREVIEW = ('The <a href="/developers/provider-kit">provider starter kit</a> in this download is a <b>preview, not yet for production use</b>. It runs the whole protocol, except the optional sign-up of section 6.6, and passes the conformance checker with a real connection, '
-  + 'so you can build and test on it today.')
+  + 'so you can build and test on it today. It is also on npm: <code>npm install xagentconnect-provider-kit@preview</code>.')
 TOOLS = (intro("Tools.", "A checker, a local provider and shop, and the wire formats. One download, Node 20 or later, no dependencies.")
   + prose(f'<p class="actions"><a class="btn" href="{agentkit.KIT}" download>Download the kit</a><a class="btn quiet" href="schemas/index.json">Schemas and examples</a></p>'
     + '<p>' + KIT_PREVIEW + '</p>'
@@ -496,7 +496,7 @@ SITES_FIX = ('<h2>If something fails</h2>' + problems([
     ("The connection fails after consent", "Compare <code>agent_handle</code> with the normalized handle the visitor typed.")]))
 PROVIDERS_EXTRA = (done("the checker makes a real connection to a handle you host and says <code>PASS</code>, and you have reviewed by hand what it lists as not checked.")
   + '<p>You do not start from zero. The <a href="/developers/provider-kit">provider starter kit</a> brings the protocol, the screens and secure defaults. You connect your accounts and your database. It is a preview: build and test on it today, and wait for its first production release before real people depend on it.</p>'
-  + sh("Terminal", f"curl -fsSO {ORIGIN}/{agentkit.KIT}\ntar xzf {agentkit.KIT} && cd xagentconnect-kit\n\n# The starter kit, running on this machine\ncd provider-kit && npm run dev\n\n# In a second terminal, in the same folder: the check, with a real connection\nnpm run check")
+  + sh("Terminal", "# The starter kit, running on this machine\nnpm install xagentconnect-provider-kit@preview\ncd node_modules/xagentconnect-provider-kit && npm run dev\n\n# In a second terminal, in the same folder: the check, with a real connection\nnpm run check")
   + '<p>Built your own? The <a href="/developers/conformance">same check</a> works for any provider. Screens and isolation are yours to verify against the <a href="spec.html#12-conformance">provider checklist</a>.</p>')
 PROVIDERS_FIX = ('<h2>If something fails</h2>' + problems([
     ("WebFinger is served: status 404", "Serve <code>/.well-known/webfinger</code> for the handle’s <code>acct:</code> or <code>https:</code> resource."),

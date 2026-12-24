@@ -4,7 +4,7 @@ A checker, a local provider and shop, and the wire formats. One download, Node 2
 
 [Download the kit](https://xagentconnect.com/xagentconnect-kit.tar.gz) [Schemas and examples](https://xagentconnect.com/schemas/index.json)
 
-The [provider starter kit](https://xagentconnect.com/developers/provider-kit.md) in this download is a **preview, not yet for production use**. It runs the whole protocol, except the optional sign-up of section 6.6, and passes the conformance checker with a real connection, so you can build and test on it today.
+The [provider starter kit](https://xagentconnect.com/developers/provider-kit.md) in this download is a **preview, not yet for production use**. It runs the whole protocol, except the optional sign-up of section 6.6, and passes the conformance checker with a real connection, so you can build and test on it today. It is also on npm: `npm install xagentconnect-provider-kit@preview`.
 
 ## Run it all
 

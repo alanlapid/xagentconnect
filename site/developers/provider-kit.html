@@ -86,20 +86,26 @@ calls.</p>
 <p>Node 20 or later. The code in <code>src/</code> has no dependencies.
 Licence: Apache-2.0.</p>
 <h2 id="see-it-work">See it work</h2>
-<p>From the folder of the kit, <code>provider-kit/</code>:</p>
-<pre tabindex="0" role="region" aria-label="Example: See it work"><code>npm run dev</code></pre>
+<pre tabindex="0" role="region" aria-label="Example: See it work"><code>npm install xagentconnect-provider-kit@preview
+cd node_modules/xagentconnect-provider-kit
+npm run dev</code></pre>
+<p>In the repository or the download, go to <code>provider-kit/</code>
+and run the last line.</p>
 <p>It starts a provider on this machine and prints a link and a code.
 Use them to create an account with a passkey. Then, in a second
-terminal:</p>
+terminal, in the same folder:</p>
 <pre tabindex="0" role="region" aria-label="Example: See it work (2)"><code>npm run check</code></pre>
 <p>This is the conformance check, with a real connection. Follow the
 link it prints: you connect a test site, answer its newest message (it
 begins "Please reply with this text") and approve one action. At the end
 it says <code>Result: PASS (local)</code>.</p>
 <h2 id="put-it-in-your-product">Put it in your product</h2>
-<p>Copy the folder <code>provider-kit/</code> into your project and add
-it: <code>npm install ./provider-kit</code>. The code is yours to read
-and change.</p>
+<p><code>npm install xagentconnect-provider-kit@preview</code>. The code
+is yours to read and change.</p>
+<p>To keep the code in your project instead, copy the folder
+<code>provider-kit/</code> from the download and run
+<code>npm install ./provider-kit</code>. The checker is then
+<code>node conformance/xac-check.mjs</code>, in the download.</p>
 <h3 id="1-choose-the-domains">1. Choose the domains</h3>
 <ul>
 <li><strong>Issuer</strong>: where the kit answers, for example
@@ -116,7 +122,7 @@ the kit answers at <code>/authorize</code>, <code>/token</code>,
 <code>https://example.com/.well-known/webfinger</code> to the kit
 through your proxy. A redirect to another host does not work.</p>
 <h3 id="2-make-the-secrets">2. Make the secrets</h3>
-<pre tabindex="0" role="region" aria-label="Example: 2. Make the secrets"><code>node bin/keys.mjs create keys.json     # the signing key
+<pre tabindex="0" role="region" aria-label="Example: 2. Make the secrets"><code>npx xac-keys create keys.json     # the signing key
 openssl rand -base64 48                # the pairwise secret</code></pre>
 <p>Put both in your secret manager. <strong>The pairwise secret never
 changes</strong>: sites recognise a person by an identifier made from
@@ -223,7 +229,7 @@ and waits for the passkey.</p>
 <p>If you do not offer actions yet, pass <code>inboxOnly: true</code>.
 That is a complete form of the specification (section 12.1).</p>
 <h3 id="7-check-it">7. Check it</h3>
-<pre tabindex="0" role="region" aria-label="Example: 7. Check it"><code>node conformance/xac-check.mjs --provider agents.example --handle you@agents.example \
+<pre tabindex="0" role="region" aria-label="Example: 7. Check it"><code>npx xac-check --provider agents.example --handle you@agents.example \
   --connect --public https://check.agents.example --report report.json</code></pre>
 <p><code>--public</code> is an https address of yours that leads to port
 4180 of the machine that runs the check. While you develop,
@@ -359,8 +365,8 @@ addresses for longer than security needs.</li>
 optional, and not in the kit.</li>
 </ul>
 <h2 id="change-the-signing-key">Change the signing key</h2>
-<pre tabindex="0" role="region" aria-label="Example: Change the signing key"><code>node bin/keys.mjs rotate keys.json https://agents.example   # publishes the next key; it signs after two hours
-node bin/keys.mjs retire keys.json &lt;old kid&gt;                # some weeks later</code></pre>
+<pre tabindex="0" role="region" aria-label="Example: Change the signing key"><code>npx xac-keys rotate keys.json https://agents.example   # publishes the next key; it signs after two hours
+npx xac-keys retire keys.json &lt;old kid&gt;                # some weeks later</code></pre>
 <p>Give the new file to every instance after each step. If a key is
 stolen: <code>compromise keys.json &lt;kid&gt;</code>. Sites that
 trusted only that key ask people to connect again.</p>
