@@ -5855,10 +5855,6 @@ If it is reachable as a public HTTPS provider, yes. [Run your own provider](http
 
 It uses both. MCP describes and runs actions, A2A carries messages. xAgentConnect fixes how a site finds a person’s agent, gets permission and keeps the person in charge.
 
-### How is it different from Personal Agent Protocol (Poppy)?
-
-Personal Agent Protocol centers on a personal agent that deals with companies: it finds a company and acts there for its user. xAgentConnect aims wider: a door for everyone, in both directions. In v0.1 the website makes the first contact, from the person’s address, and the person approves every reply and every action. Automatic replies, under rules the person signs, are on the [roadmap](https://xagentconnect.com/roadmap.md). A provider can support both.
-
 ### Is it related to AgentConnect?
 
 No, that is another project. [Related work](https://xagentconnect.com/developers/specification.md).

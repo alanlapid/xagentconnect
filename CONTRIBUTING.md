@@ -18,6 +18,6 @@ By contributing you agree that your contribution is licensed as the file it chan
 
 ## Decisions
 
-[GOVERNANCE.md](GOVERNANCE.md) says who decides, now and later. Today the initiator decides, after a public proposal and 14 days for comments, and records why in writing.
+[GOVERNANCE.md](GOVERNANCE.md) says who decides, now and later. Today the initiator decides, after a public proposal and 14 days for comments, and records why in writing. While a version is a draft, direct corrections are listed with their date and reason.
 
 For whoever handles a proposal: write the closing date in a comment on the day it is published, and close the issue with a comment that starts with **Decision: accepted**, **accepted with changes** or **declined**, then the reasons and, if accepted, the version it goes into. A long design gets its own numbered text in `proposals/`.

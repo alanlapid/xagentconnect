@@ -11,6 +11,7 @@ Alan D. Lapid, who initiated xAgentConnect, decides.
 - Every change to the specification starts as a public proposal.
 - Anyone has 14 days to comment on it.
 - The decision is published in writing.
+- While a version is a draft, the initiator may also correct it directly. Each correction is listed in the specification with its date and reason, and is open to comment. Once a version is final, this no longer applies.
 
 ## With two independent implementations: a committee
 
