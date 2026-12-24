@@ -81,14 +81,16 @@ export function createSites({ store, fetch, now, limit, onError, issuer, registr
     const have = signingKeys(s.held.keys), age = now() - s.held.keysAt, known = have.some(k => k.kid === kid);
     if (age < 30_000 || (known && age < FRESH)) return have;
     const usable = age < OLDEST ? have : [];
-    if (!await limit(`jwks:${recordId(s.clientId)}`, 2, 30_000)) return usable; // also while the site does not answer
+    // No new copy for now. The old one serves if it holds this key; if not, the fault is not the site's (2.3, 5).
+    const stale = () => { if (usable.some(k => k.kid === kid)) return usable; throw refuse(502, "The site’s keys could not be read for the moment.", "invalid_client"); };
+    if (!await limit(`jwks:${recordId(s.clientId)}`, 2, 30_000)) return stale(); // also while the site does not answer
     try {
       const r = await fetch(s.metadata.jwks_uri, { timeout: 5000, limit: 64 * 1024, headers: { accept: "application/json" } });
-      if (r.status !== 200 || !Array.isArray(r.json?.keys)) return usable;
+      if (r.status !== 200 || !Array.isArray(r.json?.keys)) return stale();
       s.held = { ...s.held, keys: signingKeys(r.json.keys).slice(0, 20), keysAt: now() };
       await save(s.clientId, s.held);
       return s.held.keys;
-    } catch { return usable; }
+    } catch (e) { if (e.expected) throw e; return stale(); }
   }
 
   /**

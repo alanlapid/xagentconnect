@@ -54,6 +54,17 @@ below and in the specification (2.2). Once it is final, its text and
 schemas stay as they are (2.1).</p>
 <h2 id="changes-of-24-december-2026">Changes of 24 December 2026</h2>
 <ul>
+<li>Specification 2.3, new: a side that is temporarily unable to serve a
+request answers <code>503</code> with <code>Retry-After</code>; a
+<code>503</code> does not say that nothing ran, and a <code>5xx</code>
+does not end a connection. 6.4: the repeat of a refresh waits for
+<code>Retry-After</code>, at most 30 seconds. The demo site does.</li>
+<li>Specification 5: a provider fetches a site's keys again once its
+copy is more than 1 hour old (recommended), keeps the limit of 24 hours,
+and no longer accepts a key that a fresh fetch does not list. The
+starter kit and the demo provider answer <code>503</code> with
+<code>Retry-After</code>, not <code>invalid_client</code>, while a
+site's keys are out of reach.</li>
 <li>Specification 5: <code>agent_actions_mcp_url</code> has no query and
 no fragment, because the signed <code>htu</code> does not cover them.
 The schema, the checker, the starter kit and the demo refuse one.</li>

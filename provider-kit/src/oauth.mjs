@@ -148,7 +148,7 @@ export function createOAuth(x) {
   const oauthError = (error, status = 400, headers) => respond.json({ error }, status, headers);
   function clientError(e, form) {
     if (!e.expected) throw e;
-    if (e.status === 502) return oauthError("temporarily_unavailable", 503, { "retry-after": "5" }); // the site's own description is out of reach
+    if (e.status === 502) return oauthError("temporarily_unavailable", 503, { "retry-after": "5" }); // the site's own description or keys are out of reach
     return e.status === 401 ? oauthError("invalid_client", 401, { "www-authenticate": form.get("client_assertion") ? 'Bearer error="invalid_token"' : "Bearer" }) : oauthError("invalid_client");
   }
 

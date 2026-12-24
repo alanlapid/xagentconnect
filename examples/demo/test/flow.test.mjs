@@ -241,6 +241,19 @@ test("the provider refuses a token or revocation request without client_id (6.1)
   }
 });
 
+test("a 503 on a refresh is repeated after Retry-After and ends nothing (2.3, 6.4)", async () => {
+  const real = demo.transport.fetch; let busy = 0, at = 0, waited = 0;
+  account().access = "stale";
+  demo.transport.fetch = async (url, init) => {
+    if (new URL(url).pathname !== "/token") return real(url, init);
+    if (!busy++) { at = Date.now(); return status(503, { "content-type": "application/json", "retry-after": "1" }, { error: "temporarily_unavailable" }); }
+    waited = Date.now() - at; return real(url, init);
+  };
+  try { const home = await siteHome(); assert.equal((await post(`${S}/message`, { csrf: field(home.text, "csrf"), text: "after a short outage" })).status, 200); }
+  finally { demo.transport.fetch = real; }
+  assert.equal(busy, 2); assert.ok(waited >= 900, `waited ${waited} ms`); assert.equal(account().suspended, false);
+});
+
 test("a refresh whose answer is lost is repeated and keeps the connection; later reuse ends it (6.4)", async () => {
   const send = async () => { const home = await siteHome(); return post(`${S}/message`, { csrf: field(home.text, "csrf"), text: "hello again" }); };
   const real = demo.transport.fetch, old = account().refresh;

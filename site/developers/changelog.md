@@ -8,6 +8,8 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 ## Changes of 24 December 2026
 
+- Specification 2.3, new: a side that is temporarily unable to serve a request answers `503` with `Retry-After`; a `503` does not say that nothing ran, and a `5xx` does not end a connection. 6.4: the repeat of a refresh waits for `Retry-After`, at most 30 seconds. The demo site does.
+- Specification 5: a provider fetches a site's keys again once its copy is more than 1 hour old (recommended), keeps the limit of 24 hours, and no longer accepts a key that a fresh fetch does not list. The starter kit and the demo provider answer `503` with `Retry-After`, not `invalid_client`, while a site's keys are out of reach.
 - Specification 5: `agent_actions_mcp_url` has no query and no fragment, because the signed `htu` does not cover them. The schema, the checker, the starter kit and the demo refuse one.
 - Specification 8.5: a refused repeat after a request that may have reached the site is reported as "outcome unknown". The starter kit and the demo do so. A finite model of the approved call found it ([evidence](https://github.com/alanlapid/xagentconnect/tree/main/evidence)).
 - Checker: the message to answer is now the newest one, and step 3 says so in its title, how that message begins and which one needs no answer. The site check looks at the action address.

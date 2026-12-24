@@ -23,6 +23,7 @@ export const NOT_CHECKED = {
     "Tools that must be dropped, changed tools that cancel a proposal, answers that must not be retried, the 15 minute limit (8.1, 8.2, 8.5)",
     "Key rotation over time (8.3). Handles in domains the provider does not own (3.3). People without a handle (6.6)",
     "Fetch rules against private addresses and redirects (10.1)",
+    "503 with Retry-After when temporarily unavailable, and how old a copy of a site's keys may be (2.3, 5)",
   ],
   site: [
     "Handle normalization and discovery as the site performs them (3, 4)",
@@ -33,6 +34,7 @@ export const NOT_CHECKED = {
     "Atomic replay record, 24 hour retention, a record that survives a disconnect, that an action ran only once (8.1, 8.3)",
     "The site's own authorization and confirmation of risky operations (9)",
     "Fetch rules (10.1)",
+    "Behaviour when temporarily unavailable, and waiting for Retry-After (2.3, 6.4)",
   ],
 };
 const WITHOUT_CONNECTION = ["Authorization and tokens: PKCE, client assertions, iss, versions, refresh, reconnection, revocation (6). It needs --connect",

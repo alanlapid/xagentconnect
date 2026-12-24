@@ -66,6 +66,14 @@ The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RE
 ### 2.2 Changes to this draft
 
 - **24 December 2026.** (a) `agent_actions_mcp_url` has no query and no fragment, because the signed `htu` does not cover them (5, 8.1). (b) A refused repeat after a request that may have reached the site is reported to the owner as "outcome unknown", never as refused (8.5). (c) Section 15 says that a first implementation passed the checker. Only a site that used a query there has to change its address; no message or call has a new form. The initiator made these corrections on the first day of the draft, and they are open to comment like the rest.
+- **24 December 2026, retries and site keys.** (a) A side that cannot serve a request for the moment says so with `503` and `Retry-After`, and the caller waits accordingly (2.3, 6.4), because the text did not say how to tell a passing fault from a refusal. (b) A provider fetches a site's keys again once its copy is more than 1 hour old, so that a key a site removes stops working sooner; the limit of 24 hours stays (5). Apart from one rule, that a key gone from a freshly fetched set verifies nothing (5), these are recommendations: no message has a new form, and what passed the checker before still passes it. The initiator made these changes directly, and they are open to comment like the rest.
+
+### 2.3 Temporary unavailability
+
+- A provider or a site that cannot serve a request for the moment, for example during maintenance, under overload or while something it depends on is out of reach, SHOULD answer `503` with a `Retry-After` header ([RFC 9110], section 10.2.3). It SHOULD NOT answer with a status or an error code that says the request, the token or the client is at fault.
+- **A `503` does not say that nothing was done.** It may come from a layer in front of the service after the request ran. Whether and how a request is repeated stays as this text says for that request (6.4, 7.4, 8.5), and `Retry-After` changes only when.
+- A caller that repeats a request SHOULD NOT repeat it before the delay of `Retry-After` has passed, within the time limits of that request (6.4, 8.5). Without a header it can read, its own waits apply.
+- A `5xx` answer is not a revocation: by itself it does not end or suspend a connection.
 
 ## 3. Handles
 
@@ -204,6 +212,7 @@ There is no registration step per provider. A site is identified by a CIMD `clie
 - `agent_actions_mcp_url` MUST NOT contain a query (`?`) or a fragment (`#`), not even an empty one, and a provider MUST refuse metadata where it does. The `htu` of a call token leaves both out (8.3), so nothing in them would be signed.
 - A site that requests `agent:act` MUST use `private_key_jwt`. A site without it MAY be a public client (`none`) and request only `agent:inbox`. Shared secrets MUST NOT be used.
 - The provider MUST fetch the document as CIMD requires (no automatic redirects, only 200 accepted), under the fetch rules of section 10.1. It MUST accept documents of up to 5 KB (CIMD's recommended maximum read size) and MAY refuse larger ones. It SHOULD fetch only after the owner has authenticated, and MUST cache and rate limit fetches. It MUST NOT use a copy of client metadata, or of a site's `jwks_uri`, older than 24 hours. On an unknown `kid` it SHOULD refetch once, rate limited.
+- **Site keys.** Before it verifies a client assertion, the provider SHOULD fetch again a copy of the site's `jwks_uri`, or of client metadata that holds `jwks`, that is more than 1 hour old. If that fetch fails, the older copy MAY serve, within the 24 hours above. A key that is no longer in a freshly fetched set MUST NOT verify anything. If the provider has no copy it may use for the assertion's `kid` and cannot fetch one for the moment, it SHOULD answer `503` with `Retry-After` (2.3), not `invalid_client`. A site that removes a key can therefore expect providers to drop it within about an hour, and after 24 hours at the latest.
 - The consent screen MUST show the full `client_id` host in A-label form with the registrable domain marked. `client_name` is a claim by the site and MUST NOT be presented as verified.
 - Limits and blocks MUST apply per registrable domain as well as per `client_id`.
 
@@ -253,7 +262,7 @@ The provider MUST authenticate the owner and obtain consent, on its own screen, 
 - Access tokens MUST be restricted to the inbox resource, bound to the authenticated owner, and SHOULD live at most 1 hour.
 - The provider MUST issue a refresh token with every successful code exchange, without requiring `offline_access`. Refresh tokens for public clients MUST be rotated or sender-constrained (RFC 9700).
 - The answer to a refresh MAY omit `refresh_token` when the provider does not rotate it. The site then MUST keep using the refresh token it has, and MUST NOT treat the missing member as an error.
-- **A lost refresh response.** After rotating a refresh token, the provider MUST accept the old one again from the same authenticated client for 60 seconds after its first use, as long as the refresh token that replaced it has not been used. It answers with the same token response, or with a new one that invalidates the refresh token of the first. Any other reuse of a rotated token MUST revoke the grant. The site MUST run one refresh at a time per connection, MUST store the new refresh token, if there is one, before using anything else from the response, and after a timeout, a lost connection or a `5xx` SHOULD repeat the request at once with the same refresh token and a new assertion.
+- **A lost refresh response.** After rotating a refresh token, the provider MUST accept the old one again from the same authenticated client for 60 seconds after its first use, as long as the refresh token that replaced it has not been used. It answers with the same token response, or with a new one that invalidates the refresh token of the first. Any other reuse of a rotated token MUST revoke the grant. The site MUST run one refresh at a time per connection, MUST store the new refresh token, if there is one, before using anything else from the response, and after a timeout, a lost connection or a `5xx` SHOULD repeat the request with the same refresh token and a new assertion. It repeats at once, or, if the `5xx` carries `Retry-After`, after that delay, but waits no more than 30 seconds, because the window above is 60 seconds.
 - A code exchange is not repeated. If its response is lost, the person starts again.
 - The provider MUST record the client authentication method used at the token endpoint for each grant (`private_key_jwt` or `none`). Every later token and revocation request for that grant MUST use the same method. A client whose metadata lists `private_key_jwt` is a confidential client: the provider MUST NOT accept `none` from it.
 - The answer to a code exchange MUST contain an ID token, with the `nonce` of the authorization request. The answer to a refresh MAY contain one, and that one needs no `nonce`: a site MUST NOT require either after a refresh.
@@ -606,6 +615,7 @@ These checklists summarize; the requirements in the sections cited apply in full
 - [ ] Call token and endorsed key rotation (8.3)
 - [ ] If `create` is offered: handle, account and consent on its own top-level page; token limited to the new inbox; conditions for counting the first passkey (6.6)
 - [ ] Fetch rules (10.1)
+- [ ] A site's keys fetched again once the copy is more than 1 hour old, never used after 24; `503` with `Retry-After` when temporarily unable to serve (2.3, 5)
 
 A provider MAY claim "inbox only" conformance by omitting `agent:act` and section 8. The rules of section 8 that other sections apply still hold: 8.2 rules 2 and 5 (through 6.3 and 7.2), rule 7 (through 7.3) and the rendering rule of 8.4.
 
@@ -618,7 +628,8 @@ A provider MAY claim "inbox only" conformance by omitting `agent:act` and sectio
 - [ ] PKCE, `state`, `nonce`, per-transaction issuer and `iss` check, bound to the starting browser and account (6.1)
 - [ ] Connections started only by a same-origin `POST` with CSRF protection (6.4)
 - [ ] ID token validation; **fails when `agent_handle` differs from the typed handle**; keyed on (`iss`, `sub`), one live connection per (`iss`, `sub`, `client_id`) (6.4)
-- [ ] One refresh at a time, repeated if its answer is lost (6.4)
+- [ ] One refresh at a time, repeated if its answer is lost, after `Retry-After` up to 30 seconds (6.4)
+- [ ] `503` with `Retry-After` when temporarily unable to serve; a `5xx` does not end a connection (2.3)
 - [ ] `returnImmediately: true`; replies treated as untrusted; polling with growing intervals (7)
 - [ ] Fetch rules (10.1)
 - [ ] If it offers providers: typed handle first, equal prominence, none preselected; discovery from `agent_handle` before the token is used (6.6)
@@ -691,7 +702,7 @@ The repository that holds this text also holds:
 
 ## 16. References
 
-[RFC 2119] · [RFC 8174] · [RFC 7009] · [RFC 7033] · [RFC 7519] · [RFC 6890] · [RFC 7523] · [RFC 7591] · [RFC 7638] · [RFC 8141] · [RFC 8414] · [RFC 8615] · [RFC 8707] · [RFC 9207] · [RFC 9421] · [RFC 9449] · [RFC 9700] · [RFC 9728] · [RFC 10070] · [UTS #46] · [OpenID Connect Discovery 1.0] · [CIMD] · [OpenID prompt=create] · [WebAuthn] · [A2A 1.0] · [MCP 2026-07-28] · [Personal Agent Protocol] · [AgentConnect] · [A2A WebFinger] · [AID]
+[RFC 2119] · [RFC 8174] · [RFC 7009] · [RFC 7033] · [RFC 7519] · [RFC 6890] · [RFC 7523] · [RFC 7591] · [RFC 7638] · [RFC 8141] · [RFC 8414] · [RFC 8615] · [RFC 8707] · [RFC 9110] · [RFC 9207] · [RFC 9421] · [RFC 9449] · [RFC 9700] · [RFC 9728] · [RFC 10070] · [UTS #46] · [OpenID Connect Discovery 1.0] · [CIMD] · [OpenID prompt=create] · [WebAuthn] · [A2A 1.0] · [MCP 2026-07-28] · [Personal Agent Protocol] · [AgentConnect] · [A2A WebFinger] · [AID]
 
 [RFC 2119]: https://www.rfc-editor.org/rfc/rfc2119
 [RFC 8174]: https://www.rfc-editor.org/rfc/rfc8174
@@ -709,6 +720,7 @@ The repository that holds this text also holds:
 [RFC 8141]: https://www.rfc-editor.org/rfc/rfc8141
 [RFC 8615]: https://www.rfc-editor.org/rfc/rfc8615
 [RFC 8707]: https://www.rfc-editor.org/rfc/rfc8707
+[RFC 9110]: https://www.rfc-editor.org/rfc/rfc9110
 [RFC 9207]: https://www.rfc-editor.org/rfc/rfc9207
 [RFC 9421]: https://www.rfc-editor.org/rfc/rfc9421
 [RFC 9449]: https://www.rfc-editor.org/rfc/rfc9449

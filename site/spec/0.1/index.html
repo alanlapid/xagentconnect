@@ -294,6 +294,38 @@ that a first implementation passed the checker. Only a site that used a
 query there has to change its address; no message or call has a new
 form. The initiator made these corrections on the first day of the
 draft, and they are open to comment like the rest.</li>
+<li><strong>24 December 2026, retries and site keys.</strong> (a) A side
+that cannot serve a request for the moment says so with <code>503</code>
+and <code>Retry-After</code>, and the caller waits accordingly (2.3,
+6.4), because the text did not say how to tell a passing fault from a
+refusal. (b) A provider fetches a site's keys again once its copy is
+more than 1 hour old, so that a key a site removes stops working sooner;
+the limit of 24 hours stays (5). Apart from one rule, that a key gone
+from a freshly fetched set verifies nothing (5), these are
+recommendations: no message has a new form, and what passed the checker
+before still passes it. The initiator made these changes directly, and
+they are open to comment like the rest.</li>
+</ul>
+<h3 id="23-temporary-unavailability">2.3 Temporary unavailability</h3>
+<ul>
+<li>A provider or a site that cannot serve a request for the moment, for
+example during maintenance, under overload or while something it depends
+on is out of reach, SHOULD answer <code>503</code> with a
+<code>Retry-After</code> header (<a
+href="https://www.rfc-editor.org/rfc/rfc9110">RFC 9110</a>, section
+10.2.3). It SHOULD NOT answer with a status or an error code that says
+the request, the token or the client is at fault.</li>
+<li><strong>A <code>503</code> does not say that nothing was
+done.</strong> It may come from a layer in front of the service after
+the request ran. Whether and how a request is repeated stays as this
+text says for that request (6.4, 7.4, 8.5), and <code>Retry-After</code>
+changes only when.</li>
+<li>A caller that repeats a request SHOULD NOT repeat it before the
+delay of <code>Retry-After</code> has passed, within the time limits of
+that request (6.4, 8.5). Without a header it can read, its own waits
+apply.</li>
+<li>A <code>5xx</code> answer is not a revocation: by itself it does not
+end or suspend a connection.</li>
 </ul>
 <h2 id="3-handles">3. Handles</h2>
 <h3 id="31-forms">3.1 Forms</h3>
@@ -587,6 +619,17 @@ has authenticated, and MUST cache and rate limit fetches. It MUST NOT
 use a copy of client metadata, or of a site's <code>jwks_uri</code>,
 older than 24 hours. On an unknown <code>kid</code> it SHOULD refetch
 once, rate limited.</li>
+<li><strong>Site keys.</strong> Before it verifies a client assertion,
+the provider SHOULD fetch again a copy of the site's
+<code>jwks_uri</code>, or of client metadata that holds
+<code>jwks</code>, that is more than 1 hour old. If that fetch fails,
+the older copy MAY serve, within the 24 hours above. A key that is no
+longer in a freshly fetched set MUST NOT verify anything. If the
+provider has no copy it may use for the assertion's <code>kid</code> and
+cannot fetch one for the moment, it SHOULD answer <code>503</code> with
+<code>Retry-After</code> (2.3), not <code>invalid_client</code>. A site
+that removes a key can therefore expect providers to drop it within
+about an hour, and after 24 hours at the latest.</li>
 <li>The consent screen MUST show the full <code>client_id</code> host in
 A-label form with the registrable domain marked.
 <code>client_name</code> is a claim by the site and MUST NOT be
@@ -741,8 +784,10 @@ token of the first. Any other reuse of a rotated token MUST revoke the
 grant. The site MUST run one refresh at a time per connection, MUST
 store the new refresh token, if there is one, before using anything else
 from the response, and after a timeout, a lost connection or a
-<code>5xx</code> SHOULD repeat the request at once with the same refresh
-token and a new assertion.</li>
+<code>5xx</code> SHOULD repeat the request with the same refresh token
+and a new assertion. It repeats at once, or, if the <code>5xx</code>
+carries <code>Retry-After</code>, after that delay, but waits no more
+than 30 seconds, because the window above is 60 seconds.</li>
 <li>A code exchange is not repeated. If its response is lost, the person
 starts again.</li>
 <li>The provider MUST record the client authentication method used at
@@ -1829,6 +1874,10 @@ handle, account and consent on its own top-level page; token limited to
 the new inbox; conditions for counting the first passkey
 (6.6)</label></li>
 <li><label>Fetch rules (10.1)</label></li>
+<li><label>A site's keys fetched again once the
+copy is more than 1 hour old, never used after 24; <code>503</code> with
+<code>Retry-After</code> when temporarily unable to serve (2.3,
+5)</label></li>
 </ul>
 <p>A provider MAY claim "inbox only" conformance by omitting
 <code>agent:act</code> and section 8. The rules of section 8 that other
@@ -1857,7 +1906,11 @@ keyed on (<code>iss</code>, <code>sub</code>), one live connection per
 (<code>iss</code>, <code>sub</code>, <code>client_id</code>)
 (6.4)</label></li>
 <li><label>One refresh at a time, repeated if
-its answer is lost (6.4)</label></li>
+its answer is lost, after <code>Retry-After</code> up to 30 seconds
+(6.4)</label></li>
+<li><label><code>503</code> with
+<code>Retry-After</code> when temporarily unable to serve; a
+<code>5xx</code> does not end a connection (2.3)</label></li>
 <li><label><code>returnImmediately: true</code>; replies treated
 as untrusted; polling with growing intervals (7)</label></li>
 <li><label>Fetch rules (10.1)</label></li>
@@ -2080,6 +2133,7 @@ href="https://www.rfc-editor.org/rfc/rfc8141">RFC 8141</a> · <a
 href="https://www.rfc-editor.org/rfc/rfc8414">RFC 8414</a> · <a
 href="https://www.rfc-editor.org/rfc/rfc8615">RFC 8615</a> · <a
 href="https://www.rfc-editor.org/rfc/rfc8707">RFC 8707</a> · <a
+href="https://www.rfc-editor.org/rfc/rfc9110">RFC 9110</a> · <a
 href="https://www.rfc-editor.org/rfc/rfc9207">RFC 9207</a> · <a
 href="https://www.rfc-editor.org/rfc/rfc9421">RFC 9421</a> · <a
 href="https://www.rfc-editor.org/rfc/rfc9449">RFC 9449</a> · <a

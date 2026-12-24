@@ -300,6 +300,20 @@ test("a site that is not reachable for a while is served from a copy, for a day 
   w.site.down = false; w.site.change = { token_endpoint_auth_methods_supported: ["none"], jwks_uri: undefined }; r = await w.token({ grant_type: "refresh_token", refresh_token: r.json.refresh_token ?? "x", client_assertion: undefined }); assert.notEqual(r.status, 200);
 });
 
+test("site keys: fetched again after an hour, a dropped key stops, and keys out of reach are a 503 (2.3, 5)", async () => {
+  const w = world(), first = await w.connect(), old = w.site.ring, fetches = () => w.requests.filter(r => r.url.endsWith("/jwks.json")).length;
+  const refresh = token => w.token({ grant_type: "refresh_token", refresh_token: token });
+  let n = fetches(); w.pass(61 * MINUTE); let r = await refresh(first.refresh_token); assert.equal(r.status, 200); assert.ok(fetches() > n, "a copy over an hour old is renewed");
+  // The site replaces its key: within the hour the old one no longer verifies.
+  const replaced = ringOf({ keys: [newKey()] }); w.site.ring = { ...old, jwks: replaced.jwks }; w.pass(61 * MINUTE);
+  const gone = await refresh(r.json.refresh_token); assert.deepEqual([gone.status, gone.json.error], [401, "invalid_client"]);
+  // A kid the provider has never seen, while the keys cannot be fetched: try again, nothing is wrong with the client.
+  w.site.ring = ringOf({ keys: [newKey()] }); w.pass(MINUTE); w.site.down = true;
+  const form = { grant_type: "refresh_token", refresh_token: r.json.refresh_token, client_id: w.site.id, client_assertion_type: "urn:ietf:params:oauth:client-assertion-type:jwt-bearer", client_assertion: await w.assertion() };
+  const busy = await w.call("/token", { form }); assert.deepEqual([busy.status, (await busy.json()).error], [503, "temporarily_unavailable"]); assert.ok(Number(busy.headers.get("retry-after")) > 0);
+  w.site.down = false; w.pass(MINUTE); assert.equal((await refresh(r.json.refresh_token)).status, 200, "and the connection is still there");
+});
+
 test("limits: WebFinger by address, pending actions by site; blocked domains stay out", async () => {
   const w = world({ blocked: async ({ domain }) => domain === "bad.example" }); let last; for (let i = 0; i < 61; i++) last = await w.call("/.well-known/webfinger?resource=acct:ana@agents.test"); assert.equal(last.status, 429); assert.equal((await w.call("/.well-known/webfinger?resource=acct:ana@agents.test", { ip: "192.0.2.2" })).status, 200);
   await w.connect(); await w.tick(1100); for (let i = 0; i < 10; i++) await w.propose(); await assert.rejects(w.propose(), /waiting already/);

@@ -11,7 +11,7 @@ export const ISSUER = "https://provider.test";
 const DAY = 864e5;
 const b64 = v => Buffer.from(v).toString("base64url");
 const sha = v => createHash("sha256").update(v).digest();
-const fail = (status, message) => Object.assign(new Error(message), { status });
+const fail = (status, message, headers) => Object.assign(new Error(message), { status, headers });
 
 // --- JOSE (ES256 only) ---------------------------------------------------------------------------
 const newKey = () => {
@@ -182,7 +182,9 @@ export function createProvider({ transport, setupToken = rand(), now = () => Dat
     const m = await client(clientId);
     if (!m.token_endpoint_auth_methods_supported.includes("private_key_jwt")) return { clientId, keyed: false };
     if (form.get("client_assertion_type") !== "urn:ietf:params:oauth:client-assertion-type:jwt-bearer") throw fail(401, "client assertion required");
-    const keys = m.jwks?.keys ?? (await transport.fetch(m.jwks_uri)).json?.keys ?? [];
+    // Fetched each time, so no copy is old. Out of reach is not the client's fault: 503, try again (2.3, 5).
+    const keys = m.jwks?.keys ?? await transport.fetch(m.jwks_uri).then(r => r.status === 200 ? r.json?.keys : undefined, () => undefined);
+    if (!Array.isArray(keys)) throw fail(503, "The site's keys could not be read for the moment.", { "retry-after": "5" });
     const { claims: c } = openJws(form.get("client_assertion"), keys);
     const t = Math.floor(now() / 1000);
     if (c.iss !== clientId || c.sub !== clientId || c.aud !== ISSUER || typeof c.jti !== "string" || !Number.isInteger(c.exp) || !Number.isInteger(c.iat) ||
@@ -571,6 +573,7 @@ export function createProvider({ transport, setupToken = rand(), now = () => Dat
 
   const server = http.createServer((req, res) => route(req, res).catch(e => {
     if (res.headersSent) return res.end();
+    if (e.headers?.["retry-after"]) return json(res, e.status, { error: "temporarily_unavailable" }, e.headers);
     html(res, "Refused", `<p>${esc(e.status ? e.message : "Bad request.")}</p><p><a href="/">Back to your agent</a></p>`, e.status ?? 400);
   }));
 

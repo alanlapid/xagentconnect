@@ -132,6 +132,9 @@ export function createSite({ transport, now = () => Date.now(), onConnection } =
     for (let attempt = 0; attempt < 3; attempt++) {
       try { r = await post(a.meta.token_endpoint, { grant_type: "refresh_token", refresh_token: a.refresh, resource: a.inbox, ...clientAuth(a.iss) }); } catch { r = undefined; }
       if (r && r.status < 500) break;
+      // Retry-After on a 5xx is honoured, but not past the provider's 60 second window (2.3, 6.4).
+      const after = Number(r?.headers.get("retry-after")) || 0;
+      if (after > 0 && attempt < 2) await new Promise(done => setTimeout(done, Math.min(after, 30) * 1000));
     }
     if (r?.status !== 200) { if (r?.json?.error === "invalid_grant") a.suspended = true; return false; }
     a.access = r.json.access_token; a.refresh = r.json.refresh_token ?? a.refresh; // a provider that does not rotate may leave it out (6.4)

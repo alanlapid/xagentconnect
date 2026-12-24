@@ -143,6 +143,7 @@ These lists come from section [12](https://xagentconnect.com/developers/specific
 - Call token and endorsed key rotation (8.3)
 - If `create` is offered: handle, account and consent on its own top-level page; token limited to the new inbox; conditions for counting the first passkey (6.6)
 - Fetch rules (10.1)
+- A site's keys fetched again once the copy is more than 1 hour old, never used after 24; `503` with `Retry-After` when temporarily unable to serve (2.3, 5)
 
 A provider MAY claim "inbox only" conformance by omitting `agent:act` and section 8. The rules of section 8 that other sections apply still hold: 8.2 rules 2 and 5 (through 6.3 and 7.2), rule 7 (through 7.3) and the rendering rule of 8.4.
 
@@ -162,7 +163,9 @@ A provider MAY claim "inbox only" conformance by omitting `agent:act` and sectio
 
 - ID token validation; **fails when `agent_handle` differs from the typed handle**; keyed on (`iss`, `sub`), one live connection per (`iss`, `sub`, `client_id`) (6.4)
 
-- One refresh at a time, repeated if its answer is lost (6.4)
+- One refresh at a time, repeated if its answer is lost, after `Retry-After` up to 30 seconds (6.4)
+
+- `503` with `Retry-After` when temporarily unable to serve; a `5xx` does not end a connection (2.3)
 
 - `returnImmediately: true`; replies treated as untrusted; polling with growing intervals (7)
 

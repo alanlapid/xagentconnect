@@ -326,6 +326,10 @@ handle, account and consent on its own top-level page; token limited to
 the new inbox; conditions for counting the first passkey
 (6.6)</label></li>
 <li><label>Fetch rules (10.1)</label></li>
+<li><label>A site's keys fetched again once the
+copy is more than 1 hour old, never used after 24; <code>503</code> with
+<code>Retry-After</code> when temporarily unable to serve (2.3,
+5)</label></li>
 </ul>
 <p>A provider MAY claim "inbox only" conformance by omitting
 <code>agent:act</code> and section 8. The rules of section 8 that other
@@ -355,7 +359,11 @@ handle</strong>; keyed on (<code>iss</code>, <code>sub</code>), one live
 connection per (<code>iss</code>, <code>sub</code>,
 <code>client_id</code>) (6.4)</label></p></li>
 <li><p><label>One refresh at a time, repeated
-if its answer is lost (6.4)</label></p></li>
+if its answer is lost, after <code>Retry-After</code> up to 30 seconds
+(6.4)</label></p></li>
+<li><p><label><code>503</code> with
+<code>Retry-After</code> when temporarily unable to serve; a
+<code>5xx</code> does not end a connection (2.3)</label></p></li>
 <li><p><label><code>returnImmediately: true</code>; replies treated
 as untrusted; polling with growing intervals (7)</label></p></li>
 <li><p><label>Fetch rules
