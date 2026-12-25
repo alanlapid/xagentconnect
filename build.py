@@ -631,6 +631,15 @@ FILM = """<section class="wrap film" aria-labelledby="film"><p class="eyebrow">s
 <p>Building a website? Tell your coding agent to read the guide at xagentconnect.com and add the button. The specification is open.</p>
 </details></figcaption></figure></section>"""
 
+# Plain facts, each backed by the specification or the legal pages. Not a certification or a compliance seal.
+TRUST = "".join(f'<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="{d}"/></svg>{label}</li>' for label, d in (
+    ("Open specification", "M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6 M9 16h6"),
+    ("Owner consent on screen", "M3 5h18v12H3z M8 21h8 M8.5 11l2.5 2.5 4.5-5"),
+    ("Pairwise IDs per site", "M9 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8z M15 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8z"),
+    ("No ads", "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M5.7 5.7l12.6 12.6"),
+    ("Cookieless visit counts", "M5 20v-6 M12 20V5 M19 20v-10"),
+))
+
 HOME = f"""<section class="home-hero"><div class="wrap herogrid">
 <div class="herotext">
 <p class="eyebrow">One open standard.</p>
@@ -703,6 +712,8 @@ HOME = f"""<section class="home-hero"><div class="wrap herogrid">
 <p class="intro">See it work first, then build your side. Be among the first websites and agents to open the door.</p>
 <p class="actions"><a class="btn" href="developers">Start building</a><a class="btn quiet" href="/developers/how-it-works">How it works</a></p>
 <p class="aside2"><b>Looking for the button?</b> <a href="button.html">Connect Agent</a> is the same for every provider. <a href="add-connect-agent.html">Link twoyoo</a> is the integration of one provider, for its own agents, live in beta.</p>
+
+<ul class="trust" aria-label="Trust">{TRUST}</ul>
 </div></section>"""
 
 # in the overview of the developer center (devcenter.py), whose first panel is the prompt itself

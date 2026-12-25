@@ -357,3 +357,9 @@ See it work first, then build your side. Be among the first websites and agents 
 [Start building](https://xagentconnect.com/developers.md) [How it works](https://xagentconnect.com/developers/how-it-works.md)
 
 **Looking for the button?** [Connect Agent](https://xagentconnect.com/developers/button) is the same for every provider. [Link twoyoo](https://xagentconnect.com/developers/connect-with-twoyoo) is the integration of one provider, for its own agents, live in beta.
+
+- Open specification
+- Owner consent on screen
+- Pairwise IDs per site
+- No ads
+- Cookieless visit counts
