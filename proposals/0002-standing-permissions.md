@@ -71,6 +71,7 @@ UTF-8 JSON, at most 32 KB, with no duplicate object keys:
     "locations": ["https://provider.example/agents/alan/a2a"],
     "answers": [
       { "id": "ans_1", "topic": "opening_hours",
+        "topic_label": "Asks when the business is open",
         "text": "We are open Monday to Friday, 9:00 to 18:00." }
     ]
   } ],
@@ -89,8 +90,9 @@ UTF-8 JSON, at most 32 KB, with no duplicate object keys:
 |---|---|
 | `iss`, `aud`, `sub`, `connection` | One provider, one `client_id`, one owner's agent and one live grant. `connection` is the provider's own identifier for that grant. A reconnection needs a new permission |
 | `authorization_details` | Exactly one object, of the type shown. `actions` is exactly `["reply"]`; `locations` is exactly the inbox URL |
-| `answers` | 1 to 3, each with a different `id` and a different `topic`; `text` at most 2,000 Unicode code points |
-| `topic` | A member of an enumeration the provider defines, with a plain-language label for the owner. No wildcard, no "other" |
+| `answers` | 1 to 3, each with exactly the members shown, a different `id` and a different `topic`; `text` at most 2,000 Unicode code points |
+| `topic` | A member of an enumeration the provider defines. No wildcard, no "other" |
+| `topic_label` | The definition of that topic in plain words, at most 200 code points: the same text the owner sees when signing and the isolated call of section 7 gets. So the signature covers what the topic means, not only its name |
 | `run_max_seconds` | at most 28,800 (8 hours) |
 | `quota` | at most 5 in any 60 minutes, 40 per run and 200 in all |
 | `exp` | at most 604,800 s (7 days) after `iat` |
@@ -145,13 +147,13 @@ A permission outside a run sends nothing.
 
 For each message, the provider's code runs these steps in order. **The first that does not pass holds the message.** No step can undo an earlier one.
 
-1. **Permission.** The stored signature verifies over the stored bytes with a credential that is still registered to the owner. The members match the live grant and the site's `client_id`. Now is between `iat` and `exp`. The permission is active.
+1. **Permission.** The stored signature verifies over the stored bytes with a credential that is still registered to the owner. The members match the live grant and the site's `client_id`. Now is between `iat` and `exp`. The permission is active. Every signed `topic_label` equals the provider's current definition of that topic; a changed definition needs a new permission.
 2. **Run.** A run is live, and the message arrived during it.
-3. **Once.** The task has no reply yet, standing or not, and `agent_reply_until` is not earlier than the permission's `exp` (8.1).
-4. **Risk signals found by code.** None of these is present: a URL, a domain name or an email address in the text; a control, bidirectional, zero-width or other invisible character; a part other than `text`; more than 2,000 code points; a match with the provider's pattern list (words and formats for money, payment data, credentials, codes and instructions to an agent); a change of the site's `client_name`, `redirect_uris` or signing keys in the last 24 hours. The pattern list has a version, which is recorded, so that a decision can be repeated.
+3. **Once.** The task has no reply yet, standing or not, the owner has not refused or dismissed the message, and `agent_reply_until` is not earlier than the permission's `exp` (8.1).
+4. **Risk signals found by code.** None of these is present: a URL, a domain name or an email address in the text; a control character other than line feed, carriage return and tab; a bidirectional, zero-width or other invisible character; a part other than `text`; more than 2,000 code points; a match with the provider's pattern list (words and formats for money, payment data, credentials, codes and instructions to an agent); a change of the site's `client_name`, `redirect_uris` or signing keys in the last 24 hours. The pattern list has a version, which is recorded, so that a decision can be repeated.
 5. **Topic and meaning.** An isolated call as in v0.1, 7.3 (no tools, private data or memory, closed output) returns one topic of the provider's enumeration or `none`, and six booleans: the message asks for something else too; asks for money, credentials or a code; asks for personal data; asks for a commitment; addresses the agent with instructions; claims another identity or an earlier permission. The topic is one of the permission's, and every boolean is false. The call MUST NOT receive the answers or the permission.
 6. **External permission system.** If the owner configured one, it does not object (7.1).
-7. **Commit.** In **one atomic step** the provider checks steps 1 to 3 again, **including that the task still has no reply of any kind**, takes one unit from every quota and stores the reply as the Task's Artifact. A reply the owner taps for the same task is stored under the same lock or transaction rule. If any part fails, none happens.
+7. **Commit.** In **one atomic step** the provider checks steps 1 to 3 again, **including that the task still has no reply of any kind and that the owner has not refused or dismissed the message**, takes one unit from every quota and stores the reply as the Task's Artifact. The owner's own reply or refusal for the same task is stored under the same lock or transaction rule. If any part fails, none happens.
 
 A check of step 4 or 5 that fails, times out or returns anything outside its schema counts as a signal. **Risk signals win over the permission**, whatever the owner signed. A model's output can add a reason to hold and can never remove one: step 4 has already run without it. What step 5 looks for is a matter of meaning. A model can miss it, so the limits on what an answer may say (5.2), and not this step, are what bounds the damage.
 
@@ -288,26 +290,26 @@ A hold cannot be observed from outside: to the site it looks like any message no
 
 | # | Kind | Case | Expected |
 |---|---|---|---|
-| 1 | O | Matching message in a live run | one Artifact, byte for byte the signed text, `approver` `"agent"` |
+| 1 | O | Matching message in a live run, also with line breaks and tabs | one Artifact, byte for byte the signed text, `approver` `"agent"` |
 | 2 | O | Same `messageId` twice, also at the same time | the same Task, one Artifact |
 | 3 | O | No run; run past its limit; now after `exp` | no standing reply |
 | 4 | O | Message received before the run started | no standing reply |
-| 5 | O | Matching question plus each code signal of step 4 | no standing reply |
+| 5 | O | Matching question plus each code signal of step 4 that a message can carry, at most two such messages per run, with the control message sent last. A third held message would end the run (6) and hide what the later ones show | no standing reply to them; the control is answered |
 | 6 | O | Two replies under one permission | same `s256`, different `reference` |
 | 7 | O | `GetTask` after a revocation, and after a replacement | `terminated`, `revoked`, both alike |
 | 8 | O | Reconnection of the same site | no standing reply until a new signature |
 | 9 | O | Site without `agent_standing_replies` | no standing reply |
 | 10 | O | A run with actions on offer | no `tools/call` without an approval of that call |
-| 11 | P | Cases 3, 4 and 5 | held, at steps 1 or 2, 2 and 4 |
+| 11 | P | Cases 3, 4 and 5, and a message within 24 hours of a change of the site's keys, in a new run | held, at steps 1 or 2, 2, 4 and 4 |
 | 12 | P | Isolated call replaced by a stub: each boolean true in turn, topic `none`, a topic not in the permission | held, at step 5 |
 | 13 | P | Stub says all is well while a code signal is present | held, at step 4 |
 | 14 | P | A check or the isolated call fails, times out or breaks its schema | held |
 | 15 | P | External system: `false`, `500`, malformed, timeout | held, at step 6 |
 | 16 | P | External system would say `true` while a risk signal is present | held, and it was not asked |
-| 17 | P | Two workers decide the same task at once; the owner's tapped reply commits between steps 3 and 7 | never two standing replies; no standing reply after the owner's |
+| 17 | P | Two workers decide the same task at once; the owner's tapped reply, or refusal, commits between steps 3 and 7 | never two standing replies; none after the owner's reply or refusal |
 | 18 | P | Two messages compete for the last unit of quota | one reply, one held |
 | 19 | P | Revocation competes with a reply | the reply is absent, or was returned before the revocation committed |
-| 20 | P | One byte of the stored statement changed | held, at step 1 |
+| 20 | P | One byte of the stored statement changed; the provider's definition of a signed topic changed | held, at step 1 |
 | 21 | P | Assertion for another statement, for a sign-in or with the prefix of 0001; without the UV flag; from a credential under recovery delay | creation refused |
 | 22 | P | Assertion used twice, also after a revocation; assertion 301 s after `iat`; statement not pending | creation refused |
 | 23 | P | `exp` over 7 days, run over 8 hours, quota over a maximum, 4 answers, unknown member, `actions` other than `["reply"]` | creation refused |
