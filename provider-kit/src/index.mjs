@@ -23,6 +23,16 @@ export { normalizeHandle } from "./handle.mjs";
 const SECURITY = { "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "same-origin" };
 const isFunction = v => typeof v === "function";
 
+// The body of a node:http request, touched only when somebody reads it. Given req itself, Node 26 starts reading it as
+// soon as the Request exists, and then whoever comes after next() cannot read it.
+function unreadBody(req) {
+  let chunks;
+  return new ReadableStream({
+    async pull(to) { const { done, value } = await (chunks ??= req.iterator({ destroyOnReturn: false })).next(); if (done) to.close(); else to.enqueue(value); },
+    async cancel() { await chunks?.return(); },
+  }, { highWaterMark: 0 });
+}
+
 /** Every problem with the configuration at once, in words. */
 function problems(o) {
   const list = [], need = (ok, what) => { if (!ok) list.push(what); };
@@ -230,7 +240,7 @@ export function createProvider(options) {
     let answer;
     try {
       const init = { method: req.method, headers: Object.entries(req.headers).flatMap(([k, v]) => k.startsWith(":") ? [] : [].concat(v).map(x => [k, x])) };
-      if (!["GET", "HEAD"].includes(req.method)) Object.assign(init, { body: req, duplex: "half" });
+      if (!["GET", "HEAD"].includes(req.method)) Object.assign(init, { body: unreadBody(req), duplex: "half" });
       answer = await handle(new Request(issuer + (req.originalUrl ?? req.url), init), { ip: options.clientIp?.(req) ?? req.socket.remoteAddress });
     } catch { answer = respond.empty(400); }
     if (!answer) { if (next) return next(); answer = respond.empty(404); }

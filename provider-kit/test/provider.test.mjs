@@ -1,6 +1,7 @@
 // What the kit must refuse, and the rules a checker cannot see from outside.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 import { randomUUID, createHash } from "node:crypto";
 import { createProvider, createKeyRing, createMemoryStore } from "../src/index.mjs";
 import { newKey } from "../src/keys.mjs";
@@ -448,4 +449,17 @@ test("a refusal that arrives while a confirmed reply is being written down wins"
   const w = world({ store, now: Date.now }), t = await w.connect(), id = (await w.say(t.access_token)).json.result.task.id, at = `/connections/messages/${id}`, page = await (await w.call(`${at}/review`, { who: "a", form: { csrf: w.fields(await w.look(at)).csrf, text: "Yes." } })).text();
   hold = async () => { assert.equal((await w.call(`${at}/send`, { who: "a", form: { ...w.fields(page), answer: "refuse" } })).status, 303); };
   assert.equal((await w.call(`${at}/send`, { who: "a", form: w.approve(page) })).status, 403); assert.equal((await w.rpc(t.access_token, "GetTask", { id })).json.result.artifacts, undefined);
+});
+
+test("node(): an address that is not ours reaches next() with its body still unread", async t => {
+  const { provider } = world();
+  const server = createServer((req, res) => provider.node(req, res, async () => {
+    await new Promise(done => setImmediate(done)); // whatever follows may not read at once
+    try { res.end(await new Request("https://mine.test/", { method: "POST", body: req, duplex: "half" }).text()); }
+    catch (e) { res.writeHead(500).end(e.message); }
+  }));
+  await new Promise(done => server.listen(0, "127.0.0.1", done));
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const answer = await fetch(`http://127.0.0.1:${server.address().port}/mine`, { method: "POST", body: "code=1234" });
+  assert.deepEqual([answer.status, await answer.text()], [200, "code=1234"]);
 });
