@@ -4,7 +4,7 @@ Also writes what AI agents read (agentkit.py). Diagrams are in diagrams.py. site
 site/fonts/ (DM Sans and Anonymous Pro, OFL, Latin subsets; the hash of each file is in its name), site/logos/ (unmodified
 official files) and the icon and social images (favicon.svg, favicon.ico, favicon-32.png, apple-touch-icon.png, og.png:
 brand/make_social.py) are checked in next to the pages and not generated here."""
-import html, json, pathlib, re, shutil, subprocess, sys
+import datetime, hashlib, html, json, pathlib, re, shutil, subprocess, sys
 
 sys.dont_write_bytecode = True
 import agentkit
@@ -33,6 +33,12 @@ ORIGIN = "https://xagentconnect.com"
 # The provider directory is linked from every footer once the site is public.
 DIRECTORY_LINK = ' <a href="/directory">Providers</a>' if PUBLISH else ""
 INDEXED = ["index.html", "demo.html", "roadmap.html", "governance.html", "directory.html"]  # devcenter.py adds its pages
+# When the text of each indexed page last changed: {page: {"text": hash, "updated": date}}. The build moves a date only when
+# the text differs from the last build; the header, the footer and the styles do not count. The directory is left out:
+# its list is published without this build (directory/lib/publish.mjs), so a date here could be too old.
+DATES_FILE = ROOT / "page-dates.json"
+OLD_DATES, DATES = json.loads(DATES_FILE.read_text(encoding="utf-8")) if DATES_FILE.exists() else {}, {}
+UNDATED = {"directory.html"}
 TWINS = []  # (name, title, desc, body) of each page with a Markdown twin
 
 NAV = [("index.html#what", "What it is"), ("developers", "Developers"), ("roadmap.html", "Roadmap"), ("demo.html", "Demo")]
@@ -53,6 +59,26 @@ WORDMARK = '<span class="wordmark"><b>xAgent</b>Connect</span>'
 def url(name):
     """The one address of a page: without .html (demo-app/src/routes.mjs)."""
     return ORIGIN + "/" + (name.removesuffix("index.html") if name.endswith("index.html") else name.removesuffix(".html"))
+
+def updated(name, title, desc, body):
+    """The date the page's own text last changed, kept in page-dates.json."""
+    text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", f"{title} {desc} {body}"))).strip()
+    digest, old = hashlib.sha256(text.encode()).hexdigest()[:16], OLD_DATES.get(name, {})
+    day = old["updated"] if old.get("text") == digest else datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    DATES[name] = {"text": digest, "updated": day}
+    return datetime.date.fromisoformat(day)
+
+def lastmod(name):
+    return f'<lastmod>{DATES[name]["updated"]}</lastmod>' if name in DATES else ""
+
+def structured(desc):
+    """schema.org data of the home page. A data block, never run, so script-src 'self' does not concern it."""
+    org = f"{ORIGIN}/#organization"
+    data = {"@context": "https://schema.org", "@graph": [
+        {"@type": "Organization", "@id": org, "name": "xAgentConnect", "url": f"{ORIGIN}/", "description": desc,
+         "logo": f"{ORIGIN}/apple-touch-icon.png", "sameAs": ["https://github.com/alanlapid/xagentconnect"]},
+        {"@type": "WebSite", "@id": f"{ORIGIN}/#website", "name": "xAgentConnect", "url": f"{ORIGIN}/", "inLanguage": "en", "publisher": {"@id": org}}]}
+    return f'<script type="application/ld+json">{json.dumps(data, ensure_ascii=False).replace("<", chr(92) + "u003c")}</script>\n'
 
 # The two fonts of the first screen. The names carry a hash: style.css and these have to agree.
 FONTS = [next((OUT / "fonts").glob(f"{f}.*.woff2")).name for f in ("dmsans", "anonymouspro-regular")]
@@ -84,13 +110,16 @@ def page(name, title, desc, body, cls="", base="", frame=None, lang="en", other=
         if h == name: return ' aria-current="page"'
         return ' aria-current="true"' if h == "developers" and name.startswith("developers") else ""
     nav = "".join(f'<a href="{base}{h}"{current(h)}>{t}</a>' for h, t in NAV)
-    alternate, twin = "", ""
+    alternate, twin, dated = "", "", ""
     if name in INDEXED:
         TWINS.append((name, title, desc, body))
         md = name[:-5] + ".md"
         alternate = (f'<link rel="alternate" type="text/markdown" href="{base}{md}" title="This page in Markdown">\n'
                      f'<link rel="alternate" type="text/plain" href="{base}llms.txt" title="Index for AI agents">\n')
         twin = f' <a href="{base}{md}">This page in Markdown</a>'
+        if name not in UNDATED:
+            day = updated(name, title, desc, body)
+            dated = f' This page was updated on <time datetime="{day}">{day.day} {day:%B %Y}</time>.'
     # the demo has its own place for this message
     headnote = "" if name == "demo.html" else '<p class="headnote wrap note" id="note-1" role="status"></p>\n'
     if other:  # the legal pages exist in two languages
@@ -110,6 +139,7 @@ def page(name, title, desc, body, cls="", base="", frame=None, lang="en", other=
 <meta property="og:image:alt" content="xAgentConnect. Bring your own agent. A Connect Agent button being clicked, linking an agent to a website.">
 <meta name="twitter:card" content="summary_large_image">
 """
+    data = structured(desc) if name == "index.html" else ""
     styles = f'<link rel="stylesheet" href="{base}developers.css">\n' if frame or find else ""
     preload = "".join(f'<link rel="preload" href="{base}fonts/{f}" as="font" type="font/woff2" crossorigin>\n' for f in FONTS)
     (OUT / name).write_text(distinct(devcenter.relink(f"""<!doctype html>
@@ -129,7 +159,7 @@ def page(name, title, desc, body, cls="", base="", frame=None, lang="en", other=
 <link rel="apple-touch-icon" href="{base}apple-touch-icon.png">
 {alternate}<link rel="stylesheet" href="{base}style.css">
 <link rel="stylesheet" href="{base}button/connect-agent.css">
-{styles}</head>
+{styles}{data}</head>
 <body class="{cls}">
 <a class="skip" href="#main"{chrome}>Skip to content</a>
 <header{chrome}><div class="wrap bar">
@@ -144,7 +174,7 @@ def page(name, title, desc, body, cls="", base="", frame=None, lang="en", other=
 </main>
 <footer{chrome}><div class="wrap">
 <p>xAgentConnect: an open specification for the agent web. Text CC BY 4.0, code and examples Apache-2.0.</p>
-<p>Initiated by Alan D. Lapid.</p>
+<p>Initiated by Alan D. Lapid.{dated}</p>
 <p class="foot"><a href="{base}build-with-ai.html">Build with your AI</a> <a href="{base}llms.txt">llms.txt</a> <a href="{base}ask.txt">ask.txt</a> <a href="{base}governance.html">Governance</a> <a href="{POSITION}" rel="noopener noreferrer">Position paper</a> <a href="{PAPER}" rel="noopener noreferrer">Design paper</a>{DIRECTORY_LINK}{twin}</p>
 <p class="foot legalfoot" lang="{lang}">{legal.footer_links(lang, base)}</p>
 </div></footer>
@@ -778,6 +808,7 @@ agentkit.build(ORIGIN, TWINS, SPEC, groups)
 
 (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {ORIGIN}/sitemap.xml\n", encoding="utf-8")
 (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    + "".join(f"  <url><loc>{url(n)}</loc></url>\n" for n in INDEXED) + "</urlset>\n", encoding="utf-8")
+    + "".join(f"  <url><loc>{url(n)}</loc>{lastmod(n)}</url>\n" for n in INDEXED) + "</urlset>\n", encoding="utf-8")
+DATES_FILE.write_text(json.dumps(DATES, indent=2) + "\n", encoding="utf-8")
 (OUT / "status.html").unlink(missing_ok=True)
 providerdir.publish()

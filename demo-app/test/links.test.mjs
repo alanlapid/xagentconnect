@@ -70,5 +70,12 @@ test("old addresses", () => {
   for (const p of ["/button", "/button.html"]) assert.deepEqual(route(p), { location: "/developers/button" });
   for (const f of files.filter((f) => f.endsWith(".html"))) assert.doesNotMatch(read(f), /href="(?:https:\/\/xagentconnect\.com)?\/?[a-z-]+\.html/, `${f}: clean addresses only`);
   assert.doesNotMatch(read("/sitemap.xml"), /\.html/);
+  // every date is a real past day; only the directory, whose list is published on its own, has none
+  const entries = read("/sitemap.xml").match(/<url>.*<\/url>/g);
+  for (const e of entries) {
+    const day = /<lastmod>(\d{4}-\d\d-\d\d)<\/lastmod>/.exec(e)?.[1];
+    if (e.includes("/directory<")) assert.equal(day, undefined);
+    else assert.ok(Date.parse(day) <= Date.now(), e);
+  }
   assert.deepEqual(route("/security.txt"), { path: "/security.txt" });
 });

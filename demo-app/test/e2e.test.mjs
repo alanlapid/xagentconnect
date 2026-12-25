@@ -46,7 +46,11 @@ test("the whole mission", async () => {
     assert.equal(r.status, page === "/nope" ? 404 : 200, page);
     const body = await r.text();
     assert.ok(body.includes('id="connect-slot"'), `${page} has the button slot`);
-    assert.deepEqual(body.match(/<script[^>]*>/g), ["button/connect-agent.js", "try.js", "demo.js"].map((f) => `<script src="${page === "/nope" || developer(page) ? "/" : ""}${f}">`), `${page} scripts`);
+    // the home page also carries one block of schema.org data, which is never run
+    const data = [...body.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g)];
+    assert.equal(data.length, page === "/" ? 1 : 0, `${page} structured data`);
+    if (page === "/") assert.deepEqual(JSON.parse(data[0][1])["@graph"].map((x) => x["@type"]), ["Organization", "WebSite"]);
+    assert.deepEqual(body.replace(data[0]?.[0] ?? "", "").match(/<script[^>]*>/g), ["button/connect-agent.js", "try.js", "demo.js"].map((f) => `<script src="${page === "/nope" || developer(page) ? "/" : ""}${f}">`), `${page} scripts`);
     const csp = /Content-Security-Policy" content="([^"]*)"/.exec(body)[1];
     assert.match(csp, /script-src 'self'; style-src 'self'; connect-src 'self';/);
     assert.ok(!csp.includes("twoyoo") && !csp.includes("unsafe"), page);
