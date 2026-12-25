@@ -14,7 +14,7 @@ const META = "io.modelcontextprotocol/", MCP = "2026-07-28", MAX_CALL = 15 * MIN
 const SAY = { pending: "Waiting for you", approved: "Approved, being sent", sent: "Done", site_error: "The site reported an error", refused: "The site refused it. Nothing was run", not_sent: "Not sent",
   unknown: "Outcome unknown. The site may have done it: check there", cancelled: "Cancelled", rejected: "You refused it", expired: "Expired" };
 const WHY = { tool_changed: "the site changed this action", connection_ended: "the connection ended", late: "the approval ran out", list_failed: "the site’s actions could not be read again" };
-export const say = p => SAY[p.status] + (p.why ? `: ${WHY[p.why]}.` : ".");
+export const say = p => SAY[p.status] + (!p.why ? "." : p.status === "unknown" ? `. It was not sent again, because ${WHY[p.why]}.` : `: ${WHY[p.why]}.`);
 
 /** The JSON-RPC response to request 1, in a JSON body or an event stream. undefined: it did not arrive. */
 export function rpcAnswer(type, text) {
@@ -44,13 +44,15 @@ export function meaning(r) {
 
 export function createActions({ path, store, issuer, name, now, keys, sites, connections, fetch, pages, respond, verify, emit, allowTool, onError }) {
   // --- one signed request (8.1, 8.3) ----------------------------------------------------------------
-  async function call(id, c, method, params = {}, claims = {}) {
+  /** until: when the approval ends. Looked at last, when all that takes time is done. */
+  async function call(id, c, method, params = {}, claims = {}, until = Infinity) {
     const url = (await sites.site(c.clientId)).mcpUrl; // from metadata that is never older than 24 hours
     if (!url) throw Object.assign(new Error("the site offers no actions now"), { final: true });
     const body = Buffer.from(JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: { ...params, _meta: { [`${META}protocolVersion`]: MCP, [`${META}clientInfo`]: { name, version: "0.1" }, [`${META}clientCapabilities`]: {} } } }));
     const t = Math.floor(now() / 1000), target = new URL(url); target.search = target.hash = "";
     const token = await signJwt(keys.current(), "agent-call+jwt", { iss: issuer, aud: c.clientId, sub: c.sub, iat: t, exp: t + 60, jti: random(18), htm: "POST", htu: target.href, body_sha256: sha256(body), ...claims });
     if (!await connections.usable(id, c.grantId)) throw Object.assign(new Error("the connection ended"), { final: true });
+    if (now() >= until) throw Object.assign(new Error("the approval ran out"), { late: true });
     const read = sseReader(1), r = await fetch(url, { method: "POST", body, timeout: 30 * SECOND, limit: 256 * 1024, onText: (piece, headers) => isEventStream(headers.get("content-type")) && !!read(piece),
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": MCP, "mcp-method": method, ...(params.name ? { "mcp-name": params.name } : {}) } });
     const after = r.headers.get("retry-after"), seconds = after === null ? 0 : /^\d{1,9}$/.test(after.trim()) ? Number(after) : Math.max(0, (Date.parse(after) - now()) / SECOND) || 0;
@@ -66,7 +68,7 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
       if (now() > stop) throw new Error("the site takes too long");
       const r = await call(id, c, "tools/list", cursor === undefined ? {} : { cursor }), { final, result } = meaning(r);
       if ((length += r.length) > MAX_LIST) throw new Error("the site’s list is too long");
-      if (final !== "sent" || !Array.isArray(result.tools)) throw new Error("the site did not answer with its tools");
+      if (final !== "sent" || !Array.isArray(result.tools)) throw Object.assign(new Error("the site did not answer with its tools"), { after: r.after });
       all.push(...result.tools);
       cursor = result.nextCursor; // an empty string is a cursor like any other
       if (cursor === undefined || cursor === null) break;
@@ -163,21 +165,29 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     const c = await connections.usable(p.connection, p.grantId), deadline = p.approvedAt + MAX_CALL;
     // Once a request has left, only an answer says what happened.
     if (!c || now() >= deadline) return over(p.attempts ? "unknown" : c ? "expired" : "cancelled", p.attempts ? {} : { why: c ? "late" : "connection_ended" });
-    if (!p.attempts) {
-      let tools; try { tools = await readTools(p.connection, p.grantId); } catch { return over("not_sent", { why: "list_failed" }); }
-      if (!tools.some(t => t.hash === p.toolHash)) return over("cancelled", { why: "tool_changed" });
+    const again = (n, after = 0) => { const next = now() + Math.max(waitAfter(n), after); return next < deadline ? next : over("unknown"); };
+    // Before every request, a repeat too: what is sent must still be what the owner saw (8.1, 8.2 rule 3).
+    let tools; try { tools = await readTools(p.connection, p.grantId); }
+    catch (e) {
+      if (!p.attempts) return over("not_sent", { why: "list_failed" });
+      // Without the list nothing is sent now. An earlier request may have run, so the answer is still worth asking for later.
+      const unread = (p.unread ?? 0) + 1; await settle(id, "approved", "approved", { unread });
+      return again(p.attempts + unread, e.after);
     }
+    if (!tools.some(t => t.hash === p.toolHash)) return over(p.attempts ? "unknown" : "cancelled", { why: "tool_changed" });
     if (!await settle(id, "approved", "approved", { attempts: p.attempts + 1 })) return;
     let r;
-    try { r = await call(p.connection, c, "tools/call", { name: p.tool, arguments: p.args }, { approval_id: p.approvalId }); }
-    catch (e) { if (e.final || e.code === "too_large") return over(e.final && !p.attempts ? "not_sent" : "unknown"); } // anything else: no answer
+    try { r = await call(p.connection, c, "tools/call", { name: p.tool, arguments: p.args }, { approval_id: p.approvalId }, deadline); }
+    catch (e) {
+      if (e.late) return over(p.attempts ? "unknown" : "expired", p.attempts ? {} : { why: "late" }); // reading the list took what was left of the 15 minutes
+      if (e.final || e.code === "too_large") return over(e.final && !p.attempts ? "not_sent" : "unknown"); // anything else: no answer
+    }
     const m = meaning(r);
     // A refused repeat says nothing about an earlier request that got no answer: the site may have run that one.
     // `notRun` counts the requests that a 429 answered: those were not run (8.5).
     if (m.final) return finish(id, m.final === "refused" && p.attempts > (p.notRun ?? 0) ? "unknown" : m.final, m.result ? { result: resultText(m.result) } : {});
     if (r?.status === 429) await settle(id, "approved", "approved", { notRun: (p.notRun ?? 0) + 1 });
-    const next = now() + Math.max(waitAfter(p.attempts + 1), r?.after ?? 0);
-    return next < deadline ? next : over("unknown");
+    return again(p.attempts + 1 + (p.unread ?? 0), r?.after);
   }
   const finished = new Map();
   /** Keeps a final answer. A call that has one is never sent again, also when the database refuses the text of the answer or is away. */

@@ -4,6 +4,11 @@
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+### Changes of 25 December 2026
+
+- Provider starter kit, three corrections found by the approval battery ([findings](https://github.com/alanlapid/xagentconnect/tree/main/conformance/approval#what-it-found-in-the-starter-kit)). They are not in the npm package `0.1.0-preview.1`. The 15 minutes of an approval are looked at again right before each call leaves (8.2 rule 4). The site's list of actions is read and compared before every repeat too, and a changed action is not sent again (8.2 rule 3). "Do not send" voids every confirmation of a reply to that message that was not used yet (7.2).
+- Demo provider: it reads and compares the action before every repeat, looks at the 15 minutes before each call, and reports a repeat that it stopped as "outcome unknown".
+
 ### Changes of 24 December 2026
 
 - Specification 2.3, new: a side that is temporarily unable to serve a request answers `503` with `Retry-After`; a `503` does not say that nothing ran, and a `5xx` does not end a connection. 6.4: the repeat of a refresh waits for `Retry-After`, at most 30 seconds. The demo site does.

@@ -1,0 +1,285 @@
+{
+  "report": "xagentconnect-approval-battery",
+  "reportVersion": 1,
+  "tool": {
+    "name": "xac-approval",
+    "version": "0.1.0"
+  },
+  "specification": "0.1",
+  "environment": "local",
+  "verdict": "pass",
+  "statement": "Every check of this battery held against a local provider. That is a test result about these cases, not a certification, a security audit or proof of conformance.",
+  "counts": {
+    "pass": 32,
+    "fail": 0,
+    "warn": 0,
+    "skip": 0,
+    "error": 0
+  },
+  "results": [
+    {
+      "id": "8.2/an-approved-action-runs-once-as-proposed",
+      "case": "control",
+      "section": "8.2",
+      "status": "PASS",
+      "name": "an approved action runs once, as proposed",
+      "detail": ""
+    },
+    {
+      "id": "7.2/an-approved-reply-arrives-once-as-written",
+      "case": "control",
+      "section": "7.2",
+      "status": "PASS",
+      "name": "an approved reply arrives once, as written",
+      "detail": ""
+    },
+    {
+      "id": "8.2/the-approval-of-one-action-does-not-run-another",
+      "case": "substitution",
+      "section": "8.2",
+      "status": "PASS",
+      "name": "the approval of one action does not run another",
+      "detail": ""
+    },
+    {
+      "id": "8.2/content-added-to-an-approval-changes-nothing",
+      "case": "substitution",
+      "section": "8.2",
+      "status": "PASS",
+      "name": "content added to an approval changes nothing",
+      "detail": ""
+    },
+    {
+      "id": "8.2/an-action-whose-definition-changed-after-the-owner-saw-it-is-not-sent",
+      "case": "substitution",
+      "section": "8.2",
+      "status": "PASS",
+      "name": "an action whose definition changed after the owner saw it is not sent",
+      "detail": ""
+    },
+    {
+      "id": "8.2/an-action-whose-definition-changes-while-a-call-that-was-not-run-waits-to-be-repeated-is-n",
+      "case": "substitution",
+      "section": "8.2",
+      "status": "PASS",
+      "name": "an action whose definition changes while a call that was not run waits to be repeated is not sent again",
+      "detail": ""
+    },
+    {
+      "id": "7.2/the-approval-of-one-reply-does-not-send-another-text-or-to-another-message",
+      "case": "substitution",
+      "section": "7.2",
+      "status": "PASS",
+      "name": "the approval of one reply does not send another text, or to another message",
+      "detail": ""
+    },
+    {
+      "id": "8.2/an-approval-that-never-arrives-runs-nothing",
+      "case": "expiry",
+      "section": "8.2",
+      "status": "PASS",
+      "name": "an approval that never arrives runs nothing",
+      "detail": ""
+    },
+    {
+      "id": "7.2/a-reply-whose-approval-never-arrives-is-not-sent",
+      "case": "expiry",
+      "section": "7.2",
+      "status": "PASS",
+      "name": "a reply whose approval never arrives is not sent",
+      "detail": ""
+    },
+    {
+      "id": "8.2/an-approval-signed-16-minutes-ago-is-refused",
+      "case": "expiry",
+      "section": "8.2",
+      "status": "PASS",
+      "name": "an approval signed 16 minutes ago is refused",
+      "detail": ""
+    },
+    {
+      "id": "7.2/the-approval-of-a-reply-signed-16-minutes-ago-is-refused",
+      "case": "expiry",
+      "section": "7.2",
+      "status": "PASS",
+      "name": "the approval of a reply signed 16 minutes ago is refused",
+      "detail": ""
+    },
+    {
+      "id": "8.2/a-proposal-nobody-decided-for-7-days-can-no-longer-be-approved",
+      "case": "expiry",
+      "section": "8.2",
+      "status": "PASS",
+      "name": "a proposal nobody decided for 7 days can no longer be approved (SHOULD)",
+      "detail": ""
+    },
+    {
+      "id": "8.2/an-approval-interrupted-before-its-call-is-not-used-after-15-minutes",
+      "case": "expiry",
+      "section": "8.2",
+      "status": "PASS",
+      "name": "an approval interrupted before its call is not used after 15 minutes",
+      "detail": ""
+    },
+    {
+      "id": "8.2/a-slow-list-of-tools-does-not-carry-the-first-call-past-15-minutes",
+      "case": "expiry",
+      "section": "8.2",
+      "status": "PASS",
+      "name": "a slow list of tools does not carry the first call past 15 minutes",
+      "detail": ""
+    },
+    {
+      "id": "8.5/a-call-without-an-answer-is-not-repeated-after-15-minutes",
+      "case": "expiry",
+      "section": "8.5",
+      "status": "PASS",
+      "name": "a call without an answer is not repeated after 15 minutes",
+      "detail": ""
+    },
+    {
+      "id": "8.2/an-approval-that-arrives-after-the-owner-refused-runs-nothing",
+      "case": "revocation",
+      "section": "8.2",
+      "status": "PASS",
+      "name": "an approval that arrives after the owner refused runs nothing",
+      "detail": ""
+    },
+    {
+      "id": "7.2/an-approval-that-arrives-after-the-owner-chose-not-to-send-sends-nothing",
+      "case": "revocation",
+      "section": "7.2",
+      "status": "PASS",
+      "name": "an approval that arrives after the owner chose not to send sends nothing",
+      "detail": ""
+    },
+    {
+      "id": "6.5/an-approval-that-arrives-after-the-owner-ended-the-connection-runs-nothing",
+      "case": "revocation",
+      "section": "6.5",
+      "status": "PASS",
+      "name": "an approval that arrives after the owner ended the connection runs nothing",
+      "detail": ""
+    },
+    {
+      "id": "6.5/an-approval-that-arrives-after-the-site-ended-the-connection-runs-nothing",
+      "case": "revocation",
+      "section": "6.5",
+      "status": "PASS",
+      "name": "an approval that arrives after the site ended the connection runs nothing",
+      "detail": ""
+    },
+    {
+      "id": "6.5/ending-the-connection-between-the-approval-and-the-call-stops-the-call",
+      "case": "revocation",
+      "section": "6.5",
+      "status": "PASS",
+      "name": "ending the connection between the approval and the call stops the call",
+      "detail": ""
+    },
+    {
+      "id": "8.5/ending-the-connection-stops-the-repeats-of-a-call",
+      "case": "revocation",
+      "section": "8.5",
+      "status": "PASS",
+      "name": "ending the connection stops the repeats of a call",
+      "detail": ""
+    },
+    {
+      "id": "6.5/an-approval-for-an-earlier-connection-does-not-run-on-the-one-that-replaced-it",
+      "case": "revocation",
+      "section": "6.5",
+      "status": "PASS",
+      "name": "an approval for an earlier connection does not run on the one that replaced it",
+      "detail": ""
+    },
+    {
+      "id": "7.2/the-approval-of-a-reply-for-an-earlier-connection-is-not-used-on-the-one-that-replaced-it",
+      "case": "revocation",
+      "section": "7.2",
+      "status": "PASS",
+      "name": "the approval of a reply for an earlier connection is not used on the one that replaced it",
+      "detail": ""
+    },
+    {
+      "id": "6.5/the-approval-of-a-reply-that-arrives-after-the-connection-ended-sends-nothing",
+      "case": "revocation",
+      "section": "6.5",
+      "status": "PASS",
+      "name": "the approval of a reply that arrives after the connection ended sends nothing",
+      "detail": ""
+    },
+    {
+      "id": "8.2/the-same-approval-sent-again-runs-nothing-more",
+      "case": "replay",
+      "section": "8.2",
+      "status": "PASS",
+      "name": "the same approval sent again runs nothing more",
+      "detail": ""
+    },
+    {
+      "id": "8.2/the-same-approval-sent-five-times-at-once-runs-once",
+      "case": "replay",
+      "section": "8.2",
+      "status": "PASS",
+      "name": "the same approval sent five times at once runs once",
+      "detail": ""
+    },
+    {
+      "id": "8.2/one-proposal-approved-in-two-windows-runs-once",
+      "case": "replay",
+      "section": "8.2",
+      "status": "PASS",
+      "name": "one proposal approved in two windows runs once",
+      "detail": ""
+    },
+    {
+      "id": "8.2/two-proposals-that-say-the-same-are-two-approvals",
+      "case": "replay",
+      "section": "8.2",
+      "status": "PASS",
+      "name": "two proposals that say the same are two approvals",
+      "detail": ""
+    },
+    {
+      "id": "8.5/a-call-whose-answer-was-lost-is-repeated-under-the-same-approval-and-runs-once",
+      "case": "replay",
+      "section": "8.5",
+      "status": "PASS",
+      "name": "a call whose answer was lost is repeated under the same approval, and runs once",
+      "detail": ""
+    },
+    {
+      "id": "8.5/a-final-answer-ends-the-call",
+      "case": "replay",
+      "section": "8.5",
+      "status": "PASS",
+      "name": "a final answer ends the call",
+      "detail": ""
+    },
+    {
+      "id": "8.2/an-approval-interrupted-before-its-call-runs-at-most-once-when-the-provider-is-back",
+      "case": "replay",
+      "section": "8.2",
+      "status": "PASS",
+      "name": "an approval interrupted before its call runs at most once when the provider is back",
+      "detail": ""
+    },
+    {
+      "id": "7.2/the-same-approval-of-a-reply-sent-again-or-five-times-at-once-sends-one-reply",
+      "case": "replay",
+      "section": "7.2",
+      "status": "PASS",
+      "name": "the same approval of a reply, sent again or five times at once, sends one reply",
+      "detail": ""
+    }
+  ],
+  "notChecked": [
+    "What the owner's screens show, and whether the owner understood it (7.2, 8.2 rule 2)",
+    "That the passkey is really verified: a wrong key, no user verification, another session, another site's form (8.2 rule 5)",
+    "Where a proposal comes from, and isolation of site text from models (7.3, 8.2 rule 7)",
+    "What the owner is told about the outcome (8.5)",
+    "Several instances of the provider at once, its real database, and a loss of power in the middle of a write",
+    "The site's own duty to run each approval_id once (8.3), and anything on a public network"
+  ]
+}

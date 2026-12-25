@@ -17,6 +17,7 @@ A connected site can send messages and offer actions. The specification requires
 | Become a provider: code to start from (preview, not yet for production use; `npm install xagentconnect-provider-kit@preview`), and a guide | [provider-kit/](provider-kit/) |
 | Run a provider for yourself, on your own domain | [provider-kit/standalone/](provider-kit/standalone/) |
 | Check your own provider or site | [conformance/](conformance/) |
+| Test what your provider does with approvals: swapped, late, refused or repeated | [conformance/approval/](conformance/approval/) |
 | Run the whole flow in a browser (demonstration) | [examples/demo/](examples/demo/) |
 | Read minimal test fixtures | [examples/](examples/) |
 | List your provider (optional) | [directory/](directory/README.md) |
