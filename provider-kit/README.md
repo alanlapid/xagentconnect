@@ -163,6 +163,30 @@ npx xac-check --provider agents.example --handle you@agents.example \
 | `keepDays` | messages are deleted 30 days after they close |
 | `stylesheet` | an address on your own host, to give the screens your colours |
 
+## Standing replies (proposal 0002, experimental)
+
+Off unless you pass `standing`. It is a [proposal](https://github.com/alanlapid/xagentconnect/tree/main/proposals), not part of v0.1: a connection made under v0.1 never gets a standing reply. Without the option nothing above changes.
+
+With it, an owner can sign, with a passkey, up to three answers that are sent to one site without a new tap, for 7 days at most, within quotas and only during a run that they start. Actions are never covered. The screens are under `/connections/standing`.
+
+```js
+standing: {
+  version: "...",        // the version of the specification that includes the proposal. None is published: agree one with the sites
+  topics: { opening_hours: "Asks when the business is open" },  // your list, in the words the owner and the classifier read
+  classify: async ({ untrustedText, topics }) => answer,
+  // external: async ownerId => ask | null, refuseAnswer: async text => boolean, patterns: [/.../], classifyTimeout, externalTimeout
+}
+```
+
+`classify` must be a model call without tools, private data or memory. It answers exactly `{ topic, other_request, money_or_credentials, personal_data, commitment, instructions, identity_or_permission }`: a topic of your list or `"none"`, and six booleans. Anything else holds the message.
+
+- **Code decides.** The classifier and your permission system can only add a reason to hold.
+- **`external(ownerId)`** answers a function that puts an AuthZEN request to the system that this owner configured, or nothing. Your settings must ask for the passkey to turn it off or point it elsewhere.
+- **The patterns of the kit** are English and Spanish. Add your own with `patterns`.
+- **Keep `provider.start()` or `provider.tick()` running**: it finishes decisions that a stopped process left.
+- **Not included:** the pushed notice (`agent_events_url`), and the option in the self-hosted program.
+- **Delete old records** with `store.prune()`, as for messages.
+
 ## What it decides for you
 
 - **Every grant, every reply and every action needs the passkey**, bound to exactly what the screen shows. The specification lets a provider ask for less in some cases, after a review of its own. The kit starts strict.
