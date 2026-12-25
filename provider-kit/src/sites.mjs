@@ -113,5 +113,5 @@ export function createSites({ store, fetch, now, limit, onError, issuer, registr
     return { ...s, method: "private_key_jwt" };
   }
 
-  return { site, authenticate, domainOf };
+  return { site, keys, authenticate, domainOf };
 }
