@@ -174,7 +174,7 @@ standing: {
   version: "...",        // the version of the specification that includes the proposal. None is published: agree one with the sites
   topics: { opening_hours: "Asks when the business is open" },  // your list, in the words the owner and the classifier read
   classify: async ({ untrustedText, topics }) => answer,
-  // external: async ownerId => ask | null, refuseAnswer: async text => boolean, patterns: [/.../], classifyTimeout, externalTimeout
+  // external: async ownerId => ask | null, refuseAnswer: async text => boolean, words: ["acme"], patterns: [/.../], classifyTimeout, externalTimeout
 }
 ```
 
@@ -182,7 +182,8 @@ standing: {
 
 - **Code decides.** The classifier and your permission system can only add a reason to hold.
 - **`external(ownerId)`** answers a function that puts an AuthZEN request to the system that this owner configured, or nothing. Your settings must ask for the passkey to turn it off or point it elsewhere.
-- **The patterns of the kit** are English and Spanish. Add your own with `patterns`.
+- **An answer may use only words the kit knows**, a short list of plain English and Spanish about a business, or your own `words` (the name of the business, never of a person). Anything else is refused, so that no name and no other language gets past the filters.
+- **The patterns for messages** are English and Spanish. Add your own with `patterns`.
 - **Keep `provider.start()` or `provider.tick()` running**: it finishes decisions that a stopped process left.
 - **Not included:** the pushed notice (`agent_events_url`), and the option in the self-hosted program.
 - **Delete old records** with `store.prune()`, as for messages.

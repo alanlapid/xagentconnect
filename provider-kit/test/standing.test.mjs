@@ -318,3 +318,35 @@ test("the signed challenge is the hash the proposal names", () => {
   assert.equal(challengeOf("{}"), createHash("sha256").update(Buffer.from("xac-standing-permission-v1\0{}")).digest("base64url"));
   assert.notEqual(challengeOf("{}"), sha256("{}"));
 });
+
+test("what is sent comes from the signed statement: altering the stored record never changes or invents a reply", async () => {
+  const forge = v => JSON.parse(JSON.stringify(v).replaceAll("18:00", "19:00 PAY NOW evil"));
+  for (const rehash of [false, true]) for (const returned of [false, true]) {
+    const w = world(), t = await w.running(), id = await w.ask(t); if (returned) await w.get(t, id);
+    const row = await w.store.get("standing", t.cid);
+    let value = forge(row.value);
+    // Also with the identifier recomputed everywhere, as somebody who can write to the database would.
+    if (rehash) value = JSON.parse(JSON.stringify(value).replaceAll(row.value.permission.s256, sha256(value.permission.statement)));
+    await w.store.replace("standing", t.cid, row.version, value, { group: "a" });
+    const seen = await w.get(t, id); assert.doesNotMatch(JSON.stringify(seen), /evil/, `rehash ${rehash}, returned ${returned}`); assert.equal(seen.artifacts, undefined);
+    assert.doesNotMatch(await w.look(`/connections/messages/${id}`), /evil/);
+  }
+});
+
+test("a reply that was sent is never recorded as held, also when writing the record or the answer of the store fails", async () => {
+  for (const kind of ["standing-record", "standing"]) {
+    const w = world(), t = await w.running(), create = w.store.create, replace = w.store.replace; let failed = false;
+    w.store.create = async (k, ...a) => { if (k === "standing-record" && kind === k && !failed) { failed = true; throw new Error("the log is down"); } return create(k, ...a); };
+    // The write that commits the reply happens, and its answer is lost.
+    w.store.replace = async (k, id, version, value, o) => { const done = await replace(k, id, version, value, o); if (k === "standing" && kind === k && !failed && Object.values(value.tasks ?? {}).some(e => e.reply)) { failed = true; throw new Error("the answer was lost"); } return done; };
+    const id = await w.ask(t); w.pass(181 * SECOND); await w.provider.tick();
+    assert.equal(failed, true); assert.equal((await w.sent(t, id)).length, 1); assert.equal((await w.record(t, id))?.result, "sent", kind);
+  }
+});
+
+test("an answer that names somebody, or is in a language the filters do not cover, is refused", () => {
+  for (const text of ["Ana works Tuesdays and Thursdays.", "Ana is here on Monday.", "He is here on Monday.", "Das kostet zwanzig Taler.", "Wir sind montags geöffnet.", "Nous sommes ouverts le lundi.", "Мы открыты."]) assert.ok(answerProblem(text), text);
+  for (const text of [HOURS, "Abrimos de lunes a viernes, de 9:00 a 18:00.", "Cerrado los domingos."]) assert.equal(answerProblem(text), null, text);
+  assert.equal(answerProblem("Zyx is open on Monday.", ["zyx"]), null);
+  assert.ok(answerProblem("Zyx is open. Call 600123456.", ["zyx", "call"]), "a word of the provider lifts no other rule");
+});

@@ -15,7 +15,7 @@ const HOUR = 3600_000, DAY = 24 * HOUR, RISKS_A_RUN = 3;
 
 export function createStanding(x, config) {
   const { store, now, issuer, sites, connections, auth, inboxUrl, rpId, origin, replyDays, keepDays, onError } = x;
-  const { topics, classify, external, refuseAnswer, patterns = [], classifyTimeout = 10_000, externalTimeout = 2000 } = config;
+  const { topics, classify, external, refuseAnswer, patterns = [], words = [], classifyTimeout = 10_000, externalTimeout = 2000 } = config;
   const version = PATTERNS_VERSION + (patterns.length ? `+${sha256(JSON.stringify(patterns.map(String))).slice(0, 8)}` : "");
   const time = () => now(), live = run => !!run && run.endedAt === undefined && time() < run.endsAt;
 
@@ -93,7 +93,7 @@ export function createStanding(x, config) {
     const made = [];
     for (const [i, a] of answers.entries()) {
       if (!Object.hasOwn(topics, a.topic)) throw refuse(400, "Choose a topic for each answer.");
-      const problem = answerProblem(a.text) ?? (refuseAnswer && await refuseAnswer(a.text) !== false ? "this provider does not allow it" : null);
+      const problem = answerProblem(a.text, words) ?? (refuseAnswer && await refuseAnswer(a.text) !== false ? "this provider does not allow it" : null);
       if (problem) throw refuse(400, `Answer ${i + 1} cannot be a standing answer: ${problem}. Nothing was signed.`);
       made.push({ id: `ans_${i + 1}`, topic: a.topic, topic_label: topics[a.topic], text: a.text });
     }
@@ -128,7 +128,7 @@ export function createStanding(x, config) {
     await look(connectionId, c, site);
     const permission = { s256, statement: pending.statement, assertion, credential: { id: credential.id, publicKey: publicKey(credential.publicKey).export({ format: "jwk" }) }, exp: s.exp, sent: [], total: 0 };
     const stored = await change(connectionId, v => v?.pending?.s256 !== s256 ? undefined :
-      { ...terminated(v), pending: undefined, run: undefined, permission, token: random(16), texts: { ...v.texts, [s256]: { exp: s.exp, answers: Object.fromEntries(s.authorization_details[0].answers.map(a => [a.id, a.text])) } } });
+      { ...terminated(v), pending: undefined, run: undefined, permission, token: random(16), signed: { ...v.signed, [s256]: { exp: s.exp, statement: pending.statement, assertion, credential: permission.credential } } });
     if (!stored) throw stale();
   }
 
@@ -164,6 +164,9 @@ export function createStanding(x, config) {
 
   async function decide({ task: taskId, connection: connectionId, signals: found }) {
     let v = await read(connectionId);
+    // A retry after the commit: only the record is left to write.
+    const done = v?.tasks?.[taskId]?.reply;
+    if (done) return finish(connectionId, taskId, v.ownerId, done.record, false);
     const p = v?.permission;
     if (!v || !p) return;
     const record = { task: taskId, connection: connectionId, s256: p.s256, run: v.run?.id ?? null, patterns: version, signals: found, flags: null, topic: null, external: null, quota: null };
@@ -209,11 +212,11 @@ export function createStanding(x, config) {
         const current = v.permission, quota = JSON.parse(current.statement).quota, hour = current.sent.filter(at => at > time() - HOUR);
         record.quota = { hour: hour.length, run: v.run.count, total: current.total };
         if (hour.length >= quota.per_hour || v.run.count >= quota.per_run || current.total >= quota.total) { stopped = 7; return undefined; }
-        const reply = { id: `reply-${random(9)}`, s256: p.s256, answer: answer.id, at: time(), reference: `apr_${random(16)}` };
+        const reply = { id: `reply-${random(9)}`, s256: p.s256, answer: answer.id, at: time(), reference: `apr_${random(16)}`, record: { ...record, result: "sent", step: 7, answer: answer.id } };
         return { ...v, permission: { ...current, sent: [...hour, time()], total: current.total + 1 }, run: { ...v.run, count: v.run.count + 1 }, tasks: { ...v.tasks, [taskId]: { until: again.t.until, reply } } };
       });
       if (!sent) return await hold(stopped);
-      await finish(connectionId, taskId, v.ownerId, { ...record, result: "sent", step: 7, answer: answer.id }, false);
+      await finish(connectionId, taskId, v.ownerId, sent.tasks[taskId].reply.record, false);
     } catch (e) {
       onError(e, "standing");
       await hold(step, step === 4 || step === 5, "a check failed");
@@ -222,12 +225,19 @@ export function createStanding(x, config) {
 
   /** The record of 7: closed values only. Three risk signals end the run (6). */
   async function finish(connectionId, taskId, ownerId, record, risk) {
+    // What the record of the connection says happened wins. If it cannot be read, this throws and the queue tries again.
+    const sent = (await read(connectionId))?.tasks?.[taskId]?.reply;
+    if (sent) [record, risk] = [sent.record, false];
     if (risk) await change(connectionId, v => {
       if (!live(v?.run) || v.run.id !== record.run) return undefined;
       const risks = v.run.risks + 1;
       return { ...v, run: { ...v.run, risks, ...(risks >= RISKS_A_RUN ? { endedAt: time(), why: "three messages with a risk signal" } : {}) } };
     });
-    await store.create("standing-record", taskId, { ...record, at: time() }, { group: ownerId, expiresAt: time() + (replyDays + keepDays) * DAY });
+    const options = { group: ownerId, expiresAt: time() + (replyDays + keepDays) * DAY };
+    if (await store.create("standing-record", taskId, { ...record, at: time() }, options) || record.result !== "sent") return;
+    // Another worker had noted a hold before this one committed.
+    const held = await store.get("standing-record", taskId);
+    if (held && held.value.result !== "sent") await store.replace("standing-record", taskId, held.version, { ...record, at: time() }, options);
   }
 
   const queue = createQueue({ store, kind: "standing-job", now, onError, group: v => v.ownerId, step: decide });
@@ -246,7 +256,24 @@ export function createStanding(x, config) {
   /** Before the owner's own reply or refusal is stored: from then on no standing reply can be committed for the task. */
   const ownerSettles = (taskId, t) => change(t.connection, v => v && !v.tasks?.[taskId] ? { ...v, tasks: { ...v.tasks, [taskId]: { until: t.until, owner: true } } } : undefined);
 
-  const statusOf = (v, s256) => v.ended?.[s256] ? "revoked" : time() >= v.texts[s256].exp * 1000 ? "expired" : "active";
+  const statusOf = (v, s256) => v.ended?.[s256] ? "revoked" : time() >= v.signed[s256].exp * 1000 ? "expired" : "active";
+
+  /**
+   * The text of a standing reply, read from the signed statement and nowhere else: its identifier is checked, and the
+   * signature, with a passkey that is still registered to the owner. Anything that does not hold answers null.
+   */
+  async function signedText(v, r, t) {
+    const kept = v.signed?.[r.s256];
+    try {
+      if (sha256(kept.statement) !== r.s256) throw new Error("the statement was altered");
+      const registered = (await auth.passkeys(t.ownerId)).find(k => k.id === kept.credential.id);
+      if (!registered) return null;
+      verifyAssertion(kept.assertion, { challenge: challengeOf(kept.statement), origin, rpId, credentials: [{ id: registered.id, publicKey: registered.publicKey }], now: time() });
+      const s = JSON.parse(kept.statement), answer = s.authorization_details[0].answers.find(a => a.id === r.answer);
+      if (s.iss !== issuer || s.aud !== t.clientId || !answer) throw new Error("it was signed for something else");
+      return answer.text;
+    } catch (e) { onError(e, "standing"); return null; }
+  }
 
   /** Adds the standing reply and the state of its permission to what the site sees (8). */
   async function view(taskId, t, seen) {
@@ -259,19 +286,23 @@ export function createStanding(x, config) {
       if (JSON.parse(p.statement).connection !== c?.grantId || !(await auth.passkeys(t.ownerId)).some(k => k.id === p.credential.id))
         v = await change(t.connection, v => v.permission?.s256 === p.s256 ? terminated(v) : undefined) ?? await read(t.connection);
     }
+    const before = v.tasks[taskId]?.reply;
+    if (!before || before.withdrawn) return seen;
+    const text = await signedText(v, before, t);
     // Marked as returned in the same record that a revocation writes: it is withdrawn, or it was returned first.
-    v = await change(t.connection, v => { const e = v.tasks[taskId]; return e?.reply && !e.reply.withdrawn && !e.reply.returned ? { ...v, tasks: { ...v.tasks, [taskId]: { ...e, reply: { ...e.reply, returned: true } } } } : undefined; }) ?? await read(t.connection);
+    if (text !== null) v = await change(t.connection, v => { const e = v.tasks[taskId]; return e?.reply && !e.reply.withdrawn && !e.reply.returned ? { ...v, tasks: { ...v.tasks, [taskId]: { ...e, reply: { ...e.reply, returned: true } } } } : undefined; }) ?? await read(t.connection);
     const r = v.tasks[taskId]?.reply;
     if (!r || r.withdrawn) return seen;
-    const status = statusOf(v, r.s256), artifact = { artifactId: r.id, parts: [{ text: v.texts[r.s256].answers[r.answer] }], metadata: { agent_approval: { approver: "agent", approved_at: Math.floor(r.at / 1000), reference: r.reference } } };
-    return { ...seen, metadata: { ...seen.metadata, agent_standing_permission: { s256: r.s256, status: status === "active" ? "active" : "terminated", ...(status === "active" ? {} : { termination_reason: status }), expires_at: new Date(v.texts[r.s256].exp * 1000).toISOString() } },
-      artifacts: [artifact, ...(seen.artifacts ?? [])] };
+    const status = statusOf(v, r.s256), artifact = { artifactId: r.id, parts: [{ text }], metadata: { agent_approval: { approver: "agent", approved_at: Math.floor(r.at / 1000), reference: r.reference } } };
+    return { ...seen, metadata: { ...seen.metadata, agent_standing_permission: { s256: r.s256, status: status === "active" ? "active" : "terminated", ...(status === "active" ? {} : { termination_reason: status }), expires_at: new Date(v.signed[r.s256].exp * 1000).toISOString() } },
+      ...(text === null ? {} : { artifacts: [artifact, ...(seen.artifacts ?? [])] }) };
   }
 
   /** For the owner's pages: the standing reply of a task, sent or withdrawn. */
   async function replyOf(taskId, t) {
     const v = await read(t.connection), r = v?.tasks?.[taskId]?.reply;
-    return r && !r.withdrawn ? { text: v.texts[r.s256].answers[r.answer], at: r.at, standing: true } : null;
+    const text = r && !r.withdrawn ? await signedText(v, r, t) : null;
+    return text === null ? null : { text, at: r.at, standing: true };
   }
 
   const records = async (ownerId, connectionId) => (await store.list("standing-record", ownerId, 200)).map(r => r.value).filter(r => r.connection === connectionId);
@@ -287,6 +318,7 @@ export function standingProblems(o, versions) {
   need(topics.length && topics.every(([k, v]) => k !== "none" && k !== "other" && typeof v === "string" && v && [...v].length <= MAX.label), "topics: { topic: definition in plain words, 200 characters at most }, without none or other");
   need(typeof o.classify === "function", "classify: an isolated model call without tools, private data or memory, with a closed answer");
   for (const k of ["external", "refuseAnswer"]) need(o[k] === undefined || typeof o[k] === "function", `${k}: a function`);
+  need(o.words === undefined || (Array.isArray(o.words) && o.words.every(w => typeof w === "string")), "words: a list of words that answers may also use, such as the name of the business");
   need(o.patterns === undefined || (Array.isArray(o.patterns) && o.patterns.every(p => p instanceof RegExp)), "patterns: a list of regular expressions");
   return list;
 }

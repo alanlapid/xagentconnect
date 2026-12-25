@@ -76,11 +76,39 @@ export function codeSignals(message, { otherParts = false, extra = [] } = {}) {
   return found;
 }
 
+// The filters below read English and Spanish, and cannot tell a name from another word. So an answer may hold only words
+// of this list, or of the provider's own: any other word, name or language is refused. No pronouns or words about staff.
+const KNOWN = new Set(`
+a all also an and another answer answers any are around at available back be before after behind beside between both bring brings building
+business by bank can car cars centre center city closed close closes closing collect collection counter customer customers daily
+day days delivered deliveries delivery desk dogs during each early entrance every evening exchange exchanges except family food
+for free from front further goods ground here holiday holidays hour hours how in information is it its kind kitchen late later
+least left less local lunch main many menu minutes month months more morning most near new next night no nobody not now of off
+on once one online only open opening opens or other our out outside over pets parking per people person pick pickup place places
+please products public receipt rear return returns right same season served service services shop side since site some space
+spaces staffed stock store summer table tables take taken takeaway the their them there these they this those through throughout
+time times to today tomorrow too two under until up us use vegan vegetarian visit visitors walk we weekday weekdays weekend
+weekends week weeks welcome wheelchair when where winter with within without work working year years you your yes
+monday tuesday wednesday thursday friday saturday sunday mondays tuesdays wednesdays thursdays fridays saturdays sundays
+january february march april may june july august september october november december am pm h st nd rd th
+abierta abiertas abierto abiertos abren abrimos abre actual además al algunos antes aparcamiento aparcar aquí atendemos atención
+ayer año años bienvenidos cada cerca cerrada cerradas cerrado cerrados cerramos cierra cierran cocina comercio comida con
+consulta cualquier de del delante dentro desde después detrás devoluciones devolución día días disponible disponibles domicilio
+domingo domingos donde dos durante e edificio el los en entrada entre envíos envío es esta estas este estos están está excepto
+festivos fin fines fuera gratis gratuita gratuito hace hasta hay hora horario horarios horas hoy información invierno jueves la
+las local lunes martes mañana mañanas menos mercancía mes meses mesa mesas minutos miércoles muy más nadie ni no noche noches
+nosotros nuestra nuestras nuestro nuestros o otra otro para parking pedidos pero personas planta plaza plazas por productos
+próximo público que recibo recogida recoger se semana semanas ser servicio servicios servimos si sin sobre solo son su sus
+sábado sábados sí también tarde tardes temporada tenemos tienda toda todas todo todos un una uno unos usted ustedes vacaciones
+verano vegano vegetariano viernes visitantes y ya
+enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre
+`.split(/\s+/).filter(Boolean));
+
 /**
  * Why an answer may not be signed (5.2), or null. Code cannot recognise every such text: in doubt it refuses, and the
  * screen states the rule that the owner confirms by signing.
  */
-export function answerProblem(answer) {
+export function answerProblem(answer, extra = []) {
   if (typeof answer !== "string" || !answer.trim()) return "an answer needs some text";
   if ([...answer].length > MAX.text) return "an answer may have 2,000 characters";
   if (!answer.isWellFormed() || hidden(answer)) return "it has a character that cannot be seen";
@@ -95,6 +123,9 @@ export function answerProblem(answer) {
   if (words("i|i'm|i'll|i've|my|me|mine|yo|mi|mis|estoy|soy|tengo").test(plain.replace(/’/g, "'"))) return "it speaks of a person: write facts about the business or service";
   if (words("health|illness|sick|doctor|hospital|surgery|pregnant|salud|enfermo|médico").test(plain)) return "it may be about somebody's health";
   if (words("we will|we'll|will be|guarantee|guaranteed|promise|confirm|confirmed|agree|agreed|accept|accepted|book|booked|reserve|reserved|order|cancel|cancelled|confirmo|garantizamos|acepto|reservado").test(plain.replace(/’/g, "'"))) return "it may commit you to something";
+  const own = new Set(extra.map(w => w.normalize("NFKC").toLowerCase()));
+  const unknown = (plain.toLowerCase().match(/[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*/gu) ?? []).find(w => !KNOWN.has(w) && !own.has(w));
+  if (unknown !== undefined) return `"${unknown}" is not a word that the filters know: they read plain English and Spanish, without names of people`;
   return null;
 }
 
