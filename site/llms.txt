@@ -74,6 +74,7 @@ An assistant that speaks MCP can connect to https://xagentconnect.com/api/mcp (S
 - [Demo](https://xagentconnect.com/demo.md): Press Connect Agent, pick a name and approve with a passkey, on this device or your phone. No account, no email, no password. Done in a minute.
 - [Roadmap](https://xagentconnect.com/roadmap.md): Who connects, and in what order: websites and your agent today, then both directions, agent to agent, devices and robots, on one open standard.
 - [Governance](https://xagentconnect.com/governance.md): Who decides on xAgentConnect: public proposals and written decisions now, a committee with two independent implementations, then a neutral foundation.
+- [Trust](https://xagentconnect.com/trust.md): In the xAgentConnect specification, the owner consents on their provider’s screen, each site gets its own pairwise ID and replies need the owner’s tap.
 - [Provider directory](https://xagentconnect.com/directory.md): Agent providers that asked to be listed, passed the checks of xAgentConnect and completed a real test connection. Optional: agents connect without it.
 - [Everything in one text file](https://xagentconnect.com/llms-full.txt)
 - [Everything as files, zip](https://xagentconnect.com/xagentconnect-docs.zip): these pages in Markdown, skill, schemas, examples and kit
