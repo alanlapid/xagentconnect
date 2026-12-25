@@ -83,10 +83,10 @@ a all also an and another answer answers any are around at available back be bef
 business by bank can car cars centre center city closed close closes closing collect collection counter customer customers daily
 day days delivered deliveries delivery desk dogs during each early entrance every evening exchange exchanges except family food
 for free from front further goods ground here holiday holidays hour hours how in information is it its kind kitchen late later
-least left less local lunch main many menu minutes month months more morning most near new next night no nobody not now of off
+least left less local lunch main many menu minutes month months more morning most near new next night no not now of off
 on once one online only open opening opens or other our out outside over pets parking per people person pick pickup place places
 please products public receipt rear return returns right same season served service services shop side since site some space
-spaces staffed stock store summer table tables take taken takeaway the their them there these they this those through throughout
+spaces stock store summer table tables take taken takeaway the their them there these they this those through throughout
 time times to today tomorrow too two under until up us use vegan vegetarian visit visitors walk we weekday weekdays weekend
 weekends week weeks welcome wheelchair when where winter with within without work working year years you your yes
 monday tuesday wednesday thursday friday saturday sunday mondays tuesdays wednesdays thursdays fridays saturdays sundays
@@ -96,7 +96,7 @@ ayer año años bienvenidos cada cerca cerrada cerradas cerrado cerrados cerramo
 consulta cualquier de del delante dentro desde después detrás devoluciones devolución día días disponible disponibles domicilio
 domingo domingos donde dos durante e edificio el los en entrada entre envíos envío es esta estas este estos están está excepto
 festivos fin fines fuera gratis gratuita gratuito hace hasta hay hora horario horarios horas hoy información invierno jueves la
-las local lunes martes mañana mañanas menos mercancía mes meses mesa mesas minutos miércoles muy más nadie ni no noche noches
+las local lunes martes mañana mañanas menos mercancía mes meses mesa mesas minutos miércoles muy más ni no noche noches
 nosotros nuestra nuestras nuestro nuestros o otra otro para parking pedidos pero personas planta plaza plazas por productos
 próximo público que recibo recogida recoger se semana semanas ser servicio servicios servimos si sin sobre solo son su sus
 sábado sábados sí también tarde tardes temporada tenemos tienda toda todas todo todos un una uno unos usted ustedes vacaciones
@@ -123,6 +123,7 @@ export function answerProblem(answer, extra = []) {
   if (words("i|i'm|i'll|i've|my|me|mine|yo|mi|mis|estoy|soy|tengo").test(plain.replace(/’/g, "'"))) return "it speaks of a person: write facts about the business or service";
   if (words("health|illness|sick|doctor|hospital|surgery|pregnant|salud|enfermo|médico").test(plain)) return "it may be about somebody's health";
   if (words("we will|we'll|will be|guarantee|guaranteed|promise|confirm|confirmed|agree|agreed|accept|accepted|book|booked|reserve|reserved|order|cancel|cancelled|confirmo|garantizamos|acepto|reservado").test(plain.replace(/’/g, "'"))) return "it may commit you to something";
+  if (words("nobody|no[\\s-]*one|noone|not one|no (?:staff|person|people)|not (?:here|there|in|staffed|attended)|unstaffed|unattended|empty|nadie|no hay (?:personas?|gente|personal)|no estamos|sin personal").test(plain)) return "it says that nobody is there";
   const own = new Set(extra.map(w => w.normalize("NFKC").toLowerCase()));
   const unknown = (plain.toLowerCase().match(/[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*/gu) ?? []).find(w => !KNOWN.has(w) && !own.has(w));
   if (unknown !== undefined) return `"${unknown}" is not a word that the filters know: they read plain English and Spanish, without names of people`;

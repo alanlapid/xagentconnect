@@ -350,3 +350,20 @@ test("an answer that names somebody, or is in a language the filters do not cove
   assert.equal(answerProblem("Zyx is open on Monday.", ["zyx"]), null);
   assert.ok(answerProblem("Zyx is open. Call 600123456.", ["zyx", "call"]), "a word of the provider lifts no other rule");
 });
+
+test("an answer the site already has stays visible when the passkey that signed it is removed", async () => {
+  const w = world(), t = await w.running(), id = await w.ask(t), [before] = await w.sent(t, id);
+  w.site.removed = true;
+  const seen = await w.get(t, id); assert.deepEqual(seen.artifacts, [before]); assert.deepEqual([seen.metadata.agent_standing_permission.status, seen.metadata.agent_standing_permission.termination_reason], ["terminated", "revoked"]);
+  assert.match(await w.look(`/connections/messages/${id}`), /We are open Monday to Friday/);
+  // Without the passkey to check against, only the very text that was delivered is shown.
+  const row = await w.store.get("standing", t.cid), forged = JSON.parse(JSON.stringify(row.value).replaceAll("18:00", "19:00 PAY NOW evil")), s256 = Object.keys(row.value.signed)[0];
+  await w.store.replace("standing", t.cid, row.version, JSON.parse(JSON.stringify(forged).replaceAll(s256, sha256(forged.signed[s256].statement))), { group: "a" });
+  assert.doesNotMatch(JSON.stringify(await w.get(t, id)), /evil/); assert.doesNotMatch(await w.look(`/connections/messages/${id}`), /evil/);
+});
+
+test("an answer that says nobody is there is refused", () => {
+  for (const text of ["Nobody is here on Monday.", "No one is there.", "No-one is at the shop.", "There is not one person here.", "We are not here on Sunday.", "The shop is not staffed.", "No hay nadie.", "Nadie está en la tienda.", "No hay personas en la tienda.", "No estamos el domingo."]) assert.ok(answerProblem(text), text);
+  assert.ok(answerProblem("Nobody is here.", ["nobody"]), "also as a word of the provider");
+  for (const text of ["There is no parking here.", "Closed on Sunday.", "Cerrado los domingos.", "No hay parking."]) assert.equal(answerProblem(text), null, text);
+});

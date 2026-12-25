@@ -155,7 +155,7 @@ export function createProvider(options) {
     subjectKey: derive("sub"), fetch: fetcher, replyDays: 14, keepDays: options.keepDays ?? 30, allowTool: options.allowTool ?? (() => true) };
   // Standing permissions (proposal 0002) exist only when they are asked for. Without them nothing below changes.
   const versions = options.standing ? [...VERSIONS, options.standing.version] : VERSIONS;
-  const standing = options.standing && createStanding({ ...base, rpId, origin: pageOrigin, versions: [options.standing.version] }, options.standing);
+  const standing = options.standing && createStanding({ ...base, deliveryKey: derive("standing replies"), rpId, origin: pageOrigin, versions: [options.standing.version] }, options.standing);
   const standingPages = standing && createStandingPages({ path, now, pages, respond, standing, connections, csrf, topics: options.standing.topics });
   Object.assign(base, { versions, standing });
   const oauth = createOAuth(base), inbox = createInbox(base), actions = createActions(base);

@@ -5,6 +5,7 @@
 // the permission, the run, the quotas, the standing replies, and the tasks the owner has answered or refused. Each
 // change is a compare and swap of that record, so a reply, a revocation, the last unit of quota and the owner's own
 // tap can never cross (7, step 7). Actions are never covered: nothing here is used by actions.mjs.
+import { createHmac } from "node:crypto";
 import { random, sha256, thumbprint } from "./jose.mjs";
 import { publicKey, startOf, verifyAssertion } from "./passkey.mjs";
 import { refuse } from "./sites.mjs";
@@ -14,7 +15,7 @@ import { answerProblem, challengeOf, classification, codeSignals, statementProbl
 const HOUR = 3600_000, DAY = 24 * HOUR, RISKS_A_RUN = 3;
 
 export function createStanding(x, config) {
-  const { store, now, issuer, sites, connections, auth, inboxUrl, rpId, origin, replyDays, keepDays, onError } = x;
+  const { store, now, issuer, sites, connections, auth, inboxUrl, rpId, origin, replyDays, keepDays, onError, deliveryKey } = x;
   const { topics, classify, external, refuseAnswer, patterns = [], words = [], classifyTimeout = 10_000, externalTimeout = 2000 } = config;
   const version = PATTERNS_VERSION + (patterns.length ? `+${sha256(JSON.stringify(patterns.map(String))).slice(0, 8)}` : "");
   const time = () => now(), live = run => !!run && run.endedAt === undefined && time() < run.endsAt;
@@ -258,19 +259,27 @@ export function createStanding(x, config) {
 
   const statusOf = (v, s256) => v.ended?.[s256] ? "revoked" : time() >= v.signed[s256].exp * 1000 ? "expired" : "active";
 
+  /** This provider's own mark on a text that it has handed to the site. Who can only write to the database cannot make it. */
+  const deliveryMark = (taskId, r, t, text) => createHmac("sha256", deliveryKey).update(JSON.stringify([taskId, r.s256, r.answer, t.clientId, text])).digest("base64url");
+
   /**
-   * The text of a standing reply, read from the signed statement and nowhere else: its identifier is checked, and the
-   * signature, with a passkey that is still registered to the owner. Anything that does not hold answers null.
+   * The text of a standing reply, read from the signed statement and nowhere else. Before the site has it: the signature
+   * must verify with a passkey that is still registered to the owner. Once the site has it: it stays visible, also
+   * without that passkey, if it is the very text that was delivered. Anything that does not hold answers null.
    */
-  async function signedText(v, r, t) {
+  async function signedText(v, taskId, r, t) {
     const kept = v.signed?.[r.s256];
     try {
       if (sha256(kept.statement) !== r.s256) throw new Error("the statement was altered");
+      const s = JSON.parse(kept.statement), answer = s.authorization_details[0].answers.find(a => a.id === r.answer);
+      if (s.iss !== issuer || s.aud !== t.clientId || !answer) throw new Error("it was signed for something else");
+      if (r.returned) {
+        if (r.mark !== deliveryMark(taskId, r, t, answer.text)) throw new Error("it is not the text that was delivered");
+        return answer.text;
+      }
       const registered = (await auth.passkeys(t.ownerId)).find(k => k.id === kept.credential.id);
       if (!registered) return null;
       verifyAssertion(kept.assertion, { challenge: challengeOf(kept.statement), origin, rpId, credentials: [{ id: registered.id, publicKey: registered.publicKey }], now: time() });
-      const s = JSON.parse(kept.statement), answer = s.authorization_details[0].answers.find(a => a.id === r.answer);
-      if (s.iss !== issuer || s.aud !== t.clientId || !answer) throw new Error("it was signed for something else");
       return answer.text;
     } catch (e) { onError(e, "standing"); return null; }
   }
@@ -288,9 +297,9 @@ export function createStanding(x, config) {
     }
     const before = v.tasks[taskId]?.reply;
     if (!before || before.withdrawn) return seen;
-    const text = await signedText(v, before, t);
+    const text = await signedText(v, taskId, before, t);
     // Marked as returned in the same record that a revocation writes: it is withdrawn, or it was returned first.
-    if (text !== null) v = await change(t.connection, v => { const e = v.tasks[taskId]; return e?.reply && !e.reply.withdrawn && !e.reply.returned ? { ...v, tasks: { ...v.tasks, [taskId]: { ...e, reply: { ...e.reply, returned: true } } } } : undefined; }) ?? await read(t.connection);
+    if (text !== null) v = await change(t.connection, v => { const e = v.tasks[taskId]; return e?.reply && !e.reply.withdrawn && !e.reply.returned ? { ...v, tasks: { ...v.tasks, [taskId]: { ...e, reply: { ...e.reply, returned: true, mark: deliveryMark(taskId, e.reply, t, text) } } } } : undefined; }) ?? await read(t.connection);
     const r = v.tasks[taskId]?.reply;
     if (!r || r.withdrawn) return seen;
     const status = statusOf(v, r.s256), artifact = { artifactId: r.id, parts: [{ text }], metadata: { agent_approval: { approver: "agent", approved_at: Math.floor(r.at / 1000), reference: r.reference } } };
@@ -301,7 +310,7 @@ export function createStanding(x, config) {
   /** For the owner's pages: the standing reply of a task, sent or withdrawn. */
   async function replyOf(taskId, t) {
     const v = await read(t.connection), r = v?.tasks?.[taskId]?.reply;
-    const text = r && !r.withdrawn ? await signedText(v, r, t) : null;
+    const text = r && !r.withdrawn ? await signedText(v, taskId, r, t) : null;
     return text === null ? null : { text, at: r.at, standing: true };
   }
 
