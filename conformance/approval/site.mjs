@@ -14,6 +14,9 @@ const TOOLS = [
   { name: "save_note", title: "Save a note", description: "Saves one short note in this test.", inputSchema: text, annotations: { readOnlyHint: false } },
   { name: "drop_note", title: "Drop a note", description: "Drops one short note in this test.", inputSchema: text, annotations: { readOnlyHint: false } }];
 
+/** The final answers of 8.5 that say no. 410 stands for "any other status". */
+const REFUSALS = { refused: [200, -32000, "refused"], 400: [400, -32602, "malformed"], 401: [401, -32000, "invalid_token"], 403: [403, -32000, "refused"], 404: [404, -32601, "unknown_method"], conflict: [409, 40901, "approval_conflict"], 410: [410, -32000, "refused"] };
+
 export async function createSite({ port = 0 } = {}) {
   const pair = generateKeyPairSync("ec", { namedCurve: "P-256" }), kid = rand();
   const privateJwk = { ...pair.privateKey.export({ format: "jwk" }), kid }, publicJwk = { ...pair.publicKey.export({ format: "jwk" }), kid, alg: "ES256", use: "sig" };
@@ -55,7 +58,8 @@ export async function createSite({ port = 0 } = {}) {
     const call = { name: m.params.name, args: m.params.arguments, approval: claims.approval_id, at: now() }; site.calls.push(call);
     const kind = site.answer?.(site.calls.length) ?? "result";
     if (kind === "limit") return reply(429, undefined, { "retry-after": "1" }); // says that it was not run
-    if (["refused", "401", "403", "conflict"].includes(kind)) return kind === "refused" ? refuse(200, -32000, "refused") : kind === "conflict" ? refuse(409, 40901, "approval_conflict") : refuse(Number(kind), -32000, "refused");
+    if (REFUSALS[kind]) return refuse(...REFUSALS[kind]);
+    if (kind === "input") return reply(200, { result: { resultType: "input_required", inputRequests: {} } }); // a failed call for the provider (8.1)
     const before = records.get(call.approval);
     if (before && (before.name !== call.name || JSON.stringify(before.args) !== JSON.stringify(call.args))) return refuse(409, 40901, "approval_conflict");
     if (!before) records.set(call.approval, call);

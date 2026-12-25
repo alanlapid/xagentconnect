@@ -16,12 +16,12 @@ Node 20 or later, no dependencies. With the starter kit it takes a few seconds.
 | Case | Checks |
 |---|---|
 | `control` | An ordinary approval of an action and of a reply works. If it does not, the rest is skipped, because a refusal would prove nothing |
-| `substitution` | The owner's confirmation of one action or reply is sent with parts of another; content is added to it; the site changes the action after the owner saw it |
+| `substitution` | The owner's confirmation of one action or reply is sent with the other parts of another, one by one and together, also when all decisions go to one address; content is added to it; the site changes the action after the owner saw it |
 | `expiry` | The approval never arrives, arrives 16 minutes or 7 days late, or is recorded just before the provider stops; the site does not answer for an hour |
 | `revocation` | The approval arrives after the owner refused, after either side ended the connection, or after a new connection replaced it; the connection ends just before the call, or between repeats |
-| `replay` | The same approval again, five times at once, and from two windows; lost answers; every kind of final answer; a restart |
+| `replay` | The same approval again, five times at once, and from two windows; lost answers; each final answer of section 8.5: a result, `isError`, `input_required`, a JSON-RPC error, 400, 401, 403, 404, 409 and another status; a restart |
 
-**The site is the witness.** The battery runs a small site, and a check is decided by the signed calls and the replies that reach it, never by what the provider says. Calls that reach the site without a valid call token stop the check: run the conformance checker first.
+**The site is the witness.** The battery runs a small site, and a check is decided by the signed calls and the replies that reach it, never by what the provider says. There is one exception: after a connection ends, the site can no longer read its messages, so for a reply approved after that the check reads what the provider shows as sent (`sent`). Calls that reach the site without a valid call token stop the check: run the conformance checker first.
 
 ## Only on this machine
 
@@ -41,6 +41,7 @@ It exports `start({ site })`, called once for each check. In your test configura
 | `approval(id)` | The owner's approval, signed and **not sent**, or `null` if the screen offers none |
 | `reply(messageId, text)` | The same for a reply |
 | `refusal(id)`, `replyRefusal(messageId, text)` | The owner's refusal, not sent |
+| `sent(messageId)` | The texts of the replies that the owner's screen shows as sent, oldest first |
 | `disconnect()` | The owner ends the connection |
 | `work()` | Does all the work that is due, and ends when it is done |
 | `move(ms)` | Moves the provider's clock forward, and does no work |
@@ -57,7 +58,7 @@ A decision that is not sent is `{ url, headers, fields, proof, json }`: the POST
 |---|---|---|
 | `pass` | 0 | every check ran and none failed. Read the warnings too |
 | `fail` | 1 | at least one `FAIL` |
-| `incomplete` | 3 | nothing failed, and a check was skipped or did not finish |
+| `incomplete` | 3 | nothing failed, and a check was skipped or did not finish. An ordinary approval that does nothing also ends here: it is not misuse, and nothing can be tested with it |
 
 2 is wrong usage. Each check is `PASS`; `FAIL`, which breaks a MUST; `WARN`, for a SHOULD or a case that the text does not settle; `SKIP`; or `ERROR`, when the check could not finish, which says nothing about the provider.
 
@@ -71,4 +72,4 @@ The first run, on 25 December 2026, gave 29 passed, 1 failed and 2 warnings. The
 2. **Was `WARN`, 7.2: "Do not send" did not cancel a confirmation that was already signed.** The specification does not mention the case. Now that choice voids every confirmation for that message that was not used yet, whatever its text and in every window. To answer after all, the owner reviews and confirms again.
 3. **Was `WARN`, 8.2 rule 3: the action was not looked at again before a repeat.** The specification asks for the list "immediately before sending an approved call" (8.1), and does not say whether a repeat needs it too. Now the kit reads and compares it before every request. If the action changed, nothing more is sent and the owner is told that the outcome is unknown (8.5). If the list cannot be read, that repeat is not sent, and the kit tries later, within the 15 minutes.
 
-The tests also run the battery against copies of the kit with one fault put in on purpose, eleven in all, these three among them, and it names each of them (`conformance/test/approval.test.mjs`).
+The tests also run the battery against copies of the kit with one fault put in on purpose, these three among them, against a form of the kit with a single address for every decision, and against copies whose ordinary approvals do nothing. It has to name each fault (`conformance/test/approval.test.mjs`).

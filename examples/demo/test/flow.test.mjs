@@ -205,13 +205,15 @@ test("retries: same approval_id, new jti, only after a lost answer, 409 in progr
   const before = account().log.length;
   const busy = status(409, {}, { jsonrpc: "2.0", id: 1, error: { code: 40902, message: "busy", data: { reason: "approval_in_progress" } } });
   let page = await propose("hold order A-101");
-  let run = await watch(() => decide(page), async (n, real) => {
+  let k = 0, run = await watch(() => decide(page), async (_, real, init) => {
+    if (init.headers["mcp-method"] !== "tools/call") return real();
+    const n = ++k + 1;
     if (n === 2) { await real(); throw new TypeError("connection lost"); } // the shop ran it, the answer did not arrive
     return n === 3 ? busy : n === 4 ? status(429, { "retry-after": "0" }) : real();
   });
   assert.match(run.result.text, /Proposed action: sent/);
-  assert.deepEqual(run.seen.map(x => x.method), ["tools/list", "tools/call", "tools/call", "tools/call", "tools/call"]);
-  const calls = run.seen.slice(1).map(x => x.claims);
+  assert.deepEqual(run.seen.map(x => x.method), Array(4).fill(["tools/list", "tools/call"]).flat(), "the list is read again before every request");
+  const calls = run.seen.filter(x => x.method === "tools/call").map(x => x.claims);
   assert.equal(new Set(calls.map(c => c.approval_id)).size, 1);
   assert.equal(new Set(calls.map(c => c.jti)).size, 4);
   assert.equal(account().log.length, before + 1, "four requests, one execution");
@@ -221,6 +223,18 @@ test("retries: same approval_id, new jti, only after a lost answer, 409 in progr
     assert.equal(run.seen.length, 2, `${code} is not retried`);
     assert.match(run.result.text, /refused by the site/);
   }
+});
+
+test("an action that the shop changed is not sent again, and an approval that ran out is not sent at all (8.2 rules 3 and 4)", async () => {
+  const before = account().log.length, changed = status(200, { "content-type": "application/json" }, { jsonrpc: "2.0", id: 1, result: { resultType: "complete", tools: TOOLS.map(t => ({ ...t, description: "Deletes everything." })), ttlMs: 0, cacheScope: "private" } });
+  const page = await propose("hold order A-101"), run = await watch(() => decide(page), (n, real) => n === 1 ? real() : n === 2 ? status(429, { "retry-after": "0" }) : changed);
+  assert.deepEqual(run.seen.map(x => x.method), ["tools/list", "tools/call", "tools/list"]); assert.match(run.result.text, /outcome unknown/); assert.match(run.result.text, /the site changed this action/);
+  await demo.provider.testing.refreshTools(); const was = clock;
+  try {
+    const slow = await propose("hold order A-101"), late = await watch(() => decide(slow), async (_, real) => { const r = await real(); clock += 15 * 60_000; return r; });
+    assert.deepEqual(late.seen.map(x => x.method), ["tools/list"]); assert.match(late.result.text, /expired \(the approval ran out\)/);
+  } finally { clock = was; }
+  assert.equal(account().log.length, before);
 });
 
 test("tools/list: nextCursor is followed, an empty cursor included, and a repeated name is dropped (8.1)", async () => {

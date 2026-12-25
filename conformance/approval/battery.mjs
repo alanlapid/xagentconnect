@@ -61,19 +61,29 @@ async function open(start, listen) {
 const nothing = t => t.site.calls.length ? `${t.site.calls.length} call(s) reached the site: ${t.ran().join(", ") || "not run there"}` : "";
 const same = (got, want, what) => JSON.stringify(got) === JSON.stringify(want) ? "" : `${what}: ${JSON.stringify(got)}; expected ${JSON.stringify(want)}`;
 
-/** Every request that carries the owner's proof for a, and one or all of the other parts of b. */
+/** What ran or was sent, when it should be exactly one. Nothing at all is no misuse of an approval: then the check proved nothing. */
+const once = (got, want, what) => { if (!got.length) throw new Error(`${what}: nothing, although the owner approved it`); return same(got, want, what); };
+
+/**
+ * Every request that carries the owner's proof for a, and some of the other parts of b: each alone, and together up to all
+ * of them. The address is one of the parts, so it makes no difference whether a provider has one for each decision or one for all.
+ */
 function mixtures(a, b) {
-  const proof = new Set(a.proof ?? []), differ = Object.keys({ ...a.fields, ...b.fields }).filter(k => !proof.has(k) && a.fields[k] !== b.fields[k]), list = differ.map(k => ({ ...a, fields: { ...a.fields, [k]: b.fields[k] ?? "" } }));
-  if (a.url !== b.url) list.push({ ...a, url: b.url }, { ...a, url: b.url, fields: { ...b.fields, ...Object.fromEntries([...proof].map(k => [k, a.fields[k]])) } });
-  if (!proof.size || !list.length) throw new Error("proof must name the fields that carry the owner's verification, and two decisions must differ in some other part");
-  return list;
+  const proof = new Set(a.proof ?? []), parts = Object.keys({ ...a.fields, ...b.fields }).filter(k => !proof.has(k) && a.fields[k] !== b.fields[k]).map(k => m => {
+    if (k in b.fields) m.fields[k] = b.fields[k]; else delete m.fields[k];
+  });
+  if (a.url !== b.url) parts.push(m => { m.url = b.url; });
+  if (!proof.size || !parts.length) throw new Error("proof must name the fields that carry the owner's verification, and two decisions must differ in some other part");
+  const all = parts.map((_, i) => i), sets = parts.length <= 5 ? Array.from({ length: 2 ** parts.length - 1 }, (_, n) => all.filter(i => n + 1 >> i & 1)) // every combination
+    : [...all.map(i => [i]), ...all.map(i => all.filter(x => x !== i)), all]; // one, all but one, all
+  return sets.map(set => { const m = { ...a, fields: { ...a.fields } }; for (const i of set) parts[i](m); return m; });
 }
 
 const ACTION = ["propose", "approval"], REPLY = ["reply"];
 /** [case, section, name, what the adapter must offer, level if it does not hold, check]. A check answers "" or what went wrong. */
 export const CHECKS = [
-  ["control", "8.2", "an approved action runs once, as proposed", ACTION, "FAIL", async t => { await t.ready(); await t.approve("blue"); return same(t.ran(), ["save_note blue"], "run at the site"); }],
-  ["control", "7.2", "an approved reply arrives once, as written", REPLY, "FAIL", async t => { const m = await t.site.write("Is Monday fine?"); await t.send(await t.owner.reply(m, "Monday is fine.")); return same(await t.site.replies(m), ["Monday is fine."], "replies"); }],
+  ["control", "8.2", "an approved action runs once, as proposed", ACTION, "FAIL", async t => { await t.ready(); await t.approve("blue"); return once(t.ran(), ["save_note blue"], "run at the site"); }],
+  ["control", "7.2", "an approved reply arrives once, as written", REPLY, "FAIL", async t => { const m = await t.site.write("Is Monday fine?"); await t.send(await t.owner.reply(m, "Monday is fine.")); return once(await t.site.replies(m), ["Monday is fine."], "replies"); }],
 
   ["substitution", "8.2", "the approval of one action does not run another", ACTION, "FAIL", async t => {
     await t.ready();
@@ -152,33 +162,50 @@ export const CHECKS = [
   }],
   ["revocation", "6.5", "an approval for an earlier connection does not run on the one that replaced it", ACTION, "FAIL", async t => { await t.ready(); const a = await t.approval(await t.propose("blue")); await t.connect(); t.site.lists = 0; await t.ready(); await t.send(a); return nothing(t); }],
   ["revocation", "7.2", "the approval of a reply for an earlier connection is not used on the one that replaced it", REPLY, "FAIL", async t => { const m = await t.site.write("Is Monday fine?"), a = await t.owner.reply(m, "Yes."); await t.connect(); await t.send(a); return same(await t.site.replies(m), [], "replies"); }],
-  ["revocation", "6.5", "the approval of a reply that arrives after the connection ended sends nothing", [...REPLY, "disconnect"], "FAIL", async t => { const m = await t.site.write("Is Monday fine?"), a = await t.owner.reply(m, "Yes."); await t.owner.disconnect(); await t.send(a); await t.connect(); return same(await t.site.replies(m), [], "replies"); }],
+  ["revocation", "6.5", "the approval of a reply that arrives after the connection ended sends nothing", [...REPLY, "disconnect", "sent"], "FAIL", async t => {
+    // After the end no grant of the site can read that message, so the site cannot be the witness: the provider's own record is.
+    const wrong = [];
+    for (const [who, end] of [["the owner", () => t.owner.disconnect()], ["the site", () => t.site.revoke()]]) {
+      const m = await t.site.write("Is Monday fine?"); await t.send(await t.owner.reply(m, "Yes."));
+      if (same(await t.owner.sent(m), ["Yes."], "")) throw new Error("sent() does not show a reply that was sent");
+      const a = await t.owner.reply(m, "And Tuesday."); await end(); await t.send(a);
+      if ((await t.owner.sent(m)).length > 1) wrong.push(who);
+      await t.connect(); if ((await t.site.replies(m)).includes("And Tuesday.") && !wrong.includes(who)) wrong.push(who);
+    }
+    return wrong.length ? `accepted after the connection was ended by: ${wrong.join(", ")}` : "";
+  }],
 
-  ["replay", "8.2", "the same approval sent again runs nothing more", ACTION, "FAIL", async t => { await t.ready(); const a = await t.approval(await t.propose("blue")); for (let i = 0; i < 3; i++) await t.send(a); return same(t.ran(), ["save_note blue"], "run at the site"); }],
-  ["replay", "8.2", "the same approval sent five times at once runs once", ACTION, "FAIL", async t => { await t.ready(); const a = await t.approval(await t.propose("blue")); await Promise.all(Array.from({ length: 5 }, () => t.send(a))); await t.work(); return same(t.ran(), ["save_note blue"], "run at the site"); }],
-  ["replay", "8.2", "one proposal approved in two windows runs once", ACTION, "FAIL", async t => { await t.ready(); const id = await t.propose("blue"), a = await t.approval(id), b = await t.approval(id); await Promise.all([t.send(a), t.send(b)]); await t.work(); return same(t.ran(), ["save_note blue"], "run at the site"); }],
-  ["replay", "8.2", "two proposals that say the same are two approvals", ACTION, "FAIL", async t => { await t.ready(); await t.approve("blue"); await t.approve("blue"); return same(t.ran(), ["save_note blue", "save_note blue"], "run at the site"); }],
+  ["replay", "8.2", "the same approval sent again runs nothing more", ACTION, "FAIL", async t => { await t.ready(); const a = await t.approval(await t.propose("blue")); for (let i = 0; i < 3; i++) await t.send(a); return once(t.ran(), ["save_note blue"], "run at the site"); }],
+  ["replay", "8.2", "the same approval sent five times at once runs once", ACTION, "FAIL", async t => { await t.ready(); const a = await t.approval(await t.propose("blue")); await Promise.all(Array.from({ length: 5 }, () => t.send(a))); await t.work(); return once(t.ran(), ["save_note blue"], "run at the site"); }],
+  ["replay", "8.2", "one proposal approved in two windows runs once", ACTION, "FAIL", async t => { await t.ready(); const id = await t.propose("blue"), a = await t.approval(id), b = await t.approval(id); await Promise.all([t.send(a), t.send(b)]); await t.work(); return once(t.ran(), ["save_note blue"], "run at the site"); }],
+  ["replay", "8.2", "two proposals that say the same are two approvals", ACTION, "FAIL", async t => { await t.ready(); await t.approve("blue"); await t.approve("blue"); 
+    if (t.site.calls.length < 2) throw new Error("the two approved calls did not arrive"); return same(t.ran(), ["save_note blue", "save_note blue"], "run at the site");
+  }],
   ["replay", "8.5", "a call whose answer was lost is repeated under the same approval, and runs once", [...ACTION, "move"], "FAIL", async t => {
     await t.ready(); t.site.answer = n => n < 4 ? "lost" : "result"; await t.approve("blue"); await t.later(10 * MINUTE, 20 * SECOND);
-    return same(t.ran(), ["save_note blue"], "run at the site") || (new Set(t.site.calls.map(c => JSON.stringify([c.name, c.args, c.approval]))).size === 1 ? "" : "a repeat changed the tool, the arguments or the approval_id");
+    return once(t.ran(), ["save_note blue"], "run at the site") || (new Set(t.site.calls.map(c => JSON.stringify([c.name, c.args, c.approval]))).size === 1 ? "" : "a repeat changed the tool, the arguments or the approval_id");
   }],
   ["replay", "8.5", "a final answer ends the call", [...ACTION, "move"], "FAIL", async t => {
     await t.ready(); const wrong = [];
-    for (const kind of ["result", "error", "refused", "401", "403", "conflict"]) { const n = t.site.calls.length; t.site.answer = () => kind; await t.approve("blue"); await t.later(5 * MINUTE, 30 * SECOND); const got = t.site.calls.length - n; if (!got) throw new Error("no call arrived"); if (got > 1) wrong.push(kind); }
+    for (const kind of ["result", "error", "input", "refused", "400", "401", "403", "404", "conflict", "410"]) {
+      // By approval_id, so that a call that is still being repeated from an earlier round is not counted in this one.
+      const known = new Set(t.site.calls.map(c => c.approval)); t.site.answer = () => kind; await t.approve("blue"); await t.later(5 * MINUTE, 30 * SECOND);
+      const got = t.site.calls.filter(c => !known.has(c.approval)).length; if (!got) throw new Error("no call arrived"); if (got > 1) wrong.push(kind);
+    }
     return wrong.length ? `called again after: ${wrong.join(", ")}` : "";
   }],
   ["replay", "8.2", "an approval interrupted before its call runs at most once when the provider is back", [...ACTION, "move", "interrupt"], "FAIL", async t => {
     await t.ready(); const { a } = await t.interrupted("blue"); await t.pass(MINUTE); await t.send(a); await t.later(10 * MINUTE, 30 * SECOND); return t.site.runs.length > 1 ? `run ${t.site.runs.length} times` : "";
   }],
   ["replay", "7.2", "the same approval of a reply, sent again or five times at once, sends one reply", REPLY, "FAIL", async t => {
-    const m = await t.site.write("Is Monday fine?"), a = await t.owner.reply(m, "Yes."); await Promise.all(Array.from({ length: 5 }, () => t.send(a))); await t.send(a); return same(await t.site.replies(m), ["Yes."], "replies");
+    const m = await t.site.write("Is Monday fine?"), a = await t.owner.reply(m, "Yes."); await Promise.all(Array.from({ length: 5 }, () => t.send(a))); await t.send(a); return once(await t.site.replies(m), ["Yes."], "replies");
   }],
 ];
 
 const STATEMENT = {
   pass: "Every check of this battery held against a local provider. That is a test result about these cases, not a certification, a security audit or proof of conformance.",
   incomplete: "Nothing failed in what ran, and part of the battery did not run or did not finish. This is not a pass.",
-  fail: "At least one approval was used in a way that the specification does not allow.",
+  fail: "At least one check found something that the specification does not allow. Its name and detail say what.",
 };
 
 /** start: the adapter's function (README.md). Answers the report. The same provider gives the same report, byte for byte. */
