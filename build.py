@@ -107,7 +107,7 @@ def page(name, title, desc, body, cls="", base="", frame=None, lang="en", other=
 <meta property="og:image" content="{ORIGIN}/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="xAgentConnect. {HEADLINE} An agent arrives, the door opens, and it meets a website.">
+<meta property="og:image:alt" content="xAgentConnect. Bring your own agent. A Connect Agent button being clicked, linking an agent to a website.">
 <meta name="twitter:card" content="summary_large_image">
 """
     styles = f'<link rel="stylesheet" href="{base}developers.css">\n' if frame or find else ""

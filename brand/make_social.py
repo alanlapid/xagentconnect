@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws site/og.png (1200 x 630) with the mark and the scene of the home page (diagrams.py, site/style.css), agents on the
+"""Draws site/favicon.ico. (site/og.png comes from brand/make_cover.py.) The scene it renders for it has the mark and the scene of the home page (diagrams.py, site/style.css), agents on the
 left and websites on the right, and site/favicon.ico. Run only when the design changes; the results are checked in.
 Needs playwright with Chrome, and Pillow: python3 brand/make_social.py"""
 import io, pathlib, sys
@@ -36,6 +36,5 @@ try:
         browser.close()
 finally:
     tmp.unlink(missing_ok=True)
-Image.open(io.BytesIO(shot)).convert("RGB").quantize(128, dither=Image.Dither.FLOYDSTEINBERG).save(SITE / "og.png", optimize=True)
 Image.open(io.BytesIO(icon)).convert("RGBA").save(SITE / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
-print((SITE / "og.png").stat().st_size, (SITE / "favicon.ico").stat().st_size)
+print((SITE / "favicon.ico").stat().st_size)
