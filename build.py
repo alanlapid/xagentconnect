@@ -104,7 +104,7 @@ def page(name, title, desc, body, cls="", base="", frame=None, lang="en", other=
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
 <meta property="og:url" content="{url(name)}">
-<meta property="og:image" content="{ORIGIN}/og.png">
+<meta property="og:image" content="{ORIGIN}/og.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="xAgentConnect. Bring your own agent. A Connect Agent button being clicked, linking an agent to a website.">
