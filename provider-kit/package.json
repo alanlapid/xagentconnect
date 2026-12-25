@@ -1,6 +1,6 @@
 {
   "name": "xagentconnect-provider-kit",
-  "version": "0.1.0-preview.1",
+  "version": "0.1.0-preview.2",
   "private": true,
   "description": "The provider side of xAgentConnect v0.1, to put in front of an agent product you already have. Preview, not yet for production use",
   "keywords": ["xagentconnect", "connect-agent", "ai-agent", "a2a", "mcp", "oauth", "webfinger", "passkey"],

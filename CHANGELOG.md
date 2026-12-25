@@ -6,7 +6,8 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 ### Changes of 25 December 2026
 
-- Provider starter kit, three corrections found by the approval battery ([findings](https://github.com/alanlapid/xagentconnect/tree/main/conformance/approval#what-it-found-in-the-starter-kit)). They are not in the npm package `0.1.0-preview.1`. The 15 minutes of an approval are looked at again right before each call leaves (8.2 rule 4). The site's list of actions is read and compared before every repeat too, and a changed action is not sent again (8.2 rule 3). "Do not send" voids every confirmation of a reply to that message that was not used yet (7.2).
+- Provider starter kit, three corrections found by the approval battery ([findings](https://github.com/alanlapid/xagentconnect/tree/main/conformance/approval#what-it-found-in-the-starter-kit)). They are in the npm package from `0.1.0-preview.2`; `0.1.0-preview.1` does not have them. The 15 minutes of an approval are looked at again right before each call leaves (8.2 rule 4). The site's list of actions is read and compared before every repeat too, and a changed action is not sent again (8.2 rule 3). "Do not send" voids every confirmation of a reply to that message that was not used yet (7.2).
+- Provider starter kit: on Node 26, `provider.node()` no longer takes the request body away from the handler after it.
 - Demo provider: it reads and compares the action before every repeat, looks at the 15 minutes before each call, and reports a repeat that it stopped as "outcome unknown".
 
 ### Changes of 24 December 2026

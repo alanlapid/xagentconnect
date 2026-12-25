@@ -219,9 +219,11 @@ export function createProvider({ transport, setupToken = rand(), now = () => Dat
     return { status: r.status, after: Number(r.headers.get("retry-after")) || 0, answer: rpcAnswer(r.headers.get("content-type"), r.text) };
   }
   /** The table of 8.5: only a lost answer, "in progress", 429 and server errors are tried again. */
-  async function mcp(grant, method, params = {}, extraClaims = {}) {
+  async function mcp(grant, method, params = {}, extraClaims = {}, ready = async () => {}) {
     for (let attempt = 1; ; attempt++) {
-      if (grant.revoked) throw fail(403, "Access was revoked.");
+      // Before a repeat nothing says that the earlier request did not run, whatever stops the repeat (8.5).
+      try { await ready(attempt); if (grant.revoked) throw fail(403, "Access was revoked."); }
+      catch (e) { throw attempt > 1 ? Object.assign(e, { unknown: true }) : e; }
       let r, again;
       try { r = await sendMcp(grant, method, params, extraClaims); } catch { again = "no answer"; }
       if (r) {
@@ -554,16 +556,21 @@ export function createProvider({ transport, setupToken = rand(), now = () => Dat
       if (form.get("decision") !== "approve") { p.status = "rejected"; return redirect(res, "/"); }
       verifyAssertion(form.get("assertion"), "approve", proposalBinding(p));
       p.status = "approved, sending"; // set before any await: one approval, one execution
-      const approvalId = randomUUID();
+      const approvalId = randomUUID(), deadline = now() + 15 * 60_000;
+      /** Right before each request: the action is still the one the owner saw (8.1, 8.2 rule 3), and the approval has not run out (rule 4). */
+      const ready = async attempt => {
+        if (attempt > 1) { await refreshTools(p.grant); if (!sameTool(p)) throw fail(409, "It was not sent again, because the site changed this action."); }
+        if (now() >= deadline) throw Object.assign(fail(410, "The approval ran out."), { late: true });
+      };
       try { await refreshTools(p.grant); }
       catch { p.status = "not sent (the site's actions could not be read again)"; return redirect(res, `/proposal/${p.id}`); }
       try {
         if (!sameTool(p)) { p.status = "cancelled (the site changed the tool)"; return redirect(res, `/proposal/${p.id}`); }
         if (p.grant.revoked) { p.status = "cancelled (access revoked)"; return redirect(res, `/proposal/${p.id}`); }
-        const result = await mcp(p.grant, "tools/call", { name: p.tool.name, arguments: p.args }, { approval_id: approvalId });
+        const result = await mcp(p.grant, "tools/call", { name: p.tool.name, arguments: p.args }, { approval_id: approvalId }, ready);
         p.result = (result.content ?? []).map(c => c.type === "text" ? c.text : `[${c.type}]`).join("\n");
         p.status = result.isError ? "sent, the site reported an error" : "sent";
-      } catch (e) { p.status = e.unknown ? "outcome unknown" : "refused by the site"; p.result = e.message; }
+      } catch (e) { p.status = e.unknown ? "outcome unknown" : e.late ? "expired (the approval ran out)" : "refused by the site"; p.result = e.message; }
       return redirect(res, `/proposal/${p.id}`);
     }
     if (post && path === "/grants/revoke") { csrf(); const g = grants.get(form.get("grant")); if (g) revokeGrant(g); return redirect(res, "/"); }
