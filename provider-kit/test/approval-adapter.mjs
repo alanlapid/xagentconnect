@@ -39,6 +39,8 @@ export const adapterFor = ({ createProvider, createKeyRing, createMemoryStore })
     refusal: async id => decision(await proposal(id), false),
     reply: async (message, text) => decision(await review(message, text)),
     replyRefusal: async (message, text) => decision(await review(message, text), false),
+    /** The replies that the message's page shows as sent. */
+    sent: async message => [...(await person.go(`${origin}/connections/messages/${message}`, { headers })).text.matchAll(/<p>You replied, .*?<\/p><pre>\n(.*?)<\/pre>/gs)].map(m => unescape(m[1])),
     async disconnect() { for (const c of await provider.connections.list(OWNER)) await provider.connections.end(OWNER, c.id); },
     async work() { for (let n = 0; n < 100 && await provider.tick(); n++); },
     async move(ms) { clock += ms; },

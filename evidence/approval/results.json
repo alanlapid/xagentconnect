@@ -8,7 +8,7 @@
   "specification": "0.1",
   "environment": "local",
   "verdict": "fail",
-  "statement": "At least one approval was used in a way that the specification does not allow.",
+  "statement": "At least one check found something that the specification does not allow. Its name and detail say what.",
   "counts": {
     "pass": 29,
     "fail": 1,
