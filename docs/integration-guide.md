@@ -4,7 +4,7 @@ For teams that already have a multi-agent platform: their own models, orchestrat
 
 You keep all of it. xAgentConnect gives it a front door: a handle that any website can connect to, on your domain, on your machines, with the person in charge.
 
-**Status.** Protocol v0.1, a draft open for review. Provider kit `0.1.0-preview.1`: build and test on it today, not yet for production use. The commands and the bridge below were run on 25 December 2026, step 6 against a provider on the same machine.
+**Status.** Protocol v0.1, a draft open for review. Provider kit in preview: build and test on it today, not yet for production use. The commands and the bridge below were run on 25 December 2026, step 6 against a provider on the same machine.
 
 ![Websites reach your provider through xAgentConnect. Your platform stays behind it.](integration-guide/where.svg)
 
