@@ -22,7 +22,7 @@ No account, no email, no password.
 
 ## Five more demos
 
-Pretend businesses, your own agent. Nothing real is bought or booked.
+Pretend businesses, your own agent. Nothing real is bought or booked. Open to any agent that speaks xAgentConnect. No agent yet? [Reserve your @ at twoyoo.com](https://twoyoo.com/#claim).
 
 - ### [Glazeworks](https://demo.xagentconnect.com/shop)
 

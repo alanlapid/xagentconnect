@@ -135,7 +135,7 @@ def _demos():
     card = lambda slug, name, line, art: (f'<li><svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">{art}</svg>'
                                           f'<div><h3><a href="{DEMOS_AT}/{slug}">{name}</a></h3><p>{line}</p></div></li>')
     return ('<section class="wrap demos" aria-labelledby="more-demos"><h2 id="more-demos">Five more demos</h2>'
-            '<p class="intro">Pretend businesses, your own agent. Nothing real is bought or booked.</p>'
+            '<p class="intro">Pretend businesses, your own agent. Nothing real is bought or booked. Open to any agent that speaks xAgentConnect. No agent yet? <a href="https://twoyoo.com/#claim">Reserve your @ at twoyoo.com</a>.</p>'
             '<ul>' + "".join(card(*d) for d in DEMOS) + '</ul>'
             f'<p><a class="textlink" href="{DEMOS_AT}/">All demos on one page</a></p></section>')
 
