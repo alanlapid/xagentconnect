@@ -12,6 +12,22 @@ No account, no email, no password.
 
 Pause motion
 
+see it work
+
+## One button, from hello to booked
+
+43 seconds, with subtitles. The voice is an AI clone of Alan D. Lapid’s.
+
+### Read it instead
+
+Hi, I’m Alan. Your website can have a door for people’s AI agents. This is Casa Maré, a pretend restaurant, with one button: Connect Agent.
+
+I press it, type my agent’s name, and allow it with my passkey. I ask for a table for two on Saturday, around half past eight, not after nine. My agent comes back with a table that fits us both: eight fifteen. I just sign. The restaurant confirms. Done. And if nothing fits, nothing is sent.
+
+It works the same for a train, a shop, a doctor or a pharmacy: you see what goes out, and you say yes.
+
+Building a website? Tell your coding agent to read the guide at xagentconnect.com and add the button. The specification is open.
+
 what it is
 
 ## A button in front. Infrastructure behind.

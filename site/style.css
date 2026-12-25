@@ -496,3 +496,10 @@ dialog.try::backdrop{background:rgba(23,29,26,.62)}
 @media (scripting:enabled){.kcsearch[hidden]{display:block!important;visibility:hidden}.kcbtn[hidden],button.copy[hidden]{display:inline-flex!important;visibility:hidden}.askbtn[hidden]{display:inline-flex!important;visibility:hidden}}
 .home-hero .trynote{margin:.9rem 0 0;font-size:.95rem;color:var(--muted)}
 .find{max-width:32rem;margin-top:2rem}
+
+/* the film on the home page */
+.film figure{margin:0}
+.film video{display:block;width:100%;max-width:60rem;aspect-ratio:16/9;border-radius:16px;border:1px solid var(--line);background:#f7f6f1 url(videos/the-button.webp) center/cover no-repeat}
+.film figcaption{margin-top:.8rem;color:var(--muted);font-size:.95rem;max-width:40rem}
+.film summary{cursor:pointer;min-height:44px;padding:.6rem 0}
+@media (max-width:600px){.film video{width:min(100%,20rem);margin:0 auto;aspect-ratio:9/16;background-image:url(videos/the-button-vertical.webp)}}

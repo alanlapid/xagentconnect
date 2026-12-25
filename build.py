@@ -21,7 +21,7 @@ OUT = ROOT / "site"
 SPEC = ROOT / "spec" / "xagentconnect-v0.1.md"
 # No third party on any page: only our own scripts, and the button is the standard's own.
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; font-src 'self'; "
-       "img-src 'self' data:; base-uri 'none'; form-action 'none'")
+       "img-src 'self' data:; media-src 'self'; base-uri 'none'; form-action 'none'")
 # Launch switch. While False every page asks search engines not to index it.
 PUBLISH = True
 # The two papers on Zenodo: the position paper and the design paper for version 0.1.
@@ -617,6 +617,20 @@ GOVERNANCE = (intro("Governance.", "Who decides today, and how that opens up as 
     '<p><b>The GitHub channel opens at launch.</b> Until then, send the same points to <a href="mailto:legal@xagentconnect.com">legal@xagentconnect.com</a>.</p>')
  + '<p class="actions"><a class="btn quiet" href="roadmap.html">See the roadmap</a><a class="textlink" href="spec.html#14-open-questions">Open questions</a></p></section>')
 
+# The film on the home page (site/videos/, checked in like the images). Nothing but the still is downloaded before play; its
+# subtitles are part of the picture, and phones get the vertical version. The still is a background (style.css), so that
+# it fits either version; the poster is one clear pixel, because without one Chrome paints the box dark. The words are its narration.
+FILM = """<section class="wrap film" aria-labelledby="film"><p class="eyebrow">see it work</p>
+<h2 id="film">One button, from hello to booked</h2>
+<figure><div class="nomd"><video controls playsinline preload="none" poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" aria-labelledby="film"><source src="videos/the-button-vertical.mp4" type="video/mp4" media="(max-width: 600px)"><source src="videos/the-button.mp4" type="video/mp4"></video></div>
+<figcaption>43 seconds, with subtitles. The voice is an AI clone of Alan D. Lapid’s.
+<details><summary>Read it instead</summary>
+<p>Hi, I’m Alan. Your website can have a door for people’s AI agents. This is Casa Maré, a pretend restaurant, with one button: Connect Agent.</p>
+<p>I press it, type my agent’s name, and allow it with my passkey. I ask for a table for two on Saturday, around half past eight, not after nine. My agent comes back with a table that fits us both: eight fifteen. I just sign. The restaurant confirms. Done. And if nothing fits, nothing is sent.</p>
+<p>It works the same for a train, a shop, a doctor or a pharmacy: you see what goes out, and you say yes.</p>
+<p>Building a website? Tell your coding agent to read the guide at xagentconnect.com and add the button. The specification is open.</p>
+</details></figcaption></figure></section>"""
+
 HOME = f"""<section class="home-hero"><div class="wrap herogrid">
 <div class="herotext">
 <p class="eyebrow">One open standard.</p>
@@ -627,6 +641,8 @@ HOME = f"""<section class="home-hero"><div class="wrap herogrid">
 </div>
 <div class="heroart">{door_scene()}<label class="motion nomd"><input type="checkbox" id="motion">Pause motion</label></div>
 </div></section>
+
+{FILM}
 
 <section class="wrap what" id="what" aria-labelledby="wh"><p class="eyebrow">what it is</p>
 <h2 id="wh">A button in front. Infrastructure behind.</h2>
