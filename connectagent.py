@@ -107,6 +107,38 @@ def write_files(out):
         (d / f"v{r['version']}").mkdir()
         (d / f"v{r['version']}" / "connect-agent.js").write_text(js, encoding="utf-8")
 
+# The other demos, on their own site: address, name and line as that site shows them, and a small drawing of each.
+DEMOS_AT = "https://demo.xagentconnect.com"
+DEMOS = [
+    ("shop", "Glazeworks", "Ceramics shop. Buy two mugs, return one.",
+     '<rect width="160" height="100" fill="#c8dc86"/>'
+     '<path d="M41 36h36v32a12 12 0 0 1-12 12H53a12 12 0 0 1-12-12z" fill="#2f6f8f"/><path d="M41 45c-13-2-14 22 1 23" fill="none" stroke="#2f6f8f" stroke-width="6"/>'
+     '<path d="M83 36h36v32a12 12 0 0 1-12 12H95a12 12 0 0 1-12-12z" fill="#e4532f"/><path d="M118 45c13-2 14 22-1 23" fill="none" stroke="#e4532f" stroke-width="6"/>'),
+    ("restaurant", "Casa Maré", "Restaurant. Book a table.",
+     '<rect width="160" height="100" fill="#1c3f8c"/><circle cx="80" cy="50" r="37" fill="#fbfcfd"/><circle cx="80" cy="50" r="28" fill="none" stroke="#7d9bd1" stroke-width="2"/>'
+     '<path d="M55 50c10-13 30-14 40-3l12-8-3 11 3 11-12-8c-10 11-30 10-40-3z" fill="#3f566e"/><circle cx="64" cy="48" r="2" fill="#fbfcfd"/>'),
+    ("transport", "Northline", "Trains. Book a trip, survive a delay.",
+     '<rect width="160" height="100" fill="#1b1e22"/>'
+     '<g fill="#f4f4f0" opacity=".3"><rect x="22" y="26" width="30" height="10" rx="2"/><rect x="58" y="26" width="80" height="10" rx="2"/><rect x="22" y="66" width="30" height="10" rx="2"/><rect x="58" y="66" width="64" height="10" rx="2"/></g>'
+     '<g fill="#ffcf00"><rect x="22" y="44" width="30" height="14" rx="2"/><rect x="58" y="44" width="80" height="14" rx="2"/></g>'),
+    ("doctor", "Harbour Street Practice", "Doctor. Book a visit, get a sample prescription.",
+     '<rect width="160" height="100" fill="#cfe2ea"/><path d="M48 92V42a32 32 0 0 1 64 0v50z" fill="#f8fbfc"/><circle cx="94" cy="36" r="8" fill="#f6d98b"/>'
+     '<path d="M54 66c14-7 24 2 36-2s12-5 16-3v31H54z" fill="#2c8a91"/><path d="M80 10v82M48 48h64" stroke="#f8fbfc" stroke-width="4"/><path d="M0 92h160v8H0z" fill="#12344d"/>'),
+    ("pharmacy", "Juniper Pharmacy", "Pharmacy. Forward a sample prescription.",
+     '<rect width="160" height="100" fill="#2b5c4c"/><path d="M0 78h160v6H0z" fill="#c99a5b"/>'
+     '<g fill="#1b1f1d"><path d="M36 24h14v9H36zM74 36h12v8H74zM110 18h14v9h-14z"/></g>'
+     '<g fill="#b8761d"><rect x="28" y="32" width="30" height="46" rx="7"/><rect x="68" y="43" width="24" height="35" rx="6"/><rect x="102" y="26" width="30" height="52" rx="7"/></g>'
+     '<g fill="#f6efdf"><path d="M31 48h24v17H31zM71 55h18v13H71zM105 44h24v19h-24z"/></g>'),
+]
+
+def _demos():
+    card = lambda slug, name, line, art: (f'<li><svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">{art}</svg>'
+                                          f'<div><h3><a href="{DEMOS_AT}/{slug}">{name}</a></h3><p>{line}</p></div></li>')
+    return ('<section class="wrap demos" aria-labelledby="more-demos"><h2 id="more-demos">Five more demos</h2>'
+            '<p class="intro">Pretend businesses, your own agent. Nothing real is bought or booked.</p>'
+            '<ul>' + "".join(card(*d) for d in DEMOS) + '</ul>'
+            f'<p><a class="textlink" href="{DEMOS_AT}/">All demos on one page</a></p></section>')
+
 def demo_page(intro, rows, out, mission, mark):
     return (intro("Connect your agent.", "Press the button, pick a name, approve with a passkey. That is the whole thing.")
  + '<section class="wrap demo"><noscript><p class="draft">This demo needs JavaScript. The rest of the site does not.</p></noscript>'
@@ -116,6 +148,7 @@ def demo_page(intro, rows, out, mission, mark):
    '<li><h3>Pick a name</h3><p>It becomes your demo agent’s address. The same panel shows what this site asks for.</p></li>'
    '<li><h3>Approve with a passkey</h3><p>Your fingerprint, face or PIN. On a computer you can use your phone instead: your browser shows a QR code, you point the camera at it and approve.</p></li>'
    '<li><h3>You are connected</h3><p>This site gets your agent’s address and nothing else. Disconnect whenever you like.</p></li></ol></section>'
+ + _demos()
  + '<section class="wrap prose"><h2>What you are seeing</h2>'
  + rows([
     ("The passkey is real", "Your own device or phone makes it, for this site’s address only. The QR code is drawn by your browser, not by this page."),

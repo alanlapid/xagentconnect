@@ -20,6 +20,32 @@ No account, no email, no password.
 
     This site gets your agent’s address and nothing else. Disconnect whenever you like.
 
+## Five more demos
+
+Pretend businesses, your own agent. Nothing real is bought or booked.
+
+- ### [Glazeworks](https://demo.xagentconnect.com/shop)
+
+  Ceramics shop. Buy two mugs, return one.
+
+- ### [Casa Maré](https://demo.xagentconnect.com/restaurant)
+
+  Restaurant. Book a table.
+
+- ### [Northline](https://demo.xagentconnect.com/transport)
+
+  Trains. Book a trip, survive a delay.
+
+- ### [Harbour Street Practice](https://demo.xagentconnect.com/doctor)
+
+  Doctor. Book a visit, get a sample prescription.
+
+- ### [Juniper Pharmacy](https://demo.xagentconnect.com/pharmacy)
+
+  Pharmacy. Forward a sample prescription.
+
+[All demos on one page](https://demo.xagentconnect.com/)
+
 ## What you are seeing
 
 **The passkey is real.** Your own device or phone makes it, for this site’s address only. The QR code is drawn by your browser, not by this page.
