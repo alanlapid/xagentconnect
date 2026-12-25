@@ -27,7 +27,7 @@ export function createOAuth(x) {
     if (q.get("request") || q.get("request_uri")) return back({ error: q.get("request") ? "request_not_supported" : "request_uri_not_supported" });
     if (q.get("response_type") !== "code") return back({ error: "unsupported_response_type" });
     if (![null, "query"].includes(q.get("response_mode")) || q.get("code_challenge_method") !== "S256" || !/^[A-Za-z0-9_-]{43}$/.test(q.get("code_challenge") ?? "") ||
-      !VERSIONS.includes(q.get("agent_profile_version")) || !q.get("state") || !q.get("nonce") || !isStorable(JSON.stringify([q.get("state"), q.get("nonce")])) || (q.get("prompt") ?? "").split(" ").includes("create")) return back({ error: "invalid_request" });
+      !x.versions.includes(q.get("agent_profile_version")) || !q.get("state") || !q.get("nonce") || !isStorable(JSON.stringify([q.get("state"), q.get("nonce")])) || (q.get("prompt") ?? "").split(" ").includes("create")) return back({ error: "invalid_request" });
     if ((q.get("prompt") ?? "").split(" ").includes("none")) return back({ error: "interaction_required" });
     const asked = (q.get("scope") ?? "").split(" ");
     if (!asked.includes("openid") || !asked.includes("agent:inbox")) return back({ error: "invalid_scope" });

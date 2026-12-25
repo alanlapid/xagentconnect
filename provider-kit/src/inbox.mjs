@@ -8,7 +8,7 @@ const DAY = 24 * 3600_000, MAX_BODY = 256 * 1024, MAX_TEXT = 20_000;
 const OTHER_A2A = ["SendStreamingMessage", "SubscribeToTask", "ListTasks", "CancelTask", "GetExtendedAgentCard"];
 const PUSH = /^(Create|Get|List|Delete)TaskPushNotificationConfigs?$/;
 
-export function createInbox({ path, store, now, connections, pages, respond, limit, limits, replyDays, keepDays, resourceMetadata, verify, emit, draft, csrf }) {
+export function createInbox({ path, store, now, connections, pages, respond, limit, limits, replyDays, keepDays, resourceMetadata, verify, emit, draft, csrf, standing }) {
   const taskOptions = t => ({ group: t.ownerId, expiresAt: t.until + keepDays * DAY });
   const open = t => t.until > now();
 
@@ -31,7 +31,7 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
       if (typeof p.id !== "string") return error(-32602, "id is required");
       if (!await limit(`poll:${held.connection}`, limits.polls)) return respond.empty(429, { "retry-after": "60" });
       const t = (await store.get("task", p.id))?.value;
-      return t && t.thread === c.thread ? answer({ result: view(p.id, t) }) : error(-32001, "Task not found");
+      return t && t.thread === c.thread ? answer({ result: await seen(p.id, t) }) : error(-32001, "Task not found");
     }
     if (PUSH.test(m.method)) return error(-32003, "Push notifications are not supported");
     if (OTHER_A2A.includes(m.method)) return error(-32004, "This operation is not supported");
@@ -48,13 +48,15 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
     if ([...text].length > MAX_TEXT) return error(-32602, `A message may have ${MAX_TEXT} characters`);
     // The id comes from the messageId, so the same message can only ever be one task, also when it arrives twice at once.
     const id = sha256(`${c.thread}\n${msg.messageId}`), again = await store.get("task", id);
-    if (again) return answer({ result: { task: view(id, again.value) } });
+    if (again) return answer({ result: { task: await seen(id, again.value) } });
     // In this order, and stopping at the first: what one site sends in excess does not use up the owner's allowance.
     // No grant and no registrable domain gets more than half of it (7.1).
     for (const [key, max] of [[`send:${connectionId}`, limits.perConnection], [`send:${c.domain}:${c.ownerId}`, limits.perOwner / 2], [`send:${c.domain}`, limits.perDomain], [`send:${c.ownerId}`, limits.perOwner]])
       if (!await limit(key, max)) return respond.empty(429, { "retry-after": "60" });
     const t = { connection: connectionId, ownerId: c.ownerId, thread: c.thread, host: c.host, clientId: c.clientId, at: now(), until: now() + replyDays * DAY, text, replies: [] };
-    if (!await store.create("task", id, t, taskOptions(t))) return answer({ result: { task: view(id, (await store.get("task", id)).value) } });
+    if (!await store.create("task", id, t, taskOptions(t))) return answer({ result: { task: await seen(id, (await store.get("task", id)).value) } });
+    // Queued before the site is answered. The decision itself is not waited for.
+    await standing?.received(id, t, text, parts.some(x => x.data !== undefined));
     await emit({ type: "message", ownerId: c.ownerId, connectionId, messageId: id });
     return answer({ result: { task: view(id, t) } });
   }
@@ -63,6 +65,8 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
   const view = (id, t) => ({ id, status: { state: open(t) ? "TASK_STATE_WORKING" : "TASK_STATE_COMPLETED" }, metadata: { agent_reply_until: new Date(t.until).toISOString() },
     ...(t.replies.length ? { artifacts: t.replies.map(r => ({ artifactId: r.id, parts: [{ text: r.text }], ...(r.ai ? { metadata: { agent_ai_generated: true } } : {}) })) } : {}) });
 
+  const seen = async (id, t) => standing ? standing.view(id, t, view(id, t)) : view(id, t);
+
   // --- the owner's side ------------------------------------------------------------------------------
   async function mine(owner, id) {
     const held = await store.get("task", id);
@@ -70,7 +74,8 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
     const t = held.value, c = (await connections.get(t.connection))?.value;
     return { t, version: held.version, c, open: open(t) && connections.live(c) && c.thread === t.thread };
   }
-  const page = async (owner, id) => { const { t, open } = await mine(owner, id); return respond.page(pages.message({ id, siteHost: t.host, at: t.at, text: t.text, replies: t.replies, open, draft: t.draft, csrf: csrf(owner), canDraft: open && !!draft && !t.draft })); };
+  const answered = async (id, t) => { const s = await standing?.replyOf(id, t); return s ? [s, ...t.replies] : t.replies; };
+  const page = async (owner, id) => { const { t, open } = await mine(owner, id); return respond.page(pages.message({ id, siteHost: t.host, at: t.at, text: t.text, replies: await answered(id, t), open, draft: t.draft, csrf: csrf(owner), canDraft: open && !!draft && !t.draft })); };
   const cleanReply = text => { const v = storable(String(text ?? "").replace(/\r\n?/g, "\n")); if (!v.trim() || [...v].length > 10_000) throw refuse(400, "A reply needs some text, and at most 10,000 characters."); return v; };
   /** Written with AI: there is a draft, the form was filled with one, or the text is that of an earlier one. */
   const isAi = (t, form, reply) => !!t.draft || form.get("ai") === "1" || !!t.drafts?.includes(sha256(reply.trim()));
@@ -93,6 +98,7 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
     if (!still) throw refuse(400, "This message can no longer be answered.");
     await verify.check(owner, "reply", binding(id, t, c, ai, reply), form.get("assertion"));
     const said = { id: `reply-${random(9)}`, text: reply, at: now(), ...(ai ? { ai: true } : {}) };
+    await standing?.ownerSettles(id, t);
     for (let n = 0; n < 5; n++) {
       const m = await mine(owner, id);
       if (!m.open || m.c.grantId !== c.grantId) throw refuse(400, "The connection ended before the reply was sent.");
@@ -105,6 +111,7 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
 
   /** "Do not send": every confirmation for this message that has not been used yet is void, also one that is still on its way. The site sees nothing of it. */
   async function refuseReply(owner, id) {
+    await standing?.ownerSettles(id, (await mine(owner, id)).t);
     for (let n = 0; n < 5; n++) {
       const { t, version } = await mine(owner, id), next = { ...t, refusals: (t.refusals ?? 0) + 1 };
       if (await store.replace("task", id, version, next, taskOptions(next))) return;
@@ -130,6 +137,6 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
     return respond.redirect(`${path}/messages/${id}`);
   }
 
-  const list = async ownerId => (await store.list("task", ownerId, 100)).map(({ id, value: t }) => ({ id, connectionId: t.connection, host: t.host, at: t.at, open: open(t), replies: t.replies.length }));
+  const list = async ownerId => Promise.all((await store.list("task", ownerId, 100)).map(async ({ id, value: t }) => ({ id, connectionId: t.connection, host: t.host, at: t.at, open: open(t), replies: (await answered(id, t)).length })));
   return { rpc, page, review, sendReply, suggest, setDraft, list, mine };
 }

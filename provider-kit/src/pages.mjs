@@ -48,14 +48,15 @@ export function createPages({ name, stylesheet, path, registrableDomain }) {
 <p>It receives your handle, and can use it to recognise you on other sites. You can end the connection at any time.</p>${replaces ? "<p>This replaces your current connection with this site.</p>" : ""}
 ${decision({ action: `${path}/consent`, fields, options, yes: "Connect with passkey", no: "Do not connect" })}`, true),
 
-    home: ({ agents, connections, messages, proposals, csrf }) => layout("Your agent", `<p>${agents.map(a => `<b>${esc(a.handle)}</b>`).join(", ") || "No agent yet."}</p>
+    home: ({ agents, connections, messages, proposals, csrf, standing }) => layout("Your agent", `<p>${agents.map(a => `<b>${esc(a.handle)}</b>`).join(", ") || "No agent yet."}</p>
+${standing ? `<p><a href="${path}/standing">Standing replies</a></p>` : ""}
 <h2>Actions</h2>${proposals.length ? `<table>${proposals.map(p => `<tr><td><a href="${path}/proposals/${esc(p.id)}">${esc(p.tool)}</a> at ${esc(p.host)}</td><td>${esc(p.say)}</td></tr>`).join("")}</table>` : "<p class=\"soft\">None.</p>"}
 <h2>Messages</h2>${messages.length ? `<table>${messages.map(m => `<tr><td><a href="${path}/messages/${esc(m.id)}">From ${esc(m.host)}</a></td><td>${when(m.at)}</td><td>${m.replies ? "Answered" : m.open ? "" : "Closed"}</td></tr>`).join("")}</table>` : "<p class=\"soft\">None.</p>"}
 <h2>Connected sites</h2>${connections.length ? connections.map(c => `<section>${host(c.host)}<br><small>As ${esc(c.handle)}, since ${when(c.since)}. ${c.act ? "Messages and actions." : "Messages."}</small>
 <form method="post" action="${path}/connections/${esc(c.id)}/end">${hidden({ csrf })}<button>End connection</button></form></section>`).join("") : "<p class=\"soft\">None.</p>"}`),
 
     message: ({ id, siteHost, at, text, replies, open, draft, canDraft, csrf }) => layout("Message", `<section><p>${host(siteHost)} wrote, ${when(at)}:</p><pre>\n${inert(text, { lines: true })}</pre></section>
-${replies.map(r => `<section><p>You replied, ${when(r.at)}:</p><pre>\n${inert(r.text, { lines: true })}</pre></section>`).join("")}
+${replies.map(r => `<section><p>${r.standing ? "Sent under your standing permission" : "You replied"}, ${when(r.at)}:</p><pre>\n${inert(r.text, { lines: true })}</pre></section>`).join("")}
 ${open ? `<form method="post" action="${path}/messages/${esc(id)}/review">${hidden({ csrf, ...(draft ? { ai: "1" } : {}) })}<label for="text">Your reply${draft ? " (drafted by your agent)" : ""}</label><textarea id="text" name="text" required maxlength="10000">
 ${esc(draft ?? "")}</textarea><button class="main">Review reply</button></form>${canDraft ? `<form method="post" action="${path}/messages/${esc(id)}/draft">${hidden({ csrf })}<button>Suggest a reply</button></form>` : ""}` : "<p class=\"soft\">This message can no longer be answered.</p>"}${back}`),
 
