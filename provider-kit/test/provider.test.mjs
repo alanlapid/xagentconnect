@@ -394,3 +394,58 @@ test("the owner sees every line of a text, also an empty first one", async () =>
   const w = world(), { access_token } = await w.connect(), r = await w.say(access_token, "\n\nHello"), id = r.json.result.task.id;
   assert.match(await w.look(`/connections/messages/${id}`), /<pre>\n\n\nHello<\/pre>/); // a browser drops the first line break after <pre>
 });
+
+/** Approves an action, and answers its page and what reached the site since. */
+const approved = async w => { const from = mcpCalls(w).length, path = new URL((await w.propose()).url).pathname; await w.call(path, { who: "a", form: w.approve(await w.look(path)) }); return { path, since: () => mcpCalls(w).slice(from).map(c => c.method), calls: () => mcpCalls(w).slice(from).filter(c => c.method === "tools/call").length }; };
+
+test("the 15 minutes are looked at again after everything that takes time before a call (8.2 rule 4, 8.5)", async () => {
+  // The list of actions takes what was left. Before the first call it is certain that nothing ran; before a repeat it is not.
+  const w = world(); await w.connect(); await w.tick(1100);
+  w.site.answer = m => { if (m.method === "tools/list") w.pass(15 * MINUTE); };
+  const first = await approved(w); assert.deepEqual(first.since(), ["tools/list"]); assert.match(await w.look(first.path), /Expired: the approval ran out\./);
+  await w.tick(60 * MINUTE); assert.equal(first.calls(), 0);
+  let lists = 0; w.site.answer = m => { if (m.method === "tools/call") throw new Error("lost"); if (++lists === 2) w.pass(15 * MINUTE); };
+  const second = await approved(w); await w.tick(3000); assert.equal(lists, 2); assert.equal(second.calls(), 1); assert.match(await w.look(second.path), /Outcome unknown/);
+  // Half a second before the end is still in time.
+  w.site.answer = null; await w.tick(1000); const { url } = await w.propose(), path = new URL(url).pathname, form = w.approve(await w.look(path)); let approvedAt;
+  w.site.answer = async m => { if (m.method === "tools/list") { approvedAt = (await w.store.get("proposal", url.split("/").at(-1))).value.approvedAt; w.pass(approvedAt + 15 * MINUTE - 500 - w.now()); } };
+  await w.call(path, { who: "a", form }); assert.match(await w.look(path), /Done\./);
+});
+
+test("the definition is compared before every repeat, and a changed one is never sent (8.1, 8.2 rule 3)", async () => {
+  for (const first of [429, 503, "lost"]) {
+    const w = world(); await w.connect(); await w.tick(1100); let n = 0;
+    w.site.answer = m => { if (m.method !== "tools/call" || n++) return; if (first === "lost") throw new Error("lost"); return w.answer(first); };
+    const a = await approved(w); w.site.tools[0].description = "Deletes everything."; for (let i = 0; i < 40; i++) await w.tick(30_000);
+    assert.equal(a.calls(), 1, String(first)); assert.match(await w.look(a.path), /Outcome unknown\. The site may have done it: check there\. It was not sent again, because the site changed this action\./);
+  }
+  const w = world(); await w.connect(); await w.tick(1100); let n = 0; w.site.answer = m => m.method === "tools/call" && !n++ && w.answer(429);
+  const a = await approved(w); await w.tick(3000); assert.deepEqual(a.since(), ["tools/list", "tools/call", "tools/list", "tools/call"], "unchanged, it is repeated"); assert.match(await w.look(a.path), /Done\./);
+});
+
+test("a repeat whose list of actions cannot be read is not sent, and is tried later, for 15 minutes at most", async () => {
+  const w = world(); await w.connect(); await w.tick(1100); let down = true, n = 0;
+  w.site.answer = m => m.method === "tools/call" ? !n++ && w.answer(503) : n && down && w.answer(503, undefined, { "retry-after": "30" });
+  const a = await approved(w); await w.tick(3000); assert.deepEqual(a.since(), ["tools/list", "tools/call", "tools/list"]); assert.match(await w.look(a.path), /being sent/);
+  await w.tick(25_000); assert.equal(a.since().length, 3, "Retry-After is respected"); down = false; await w.tick(10_000); assert.equal(a.calls(), 2); assert.match(await w.look(a.path), /Done\./);
+  n = 0; down = true; const b = await approved(w); for (let i = 0; i < 40; i++) await w.tick(30_000); assert.equal(b.calls(), 1); assert.match(await w.look(b.path), /Outcome unknown/);
+  const end = b.since().length; await w.tick(60 * MINUTE); assert.equal(b.since().filter(m => m === "tools/call").length, 1); assert.ok(b.since().length <= end + 1, "only the daily list may follow");
+});
+
+test("Do not send voids every confirmation of a reply that was not used yet, and the site sees nothing of it (7.2)", async () => {
+  const w = world(), t = await w.connect(), task = async () => (await w.say(t.access_token)).json.result.task.id, id = await task(), other = await task(), at = i => `/connections/messages/${i}`, csrf = w.fields(await w.look(at(id))).csrf;
+  const review = async (text, i = id) => (await w.call(`${at(i)}/review`, { who: "a", form: { csrf, text } })).text(), send = async (form, i = id, more = {}) => (await w.call(`${at(i)}/send`, { who: "a", form, ...more })).status, read = async (i = id) => (await w.rpc(t.access_token, "GetTask", { id: i })).json.result;
+  const page = await review("Yes."), signed = w.approve(page), tab = w.approve(await review("Another text.")), elsewhere = w.approve(await review("Fine.", other)), before = JSON.stringify(await read()), no = { ...w.fields(page), answer: "refuse" };
+  // Nobody else can refuse for the owner.
+  assert.equal(await send(no, id, { who: "b" }), 404); assert.equal(await send(no, id, { origin: "https://shop.example" }), 403);
+  assert.equal(await send(no), 303); for (const form of [signed, tab, w.approve(page)]) assert.equal(await send(form), 403); assert.equal(JSON.stringify(await read()), before);
+  assert.equal(await send(elsewhere, other), 303, "another message is not touched"); assert.equal((await read(other)).artifacts.length, 1);
+  assert.equal(await send(w.approve(await review("Yes, after all."))), 303, "a new confirmation works"); assert.deepEqual((await read()).artifacts.map(a => a.parts[0].text), ["Yes, after all."]);
+});
+
+test("a refusal that arrives while a confirmed reply is being written down wins", async () => {
+  let hold; const m = createMemoryStore(), store = { ...m, durable: true, replace: async (kind, id, version, value, o) => { if (hold && kind === "task" && value.replies.length) { const run = hold; hold = undefined; await run(); } return m.replace(kind, id, version, value, o); } };
+  const w = world({ store, now: Date.now }), t = await w.connect(), id = (await w.say(t.access_token)).json.result.task.id, at = `/connections/messages/${id}`, page = await (await w.call(`${at}/review`, { who: "a", form: { csrf: w.fields(await w.look(at)).csrf, text: "Yes." } })).text();
+  hold = async () => { assert.equal((await w.call(`${at}/send`, { who: "a", form: { ...w.fields(page), answer: "refuse" } })).status, 303); };
+  assert.equal((await w.call(`${at}/send`, { who: "a", form: w.approve(page) })).status, 403); assert.equal((await w.rpc(t.access_token, "GetTask", { id })).json.result.artifacts, undefined);
+});

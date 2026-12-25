@@ -74,26 +74,40 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
   const cleanReply = text => { const v = storable(String(text ?? "").replace(/\r\n?/g, "\n")); if (!v.trim() || [...v].length > 10_000) throw refuse(400, "A reply needs some text, and at most 10,000 characters."); return v; };
   /** Written with AI: there is a draft, the form was filled with one, or the text is that of an earlier one. */
   const isAi = (t, form, reply) => !!t.draft || form.get("ai") === "1" || !!t.drafts?.includes(sha256(reply.trim()));
-  const binding = (id, c, ai, reply) => [id, c.grantId, sha256(reply), ai];
+  /** refusals: how often the owner chose not to send. A confirmation made before the last time is void (7.2). */
+  const binding = (id, t, c, ai, reply) => [id, c.grantId, sha256(reply), ai, t.refusals ?? 0];
 
   async function review(owner, id, form) {
     const { t, c, open } = await mine(owner, id), reply = cleanReply(form.get("text")), ai = isAi(t, form, reply);
     if (!open) throw refuse(400, "This message can no longer be answered.");
-    return respond.page(pages.review({ id, siteHost: t.host, text: t.text, reply, ai, fields: { text: reply, ai: ai ? "1" : "" }, options: await verify.options(owner, "reply", binding(id, c, ai, reply)) }));
+    return respond.page(pages.review({ id, siteHost: t.host, text: t.text, reply, ai, fields: { text: reply, ai: ai ? "1" : "" }, options: await verify.options(owner, "reply", binding(id, t, c, ai, reply)) }));
   }
 
   /** Every reply needs the passkey. The kit cannot know which ones are harmless, and in doubt they are not (7.2). */
   async function sendReply(owner, id, form) {
-    if (form.get("decision") !== "approve") return respond.redirect(`${path}/messages/${id}`);
+    if (form.get("decision") !== "approve") {
+      if (form.get("answer") === "refuse") await refuseReply(owner, id);
+      return respond.redirect(`${path}/messages/${id}`);
+    }
     const { t, c, open: still } = await mine(owner, id), reply = cleanReply(form.get("text")), ai = isAi(t, form, reply);
     if (!still) throw refuse(400, "This message can no longer be answered.");
-    await verify.check(owner, "reply", binding(id, c, ai, reply), form.get("assertion"));
+    await verify.check(owner, "reply", binding(id, t, c, ai, reply), form.get("assertion"));
     const said = { id: `reply-${random(9)}`, text: reply, at: now(), ...(ai ? { ai: true } : {}) };
     for (let n = 0; n < 5; n++) {
       const m = await mine(owner, id);
       if (!m.open || m.c.grantId !== c.grantId) throw refuse(400, "The connection ended before the reply was sent.");
+      if ((m.t.refusals ?? 0) !== (t.refusals ?? 0)) throw refuse(403, "You chose not to send it. Nothing was sent.");
       const next = { ...m.t, replies: [...m.t.replies, said], draft: undefined };
       if (await store.replace("task", id, m.version, next, taskOptions(next))) return respond.redirect(`${path}/messages/${id}`);
+    }
+    throw new Error("the message is changing too often");
+  }
+
+  /** "Do not send": every confirmation for this message that has not been used yet is void, also one that is still on its way. The site sees nothing of it. */
+  async function refuseReply(owner, id) {
+    for (let n = 0; n < 5; n++) {
+      const { t, version } = await mine(owner, id), next = { ...t, refusals: (t.refusals ?? 0) + 1 };
+      if (await store.replace("task", id, version, next, taskOptions(next))) return;
     }
     throw new Error("the message is changing too often");
   }

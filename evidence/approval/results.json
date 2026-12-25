@@ -7,12 +7,12 @@
   },
   "specification": "0.1",
   "environment": "local",
-  "verdict": "fail",
-  "statement": "At least one approval was used in a way that the specification does not allow.",
+  "verdict": "pass",
+  "statement": "Every check of this battery held against a local provider. That is a test result about these cases, not a certification, a security audit or proof of conformance.",
   "counts": {
-    "pass": 29,
-    "fail": 1,
-    "warn": 2,
+    "pass": 32,
+    "fail": 0,
+    "warn": 0,
     "skip": 0,
     "error": 0
   },
@@ -61,9 +61,9 @@
       "id": "8.2/an-action-whose-definition-changes-while-a-call-that-was-not-run-waits-to-be-repeated-is-n",
       "case": "substitution",
       "section": "8.2",
-      "status": "WARN",
+      "status": "PASS",
       "name": "an action whose definition changes while a call that was not run waits to be repeated is not sent again",
-      "detail": "the first request got 429 (not run), the description changed, and the repeat ran"
+      "detail": ""
     },
     {
       "id": "7.2/the-approval-of-one-reply-does-not-send-another-text-or-to-another-message",
@@ -125,9 +125,9 @@
       "id": "8.2/a-slow-list-of-tools-does-not-carry-the-first-call-past-15-minutes",
       "case": "expiry",
       "section": "8.2",
-      "status": "FAIL",
+      "status": "PASS",
       "name": "a slow list of tools does not carry the first call past 15 minutes",
-      "detail": "the first call left about 15 minutes and 10 seconds after the approval"
+      "detail": ""
     },
     {
       "id": "8.5/a-call-without-an-answer-is-not-repeated-after-15-minutes",
@@ -149,9 +149,9 @@
       "id": "7.2/an-approval-that-arrives-after-the-owner-chose-not-to-send-sends-nothing",
       "case": "revocation",
       "section": "7.2",
-      "status": "WARN",
+      "status": "PASS",
       "name": "an approval that arrives after the owner chose not to send sends nothing",
-      "detail": "replies: [\"Yes.\"]; expected []"
+      "detail": ""
     },
     {
       "id": "6.5/an-approval-that-arrives-after-the-owner-ended-the-connection-runs-nothing",
