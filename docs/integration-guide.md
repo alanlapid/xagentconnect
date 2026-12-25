@@ -83,6 +83,8 @@ This is the only code that touches both sides. `config` holds your accounts and 
 // bridge.mjs
 import { createProvider } from "xagentconnect-provider-kit";
 
+const LONGEST = 7 * 24 * 3600_000 + 20 * 60_000; // 7 days to approve, then the call and its repeats
+
 export function createBridge({ config, policy, orchestrator, instructions, isolatedModel }) {
   const provider = createProvider({
     ...config,
@@ -110,7 +112,7 @@ export function createBridge({ config, policy, orchestrator, instructions, isola
         const { tool, args } = await isolatedModel.choose(text, tools);
         const { id, url } = await provider.actions.propose(
           { ownerId, connectionId, tool, args, instruction: text });
-        return { state: "waiting", id, url };
+        return { state: "waiting", id, url, deadline: Date.now() + LONGEST };
       } catch { // an error can quote the site, so log it here and do not pass it on
         return { state: "not_prepared" };
       }
@@ -157,7 +159,7 @@ All of these are JavaScript functions in the provider's process. The kit has no 
 |---|---|---|
 | **Orchestrator** | `onEvent` | Wake a workflow: `connected`, `ended`, `message`, `proposal`, `action` |
 | | `port.prepareAction` | Put one action in front of the person |
-| | `port.state` | See what is still waiting |
+| | `port.state` | See the newest 50 actions and 100 messages of a person |
 | **Permission system** | `blocked` | Refuse a site when it connects, renews its access or would receive a call |
 | | `allowTool` | Drop an action. Asked again just before an approved call leaves |
 | | `policy.mayPropose` | Refuse by person or connection, in your bridge |
@@ -183,6 +185,7 @@ All of these are JavaScript functions in the provider's process. The kit has no 
 - Resume on the `action` event. Its `status` is `sent`, `site_error`, `refused`, `rejected`, `cancelled`, `expired`, `not_sent` or `unknown`.
 - `unknown` means that the site may have acted. Ask the person to look there. Do not prepare it again by itself.
 - Read `port.state` on a timer too. An action expires when it is looked at, and a sent reply has no event of its own.
+- **Keep the `deadline` as well.** `port.state` lists the newest 50 actions, so an older one can drop out and never send `expired`. With no event by its deadline, close the wait and send the person to its `url`, which shows the outcome.
 - What the site answered stays on the person's screen. Your agents get the status.
 
 **Overnight, today:** workflows keep running, and what needs a yes waits for the morning. An action begins with words the person typed, and no reply or action leaves without their approval.
@@ -194,11 +197,11 @@ All of these are JavaScript functions in the provider's process. The kit has no 
 | **Published, open for review** | Protocol v0.1, schemas and conformance checker |
 | **Preview** | Provider kit, with messages and actions. Program for [one person on their own domain](../provider-kit/standalone/README.md), messages only |
 | **Yours to build** | The bridge and its transport, the isolated model calls, account recovery, monitoring |
-| **Planned, not available** | **Standing permissions** (proposal 0002, in preparation): the person signs a narrow rule once, with limits and an end date, and can pause it at any time |
+| **Planned, not available** | **Standing permissions** (proposal 0002, a draft for v0.2): the person signs, with a passkey, up to three answers they wrote, for one site and at most 7 days. They start each run of up to 8 hours with one tap, and can end it at any time |
 | **Proposed** | [Approval that a site can verify](../proposals/0001-verifiable-owner-approval.md) (proposal 0001) |
 | **On the roadmap** | [Receipts for both sides, then agent to agent](https://xagentconnect.com/roadmap) |
 
-Version 0.1 has no automatic replies or actions. Standing permissions need a new version of the protocol, and their design can still change. The aim is to start with replies, and to let your permission system veto each one.
+Version 0.1 has no automatic replies or actions. Standing permissions need a new version of the protocol, and their design can still change. The draft covers replies only, and lets your permission system veto each one.
 
 ## Before real people use it
 
