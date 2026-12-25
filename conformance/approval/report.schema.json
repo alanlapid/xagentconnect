@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Report of the approval battery, version 1",
+  "$comment": "Members may be added within a version. Readers ignore those they do not know.",
+  "type": "object",
+  "required": ["report", "reportVersion", "tool", "specification", "environment", "verdict", "statement", "counts", "results", "notChecked"],
+  "properties": {
+    "report": { "const": "xagentconnect-approval-battery" },
+    "reportVersion": { "const": 1 },
+    "tool": { "type": "object", "required": ["name", "version"], "properties": { "name": { "type": "string" }, "version": { "type": "string" } } },
+    "specification": { "const": "0.1" },
+    "environment": { "const": "local" },
+    "verdict": { "enum": ["pass", "incomplete", "fail"] },
+    "statement": { "type": "string" },
+    "counts": { "type": "object", "required": ["pass", "fail", "warn", "skip", "error"], "properties": { "pass": { "type": "integer" }, "fail": { "type": "integer" }, "warn": { "type": "integer" }, "skip": { "type": "integer" }, "error": { "type": "integer" } } },
+    "results": { "type": "array", "items": { "type": "object", "required": ["id", "case", "section", "status", "name", "detail"], "properties": {
+      "id": { "type": "string", "pattern": "^[0-9.]+/[a-z0-9-]+$" },
+      "case": { "enum": ["control", "substitution", "expiry", "revocation", "replay"] },
+      "section": { "type": "string" },
+      "status": { "enum": ["PASS", "FAIL", "WARN", "SKIP", "ERROR"] },
+      "name": { "type": "string" },
+      "detail": { "type": "string" } } } },
+    "notChecked": { "type": "array", "items": { "type": "string" } }
+  }
+}

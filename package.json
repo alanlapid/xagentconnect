@@ -6,7 +6,8 @@
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
   "engines": { "node": ">=20" },
-  "scripts": { "test": "node --test conformance/test/check.test.mjs conformance/test/token-leak.test.mjs examples/demo/test/flow.test.mjs conformance/test/cli.test.mjs provider-kit/test/parts.test.mjs provider-kit/test/provider.test.mjs provider-kit/test/conformance.test.mjs provider-kit/test/pack.test.mjs directory/test/*.test.mjs",
+  "scripts": { "test": "node --test conformance/test/check.test.mjs conformance/test/token-leak.test.mjs examples/demo/test/flow.test.mjs conformance/test/cli.test.mjs conformance/test/approval.test.mjs provider-kit/test/parts.test.mjs provider-kit/test/provider.test.mjs provider-kit/test/conformance.test.mjs provider-kit/test/pack.test.mjs directory/test/*.test.mjs",
+    "approvals": "node conformance/approval/run.mjs --adapter provider-kit/test/approval-adapter.mjs",
     "demo": "node examples/demo/run.mjs" },
   "bin": { "xac-check": "conformance/xac-check.mjs" }
 }
