@@ -4,7 +4,7 @@ import { hkdfSync } from "node:crypto";
 import { random, sha256 } from "./jose.mjs";
 import { isHandle, normalizeHandle } from "./handle.mjs";
 import { safeFetch } from "./safe-fetch.mjs";
-import { PAGE_SCRIPT, verifyAssertion } from "./passkey.mjs";
+import { PAGE_SCRIPT, readCreated, statementChallenge, verifyAssertion } from "./passkey.mjs";
 import { createPages, STYLE } from "./pages.mjs";
 import { createSites, refuse } from "./sites.mjs";
 import { createConnections } from "./connections.mjs";
@@ -12,6 +12,7 @@ import { createOAuth, VERSIONS } from "./oauth.mjs";
 import { createInbox } from "./inbox.mjs";
 import { createActions } from "./actions.mjs";
 import { createEvents } from "./events.mjs";
+import { createRevocations } from "./revocation.mjs";
 import { network } from "./network.mjs";
 import { storable } from "./store.mjs";
 
@@ -21,6 +22,8 @@ export { safeFetch, isPublicAddress } from "./safe-fetch.mjs";
 export { normalizeHandle } from "./handle.mjs";
 
 const SECURITY = { "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "same-origin" };
+/** Drafts for v0.2, all off unless you ask for them: proposals 0001, 0004 and 0003. */
+const EXPERIMENTS = ["approvalProofs", "receipts", "revocationNotices"];
 const isFunction = v => typeof v === "function";
 
 // The body of a node:http request, touched only when somebody reads it. Given req itself, Node 26 starts reading it as
@@ -45,6 +48,7 @@ function problems(o) {
   need(isFunction(o.registrableDomain), "registrableDomain: a function from a host to its registrable domain by the Public Suffix List, for example getDomain of the package tldts");
   need(["byHandle", "byId", "ofOwner"].every(k => isFunction(o.agents?.[k])), "agents: byHandle, byId and ofOwner");
   need(["owner", "signInUrl", "passkeys"].every(k => isFunction(o.auth?.[k])), "auth: owner, signInUrl and passkeys");
+  need(o.experimental === undefined || (o.experimental !== null && typeof o.experimental === "object" && Object.entries(o.experimental).every(([k, v]) => EXPERIMENTS.includes(k) && typeof v === "boolean")), `experimental: true or false for ${EXPERIMENTS.join(", ")}`);
   need(o.handleDomains === undefined || Array.isArray(o.handleDomains), "handleDomains: a list of domains");
   // Safe unless you say otherwise: a server that forgot to set NODE_ENV is still a real one.
   const trying = o.development === true && process.env.NODE_ENV !== "production", only = "only with development: true, and never in production";
@@ -73,6 +77,7 @@ export function createProvider(options) {
   const s = options.store, readable = id => !id.includes("\0");
   const store = { get: async (kind, id) => readable(id) ? s.get(kind, id) : null, take: async (kind, id) => readable(id) ? s.take(kind, id) : null, create: (kind, id, value, o) => s.create(kind, id, storable(value), o), replace: (kind, id, version, value, o) => s.replace(kind, id, version, storable(value), o),
     list: (...a) => s.list(...a), due: (...a) => s.due(...a), count: (...a) => s.count(...a) };
+  const experimental = { ...options.experimental, ...(options.inboxOnly ? { approvalProofs: false, receipts: false } : {}) };
   const path = "/connections", host = new URL(issuer).hostname;
   const limits = { perConnection: 20, perDomain: 1200, perOwner: 100, polls: 120, ...options.limits };
   const derive = use => Buffer.from(hkdfSync("sha256", options.pairwiseSecret, "", `xagentconnect ${use}`, 32));
@@ -126,19 +131,47 @@ export function createProvider(options) {
 
   // --- the passkey for one decision, with a challenge that works once (6.3, 7.2, 8.2 rule 5) ----------
   const content = (owner, purpose, binding) => sha256(JSON.stringify([owner.id, sha256(owner.session), purpose, binding]));
+  const ask = (challenge, credentials) => ({ challenge, rpId, userVerification: "required", timeout: 5 * 60_000, allowCredentials: credentials.map(c => ({ type: "public-key", id: c.id, ...(c.transports ? { transports: c.transports } : {}) })) });
+  /** Uses the challenge up. It must have been made for this person, session, purpose and content. */
+  async function spend(owner, purpose, binding, raw) {
+    let challenge; try { challenge = JSON.parse(Buffer.from(JSON.parse(raw).clientDataJSON, "base64url")).challenge; } catch { throw refuse(403, "Your passkey is needed for this."); }
+    const held = await store.take("challenge", sha256(String(challenge)));
+    if (held?.content !== content(owner, purpose, binding)) throw refuse(403, "That confirmation is too old, or it was for something else. Nothing was done.");
+    return { held, challenge };
+  }
   const verify = {
     async options(owner, purpose, binding) {
       const credentials = await auth.passkeys(owner.id), challenge = random();
       if (!credentials.length) throw refuse(403, "Your account has no passkey yet. Add one, then try again.");
       await store.create("challenge", sha256(challenge), { content: content(owner, purpose, binding) }, { expiresAt: now() + 5 * 60_000 });
-      return { challenge, rpId, userVerification: "required", timeout: 5 * 60_000, allowCredentials: credentials.map(c => ({ type: "public-key", id: c.id, ...(c.transports ? { transports: c.transports } : {}) })) };
+      return ask(challenge, credentials);
     },
-    async check(owner, purpose, binding, assertion) {
-      let challenge; try { challenge = JSON.parse(Buffer.from(JSON.parse(assertion).clientDataJSON, "base64url")).challenge; } catch { throw refuse(403, "Your passkey is needed for this."); }
-      const held = await store.take("challenge", sha256(String(challenge)));
-      if (held?.content !== content(owner, purpose, binding)) throw refuse(403, "That confirmation is too old, or it was for something else. Nothing was done.");
-      try { verifyAssertion(assertion, { challenge, origin: pageOrigin, rpId, credentials: await auth.passkeys(owner.id), now: now() }); }
+    /** The passkey of one site signs the statement itself (proposal 0001, 6.2). What it stands for is kept with the challenge. */
+    async statement(owner, purpose, binding, key, bytes, more) {
+      const challenge = statementChallenge(bytes);
+      await store.create("challenge", sha256(challenge), { ...more, content: content(owner, purpose, binding), statement: bytes.toString("base64url") }, { expiresAt: now() + 5 * 60_000 });
+      return ask(challenge, [{ id: key.credential_id }]);
+    },
+    async createOptions(owner, binding, user) {
+      const challenge = random();
+      await store.create("challenge", sha256(challenge), { content: content(owner, "site passkey", binding) }, { expiresAt: now() + 5 * 60_000 });
+      // A user handle for each connection: an authenticator keeps one passkey for each pair of RP ID and user handle.
+      return { challenge, rp: { id: rpId, name }, user: { id: sha256(`${formKey}\nsite passkey\n${user.of}`), name: user.name, displayName: user.name }, pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+        authenticatorSelection: { userVerification: "required", residentKey: "discouraged" }, attestation: "none", timeout: 5 * 60_000 };
+    },
+    async created(owner, binding, raw) {
+      const { challenge } = await spend(owner, "site passkey", binding, raw);
+      try { return { rp_id: rpId, origin: pageOrigin, ...readCreated(raw, { challenge, origin: pageOrigin, rpId }) }; } catch (e) { throw refuse(403, `Nothing was done: ${e.message}.`); }
+    },
+    /** A site's passkey made for this address of the provider, still usable. */
+    siteKeyFits: key => !!key && key.rp_id === rpId && key.origin === pageOrigin,
+    /** siteKey: the decision needs the passkey of that site, and no other one of the account will do. Answers what was kept with the challenge. */
+    async check(owner, purpose, binding, assertion, siteKey) {
+      const { held, challenge } = await spend(owner, purpose, binding, assertion);
+      const credentials = siteKey ? [{ id: siteKey.credential_id, publicKey: siteKey.jwk }] : await auth.passkeys(owner.id);
+      try { verifyAssertion(assertion, { challenge, origin: pageOrigin, rpId, credentials, now: now() }); }
       catch (e) { throw refuse(403, `Nothing was done: ${e.message}.`); }
+      return held;
     },
   };
   const csrf = owner => sha256(`${formKey}\n${owner.id}\n${owner.session}`);
@@ -146,11 +179,11 @@ export function createProvider(options) {
   const inboxUrl = handle => `${issuer}/agents/${handle}/a2a`;
   const resourceMetadata = handle => `${issuer}/.well-known/oauth-protected-resource/agents/${handle}/a2a`;
   const pages = createPages({ name, stylesheet: options.stylesheet, path, registrableDomain });
-  const connections = createConnections({ store, now, agents, emit });
+  const connections = createConnections({ store, now, agents, emit, ending: { prepare: (...a) => revocations.prepare(...a) } });
   const sites = createSites({ store, fetch: fetcher, now, limit, onError, issuer, registrableDomain, blocked: options.blocked ?? (() => false) });
   const base = { path, store, issuer, name, now, keys, sites, connections, agents, auth, pages, respond, limit, limitVisitor, limits, inboxUrl, resourceMetadata, inboxOnly, local: map, verify, emit, csrf, onError, draft,
-    subjectKey: derive("sub"), fetch: fetcher, replyDays: 14, keepDays: options.keepDays ?? 30, allowTool: options.allowTool ?? (() => true) };
-  const oauth = createOAuth(base), inbox = createInbox(base), actions = createActions(base);
+    subjectKey: derive("sub"), fetch: fetcher, experimental, replyDays: 14, keepDays: options.keepDays ?? 30, allowTool: options.allowTool ?? (() => true) };
+  const oauth = createOAuth(base), inbox = createInbox(base), actions = createActions(base), revocations = createRevocations({ ...base, approvalsOf: actions.approvalsOf });
 
   const metadata = () => ({ issuer, authorization_endpoint: `${issuer}/authorize`, token_endpoint: `${issuer}/token`, revocation_endpoint: `${issuer}/revoke`, jwks_uri: `${issuer}/jwks.json`,
     response_types_supported: ["code"], response_modes_supported: ["query"], grant_types_supported: ["authorization_code", "refresh_token"], subject_types_supported: ["pairwise"],
@@ -160,7 +193,9 @@ export function createProvider(options) {
     revocation_endpoint_auth_methods_supported: ["private_key_jwt", "none"], revocation_endpoint_auth_signing_alg_values_supported: ["ES256"],
     // OpenID Connect Discovery asks for RS256 in this list. Sites must register ES256 (section 5), so it is never used.
     id_token_signing_alg_values_supported: ["ES256", "RS256"], agent_profile_versions_supported: VERSIONS,
-    ...(keys.endorsements().length ? { agent_key_endorsements: keys.endorsements() } : {}) });
+    ...(keys.endorsements().length ? { agent_key_endorsements: keys.endorsements() } : {}),
+    // Drafts for v0.2: optional members, which a v0.1 site ignores (2.1).
+    ...(experimental.approvalProofs ? { agent_approval_proofs_supported: ["webauthn-1"] } : {}), ...(experimental.receipts ? { agent_execution_receipts_supported: ["execution-1"] } : {}), ...(experimental.revocationNotices ? { agent_revocation_notices_supported: true } : {}) });
 
   const card = handle => ({ name: handle, description: "Agent inbox", version: "1", supportedInterfaces: [{ url: inboxUrl(handle), protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
     capabilities: { streaming: false, pushNotifications: false }, securitySchemes: { oauth: { httpAuthSecurityScheme: { scheme: "Bearer" } } }, securityRequirements: [{ schemes: { oauth: { list: [] } } }],
@@ -211,8 +246,10 @@ export function createProvider(options) {
     if (typeof owner.id !== "string" || typeof owner.session !== "string") throw new Error("auth.owner must answer { id, session }");
     const [, kind, id, what] = p.slice(path.length).split("/"), form = post ? new URLSearchParams(await respond.form(request)) : null;
     const own = () => { if (form.get("csrf") !== csrf(owner)) throw refuse(403, "That page was too old. Open it again."); };
-    if (get && !kind) return respond.page(pages.home({ agents: await agents.ofOwner(owner.id), connections: await connections.list(owner.id), messages: await inbox.list(owner.id), proposals: inboxOnly ? [] : await actions.list(owner.id), csrf: csrf(owner) }));
+    if (get && !kind) return respond.page(pages.home({ agents: await agents.ofOwner(owner.id), connections: await connections.list(owner.id), messages: await inbox.list(owner.id), proposals: inboxOnly ? [] : await actions.list(owner.id), ended: experimental.revocationNotices ? await revocations.list(owner.id) : undefined, csrf: csrf(owner) }));
     if (post && kind === "consent" && !id) return oauth.consent(owner, form);
+    if (post && kind === "consent" && id === "passkey" && !what) return oauth.sitePasskey(owner, form);
+    if (get && kind === "proposals" && id && what === "record" && !inboxOnly) return respond.json(await actions.record(owner.id, id), 200, { "content-disposition": 'attachment; filename="action-record.json"' });
     if (kind === "messages" && id) {
       if (get && !what) return inbox.page(owner, id);
       if (post && what === "review") { own(); return inbox.review(owner, id, form); }
@@ -254,17 +291,19 @@ export function createProvider(options) {
     layout: (title, body) => pages.layout(title, body),
     fetch: handle, node, metadata,
     /** Everything that is due: calls being repeated, lists of actions, events. Call it from a timer or a scheduled job; several processes may. */
-    tick: async () => (await Promise.all([actions.tick(), events.tick()])).reduce((a, b) => a + b),
+    tick: async () => (await Promise.all([actions.tick(), events.tick(), revocations.tick()])).reduce((a, b) => a + b),
     /** An event of your own, on the way of the others: onEvent gets it, again and again until it succeeds. Give ownerId and type. */
     notify: emit,
     /** For a server that keeps running: does the pending work every second. Answers a function that stops it. */
     start({ every = 1000 } = {}) {
-      const timers = [actions.tick, events.tick].map(tick => { let busy = false; const t = setInterval(async () => { if (busy) return; busy = true; try { await tick(); } catch (e) { onError(e, "tick"); } finally { busy = false; } }, every); t.unref?.(); return t; });
+      const timers = [actions.tick, events.tick, revocations.tick].map(tick => { let busy = false; const t = setInterval(async () => { if (busy) return; busy = true; try { await tick(); } catch (e) { onError(e, "tick"); } finally { busy = false; } }, every); t.unref?.(); return t; });
       return () => timers.forEach(clearInterval);
     },
     connections: {
       list: async ownerId => (await connections.list(ownerId)).map(c => ({ id: c.id, host: c.host, handle: c.handle, act: c.act, since: c.since })),
       end: endMine,
+      /** Ended connections, and what each site said about it: { id, connectionId, host, handle, endedAt, state, say, actions }. Only with experimental.revocationNotices. */
+      ended: revocations.list,
       /** When a handle is given up or changes, or an agent is deleted: every connection made under it ends (6.5). */
       endAll: async ownerId => { for (const c of await connections.list(ownerId)) await connections.end(c.id, "owner"); },
     },
@@ -277,11 +316,13 @@ export function createProvider(options) {
       draft: inbox.setDraft,
     },
     /** tools: written by the site, so only for the proposing model of README.md, step 6, or your own screens. Never for the agent. */
-    actions: { tools: actions.tools, propose: inboxOnly ? async () => { throw new Error("this provider is inbox only"); } : actions.propose, list: actions.list },
+    actions: { tools: actions.tools, propose: inboxOnly ? async () => { throw new Error("this provider is inbox only"); } : actions.propose, list: actions.list,
+      /** What was asked and approved, with the owner's signature and the site's receipt if there are any. It holds text of the site: for the owner, not for the agent. */
+      record: actions.record },
     /** Ends every connection and deletes what the kit holds about a person. */
     async eraseOwner(ownerId) {
       for (const c of await connections.list(ownerId)) await connections.end(c.id, "owner");
-      for (const kind of ["task", "proposal", "tools", "connection", "event"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) await store.take(kind, r.id);
+      for (const kind of ["task", "proposal", "tools", "connection", "event", "revocation"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) await store.take(kind, r.id);
     },
   };
 }

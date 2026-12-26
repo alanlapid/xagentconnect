@@ -4,7 +4,7 @@ xAgentConnect uses two licences.
   International (CC BY 4.0). Full text: LICENSE-CC-BY-4.0
   Why: anyone may copy, translate and adapt the text, including commercially, as long as they give credit.
 
-- All code, JSON Schemas and examples (conformance/, schemas/, examples/, provider-kit/, directory/,
+- All code, JSON Schemas and examples (conformance/, schemas/, examples/, provider-kit/, directory/, drafts/,
   skills/, brand/button/, demo-app/ and the code that its setup server generates, the scripts that build the
   website (*.py, brand/make_social.py, spec/freeze.mjs), the website's own scripts (site/*.js), .github/,
   package.json and the code blocks in the specification): Apache License 2.0. Full text: LICENSE-APACHE-2.0

@@ -4,6 +4,13 @@
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+### Changes of 26 December 2026
+
+- Drafts for v0.2, open for comments, optional and off by default. Nothing in v0.1 changes.
+  - [Proposal 0003](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revocation-acknowledgement.md): the site is told that a connection ended, and answers `received`, `stopped` or `already_executed`.
+  - [Proposal 0004](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0004-execution-receipts.md): the site signs what it was asked, what evidence it checked, what it ran and for whom.
+  - Provider starter kit: `experimental` turns on proposals 0001, 0003 and 0004. The site's side is in [drafts/v0.2](https://github.com/alanlapid/xagentconnect/tree/main/drafts/v0.2). Not in the npm package yet.
+
 ### Changes of 25 December 2026
 
 - Provider starter kit, three corrections found by the approval battery ([findings](https://github.com/alanlapid/xagentconnect/tree/main/conformance/approval#what-it-found-in-the-starter-kit)). They are in the npm package from `0.1.0-preview.2`; `0.1.0-preview.1` does not have them. The 15 minutes of an approval are looked at again right before each call leaves (8.2 rule 4). The site's list of actions is read and compared before every repeat too, and a changed action is not sent again (8.2 rule 3). "Do not send" voids every confirmation of a reply to that message that was not used yet (7.2).

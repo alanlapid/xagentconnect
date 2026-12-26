@@ -8,10 +8,11 @@ export const unescape = s => s.replace(/&(amp|lt|gt|quot|#39);/g, (_, e) => ({ a
 export function passkey() {
   const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" }), id = randomBytes(16);
   const client = (type, challenge, origin) => Buffer.from(JSON.stringify({ type, challenge, origin, crossOrigin: false }));
+  const { x, y } = publicKey.export({ format: "jwk" }), cose = Buffer.concat([Buffer.from([0xa5, 1, 2, 3, 0x26, 0x20, 1, 0x21, 0x58, 32]), Buffer.from(x, "base64url"), Buffer.from([0x22, 0x58, 32]), Buffer.from(y, "base64url")]);
   return {
     id: b64(id), publicKey,
-    create(o, origin) { const c = client("webauthn.create", o.challenge, origin); return JSON.stringify({ clientDataJSON: b64(c), publicKey: b64(publicKey.export({ format: "der", type: "spki" })),
-      authenticatorData: b64(Buffer.concat([sha(o.rp.id), Buffer.from([0x45, 0, 0, 0, 0]), Buffer.alloc(16), Buffer.from([0, id.length]), id])) }); },
+    create(o, origin, flags = 0x45) { const c = client("webauthn.create", o.challenge, origin); return JSON.stringify({ clientDataJSON: b64(c), publicKey: b64(publicKey.export({ format: "der", type: "spki" })),
+      authenticatorData: b64(Buffer.concat([sha(o.rp.id), Buffer.from([flags, 0, 0, 0, 0]), Buffer.alloc(16), Buffer.from([0, id.length]), id, cose])) }); },
     get(o, origin, flags = 0x05) { const c = client("webauthn.get", o.challenge, origin), a = Buffer.concat([sha(o.rpId), Buffer.from([flags, 0, 0, 0, 0])]);
       return JSON.stringify({ id: b64(id), clientDataJSON: b64(c), authenticatorData: b64(a), signature: b64(sign("sha256", Buffer.concat([a, sha(c)]), privateKey)) }); },
   };

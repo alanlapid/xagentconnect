@@ -32,13 +32,18 @@ export function metadataProblem(clientId, r) {
   return null;
 }
 
+const ownAddress = (client, v) => { try { return typeof v === "string" && !/[?#]/.test(v) && new URL(v).origin === client.origin && !new URL(v).username; } catch { return false; } };
+
 export function createSites({ store, fetch, now, limit, onError, issuer, registrableDomain, blocked }) {
   const recordId = clientId => sha256(clientId);
   const domainOf = clientId => { const h = new URL(clientId).hostname; return registrableDomain(h) ?? h; };
   const shape = (clientId, held) => {
     const u = new URL(clientId), keyed = held.metadata.token_endpoint_auth_methods_supported.includes("private_key_jwt");
     return { clientId, host: u.host, origin: u.origin, domain: domainOf(clientId), held, metadata: held.metadata, keyed,
-      mcpUrl: keyed ? held.metadata.agent_actions_mcp_url : undefined }; // actions need private_key_jwt
+      mcpUrl: keyed ? held.metadata.agent_actions_mcp_url : undefined, // actions need private_key_jwt
+      // Proposals 0001, 0003 and 0004. A value that is not usable counts as absent, so that it cannot break a v0.1 connection.
+      approvalProof: keyed && ["requested", "required"].includes(held.metadata.agent_approval_proof), receipts: keyed && [].concat(held.metadata.agent_execution_receipts ?? []).includes("execution-1"),
+      revocationUrl: keyed && ownAddress(u, held.metadata.agent_revocation_url) ? held.metadata.agent_revocation_url : undefined };
   };
 
   async function save(clientId, value) {
@@ -113,5 +118,5 @@ export function createSites({ store, fetch, now, limit, onError, issuer, registr
     return { ...s, method: "private_key_jwt" };
   }
 
-  return { site, authenticate, domainOf };
+  return { site, keys, authenticate, domainOf };
 }

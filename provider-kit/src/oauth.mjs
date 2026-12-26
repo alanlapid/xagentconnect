@@ -9,7 +9,7 @@ const MINUTE = 60_000, DAY = 24 * 60 * MINUTE;
 export const VERSIONS = ["0.1"];
 
 export function createOAuth(x) {
-  const { store, issuer, now, keys, sites, connections, agents, auth, pages, respond, limit, limitVisitor, inboxUrl, inboxOnly, local, subjectKey, verify } = x;
+  const { store, issuer, now, keys, sites, connections, agents, auth, pages, respond, limit, limitVisitor, inboxUrl, inboxOnly, local, subjectKey, verify, experimental } = x;
 
   // --- the authorization request, in the owner's browser (6.1, 6.3) --------------------------------
   async function authorize(request, url) {
@@ -41,11 +41,15 @@ export function createOAuth(x) {
     const scopes = ["openid", "agent:inbox", ...(act ? ["agent:act"] : [])], id = random();
     const pending = { ownerId: owner.id, session: sha256(owner.session), clientId, redirectUri, agentId: agent.id, handle: agent.handle, scopes, state: q.get("state"), nonce: q.get("nonce"),
       challenge: q.get("code_challenge"), version: q.get("agent_profile_version"), again: url.pathname + url.search };
-    await store.create("request", id, pending, { expiresAt: now() + 10 * MINUTE });
     const held = await connections.find(agent.id, clientId);
-    return respond.page(pages.consent({ siteHost: s.host, claimedName: String(s.metadata.client_name ?? "").slice(0, 100), handle: agent.handle, act, replaces: !!held && connections.live(held.value),
+    // Proposal 0001: the site asks for a passkey of its own. A live connection keeps the one it has.
+    const proof = act && experimental.approvalProofs && s.approvalProof ? (keyOf(held?.value) ? "kept" : "new") : undefined;
+    await store.create("request", id, { ...pending, ...(proof ? { proof } : {}) }, { expiresAt: now() + 10 * MINUTE });
+    return respond.page(pages.consent({ siteHost: s.host, claimedName: String(s.metadata.client_name ?? "").slice(0, 100), handle: agent.handle, act, proof, replaces: !!held && connections.live(held.value),
       fields: { request: id }, options: await verify.options(owner, "connect", binding(id, pending)) }), 200, [new URL(browserUrl(redirectUri)).origin]);
   }
+  /** The passkey that a live connection has for its site, if it still works here. */
+  const keyOf = c => connections.live(c) && verify.siteKeyFits(c.proofKey) ? c.proofKey : undefined;
   const binding = (id, p) => [id, p.clientId, p.handle, p.scopes];
   const browserUrl = u => local ? local.browser(u) : u;
   const backTo = (redirectUri, state, params) => { const u = new URL(browserUrl(redirectUri)); for (const [k, v] of Object.entries({ ...params, iss: issuer, ...(state ? { state } : {}) })) u.searchParams.set(k, v); return respond.redirect(u.href); };
@@ -56,21 +60,43 @@ export function createOAuth(x) {
     const p = held.value;
     if (form.get("decision") !== "approve") { await store.take("request", id); return backTo(p.redirectUri, p.state, { error: "access_denied" }); }
     try { await verify.check(owner, "connect", binding(id, p), form.get("assertion")); } catch (e) { throw Object.assign(e, { again: p.again }); }
+    if (p.proof === "new") {
+      // The passkey of the account has allowed the connection. Now the one for this site is made, on a page of its own: a browser wants a press for each.
+      const next = { ...p, allowed: true };
+      if (p.allowed || !await store.replace("request", id, held.version, next, { expiresAt: now() + 10 * MINUTE })) throw refuse(403, "This request was answered already.");
+      const host = new URL(p.clientId).host;
+      return respond.page(pages.sitePasskey({ siteHost: host, fields: { request: id }, options: await verify.createOptions(owner, binding(id, p), { of: connections.idOf(p.agentId, p.clientId), name: `${p.handle} · ${host}` }) }), 200, [new URL(browserUrl(p.redirectUri)).origin]);
+    }
     if (!await store.take("request", id)) throw refuse(403, "This request was answered already.");
+    return finish(owner, p, p.proof ? keyOf((await connections.find(p.agentId, p.clientId))?.value) : undefined);
+  }
+
+  /** The second step, for a site that asked for a passkey of its own (proposal 0001, section 5). */
+  async function sitePasskey(owner, form) {
+    const id = form.get("request") ?? "", held = await store.get("request", id), p = held?.value;
+    if (!p?.allowed || p.ownerId !== owner.id || p.session !== sha256(owner.session)) throw refuse(403, "This request was answered already, or it is too old. Start again at the site.");
+    if (form.get("decision") !== "approve") { await store.take("request", id); return backTo(p.redirectUri, p.state, { error: "access_denied" }); }
+    let key; try { key = await verify.created(owner, binding(id, p), form.get("created")); } catch (e) { throw Object.assign(e, { again: p.again }); }
+    if (!await store.take("request", id)) throw refuse(403, "This request was answered already.");
+    return finish(owner, p, key);
+  }
+
+  async function finish(owner, p, proofKey) {
+    if (p.proof && !proofKey) throw refuse(403, "The connection changed meanwhile. Start again at the site.");
     const s = await sites.site(p.clientId, { by: owner.id }); // still allowed?
     const code = random();
-    await store.create("code", sha256(code), { ...p, again: undefined, act: p.scopes.includes("agent:act"), grantId: random(16), host: s.host }, { expiresAt: now() + MINUTE });
+    await store.create("code", sha256(code), { ...p, again: undefined, act: p.scopes.includes("agent:act"), grantId: random(16), host: s.host, ...(proofKey ? { proofKey } : {}), ...(experimental.revocationNotices && s.revocationUrl ? { ref: random(16) } : {}) }, { expiresAt: now() + MINUTE });
     return backTo(p.redirectUri, p.state, { code });
   }
 
   // --- the token endpoint (6.4) --------------------------------------------------------------------
   const sub = (agentId, clientId) => createHmac("sha256", subjectKey).update(`${agentId}\n${new URL(clientId).host}`).digest("base64url");
 
-  async function issue(connection, id, { nonce } = {}) {
+  async function issue(connection, id, { nonce, more } = {}) {
     const access = random(), refresh = random(), t = Math.floor(now() / 1000);
     await store.create("access", sha256(access), { connection: id, grantId: connection.grantId }, { expiresAt: now() + 60 * MINUTE });
     await store.create("refresh", sha256(refresh), { connection: id, grantId: connection.grantId, clientId: connection.clientId }, { expiresAt: now() + 90 * DAY });
-    const idToken = await signJwt(keys.current(), "JWT", { iss: issuer, sub: connection.sub, aud: connection.clientId, iat: t, exp: t + 600, agent_handle: connection.handle, ...(nonce ? { nonce } : {}) });
+    const idToken = await signJwt(keys.current(), "JWT", { iss: issuer, sub: connection.sub, aud: connection.clientId, iat: t, exp: t + 600, agent_handle: connection.handle, ...(nonce ? { nonce } : {}), ...more });
     return { refresh, answer: { access_token: access, token_type: "Bearer", expires_in: 3600, refresh_token: refresh, scope: connection.scopes.join(" "), id_token: idToken } };
   }
 
@@ -101,10 +127,12 @@ export function createOAuth(x) {
     if (form.get("resource") !== null && form.get("resource") !== inboxUrl(c.handle)) return oauthError("invalid_target");
     if (c.act && who.method !== "private_key_jwt") return oauthError("invalid_grant");
     const connection = await connections.start(connectionId, { agentId: c.agentId, ownerId: c.ownerId, handle: c.handle, clientId: c.clientId, host: who.host, domain: who.domain, scopes: c.scopes, act: c.act,
-      grantId: c.grantId, method: who.method, version: c.version, sub: sub(c.agentId, c.clientId) });
+      grantId: c.grantId, method: who.method, version: c.version, sub: sub(c.agentId, c.clientId), ...(c.proofKey ? { proofKey: c.proofKey } : {}), ...(c.ref ? { ref: c.ref } : {}) });
     // A second use at the very same moment may have looked before there was a connection to end.
     if ((await store.get("code", id))?.value.repeated) { await connections.end(connectionId, "code_reused", c.grantId); return oauthError("invalid_grant"); }
-    return respond.json((await issue(connection, connectionId, { nonce: c.nonce })).answer);
+    // Only here: a site takes neither from the answer to a refresh.
+    const more = { ...(c.proofKey ? { agent_approval_key: { type: "webauthn-1", ...c.proofKey } } : {}), ...(c.ref ? { agent_connection: c.ref } : {}) };
+    return respond.json((await issue(connection, connectionId, { nonce: c.nonce, more })).answer);
   }
 
   async function renew(form, who, id) {
@@ -152,5 +180,5 @@ export function createOAuth(x) {
     return e.status === 401 ? oauthError("invalid_client", 401, { "www-authenticate": form.get("client_assertion") ? 'Bearer error="invalid_token"' : "Bearer" }) : oauthError("invalid_client");
   }
 
-  return { authorize, consent, token, revoke };
+  return { authorize, consent, sitePasskey, token, revoke };
 }

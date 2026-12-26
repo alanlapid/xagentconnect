@@ -160,8 +160,30 @@ npx xac-check --provider agents.example --handle you@agents.example \
 | `allowTool({ host, tool })` | all; answer `false` for what you refuse, such as payments |
 | `limits` | per minute: 20 messages for each connection, 100 for each owner, 1,200 for each site's domain |
 | `development` | `false`. With `true` the kit accepts the memory store and `local`, for work on your machine. Never with `NODE_ENV=production` |
+| `experimental` | all off: see [Drafts for v0.2](#drafts-for-v02) |
 | `keepDays` | messages are deleted 30 days after they close |
 | `stylesheet` | an address on your own host, to give the screens your colours |
+
+## Drafts for v0.2
+
+Three optional additions to the protocol, to try and to comment on. They can still change. Each is off until you turn it on, and a site that does not know them notices nothing.
+
+```js
+createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revocationNotices: true } });
+```
+
+| Option | What the owner gets | Proposal |
+|---|---|---|
+| `approvalProofs` | At a site that asks for it, a passkey for that site alone. It signs the exact action, and the site checks it before it runs anything | [0001](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0001-verifiable-owner-approval.md) |
+| `receipts` | The site's signed statement of what it ran and for whom, compared with what was approved, on the page of the action | [0004](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0004-execution-receipts.md) |
+| `revocationNotices` | The site is told when a connection ends. The owner sees, for each one, whether the site stopped, what had already run, or that it did not confirm | [0003](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revocation-acknowledgement.md) |
+
+- The kit keeps the passkeys made for sites. Your sign-in never gets them, and must refuse a passkey it does not know, as it does today.
+- The signature does not prove that the owner saw or read the text. Say "signed with the passkey registered for this connection". A receipt or an acknowledgement is the site's own statement.
+- `provider.actions.record(ownerId, id)` answers both halves of the evidence, and the page of the action offers it as a download, while `approvalProofs` or `receipts` is on. It holds text of the site: for the owner, not for the agent.
+- `provider.connections.ended(ownerId)` lists ended connections and what each site said.
+- `onEvent` gets two more types, `receipt` (only when one does not match) and `revocation`, with a `state` and no text of the site.
+- After `eraseOwner`, a notice that has not been delivered is still tried for up to a day, and then deleted.
 
 ## What it decides for you
 
