@@ -1,6 +1,7 @@
 // Telling a site that a connection ended, and keeping what it answers (proposal 0003; only with experimental.revocationNotices).
 // The end itself never waits for this: tokens, calls and proposals have stopped here before the first notice leaves.
 import { decodeJwt, random, signJwt, verifiedBy } from "./jose.mjs";
+import { publicPart } from "./keys.mjs";
 import { createQueue } from "./queue.mjs";
 
 const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
@@ -11,7 +12,7 @@ const LEAD = MINUTE, KEEP = 30 * DAY, MAX_ACK = 64 * 1024, STATUS = ["received",
 const SAY = {
   telling: "Ended here. The site is being told",
   received: "Ended here. The site has the notice, and has not said that everything stopped",
-  stopped: "Ended here. The site says that it stopped, and that no action of the last 24 hours had run",
+  stopped: "Ended here. The site says that it stopped, and that none of the actions it was asked about had run",
   already_executed: "Ended here. The site says that it stopped. Some actions had run before",
   unconfirmed: "Ended here. The site did not confirm. It may go on with what it had already begun: check there",
   not_told: "Ended here. This site cannot confirm what it had already begun: check there",
@@ -61,7 +62,7 @@ export function createRevocations({ store, issuer, now, keys, sites, connections
 
   async function send(job) {
     const s = await sites.site(job.clientId); if (!s.revocationUrl) throw new Error("the site has no address for notices now");
-    const asked = await approvalsOf(job.ownerId, job.connection, job.grantId, job.endedAt - DAY), t = Math.floor(now() / 1000), jti = random(18);
+    const { asked, cut } = await approvalsOf(job.ownerId, job.connection, job.grantId, job.endedAt - DAY), t = Math.floor(now() / 1000), jti = random(18);
     const body = await signJwt(keys.current(), "secevent+jwt", { iss: issuer, aud: job.clientId, sub: job.sub, iat: t, jti,
       events: { [REVOKED]: { connection: job.ref, revocation_id: job.id, revoked_at: Math.floor(job.endedAt / 1000), approvals: asked.map(a => a.approvalId) } } });
     const r = await fetch(s.revocationUrl, { method: "POST", body, timeout: 10 * SECOND, limit: MAX_ACK, headers: { "content-type": "application/secevent+jwt", accept: "application/agent-revocation-ack+jwt" } });
@@ -69,7 +70,7 @@ export function createRevocations({ store, issuer, now, keys, sites, connections
     if (r.status !== 200) throw Object.assign(new Error(`the site answered ${r.status}`), { after: /^\d{1,6}$/.test(after ?? "") ? Number(after) * SECOND : 0 });
     const jws = r.text.trim(), siteKeys = await sites.keys(s, decodeJwt(jws).header.kid);
     const ack = readAck(jws, siteKeys, { clientId: job.clientId, issuer, sub: job.sub, connection: job.ref, revocationId: job.id, notice: jti, asked: asked.map(a => a.approvalId) }, now());
-    return { state: ack.status, ack: jws, siteKey: siteKeys.find(k => k.kid === decodeJwt(jws).header.kid), actions: ack.actions.map(x => { const a = asked.find(y => y.approvalId === x.approval_id); return { proposalId: a.id, tool: a.tool, status: x.status, ...(x.status === "stopped" && a.ran ? { conflict: true } : {}) }; }) };
+    return { state: ack.status, cut, ack: jws, siteKey: publicPart(siteKeys.find(k => k.kid === decodeJwt(jws).header.kid)), actions: ack.actions.map(x => { const a = asked.find(y => y.approvalId === x.approval_id); return { proposalId: a.id, tool: a.tool, status: x.status, ...(x.status === "stopped" && a.ran ? { conflict: true } : {}) }; }) };
   }
 
   async function step(job) {
@@ -87,6 +88,6 @@ export function createRevocations({ store, issuer, now, keys, sites, connections
   const queue = createQueue({ store, kind: "notice", now, step, onError });
 
   const list = async ownerId => (await store.list("revocation", ownerId, 50)).map(({ id, value: r }) => ({ id, connectionId: r.connection, host: r.host, handle: r.handle, endedAt: r.endedAt, state: r.state, trying: r.state !== "not_told" && !r.over, actions: r.actions,
-    say: `${SAY[r.state]}.${r.state !== "not_told" && !r.over && r.triedAt ? ` It is asked again until ${new Date(r.endedAt + DAY).toISOString().slice(0, 16).replace("T", " ")} UTC.` : ""}` }));
+    say: `${SAY[r.state]}.${r.cut ? ` It was asked about the latest ${r.actions.length} actions only: check there for earlier ones.` : ""}${r.state !== "not_told" && !r.over && r.triedAt ? ` It is asked again until ${new Date(r.endedAt + DAY).toISOString().slice(0, 16).replace("T", " ")} UTC.` : ""}` }));
   return { prepare, list, tick: queue.tick };
 }

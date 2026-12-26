@@ -76,7 +76,7 @@ function world({ experimental = ALL, offers = { agent_approval_proof: "required"
 test("off by default: the metadata, the ID token, the call and the screens are those of v0.1", async () => {
   const w = world({ experimental: {} }); w.site.ledger = createLedger({ clientId: CLIENT, key: w.site.key, now: w.now }); assert.ok(!Object.keys(w.provider.metadata()).some(k => /proofs|receipts|notices/.test(k)));
   const { claims } = await w.connect(); assert.equal(claims.agent_approval_key, undefined); assert.equal(claims.agent_connection, undefined);
-  const { html } = await w.approve(); assert.match(html, /Done\./); assert.doesNotMatch(html, /Receipt|Download/); assert.deepEqual(Object.keys(w.site.calls[0].params._meta).filter(k => !k.startsWith("io.modelcontextprotocol/")), []);
+  const { html } = await w.approve(); assert.match(html, /Done\./); assert.doesNotMatch(html, /Receipt|Download/); { const { id } = await w.approve(); assert.equal((await w.go(`/connections/proposals/${id}/record`)).status, 404); await assert.rejects(w.provider.actions.record("a", id), /nothing at this address/); } assert.deepEqual(Object.keys(w.site.calls[0].params._meta).filter(k => !k.startsWith("io.modelcontextprotocol/")), []);
   await w.end(); await w.tick(HOUR); assert.equal(w.site.notices.length, 0); assert.doesNotMatch((await w.go("/connections/")).html, /Ended connections/);
   assert.throws(() => world({ experimental: { reciepts: true } }), /experimental: /); assert.throws(() => world({ experimental: { receipts: 1 } }), /experimental: /);
 });
@@ -258,4 +258,29 @@ test("readAck refuses statuses that contradict each other", async () => {
 test("the examples in the proposals fit the schemas", () => {
   const example = (file, n) => JSON.parse([...readFileSync(new URL(`../../proposals/${file}.md`, import.meta.url), "utf8").matchAll(/```json\n([\s\S]*?)```/g)][n][1]), jwt = (typ, claims) => ({ header: { typ, alg: "ES256", kid: "k" }, claims });
   fits("revocation-notice", jwt("secevent+jwt", example("0003-revocation-acknowledgement", 0))); fits("revocation-ack", jwt("agent-revocation-ack+jwt", example("0003-revocation-acknowledgement", 1))); fits("execution-receipt", jwt("agent-receipt+jwt", example("0004-execution-receipts", 0)));
+});
+
+test("0004: a receipt nested too deeply does not hold, and the owner's page still opens", async () => {
+  const nest = n => { let v = "x"; for (let i = 1; i < n; i++) v = [v]; return `{"to":${JSON.stringify(v)}}`; }; // n levels with the object
+  for (const [n, state] of [[32, "differs"], [33, "invalid"], [4000, "invalid"], [12_000, "invalid"]]) {
+    const w = world(); await w.connect(); w.site.after = r => { const c = decodeJwt(r._meta[RECEIPT]).claims; c.executed.arguments = "HERE"; const text = JSON.stringify(c).replace('"HERE"', n > 1000 ? `{"to":${"[".repeat(n - 1)}"x"${"]".repeat(n - 1)}}` : nest(n));
+      r._meta[RECEIPT] = signSync({ typ: "agent-receipt+jwt", alg: "ES256", kid: w.site.key.kid }, Buffer.from(text), w.site.key); return r; };
+    const { id, html } = await w.approve(), { receipt } = await w.proposal(id); assert.deepEqual([receipt.state, receipt.why], [state, state === "invalid" ? "form" : undefined], String(n));
+    assert.match(html, state === "invalid" ? /Do not rely on it/ : /is not what you approved/); assert.equal((await w.go(`/connections/proposals/${id}`)).status, 200);
+    assert.match(JSON.parse((await w.go(`/connections/proposals/${id}/record`)).html).note, state === "invalid" ? /does not hold for this action/ : /own statement/);
+  }
+});
+
+test("the record claims a signature only when there is one", async () => {
+  const w = world({ offers: { agent_execution_receipts: ["execution-1"] } }); await w.connect(); const { id } = await w.approve(), waiting = await w.propose(), read = async i => JSON.parse((await w.go(`/connections/proposals/${i}/record`)).html);
+  const r = await read(id); assert.equal(r.approved.evidence, "provider_statement"); assert.match(r.note, /holds no signature of the owner/); assert.doesNotMatch(r.note, /passkey/); assert.match(r.note, /receipt is the site's own statement/);
+  assert.equal((await read(waiting.id)).note, "Nothing was approved.");
+});
+
+test("0003: with more than 50 actions the notice asks about the latest 50, and the owner is told", async () => {
+  for (const n of [50, 51]) {
+    const w = world(); await w.connect(); w.site.act = async () => ({ result: { isError: true, content: [] } }); for (let i = 0; i < n; i++) await w.approve(); await w.end();
+    const e = await w.ended(); assert.deepEqual([e.state, e.actions.length], ["stopped", 50]); assert.equal(decodeJwt(w.site.notices[0]).claims.events[REVOKED].approvals.length, 50);
+    assert.match(e.say, /none of the actions it was asked about had run/); assert.equal(/latest 50 actions only/.test(e.say), n === 51);
+  }
 });

@@ -6,6 +6,7 @@ import { typedBy } from "./pages.mjs";
 import { createQueue } from "./queue.mjs";
 import { isEventStream, sseReader, sseResponse } from "./sse.mjs";
 import { refuse } from "./sites.mjs";
+import { publicPart } from "./keys.mjs";
 import { MAX_RECEIPT, readReceipt, RECEIPT, RECEIPT_REQUEST } from "./receipts.mjs";
 
 const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
@@ -160,7 +161,7 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
   async function page(owner, id) {
     const p = await current(owner.id, id), ask = () => p.proofKey ? verify.statement(owner, "approve", binding(id, p), p.proofKey, ...statement(p)) : verify.options(owner, "approve", binding(id, p));
     return respond.page(pages.proposal({ id, siteHost: p.host, origin: new URL(p.clientId).origin, tool: p.tool, title: p.title, description: p.description, args: p.args, typed: typedBy(p.instruction), instruction: p.instruction,
-      say: say(p), result: p.result, whole: p.whole, receipt: p.receipt, record: !!(p.proof || p.receipt?.jws), fields: {}, options: p.status === "pending" ? await ask() : undefined }));
+      say: say(p), result: p.result, whole: p.whole, receipt: p.receipt, record: recorded && !!(p.proof || p.receipt?.jws), fields: {}, options: p.status === "pending" ? await ask() : undefined }));
   }
 
   /** The owner's decision. The kit keeps no reviews of tools, so every action counts as sensitive and needs the passkey (8.2.1). */
@@ -240,7 +241,7 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     if (!p) return;
     const c = (await connections.get(p.connection))?.value, jws = p.receipt.jws, tried = (p.receipt.tried ?? 0) + 1, since = p.receipt.since ?? now(); let read, siteKey;
     try {
-      const { kid } = decodeJwt(jws).header, keys = await sites.keys(await sites.site(p.clientId), kid); siteKey = keys.find(k => k.kid === kid);
+      const { kid } = decodeJwt(jws).header, keys = await sites.keys(await sites.site(p.clientId), kid); siteKey = publicPart(keys.find(k => k.kid === kid));
       if (siteKey || now() - since > HOUR) read = readReceipt(jws, keys, { clientId: p.clientId, issuer, sub: p.sub ?? c?.sub, approvalId: p.approvalId, approvedAt: p.approvedAt, bodies: p.bodies ?? [], tool: p.tool, args: p.args, statement: p.proof?.statement, outcome: p.status }, now());
     } catch (e) { if (!e.expected) read = { state: "invalid", why: "form" }; }
     if (!read && now() - since > DAY) read = { state: "invalid", why: "keys" };
@@ -253,16 +254,24 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     throw new Error("the action is changing too often");
   }
   /** Both halves of the evidence, with the keys to check them again: what the owner's passkey signed, and what the site signed. */
+  const recorded = !!(experimental.approvalProofs || experimental.receipts);
   async function record(ownerId, id) {
+    if (!recorded) throw refuse(404, "There is nothing at this address.");
     const p = await current(ownerId, id), t = v => v && new Date(v).toISOString();
-    return { note: "The approval is a signature made with the passkey registered for this connection. It does not prove what the screen showed or that anybody read it. The receipt is the site's own statement. It does not prove that it is true.",
+    // Only about what is in it.
+    const note = [!p.approvalId ? "Nothing was approved." : p.proof ? "The approval is a signature made with the passkey registered for this connection. It does not prove what the screen showed or that anybody read it." : "The approval is this provider's own statement. It holds no signature of the owner.",
+      ...(p.receipt?.jws ? [["valid", "differs"].includes(p.receipt.state) ? "The receipt is the site's own statement. It does not prove that it is true." : "The receipt was not checked, or it does not hold for this action. Do not rely on it."] : [])].join(" ");
+    return { note,
       approval_id: p.approvalId ?? null, provider: issuer, site: p.clientId, status: p.status, asked: { at: t(p.at), instruction: p.instruction, tool: p.tool, arguments: p.args },
       approved: p.approvalId ? { at: t(p.approvedAt), evidence: p.proof ? "webauthn-1" : "provider_statement", ...(p.proof ? { proof: p.proof, key: p.proofKey } : {}) } : null,
       receipt: p.receipt?.jws ? { jws: p.receipt.jws, checked: p.receipt.state, site_key: p.receipt.siteKey ?? null } : null };
   }
   /** The calls of a grant that may have reached the site since then, newest first: what a notice asks about (proposal 0003). */
-  const approvalsOf = async (ownerId, connection, grantId, since) => (await store.list("proposal", ownerId, 500)).filter(({ value: p }) => p.connection === connection && p.grantId === grantId && p.approvalId && p.attempts > 0 && p.approvedAt >= since)
-    .slice(0, 50).map(({ id, value: p }) => ({ id, approvalId: p.approvalId, tool: p.tool, ran: ["valid", "differs"].includes(p.receipt?.state) && p.receipt.status === "done" }));
+  async function approvalsOf(ownerId, connection, grantId, since) {
+    const all = await store.list("proposal", ownerId, 500), sent = all.filter(({ value: p }) => p.connection === connection && p.grantId === grantId && p.approvalId && p.attempts > 0 && p.approvedAt >= since);
+    // cut: there may be more than these, and the owner is told so.
+    return { cut: sent.length > 50 || all.length === 500, asked: sent.slice(0, 50).map(({ id, value: p }) => ({ id, approvalId: p.approvalId, tool: p.tool, ran: ["valid", "differs"].includes(p.receipt?.state) && p.receipt.status === "done" })) };
+  }
   /** Text only. Other kinds of content are named and not fetched. */
   const resultText = r => (Array.isArray(r.content) ? r.content : []).map(x => x?.type === "text" && typeof x.text === "string" ? x.text : `[${String(x?.type ?? "unknown").slice(0, 40)}]`).join("\n").slice(0, 256 * 1024);
 

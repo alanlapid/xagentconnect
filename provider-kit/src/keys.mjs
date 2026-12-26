@@ -6,7 +6,8 @@ import { signJwt, signingKeys, thumbprint, verifiedBy } from "./jose.mjs";
 /** A new key is published this long before it signs. The specification asks for at least 1 hour. */
 export const ADVANCE = 2 * 3600_000;
 
-const publicPart = ({ kty, crv, x, y, kid }) => ({ kty, crv, x, y, kid, alg: "ES256", use: "sig" });
+/** The members of a signing key that count, and no other. */
+export const publicPart = k => k && { kty: k.kty, crv: k.crv, x: k.x, y: k.y, kid: k.kid, alg: "ES256", use: "sig" };
 
 export function newKey(activeFrom = 0) {
   const jwk = generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" });

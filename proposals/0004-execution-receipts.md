@@ -58,6 +58,7 @@ A JWT signed with one of the site's signing keys (v0.1, 5), with `typ` `agent-re
 | `approved.evidence` | what the site **checked**: `webauthn-1` if every check of 0001, section 7 passed, with the SHA-256 of the statement bytes; otherwise `provider_statement`, which means the call token and nothing more |
 | `executed.status` | `done`; `not_done`, nothing took effect; `awaiting_confirmation`, nothing has happened until the person confirms at the site (v0.1, 9); `unknown`, the site cannot tell |
 | `executed.tool`, `executed.arguments` | the values the action ran with. If the site changed any, the changed ones |
+| | At most 32 levels of nested objects and arrays. A provider refuses a receipt with more |
 | `executed.reference` | optional, the site's own reference, at most 200 characters |
 | `recipients` | who or what the action was addressed to, at most 20, each with a `kind` (at most 40 characters, such as `email`, `phone` or `account`) and a `value` (at most 500). Empty if the action has none |
 

@@ -302,9 +302,9 @@ export function createProvider(options) {
     connections: {
       list: async ownerId => (await connections.list(ownerId)).map(c => ({ id: c.id, host: c.host, handle: c.handle, act: c.act, since: c.since })),
       end: endMine,
-      /** When a handle is given up or changes, or an agent is deleted: every connection made under it ends (6.5). */
       /** Ended connections, and what each site said about it: { id, connectionId, host, handle, endedAt, state, say, actions }. Only with experimental.revocationNotices. */
       ended: revocations.list,
+      /** When a handle is given up or changes, or an agent is deleted: every connection made under it ends (6.5). */
       endAll: async ownerId => { for (const c of await connections.list(ownerId)) await connections.end(c.id, "owner"); },
     },
     messages: {

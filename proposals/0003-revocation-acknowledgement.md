@@ -130,7 +130,7 @@ It repeats the notice after no answer or `received`, first after at least 1 seco
 | 24 hours without a valid answer | "Ended here. The site did not confirm", and that it may go on with what it had begun |
 | the site does not support this | "Ended here. This site cannot confirm" |
 
-A provider MUST say "the site says", and MUST NOT present an acknowledgement as proof that something stopped. If the site signed a receipt ([proposal 0004](0004-execution-receipts.md)) for an action that it now calls `stopped`, the provider SHOULD show both.
+If `approvals` could not hold every action of the last 24 hours, the provider MUST say that it asked about the latest ones only. A provider MUST say "the site says", and MUST NOT present an acknowledgement as proof that something stopped. If the site signed a receipt ([proposal 0004](0004-execution-receipts.md)) for an action that it now calls `stopped`, the provider SHOULD show both.
 
 ## 8. What it proves, and what it does not
 

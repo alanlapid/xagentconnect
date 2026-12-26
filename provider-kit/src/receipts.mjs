@@ -1,7 +1,7 @@
 // The site's signed receipt for a call (proposal 0004; only with experimental.receipts). A receipt is the site's own
 // statement, signed with its key. It shows what the site says it did. It does not show that it is true.
 import { decodeJwt, sha256, verifiedBy } from "./jose.mjs";
-import { same } from "./schema.mjs";
+import { depth, same } from "./schema.mjs";
 
 export const RECEIPT = "com.xagentconnect/receipt", RECEIPT_REQUEST = "com.xagentconnect/receipt-request", MAX_RECEIPT = 64 * 1024;
 const STATUS = ["done", "not_done", "awaiting_confirmation", "unknown"];
@@ -30,7 +30,7 @@ export function readReceipt(jws, keys, { clientId, issuer, sub, approvalId, appr
   const { approved: a, executed: e, recipients: r } = c;
   if (!isObject(a) || !["webauthn-1", "provider_statement"].includes(a.evidence)) return no("form");
   if (a.evidence === "webauthn-1" && (!statement || a.statement_sha256 !== sha256(Buffer.from(statement, "base64url")))) return no("evidence");
-  if (!isObject(e) || !STATUS.includes(e.status) || !short(e.tool, 64) || !isObject(e.arguments) || (e.reference !== undefined && !short(e.reference, 200))) return no("form");
+  if (!isObject(e) || !STATUS.includes(e.status) || !short(e.tool, 64) || !isObject(e.arguments) || depth(e.arguments, 33) > 32 || (e.reference !== undefined && !short(e.reference, 200))) return no("form");
   if (!Array.isArray(r) || r.length > 20 || !r.every(x => isObject(x) && short(x.kind, 40) && short(x.value, 500))) return no("form");
   const approved = new Set(leaves(args));
   return { state: e.tool === tool && same(e.arguments, args) ? "valid" : "differs", evidence: a.evidence, status: e.status, tool: e.tool, arguments: e.arguments, at: c.iat * 1000, ...(e.reference ? { reference: e.reference } : {}),

@@ -180,7 +180,7 @@ createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revo
 
 - The kit keeps the passkeys made for sites. Your sign-in never gets them, and must refuse a passkey it does not know, as it does today.
 - The signature does not prove that the owner saw or read the text. Say "signed with the passkey registered for this connection". A receipt or an acknowledgement is the site's own statement.
-- `provider.actions.record(ownerId, id)` answers both halves of the evidence, and the page of the action offers it as a download. It holds text of the site: for the owner, not for the agent.
+- `provider.actions.record(ownerId, id)` answers both halves of the evidence, and the page of the action offers it as a download, while `approvalProofs` or `receipts` is on. It holds text of the site: for the owner, not for the agent.
 - `provider.connections.ended(ownerId)` lists ended connections and what each site said.
 - `onEvent` gets two more types, `receipt` (only when one does not match) and `revocation`, with a `state` and no text of the site.
 - After `eraseOwner`, a notice that has not been delivered is still tried for up to a day, and then deleted.
