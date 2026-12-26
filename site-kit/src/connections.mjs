@@ -38,20 +38,24 @@ export function createConnections({ store, now }) {
     },
     /** Links an agent to an account. An earlier link of the same agent ends here. Answers the other agent this account had, if any. */
     async link(value) {
-      const id = connectionId(value.iss, value.sub), before = await ofAccount(value.account);
+      const id = connectionId(value.iss, value.sub);
       await put("connection", id, value, options(value));
-      await put("account", sha256(value.account), { connection: id });
-      return before && before.id !== id ? before : null;
+      // What this write replaced, not what an earlier read saw: of two sign-ins at once, the later one ends the other.
+      const before = await put("account", sha256(value.account), { connection: id }), other = before && before.connection !== id ? await get(before.connection) : null;
+      return other?.value.account === value.account ? other : null;
     },
-    /** Forgets a connection, if it is still the same grant. */
+    /** Forgets a connection, if it is still the same grant. Answers what it held at the end, with its latest tokens, or null. */
     async forget({ id, value }) {
-      for (let n = 0; n < 20; n++) {
+      let ended = null;
+      for (let n = 0; !ended; n++) {
+        if (n === 20) throw new Error("a connection is changing too often");
         const held = await get(id);
-        if (!held || held.value.grant !== value.grant) return;
-        if (await expire("connection", id, held.version)) break;
+        if (!held || held.value.grant !== value.grant) return null;
+        if (await expire("connection", id, held.version)) ended = held.value;
       }
       const link = await store.get("account", sha256(value.account));
       if (link?.value.connection === id) await expire("account", sha256(value.account), link.version);
+      return ended;
     },
   };
 }

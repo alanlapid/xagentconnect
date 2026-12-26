@@ -49,7 +49,8 @@ export function argumentProblem(s, v, at = "arguments") {
     for (let i = 0; i < v.length; i++) { const p = argumentProblem(s.items, v[i], `${at}[${i}]`); if (p) return p; }
     return null;
   }
-  if (s.type === "integer" ? !Number.isInteger(v) : typeof v !== s.type) return `${at}: expected ${s.type}`;
+  // JSON.parse makes 1e999 infinite and rounds integers past 2^53: what runs would not be what the owner approved.
+  if (s.type === "integer" ? !Number.isSafeInteger(v) : typeof v !== s.type || v === Infinity || v === -Infinity) return `${at}: expected ${s.type}`;
   if ((s.enum && !s.enum.includes(v)) || (s.const !== undefined && s.const !== v)) return `${at}: not an allowed value`;
   if (s.type === "string") {
     const n = [...v].length;

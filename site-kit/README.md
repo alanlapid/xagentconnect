@@ -93,6 +93,8 @@ In Express: `app.use(agents.node)`, before any body parser.
 
 The button says only **Connect Agent**. Do not add a logo, a provider's name or other words ([Appendix A](../spec/xagentconnect-v0.1.md)). Once `agents.connection(account)` answers a connection, show its handle, and a form that posts to `/agent/disconnect`.
 
+The person comes back from another site, so your session cookie must be `SameSite=Lax`. With `Strict`, `account(req)` finds nobody on the way back and the kit refuses the connection.
+
 Browsers must send `Origin` with these forms, so do not serve the pages that hold them with `Referrer-Policy: no-referrer`. If your pages have a Content-Security-Policy with `form-action`, remember that it also covers the redirect to the provider, which can be any https address.
 
 ### 4. Write to the agent
@@ -132,6 +134,7 @@ Then repeat "From zero to 0 failed" with your origin and one of your actions. `l
 
 - **Authorization.** `run` gets the account the agent is connected to. Check that what it asks for belongs to that account.
 - **Confirmation.** For anything irreversible or financial, do nothing yet: return a text that says so, with the address on your site where the person confirms while signed in. A call proves that the provider sent it, **not that the owner approved it**. Never describe it as signed or approved by the person.
+- **When access must end.** A connection outlives the person's session: signing out or changing a password does not end it, and `run` is called without anybody signed in. Call `agents.disconnect(account)` when you close or block an account, and offer it where the person ends other sessions. If it answers `revoked: false`, your site accepts nothing more from that agent, but the provider did not confirm: ask the person to look there too.
 - **What happened.** If `run` throws `ActionRefused`, the owner reads its text. If it throws anything else, the kit cannot know whether the action took effect. It never runs it again, and it stays in `agents.unsettled()` until your code or a person looks and calls `agents.settle(id, "what happened")`.
 - **Slow actions.** After 25 seconds the provider is told that the action is still running, and it asks again. Your code goes on.
 - **Patterns.** A `pattern` runs in JavaScript's engine on text from outside. Keep it simple.
@@ -152,7 +155,7 @@ Then repeat "From zero to 0 failed" with your origin and one of your actions. `l
 | `onConnected({ account, handle, issuer, sub })`, `onError(error, where)` | to know what happens |
 | `fetch` | a replacement for `safeFetch`, if your server reaches the internet through a proxy. **It must keep the same rules**: https only, public addresses only, no redirects, limits |
 
-`inputSchema` takes a small part of JSON Schema: `object`, `array`, `string`, `number`, `integer`, `boolean`, and `properties`, `required`, `items`, `enum`, `const`, `pattern` and the usual limits. Every object needs `additionalProperties: false`. The kit does not start with anything else.
+`inputSchema` takes a small part of JSON Schema: `object`, `array`, `string`, `number`, `integer`, `boolean`, and `properties`, `required`, `items`, `enum`, `const`, `pattern` and the usual limits. Every object needs `additionalProperties: false`. An `integer` goes up to 2^53 - 1: declare longer numbers, such as some order ids, as `string`. The kit does not start with anything else.
 
 The kit answers at `/.well-known/agent-client/client.json`, `/agent/jwks.json`, `/agent/connect`, `/agent/callback`, `/agent/disconnect`, `/agent/connect-agent.js` and `mcpPath`. Nobody else may be able to put files under `/.well-known/`.
 
@@ -164,6 +167,7 @@ The kit answers at `/.well-known/agent-client/client.json`, `/agent/jwks.json`, 
 - **Signing in with an agent**: it connects an agent to an account that is signed in already.
 - **More than one agent for each account**: a new one replaces the one before.
 - **Proposals for v0.2**, and event streams: it answers every call as JSON.
+- **Very many connections**: `start()` renews 200 an hour, about 33,000 in the 7 days between two renewals. With more, call `agents.tick(limit)` yourself.
 - **Look-ups are limited per process** (10 a minute for each account), not across instances.
 
 ## Test it

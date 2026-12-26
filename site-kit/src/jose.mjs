@@ -12,6 +12,13 @@ export const signingKeys = keys => (Array.isArray(keys) ? keys : []).filter(k =>
   coordinate(k.x) && coordinate(k.y) && k.d === undefined && typeof k.kid === "string" && k.kid !== "" &&
   [undefined, "sig"].includes(k.use) && [undefined, "ES256"].includes(k.alg));
 
+/** The keys of a provider's JWK Set, 100 at most and one for each kid (8.3): the list is the provider's, the time to go through it is ours. */
+export function providerKeys(keys) {
+  const byKid = new Map();
+  for (const k of signingKeys(keys)) if (byKid.size < 100 && !byKid.has(k.kid)) byKid.set(k.kid, publicPart(k));
+  return [...byKid.values()];
+}
+
 /** The members of a signing key that count, and no other. Never the private one. */
 export const publicPart = k => ({ kty: k.kty, crv: k.crv, x: k.x, y: k.y, kid: k.kid, alg: "ES256", use: "sig" });
 

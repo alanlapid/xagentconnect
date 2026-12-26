@@ -1,6 +1,6 @@
 // The OAuth client: starting a connection, coming back from the provider, refreshing and revoking (section 6).
 import { createHash, randomUUID } from "node:crypto";
-import { decodeJwt, publicPart, random, sha256, signJwt, signingKeys, verifiedBy } from "./jose.mjs";
+import { decodeJwt, providerKeys, random, sha256, signJwt, verifiedBy } from "./jose.mjs";
 import { refuse, retryAfter, unavailable } from "./errors.mjs";
 
 const MINUTE = 60_000, DAY = 24 * 60 * MINUTE;
@@ -24,6 +24,13 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
     return false;
   }
 
+  /** Ends a connection: here at once, whatever the provider answers, then at the provider. Answers whether it confirmed. */
+  async function end(held) {
+    const ended = await connections.forget(held), confirmed = !ended || await revoke(ended);
+    if (!confirmed) onError(new Error("the provider did not confirm the end of a connection"), "revoke");
+    return confirmed;
+  }
+
   /** Discovery and the request. Answers where to send the browser, and the secret that goes in its cookie. */
   async function start(typed, account) {
     const d = await discovery.discover(typed), secret = random(), tx = { ...d, account, state: random(), nonce: random(), verifier: random() };
@@ -38,7 +45,7 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
   /** The answer of a code exchange, checked in full. Answers the claims and the provider's signing keys. */
   async function identity(tx, t) {
     if (!text(t.id_token)) throw new Error("no ID token");
-    const jwks = await discovery.document(tx.endpoints.jwks), keys = signingKeys(jwks.keys).map(publicPart);
+    const jwks = await discovery.document(tx.endpoints.jwks), keys = providerKeys(jwks.keys);
     if (!verifiedBy(t.id_token, keys)) throw new Error("the ID token is not signed by the provider");
     const { claims: c } = decodeJwt(t.id_token), s = now() / 1000;
     const aud = Array.isArray(c.aud) ? c.aud : [c.aud];
@@ -83,8 +90,9 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
     }
     const value = { ...tokens, sub: who.claims.sub, account, handle: tx.handle, version: tx.version, inbox: tx.inbox, tenant: tx.tenant, scopes, access: t.access_token, pinned: who.keys,
       grant: random(12), connectedAt: now(), refreshedAt: now(), maintainAt: now() + 7 * DAY };
-    const other = await connections.link(value);
-    if (other) { await connections.forget(other); if (!await revoke(other.value)) onError(new Error("the provider did not confirm the end of a replaced connection"), "revoke"); }
+    let other; try { other = await connections.link(value); } catch (e) { await revoke(tokens); throw e; }
+    // The new connection stands, and nothing accepts the other one any more: a failure here is not a failure to connect.
+    if (other) try { await end(other); } catch (e) { onError(e, "replace"); }
     return value;
   }
 
@@ -129,5 +137,5 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
   }
   const suspend = ({ id, value }, why) => connections.update(id, value.grant, v => ({ ...v, suspended: why }));
 
-  return { start, finish, refresh, revoke, suspend };
+  return { start, finish, refresh, end, suspend };
 }

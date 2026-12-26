@@ -125,9 +125,7 @@ export function createSiteKit(options) {
 
   async function disconnect(who) {
     const held = await connections.ofAccount(who);
-    if (!held) return { revoked: true };
-    await connections.forget(held); // here at once, whatever the provider answers
-    return { revoked: await oauth.revoke(held.value) };
+    return { revoked: !held || await oauth.end(held) };
   }
 
   const ROUTES = {
@@ -164,7 +162,7 @@ export function createSiteKit(options) {
     const headers = { ...(known && e.retryAfter ? { "retry-after": String(e.retryAfter) } : {}), ...(e.code === "too_large" ? { connection: "close" } : {}) };
     // For the provider: something here is out of reach, and its token is not at fault (2.3).
     if (path === mcpPath) return json(res, known ? e.status : 503, { error: known ? e.code : "temporarily_unavailable" }, { "retry-after": "10", ...headers });
-    const shown = known ? { status: e.status, code: e.code, message: e.message } : { status: 500, code: "error", message: "Something went wrong. Nothing was connected." };
+    const shown = known ? { status: e.status, code: e.code, message: e.message } : { status: 500, code: "error", message: "Something went wrong. Look at your connection before you try again." };
     if (page) return page(req, res, shown);
     html(res, shown.status, "That did not work", `<p>${inert(shown.message)}</p><p><a href="${after}">Back</a></p>`, headers);
   }
@@ -186,6 +184,8 @@ export function createSiteKit(options) {
     const due = await store.due("connection", now(), limit);
     for (const { id, value } of due) {
       try {
+        // Left behind by a sign-in that stopped half way: no account shows it, so nobody could end it.
+        if ((await connections.ofAccount(value.account))?.id !== id) { await oauth.end({ id, value }); continue; }
         const held = await oauth.refresh({ id, value });
         if (held && !held.value.suspended && held.value.scopes.includes("agent:act")) await trust.keysFor(held);
       } catch (e) {

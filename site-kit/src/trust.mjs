@@ -1,8 +1,8 @@
 // Which keys of a provider may sign for a connection (section 8.3): pinned by thumbprint, followed through endorsements.
-import { decodeJwt, publicPart, signingKeys, thumbprint, verifiedBy } from "./jose.mjs";
+import { decodeJwt, providerKeys, publicPart, signingKeys, thumbprint, verifiedBy } from "./jose.mjs";
 import { unavailable } from "./errors.mjs";
 
-const HOUR = 3600_000;
+const HOUR = 3600_000, marks = keys => keys.map(k => `${thumbprint(k)} ${k.kid}`).sort().join("\n");
 /** No provider is asked for its keys more often than this, whatever calls arrive. */
 export const COOL = 10_000;
 
@@ -13,7 +13,7 @@ export function createTrust({ discovery, connections, now }) {
     const at = now(); // the age counts from before the request
     asked.set(iss, at);
     const meta = await discovery.metadata(iss), jwks = await discovery.document(meta.jwks_uri);
-    const c = { at, keys: signingKeys(jwks.keys).map(publicPart), endorsements: Array.isArray(meta.agent_key_endorsements) ? meta.agent_key_endorsements : [] };
+    const c = { at, keys: providerKeys(jwks.keys), reached: new Map(), endorsements: Array.isArray(meta.agent_key_endorsements) ? meta.agent_key_endorsements : [] };
     cache.set(iss, c);
     return c;
   }
@@ -28,8 +28,13 @@ export function createTrust({ discovery, connections, now }) {
     try { return await running.get(iss); } catch (e) { throw unavailable("The provider's keys cannot be read at the moment.", 10, e); }
   }
 
-  /** The published keys that are pinned, or reached from a pinned one through endorsements. */
+  /** The published keys that are pinned, or reached from a pinned one through endorsements. Worked out once for each copy and set of pins, not for each call. */
   function reach(value, c) {
+    const pins = marks(value.pinned);
+    if (!c.reached.has(pins)) { if (c.reached.size >= 1000) c.reached.clear(); c.reached.set(pins, follow(value, c)); }
+    return c.reached.get(pins);
+  }
+  function follow(value, c) {
     const known = new Map(value.pinned.map(k => [thumbprint(k), k])), queue = [...known.values()];
     const links = c.endorsements.flatMap(jws => {
       try { const { header, claims } = decodeJwt(jws), [next] = signingKeys([claims.jwk]); return typeof jws === "string" && header.typ === "agent-key+jwt" && claims.iss === value.iss && next ? [{ jws, by: header.kid, next: publicPart(next) }] : []; } catch { return []; }
@@ -56,8 +61,7 @@ export function createTrust({ discovery, connections, now }) {
       c = await published(value.iss, COOL); keys = reach(value, c);
       if (!keys.length && now() - c.at >= COOL) throw unavailable("The provider's keys cannot be read at the moment."); // an old copy suspends nobody
     }
-    const same = keys.length === value.pinned.length && keys.every(k => value.pinned.some(p => thumbprint(p) === thumbprint(k) && p.kid === k.kid));
-    if (same || !c.keys.length) return keys;
+    if (marks(keys) === marks(value.pinned) || !c.keys.length) return keys;
     await connections.update(id, value.grant, v => {
       const reached = reach(v, c); // from what is pinned at this moment
       if (reached.length) v.pinned = reached; else v.suspended = "keys";

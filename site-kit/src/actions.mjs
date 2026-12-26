@@ -8,6 +8,7 @@ const MCP = "2026-07-28", META = "io.modelcontextprotocol/", HOUR = 3600_000, MA
 const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v);
 /** The same text for the same value, whatever the order of the members. */
 const stable = v => Array.isArray(v) ? `[${v.map(stable)}]` : isObject(v) ? `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${stable(v[k])}`)}}` : JSON.stringify(v) ?? "null";
+const deeper = (v, than) => v !== null && typeof v === "object" && (than === 0 || Object.values(v).some(x => deeper(x, than - 1)));
 const levels = v => v === null || typeof v !== "object" ? 0 : 1 + Math.max(0, ...Object.values(v).map(levels));
 
 /** Throw this from an action that did nothing and will not. Its text goes to the agent's owner. */
@@ -48,8 +49,9 @@ export function createActions({ store, connections, trust, now, clientId, url, a
     const id = connectionId(c.iss, c.sub), live = r => r && r.value.scopes.includes("agent:act") && !suspendedNow(r.value, now());
     const held = await connections.get(id);
     if (!live(held) || !verifiedBy(token, await trust.keysFor(held, h.kid))) return null;
-    const still = await connections.get(id); // it may have ended while the keys were read
-    if (!live(still) || still.value.grant !== held.value.grant) return null;
+    // It may have ended while the keys were read. And its account must show it: a connection that nobody sees, nobody can end.
+    const still = await connections.ofAccount(held.value.account);
+    if (!live(still) || still.id !== id || still.value.grant !== held.value.grant) return null;
     // Used up only now, so that nobody but the signer can spend a jti.
     if (!await store.create("jti", sha256(JSON.stringify([c.iss, c.jti])), {}, { expiresAt: (c.exp + 2 * SKEW + 1) * 1000 })) return null;
     return { held: still, claims: c };
@@ -101,6 +103,7 @@ export function createActions({ store, connections, trust, now, clientId, url, a
 
     // One execution for each (iss, sub, approval_id): whoever creates the record runs the action (8.3).
     const { held, claims } = who, name = m.params.name, args = m.params.arguments ?? {};
+    if (deeper(args, 16)) return reply(say("The action was not run. arguments: too many levels.", true)); // no definition here allows it
     const key = sha256(JSON.stringify([claims.iss, claims.sub, claims.approval_id])), what = sha256(stable([name, args]));
     const busy = () => refuse(409, 40902, "The first request is still running", { reason: "approval_in_progress" });
     const first = await store.create("approval", key, { what, name, args, account: held.value.account, since: now() }, { at: now() + 10 * 60_000 }); // no expiry until it is settled
