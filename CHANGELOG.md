@@ -4,6 +4,12 @@
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+### Changes of 26 December 2026
+
+- Provider starter kit, not released, for multi-agent platforms: a local API with a key for each agent (`xagentconnect-provider-kit/local-api`). It gives out identifiers and closed values, and has no call that approves. `actions.propose` also takes `by`, which the approval screen shows, and answers `deadline`; `actions.get` reads one action.
+- The self-hosted program, not released: more agents (`XAC_MORE_HANDLES`), actions (`XAC_ACTIONS`) and the local API (`XAC_API_PORT`). All are off by default.
+- New example, [multi-agent](https://github.com/alanlapid/xagentconnect/tree/main/examples/multi-agent): an orchestrator with three agents. The [integration guide](https://github.com/alanlapid/xagentconnect/blob/main/docs/integration-guide.md) covers how they share a connection.
+
 ### Changes of 25 December 2026
 
 - Provider starter kit, not released: standing replies of [proposal 0002](https://github.com/alanlapid/xagentconnect/tree/main/proposals), off by default. v0.1 behaviour is unchanged.

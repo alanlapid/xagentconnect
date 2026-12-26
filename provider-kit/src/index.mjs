@@ -286,13 +286,13 @@ export function createProvider(options) {
       draft: inbox.setDraft,
     },
     /** tools: written by the site, so only for the proposing model of README.md, step 6, or your own screens. Never for the agent. */
-    actions: { tools: actions.tools, propose: inboxOnly ? async () => { throw new Error("this provider is inbox only"); } : actions.propose, list: actions.list },
+    actions: { tools: actions.tools, propose: inboxOnly ? async () => { throw new Error("this provider is inbox only"); } : actions.propose, list: actions.list, get: actions.get },
     /** Only with `standing`. Your own software may end a run or revoke a permission. It cannot create one or start a run (5.4). */
     ...(standing ? { standing: { endRun: standing.endRun, revoke: standing.revoke, records: standing.records } } : {}),
     /** Ends every connection and deletes what the kit holds about a person. */
     async eraseOwner(ownerId) {
       for (const c of await connections.list(ownerId)) await connections.end(c.id, "owner");
-      for (const kind of ["task", "proposal", "tools", "connection", "event", "standing", "standing-record", "standing-job"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) await store.take(kind, r.id);
+      for (const kind of ["task", "proposal", "tools", "connection", "event", "standing", "standing-record", "standing-job", "instruction", "api-key"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) await store.take(kind, r.id);
     },
   };
 }

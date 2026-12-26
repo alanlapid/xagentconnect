@@ -3,6 +3,7 @@
 To build a provider, start from [../provider-kit/](../provider-kit/). What is here is for reading and testing.
 
 - `demo/`: a runnable demonstration of the whole flow in a browser (`npm run demo`). See [demo/README.md](demo/README.md). Not production-safe.
+- `multi-agent/`: an orchestrator with three agents beside the starter kit, over its local API. The person approves, the work waits parked, and one agent writes to another person's. See [multi-agent/README.md](multi-agent/README.md).
 - `wire/`: one example of each wire format, matching `../schemas/` (see [SCHEMAS.md](../SCHEMAS.md)). Keys, tokens and signatures in them are placeholders.
 - `provider.mjs`, `site.mjs`: **test fixtures for the checker. They do not conform to the specification and are not safe to deploy.** The provider has no consent screen or approval, and its OAuth endpoints refuse everything: it cannot hold a connection, so a run against it covers only what a provider publishes. The site has no OAuth client, key fetching or pinning, persistent replay record or authorization of its own.
 

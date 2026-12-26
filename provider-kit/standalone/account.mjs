@@ -9,7 +9,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 const MINUTE = 60_000, HOUR = 60 * MINUTE, CHALLENGE = 5 * MINUTE;
 /** A recovered passkey waits this long before it can approve anything. */
 export const RECOVERY_DELAY = 72 * HOUR;
-const OWNER = "owner";
+export const OWNER = "owner";
 
 export const CREATE_SCRIPT = `"use strict";
 const bytes = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
@@ -27,7 +27,8 @@ button.addEventListener("click", async () => {
 });
 `;
 
-export function createAccount({ store, origin, rpId, name, handle, now = Date.now, secure = true, notify = async () => {}, onError = (e, where) => console.error(`[xagentconnect] ${where}: ${e.message}`), layout, asset }) {
+/** handles: more agents of the same person. asks: there is a page /ask. */
+export function createAccount({ store, origin, rpId, name, handle, handles = [], asks = false, now = Date.now, secure = true, notify = async () => {}, onError = (e, where) => console.error(`[xagentconnect] ${where}: ${e.message}`), layout, asset }) {
   const cookie = secure ? "__Host-xac" : "xac", sha = v => createHash("sha256").update(v).digest();
   const get = async () => (await store.get("account", OWNER)) ?? { value: { passkeys: [], discoverable: true }, version: 0 };
   async function change(fn) {
@@ -37,6 +38,9 @@ export function createAccount({ store, origin, rpId, name, handle, now = Date.no
     }
     throw new Error("the account is changing too often");
   }
+
+  /** Can sites find this handle? */
+  const found = (a, h) => h === handle ? a.discoverable : !a.hidden?.includes(h);
 
   // --- codes from the terminal: whoever can run commands on this machine is the owner ----------------
   async function code() { const c = random(15); await store.take("setup", OWNER); await store.create("setup", OWNER, { hash: sha256(c) }, { expiresAt: now() + HOUR }); return c; }
@@ -99,7 +103,7 @@ export function createAccount({ store, origin, rpId, name, handle, now = Date.no
   const html = (title, body, script, status = 200, headers = {}) => new Response(layout(title, body + (script ? `<script src="${script}"></script>` : "")), { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff",
     "x-frame-options": "DENY", "referrer-policy": "same-origin", "content-security-policy": "default-src 'none'; style-src 'self'; script-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'", ...headers } });
   const go = (location, headers = {}) => new Response(null, { status: 303, headers: { location, "cache-control": "no-store", ...headers } });
-  const safe = next => /^\/(authorize\?|connections(\/|$))/.test(next ?? "") ? next : "/connections/";
+  const safe = next => /^\/(authorize\?|connections(\/|$)|ask$)/.test(next ?? "") ? next : "/connections/";
   const date = t => new Date(t).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 
   async function fetch(request, form, { ip } = {}) {
@@ -135,12 +139,12 @@ export function createAccount({ store, origin, rpId, name, handle, now = Date.no
     }
     const me = await owner(request); if (!me) return go("/account/signin");
     const usable = account.passkeys.filter(x => !(x.usableFrom > now()));
-    if (!post && p === "/account") return html("Your account", `<p><b>${esc(handle)}</b></p><p><a href="/connections/">Messages and connected sites</a></p>
+    if (!post && p === "/account") return html("Your account", `<p><b>${esc(handle)}</b></p><p><a href="/connections/">Messages and connected sites</a></p>${asks ? `<p><a href="/ask">Tell your agent what to do</a></p>` : ""}
       <h2>Passkeys</h2>${account.passkeys.map(x => `<section>Added ${date(x.addedAt)}${x.id === me.passkey ? " (in use now)" : ""}${x.usableFrom > now() ? `<p><b>Recovery under way.</b> This passkey can approve from ${date(x.usableFrom)}. If this was not you, cancel it.</p>
         <form method="post" action="/account/cancel">${field("csrf", csrf(me))}${field("id", x.id)}<button>Cancel this passkey</button></form>` : ""}</section>`).join("")}
       ${me.mayAddUntil > now() ? `<form method="post" action="/account/add">${field("csrf", csrf(me))}${await createButton("Create the new passkey", "add")}</form>` : `<form method="post" action="/account/confirm">${await passkeyButton("Add a passkey", "confirm", usable)}</form>`}
-      <h2>Discovery</h2><p>Sites ${account.discoverable ? "can" : "cannot"} find ${esc(handle)}. Sites already connected keep working either way.</p>
-      <form method="post" action="/account/discovery">${field("csrf", csrf(me))}<button>${account.discoverable ? "Turn discovery off" : "Turn discovery on"}</button></form>
+      <h2>Discovery</h2>${[handle, ...handles].map(h => { const on = found(account, h); return `<p>Sites ${on ? "can" : "cannot"} find ${esc(h)}. Sites already connected keep working either way.</p>
+      <form method="post" action="/account/discovery">${field("csrf", csrf(me))}${field("handle", h)}<button>${on ? "Turn discovery off" : "Turn discovery on"}</button></form>`; }).join("")}
       <h2>Session</h2><form method="post" action="/account/signout">${field("csrf", csrf(me))}<button>Sign out</button></form>`, me.mayAddUntil > now() ? "/account/create.js" : asset);
     if (post && p === "/account/confirm") {
       try { await assertion(f.get("assertion"), "confirm", { mature: true }); } catch (e) { return failed(e); }
@@ -154,16 +158,21 @@ export function createAccount({ store, origin, rpId, name, handle, now = Date.no
       try { const passkey = await created(f.get("created"), "add"); await change(a => { a.passkeys.push(passkey); return a; }); await tell({ type: "passkey_added" }); return go("/account"); } catch (e) { return failed(e); }
     }
     if (post && p === "/account/cancel") { await change(a => ({ ...a, passkeys: a.passkeys.filter(x => !(x.id === f.get("id") && x.usableFrom > now())) })); return go("/account"); }
-    if (post && p === "/account/discovery") { await change(a => ({ ...a, discoverable: !a.discoverable })); return go("/account"); }
+    if (post && p === "/account/discovery") {
+      const h = f.get("handle") ?? handle; if (h !== handle && !handles.includes(h)) return failed(new Error("there is no such handle"));
+      await change(a => h === handle ? { ...a, discoverable: !a.discoverable } : { ...a, hidden: found(a, h) ? [...(a.hidden ?? []), h] : a.hidden.filter(x => x !== h) }); return go("/account");
+    }
     if (post && p === "/account/signout") { await store.take("session", sha256(me.session)); return go("/account/signin", { "set-cookie": `${cookie}=; Path=/; Max-Age=0${secure ? "; Secure" : ""}; HttpOnly; SameSite=Lax` }); }
     return html("Not found", "<p>There is nothing at this address.</p>", null, 404);
   }
 
-  const agent = async () => { const { value } = await get(); return value.passkeys.length ? { id: "agent-1", ownerId: OWNER, handle, discoverable: value.discoverable } : null; };
+  // The first agent keeps the id it always had. The others are named by their handle, so no id ever passes to another one.
+  const all = async () => { const { value } = await get(); return value.passkeys.length ? [handle, ...handles].map(h => ({ id: h === handle ? "agent-1" : `agent:${h}`, ownerId: OWNER, handle: h, discoverable: found(value, h) })) : []; };
+  const agent = async ok => (await all()).find(ok) ?? null;
   return {
     fetch, setupCode, recoveryCode,
     // What the kit asks for: these two objects are the whole connection between a product and the kit.
-    agents: { byHandle: async h => h === handle ? agent() : null, byId: async id => id === "agent-1" ? agent() : null, ofOwner: async () => [await agent()].filter(Boolean) },
+    agents: { byHandle: h => agent(a => a.handle === h), byId: id => agent(a => a.id === id), ofOwner: all },
     auth: { rpId, owner, signInUrl: next => `/account/signin?next=${encodeURIComponent(next)}`, passkeys: async () => (await get()).value.passkeys },
   };
 }

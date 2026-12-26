@@ -64,7 +64,7 @@ ${esc(draft ?? "")}</textarea><button class="main">Review reply</button></form>$
 <section><p>In answer to what ${esc(siteHost)} wrote:</p><pre>\n${inert(text, { lines: true })}</pre></section>
 ${decision({ action: `${path}/messages/${id}/send`, fields, options, yes: "Send with passkey", no: "Do not send" })}`, true),
 
-    proposal: ({ id, siteHost, origin, tool, title, description, args: value, typed, instruction, say, result, fields, options }) => layout(options ? "Approve this action?" : "Action", `<section><p>Site: ${host(siteHost)}<br>Action: <b>${esc(tool)}</b></p>
+    proposal: ({ id, siteHost, origin, tool, title, description, args: value, typed, instruction, by, say, result, fields, options }) => layout(options ? "Approve this action?" : "Action", `<section><p>Site: ${host(siteHost)}<br>Action: <b>${esc(tool)}</b>${by ? `<br><small>Prepared by your agent ${esc(by)}</small>` : ""}</p>
 ${options ? "" : `<p role="status"><b>${esc(say)}</b></p>`}<h2>Exactly this ${options ? "will be sent" : "was in it"}</h2>${args(value, typed)}</section>
 <section><p>Your instruction:</p><pre>\n${inert(instruction, { lines: true })}</pre></section>
 <section><p>What ${esc(siteHost)} says the action does. This is the site’s claim:</p><pre>\n${inert([title, description].filter(Boolean).join("\n"), { lines: true }) || "Nothing."}</pre></section>

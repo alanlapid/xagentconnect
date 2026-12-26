@@ -5,7 +5,9 @@
 //   XAC_DRAFT_URL    optional. Receives { untrustedText } when you press "Suggest a reply", and answers { text }.
 //                    It MUST be a model call with no tools, no private data and no memory, because a stranger wrote that text.
 //                    Never point it at your agent's normal chat.
-//   XAC_ADAPTER_TOKEN  sent to both as a bearer token.
+//   XAC_PROPOSE_URL  optional, for actions. Receives { instruction, untrustedTools }: your words and the actions of that one
+//                    site, which the site describes. Answers { tool, args }. The same rule: no tools, no private data, no memory.
+//   XAC_ADAPTER_TOKEN  sent to all of them as a bearer token.
 const post = async (url, body) => {
   const r = await fetch(url, { method: "POST", redirect: "error", signal: AbortSignal.timeout(60_000), body: JSON.stringify(body),
     headers: { "content-type": "application/json", ...(process.env.XAC_ADAPTER_TOKEN ? { authorization: `Bearer ${process.env.XAC_ADAPTER_TOKEN}` } : {}) } });
@@ -19,3 +21,4 @@ export const draft = process.env.XAC_DRAFT_URL ? async ({ untrustedText }) => {
   if (typeof text !== "string") throw new Error("the draft address must answer { text }");
   return text;
 } : undefined;
+export const propose = process.env.XAC_PROPOSE_URL ? async ({ instruction, untrustedTools }) => (await post(process.env.XAC_PROPOSE_URL, { instruction, untrustedTools })).json() : undefined;
