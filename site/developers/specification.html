@@ -247,7 +247,8 @@ proposal.</td>
 verifies the user, performed for this one decision: for example a <a
 href="https://www.w3.org/TR/webauthn-3/">WebAuthn</a> assertion
 requested with user verification <code>required</code>, where the
-provider checks the challenge and the UV flag.</td>
+provider checks the challenge and the UV flag. Its challenge MUST expire
+no later than 5 minutes after it is issued.</td>
 </tr>
 <tr class="odd">
 <td><strong>Sensitive action</strong></td>
@@ -292,6 +293,10 @@ and calls. Moving to another one takes a new connection (6.5).</li>
 </ul>
 <h3 id="22-changes-to-this-draft">2.2 Changes to this draft</h3>
 <ul>
+<li><strong>26 December 2026.</strong> The challenge of a fresh user
+verification expires no later than 5 minutes after it is issued (1),
+because the text required a single-use challenge and set no lifetime for
+it. The starter kit already did this.</li>
 <li><strong>24 December 2026.</strong> (a)
 <code>agent_actions_mcp_url</code> has no query and no fragment, because
 the signed <code>htu</code> does not cover them (5, 8.1). (b) A refused
@@ -2356,7 +2361,7 @@ Agent button</a></li></ul></nav></div>
 </main>
 <footer><div class="wrap">
 <p>xAgentConnect: an open specification for the agent web. Text CC BY 4.0, code and examples Apache-2.0.</p>
-<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-24">24 December 2026</time>.</p>
+<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-26">26 December 2026</time>.</p>
 <p class="foot"><a href="/developers/quickstart">Build with your AI</a> <a href="/llms.txt">llms.txt</a> <a href="/ask.txt">ask.txt</a> <a href="/governance">Governance</a> <a href="/trust">Trust</a> <a href="/articles">Articles</a> <a href="https://doi.org/10.5281/zenodo.25609919" rel="noopener noreferrer">Position paper</a> <a href="https://doi.org/10.5281/zenodo.25609142" rel="noopener noreferrer">Design paper</a> <a href="/directory">Providers</a> <a href="/developers/specification.md">This page in Markdown</a></p>
 <p class="foot legalfoot" lang="en"><a href="/legal">Legal notice</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/cookies">Cookies</a> <a href="/trademarks">Trademarks</a> <a href="/licences">Licences</a> <a href="/report-vulnerability">Report a vulnerability</a></p>
 </div></footer>

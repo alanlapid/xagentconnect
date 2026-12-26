@@ -8,6 +8,7 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 ## Changes of 26 December 2026
 
+- Specification 2.2: the challenge of a fresh user verification expires no later than 5 minutes after it is issued. The starter kit already did this.
 - Provider starter kit `0.1.0-preview.3` on npm (`npm install xagentconnect-provider-kit@preview`). It has what is listed for the kit on 25 and 26 December. Still a preview, not yet for production use.
 - Drafts for v0.2, open for comments, optional and off by default. Nothing in v0.1 changes.
   - [Proposal 0003](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revocation-acknowledgement.md): the site is told that a connection ended, and answers `received`, `stopped` or `already_executed`.

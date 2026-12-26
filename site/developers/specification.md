@@ -52,7 +52,7 @@ The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RE
 | **Action** | An MCP tool offered by a site. |
 | **Proposal** | A specific tool call with specific arguments, held by the provider until the owner decides. |
 | **Approval** | The owner's decision, made at the provider, to execute one proposal. |
-| **Fresh user verification** | Phishing-resistant authentication in which the authenticator verifies the user, performed for this one decision: for example a [WebAuthn] assertion requested with user verification `required`, where the provider checks the challenge and the UV flag. |
+| **Fresh user verification** | Phishing-resistant authentication in which the authenticator verifies the user, performed for this one decision: for example a [WebAuthn] assertion requested with user verification `required`, where the provider checks the challenge and the UV flag. Its challenge MUST expire no later than 5 minutes after it is issued. |
 | **Sensitive action** | A decision classed as sensitive under 8.2.1. |
 
 ### 2.1 Versions and unknown members
@@ -65,6 +65,7 @@ The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RE
 
 ### 2.2 Changes to this draft
 
+- **26 December 2026.** The challenge of a fresh user verification expires no later than 5 minutes after it is issued (1), because the text required a single-use challenge and set no lifetime for it. The starter kit already did this.
 - **24 December 2026.** (a) `agent_actions_mcp_url` has no query and no fragment, because the signed `htu` does not cover them (5, 8.1). (b) A refused repeat after a request that may have reached the site is reported to the owner as "outcome unknown", never as refused (8.5). (c) Section 15 says that a first implementation passed the checker. Only a site that used a query there has to change its address; no message or call has a new form. The initiator made these corrections on the first day of the draft, and they are open to comment like the rest.
 - **24 December 2026, retries and site keys.** (a) A side that cannot serve a request for the moment says so with `503` and `Retry-After`, and the caller waits accordingly (2.3, 6.4), because the text did not say how to tell a passing fault from a refusal. (b) A provider fetches a site's keys again once its copy is more than 1 hour old, so that a key a site removes stops working sooner; the limit of 24 hours stays (5). Apart from one rule, that a key gone from a freshly fetched set verifies nothing (5), these are recommendations: no message has a new form, and what passed the checker before still passes it. The initiator made these changes directly, and they are open to comment like the rest.
 
