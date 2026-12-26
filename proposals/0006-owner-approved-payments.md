@@ -56,6 +56,7 @@ A payment is always sensitive (v0.1, 8.2.1), and all of v0.1, 8.2 applies. In ad
 - The approval is bound to the hash of the signed offer. It is for **one** payment, and ends with the offer or after 15 minutes, whichever comes first.
 - **Any change needs a new offer and a new approval**, even a lower total.
 - A model may find and compare. It MUST NOT approve, sign or choose how to pay.
+- **Checked again at the last moment** (added 26 December 2026). Immediately before it acts on an approval, by opening the checkout or starting the payment protocol, the provider MUST check at its own source, not in a cached copy, that the approval has not been withdrawn and the connection to the site has not been revoked. If it cannot check, it MUST NOT act. It records when it checked and when it acted.
 - With [proposal 0001](0001-verifiable-owner-approval.md), the site can check a statement signed with the owner's passkey. Without it, the approval is the provider's word (v0.1, 9), and the site MUST treat it so.
 
 ## 5. The payment
@@ -102,6 +103,7 @@ Purchases say a lot about a person. The provider keeps the offer, the decision a
 4. Can one signed offer serve AP2, UCP and ACP, or should each keep its own format and be shown the same way?
 5. How are totals handled that are not known in advance, such as deposits, tips and weighed goods?
 6. Which conformance cases can a checker observe without moving real money?
+7. How old may an authority check be for a party that verifies it on its own, away from the provider? The check in section 4 does not cover that. Miroslav Milenkovic asks this in [ITU FG-TIDA use case 71](https://github.com/fg-tida-wg0/use-cases/issues/71).
 
 ## 9. Credits
 
