@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Execution receipt, decoded",
+  "$comment": "Proposal 0004, section 4. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "type": "object",
+  "required": [
+    "header",
+    "claims"
+  ],
+  "properties": {
+    "header": {
+      "type": "object",
+      "required": [
+        "typ",
+        "alg",
+        "kid"
+      ],
+      "properties": {
+        "typ": {
+          "const": "agent-receipt+jwt"
+        },
+        "alg": {
+          "const": "ES256"
+        },
+        "kid": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "claims": {
+      "type": "object",
+      "required": [
+        "iss",
+        "aud",
+        "sub",
+        "iat",
+        "jti",
+        "approval_id",
+        "asked",
+        "approved",
+        "executed",
+        "recipients"
+      ],
+      "properties": {
+        "iss": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "aud": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "sub": {
+          "type": "string",
+          "minLength": 1
+        },
+        "iat": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "jti": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approval_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "asked": {
+          "type": "object",
+          "required": [
+            "body_sha256"
+          ],
+          "properties": {
+            "body_sha256": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$"
+            }
+          }
+        },
+        "approved": {
+          "type": "object",
+          "required": [
+            "evidence"
+          ],
+          "properties": {
+            "evidence": {
+              "enum": [
+                "webauthn-1",
+                "provider_statement"
+              ]
+            },
+            "statement_sha256": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$"
+            }
+          }
+        },
+        "executed": {
+          "type": "object",
+          "required": [
+            "status",
+            "at",
+            "tool",
+            "arguments"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "done",
+                "not_done",
+                "awaiting_confirmation",
+                "unknown"
+              ]
+            },
+            "at": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "tool": {
+              "type": "string",
+              "minLength": 1
+            },
+            "arguments": {
+              "type": "object"
+            },
+            "reference": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "recipients": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "value"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "value": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -8,7 +8,7 @@ const COMPILE = 50_000; // steps of building patterns, for a whole list of tools
 const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v);
 const kind = v => v === null ? "null" : Array.isArray(v) ? "array" : typeof v;
 const size = v => Number.isInteger(v) && v >= 0;
-const same = (a, b) => {
+export const same = (a, b) => {
   if (kind(a) !== kind(b)) return false;
   if (Array.isArray(a)) return a.length === b.length && a.every((x, i) => same(x, b[i]));
   if (isObject(a)) { const k = Object.keys(a); return k.length === Object.keys(b).length && k.every(x => Object.hasOwn(b, x) && same(a[x], b[x])); }

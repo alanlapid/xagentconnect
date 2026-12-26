@@ -1,20 +1,27 @@
 // Actions: reading a site's tools, proposals, the owner's approval, and the signed call with its retries (section 8).
-import { random, sha256, signJwt } from "./jose.mjs";
+import { decodeJwt, random, sha256, signJwt } from "./jose.mjs";
 import { isStorable } from "./store.mjs";
-import { depth, parseStrict, problemWith, usableTools } from "./schema.mjs";
+import { depth, parseStrict, problemWith, same, usableTools } from "./schema.mjs";
 import { typedBy } from "./pages.mjs";
 import { createQueue } from "./queue.mjs";
 import { isEventStream, sseReader, sseResponse } from "./sse.mjs";
 import { refuse } from "./sites.mjs";
+import { MAX_RECEIPT, readReceipt, RECEIPT, RECEIPT_REQUEST } from "./receipts.mjs";
 
-const SECOND = 1000, MINUTE = 60 * SECOND, DAY = 24 * 60 * MINUTE;
+const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
 const LEASE = 5 * MINUTE; // more than one step of a call can take
 const META = "io.modelcontextprotocol/", MCP = "2026-07-28", MAX_CALL = 15 * MINUTE, MAX_LIST = 2 * 1024 * 1024;
+const PROOF = "com.xagentconnect/approval-proof", MAX_STATEMENT = 32 * 1024, STATEMENT_ROOM = 2 * 1024; // proposal 0001, 6.1
 
 const SAY = { pending: "Waiting for you", approved: "Approved, being sent", sent: "Done", site_error: "The site reported an error", refused: "The site refused it. Nothing was run", not_sent: "Not sent",
   unknown: "Outcome unknown. The site may have done it: check there", cancelled: "Cancelled", rejected: "You refused it", expired: "Expired" };
+/** Has a value an integer that JSON parsers do not keep exactly? It may not be signed (0001, section 7). */
+const inexact = v => typeof v === "number" ? Number.isInteger(v) && !Number.isSafeInteger(v) : v !== null && typeof v === "object" && Object.values(v).some(inexact);
+/** The same text for the same JSON value, whatever the order of its members. */
+const stable = v => Array.isArray(v) ? `[${v.map(stable)}]` : v !== null && typeof v === "object" ? `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${stable(v[k])}`)}}` : JSON.stringify(v);
+
 const WHY = { tool_changed: "the site changed this action", connection_ended: "the connection ended", late: "the approval ran out", list_failed: "the site’s actions could not be read again" };
-export const say = p => SAY[p.status] + (!p.why ? "." : p.status === "unknown" ? `. It was not sent again, because ${WHY[p.why]}.` : `: ${WHY[p.why]}.`);
+export const say = p => p.status === "sent" && p.receipt?.state === "valid" && p.receipt.status === "awaiting_confirmation" ? "Not done yet. The site waits for a confirmation there." : SAY[p.status] + (!p.why ? "." : p.status === "unknown" ? `. It was not sent again, because ${WHY[p.why]}.` : `: ${WHY[p.why]}.`);
 
 /** The JSON-RPC response to request 1, in a JSON body or an event stream. undefined: it did not arrive. */
 export function rpcAnswer(type, text) {
@@ -42,13 +49,14 @@ export function meaning(r) {
   return status === 429 || status >= 500 ? { again: true } : { final: "refused" };
 }
 
-export function createActions({ path, store, issuer, name, now, keys, sites, connections, fetch, pages, respond, verify, emit, allowTool, onError }) {
+export function createActions({ path, store, issuer, name, now, keys, sites, connections, fetch, pages, respond, verify, emit, allowTool, onError, experimental }) {
   // --- one signed request (8.1, 8.3) ----------------------------------------------------------------
+  const bodyOf = (method, params, meta) => Buffer.from(JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: { ...params, _meta: { [`${META}protocolVersion`]: MCP, [`${META}clientInfo`]: { name, version: "0.1" }, [`${META}clientCapabilities`]: {}, ...meta } } }));
   /** until: when the approval ends. Looked at last, when all that takes time is done. */
-  async function call(id, c, method, params = {}, claims = {}, until = Infinity) {
-    const url = (await sites.site(c.clientId)).mcpUrl; // from metadata that is never older than 24 hours
+  async function call(id, c, method, params = {}, claims = {}, until = Infinity, meta = {}) {
+    const s = await sites.site(c.clientId), url = s.mcpUrl; // from metadata that is never older than 24 hours
     if (!url) throw Object.assign(new Error("the site offers no actions now"), { final: true });
-    const body = Buffer.from(JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: { ...params, _meta: { [`${META}protocolVersion`]: MCP, [`${META}clientInfo`]: { name, version: "0.1" }, [`${META}clientCapabilities`]: {} } } }));
+    const body = bodyOf(method, params, meta);
     const t = Math.floor(now() / 1000), target = new URL(url); target.search = target.hash = "";
     const token = await signJwt(keys.current(), "agent-call+jwt", { iss: issuer, aud: c.clientId, sub: c.sub, iat: t, exp: t + 60, jti: random(18), htm: "POST", htu: target.href, body_sha256: sha256(body), ...claims });
     if (!await connections.usable(id, c.grantId)) throw Object.assign(new Error("the connection ended"), { final: true });
@@ -56,7 +64,7 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     const read = sseReader(1), r = await fetch(url, { method: "POST", body, timeout: 30 * SECOND, limit: 256 * 1024, onText: (piece, headers) => isEventStream(headers.get("content-type")) && !!read(piece),
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": MCP, "mcp-method": method, ...(params.name ? { "mcp-name": params.name } : {}) } });
     const after = r.headers.get("retry-after"), seconds = after === null ? 0 : /^\d{1,9}$/.test(after.trim()) ? Number(after) : Math.max(0, (Date.parse(after) - now()) / SECOND) || 0;
-    return { status: r.status, answer: rpcAnswer(r.headers.get("content-type"), r.text), after: seconds * SECOND, length: r.text.length };
+    return { status: r.status, answer: rpcAnswer(r.headers.get("content-type"), r.text), after: seconds * SECOND, length: r.text.length, receipts: s.receipts };
   }
 
   // --- the site's tools (8.1) -----------------------------------------------------------------------
@@ -73,7 +81,12 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
       cursor = result.nextCursor; // an empty string is a cursor like any other
       if (cursor === undefined || cursor === null) break;
     }
-    const tools = usableTools(all, tool => allowTool({ host: c.host, tool })).map(tool => ({ hash: hashOf(tool), tool }));
+    const tools = usableTools(all, tool => allowTool({ host: c.host, tool })).map(tool => {
+      if (!c.proofKey) return { hash: hashOf(tool), tool };
+      // The owner's passkey will sign the whole definition as the site serves it, so every member of it counts (0001, 6.1).
+      const whole = all.find(t => t?.name === tool.name), text = stable(whole);
+      return text.length <= 64 * 1024 && isStorable(text) && depth(whole, 33) <= 32 ? { hash: sha256(text), tool, whole } : null;
+    }).filter(Boolean);
     await connections.keepTools(id, c, tools);
     // A proposal made from a definition that is no longer there cannot be approved any more (8.2 rule 3).
     for (const p of await store.list("proposal", c.ownerId, 200)) if (p.value.connection === id && p.value.status === "pending" && !tools.some(t => t.hash === p.value.toolHash)) await settle(p.id, "pending", "cancelled", { why: "tool_changed" });
@@ -112,10 +125,14 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     if (!isStorable(JSON.stringify(value))) throw refuse(400, "The arguments hold characters that cannot be shown.");
     if (Buffer.byteLength(JSON.stringify(value)) > 8 * 1024) throw refuse(400, "The arguments are larger than 8 KB.");
     const problem = problemWith(found.tool.inputSchema, value); if (problem) throw refuse(400, `The arguments do not fit the action. ${problem}.`);
+    if (c.proofKey) {
+      if (inexact(value) || inexact(found.whole)) throw refuse(400, "A number is too large to be signed exactly.");
+      if (Buffer.byteLength(JSON.stringify([found.whole, value])) > MAX_STATEMENT - STATEMENT_ROOM) throw refuse(400, "The action and its arguments are too large to be signed.");
+    }
     const waiting = (await store.list("proposal", ownerId, 500)).filter(p => p.value.connection === connectionId && p.value.grantId === c.grantId && p.value.status === "pending" && p.value.until > now()).length;
     if (waiting >= 10) throw refuse(429, "Ten actions for this site are waiting already.");
     const id = random(18), { title, description } = found.tool;
-    const p = { ownerId, connection: connectionId, grantId: c.grantId, host: c.host, clientId: c.clientId, tool: toolName, title, description, toolHash: found.hash, args: value, instruction, status: "pending", at: now(), until: now() + 7 * DAY };
+    const p = { ownerId, connection: connectionId, grantId: c.grantId, host: c.host, clientId: c.clientId, tool: toolName, title, description, toolHash: found.hash, args: value, instruction, status: "pending", at: now(), until: now() + 7 * DAY, ...(c.proofKey ? { proofKey: c.proofKey, whole: found.whole, sub: c.sub } : {}) };
     await store.create("proposal", id, p, proposalOptions(p));
     await emit({ type: "proposal", ownerId, connectionId, proposalId: id });
     return { id, url: `${issuer}${path}/proposals/${id}` };
@@ -133,10 +150,17 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
   }
   const binding = (id, p) => [id, p.grantId, p.tool, p.toolHash, sha256(JSON.stringify(p.args))];
 
+  /** The passkey of the site signs all of this, as these bytes (0001, 6.1). A new one each time the page is opened. */
+  function statement(p) {
+    const iat = Math.floor(now() / 1000), approvalId = random(18);
+    const bytes = Buffer.from(JSON.stringify({ type: "urn:agent-handle:approval:1", iss: issuer, aud: p.clientId, sub: p.sub, approval_id: approvalId, tool: p.whole, arguments: p.args, iat, exp: iat + MAX_CALL / SECOND, nonce: random() }));
+    return [bytes, { approvalId, deadline: (iat * SECOND) + MAX_CALL }];
+  }
+
   async function page(owner, id) {
-    const p = await current(owner.id, id);
+    const p = await current(owner.id, id), ask = () => p.proofKey ? verify.statement(owner, "approve", binding(id, p), p.proofKey, ...statement(p)) : verify.options(owner, "approve", binding(id, p));
     return respond.page(pages.proposal({ id, siteHost: p.host, origin: new URL(p.clientId).origin, tool: p.tool, title: p.title, description: p.description, args: p.args, typed: typedBy(p.instruction), instruction: p.instruction,
-      say: say(p), result: p.result, fields: {}, options: p.status === "pending" ? await verify.options(owner, "approve", binding(id, p)) : undefined }));
+      say: say(p), result: p.result, whole: p.whole, receipt: p.receipt, record: !!(p.proof || p.receipt?.jws), fields: {}, options: p.status === "pending" ? await ask() : undefined }));
   }
 
   /** The owner's decision. The kit keeps no reviews of tools, so every action counts as sensitive and needs the passkey (8.2.1). */
@@ -147,9 +171,11 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
       if (form.get("answer") !== "refuse") return there;
       await settle(id, "pending", "rejected"); return there;
     }
-    await verify.check(owner, "approve", binding(id, p), form.get("assertion"));
+    const signed = await verify.check(owner, "approve", binding(id, p), form.get("assertion"), p.proofKey);
+    let more = { approvalId: random(18) };
+    if (p.proofKey) { const { authenticatorData, clientDataJSON, signature } = JSON.parse(form.get("assertion")); more = { approvalId: signed.approvalId, deadline: signed.deadline, proof: { type: "webauthn-1", statement: signed.statement, authenticatorData, clientDataJSON, signature } }; }
     // This one write is the approval. Whoever makes it sends the call; a second submission finds another status.
-    if (!await settle(id, "pending", "approved", { approvedAt: now(), approvalId: random(18), attempts: 0 })) return there;
+    if (!await settle(id, "pending", "approved", { approvedAt: now(), attempts: 0, ...more })) return there;
     await store.create("job", `call:${id}`, { type: "call", proposal: id }, { at: now() });
     await jobs.run(`call:${id}`).catch(e => onError(e, "call"));
     return there;
@@ -159,10 +185,11 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
   /** One step of an approved call. Answers when to come back, or undefined when it is over. */
   async function stepCall(id) {
     const p = (await store.get("proposal", id))?.value;
+    if (p?.receipt?.state === "unchecked") return checkReceipt(id, p);
     if (p?.status !== "approved") return;
     const over = (status, more) => settle(id, "approved", status, more).then(() => undefined);
     if (finished.has(id)) return finish(id, ...finished.get(id)); // answered, and only the record of it is missing
-    const c = await connections.usable(p.connection, p.grantId), deadline = p.approvedAt + MAX_CALL;
+    const c = await connections.usable(p.connection, p.grantId), deadline = Math.min(p.deadline ?? Infinity, p.approvedAt + MAX_CALL);
     // Once a request has left, only an answer says what happened.
     if (!c || now() >= deadline) return over(p.attempts ? "unknown" : c ? "expired" : "cancelled", p.attempts ? {} : { why: c ? "late" : "connection_ended" });
     const again = (n, after = 0) => { const next = now() + Math.max(waitAfter(n), after); return next < deadline ? next : over("unknown"); };
@@ -175,9 +202,11 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
       return again(p.attempts + unread, e.after);
     }
     if (!tools.some(t => t.hash === p.toolHash)) return over(p.attempts ? "unknown" : "cancelled", { why: "tool_changed" });
-    if (!await settle(id, "approved", "approved", { attempts: p.attempts + 1 })) return;
+    const params = { name: p.tool, arguments: p.args }, meta = { ...(p.proof ? { [PROOF]: p.proof } : {}), ...(experimental.receipts ? { [RECEIPT_REQUEST]: "execution-1" } : {}) };
+    // Written down before the request leaves: a receipt has to name one of the requests that were sent.
+    if (!await settle(id, "approved", "approved", { attempts: p.attempts + 1, ...(experimental.receipts ? { bodies: [...new Set([...(p.bodies ?? []), sha256(bodyOf("tools/call", params, meta))])] } : {}) })) return;
     let r;
-    try { r = await call(p.connection, c, "tools/call", { name: p.tool, arguments: p.args }, { approval_id: p.approvalId }, deadline); }
+    try { r = await call(p.connection, c, "tools/call", params, { approval_id: p.approvalId }, deadline, meta); }
     catch (e) {
       if (e.late) return over(p.attempts ? "unknown" : "expired", p.attempts ? {} : { why: "late" }); // reading the list took what was left of the 15 minutes
       if (e.final || e.code === "too_large") return over(e.final && !p.attempts ? "not_sent" : "unknown"); // anything else: no answer
@@ -185,7 +214,7 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     const m = meaning(r);
     // A refused repeat says nothing about an earlier request that got no answer: the site may have run that one.
     // `notRun` counts the requests that a 429 answered: those were not run (8.5).
-    if (m.final) return finish(id, m.final === "refused" && p.attempts > (p.notRun ?? 0) ? "unknown" : m.final, m.result ? { result: resultText(m.result) } : {});
+    if (m.final) return finish(id, m.final === "refused" && p.attempts > (p.notRun ?? 0) ? "unknown" : m.final, m.result ? { result: resultText(m.result), ...receiptOf(m.result, r) } : {});
     if (r?.status === 429) await settle(id, "approved", "approved", { notRun: (p.notRun ?? 0) + 1 });
     return again(p.attempts + 1 + (p.unread ?? 0), r?.after);
   }
@@ -196,7 +225,44 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     try { await settle(id, "approved", status, more); }
     catch (e) { onError(e, "result"); if (more.result === undefined) throw e; return finish(id, status, {}); }
     finished.delete(id);
+    if (more.receipt?.state === "unchecked") return checkReceipt(id, (await store.get("proposal", id))?.value); // the call is over; this piece of work goes on for the receipt
   }
+
+  // --- the site's receipt (proposal 0004) --------------------------------------------------------------
+  function receiptOf(result, r) {
+    if (!experimental.receipts) return {};
+    const jws = result._meta?.[RECEIPT];
+    if (jws === undefined) return r.receipts ? { receipt: { state: "missing" } } : {}; // it says that it gives them
+    return { receipt: typeof jws === "string" && jws.length <= MAX_RECEIPT && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(jws) ? { state: "unchecked", jws } : { state: "invalid", why: "form" } };
+  }
+  /** Reads the receipt with the site's keys. If they are out of reach, or do not hold this one yet, it comes back. It changes nothing about the call. */
+  async function checkReceipt(id, p) {
+    if (!p) return;
+    const c = (await connections.get(p.connection))?.value, jws = p.receipt.jws, tried = (p.receipt.tried ?? 0) + 1, since = p.receipt.since ?? now(); let read, siteKey;
+    try {
+      const { kid } = decodeJwt(jws).header, keys = await sites.keys(await sites.site(p.clientId), kid); siteKey = keys.find(k => k.kid === kid);
+      if (siteKey || now() - since > HOUR) read = readReceipt(jws, keys, { clientId: p.clientId, issuer, sub: p.sub ?? c?.sub, approvalId: p.approvalId, approvedAt: p.approvedAt, bodies: p.bodies ?? [], tool: p.tool, args: p.args, statement: p.proof?.statement, outcome: p.status }, now());
+    } catch (e) { if (!e.expected) read = { state: "invalid", why: "form" }; }
+    if (!read && now() - since > DAY) read = { state: "invalid", why: "keys" };
+    const next = await amend(id, { receipt: { jws, ...(read ? { ...read, siteKey } : { state: "unchecked", tried, since }) } });
+    if (!read) return next ? now() + Math.min(2 ** tried * SECOND, HOUR) : undefined;
+    if (next && read.state !== "valid") await emit({ type: "receipt", ownerId: p.ownerId, connectionId: p.connection, proposalId: id, state: read.state });
+  }
+  async function amend(id, change) {
+    for (let n = 0; n < 5; n++) { const held = await store.get("proposal", id); if (!held) return null; const next = { ...held.value, ...change }; if (await store.replace("proposal", id, held.version, next, proposalOptions(next))) return next; }
+    throw new Error("the action is changing too often");
+  }
+  /** Both halves of the evidence, with the keys to check them again: what the owner's passkey signed, and what the site signed. */
+  async function record(ownerId, id) {
+    const p = await current(ownerId, id), t = v => v && new Date(v).toISOString();
+    return { note: "The approval is a signature made with the passkey registered for this connection. It does not prove what the screen showed or that anybody read it. The receipt is the site's own statement. It does not prove that it is true.",
+      approval_id: p.approvalId ?? null, provider: issuer, site: p.clientId, status: p.status, asked: { at: t(p.at), instruction: p.instruction, tool: p.tool, arguments: p.args },
+      approved: p.approvalId ? { at: t(p.approvedAt), evidence: p.proof ? "webauthn-1" : "provider_statement", ...(p.proof ? { proof: p.proof, key: p.proofKey } : {}) } : null,
+      receipt: p.receipt?.jws ? { jws: p.receipt.jws, checked: p.receipt.state, site_key: p.receipt.siteKey ?? null } : null };
+  }
+  /** The calls of a grant that may have reached the site since then, newest first: what a notice asks about (proposal 0003). */
+  const approvalsOf = async (ownerId, connection, grantId, since) => (await store.list("proposal", ownerId, 500)).filter(({ value: p }) => p.connection === connection && p.grantId === grantId && p.approvalId && p.attempts > 0 && p.approvedAt >= since)
+    .slice(0, 50).map(({ id, value: p }) => ({ id, approvalId: p.approvalId, tool: p.tool, ran: ["valid", "differs"].includes(p.receipt?.state) && p.receipt.status === "done" }));
   /** Text only. Other kinds of content are named and not fetched. */
   const resultText = r => (Array.isArray(r.content) ? r.content : []).map(x => x?.type === "text" && typeof x.text === "string" ? x.text : `[${String(x?.type ?? "unknown").slice(0, 40)}]`).join("\n").slice(0, 256 * 1024);
 
@@ -212,5 +278,5 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
   /** One that is not over is looked at first: its time may have run out, or its connection may have been replaced. */
   const list = async ownerId => (await Promise.all((await store.list("proposal", ownerId, 50)).map(async ({ id, value }) => ({ id, value: ["pending", "approved"].includes(value.status) ? await current(ownerId, id).catch(() => value) : value })))).map(({ id, value: p }) => ({ id, connectionId: p.connection, host: p.host, tool: p.tool, status: p.status, say: say(p), at: p.at }));
   const tools = async (ownerId, connectionId) => { const c = (await connections.get(connectionId))?.value; return c?.ownerId === ownerId && connections.live(c) ? (await connections.toolsOf(connectionId, c) ?? []).map(t => t.tool) : []; };
-  return { propose, page, decide, tick: jobs.tick, list, tools };
+  return { propose, page, decide, tick: jobs.tick, list, tools, record, approvalsOf };
 }

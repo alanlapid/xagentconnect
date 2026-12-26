@@ -63,6 +63,24 @@ export function verifyAssertion(raw, { challenge, origin, rpId, credentials, now
   if (hash === undefined || !verify(hash, Buffer.concat([authData, sha(clientData)]), key, bytes("signature"))) throw new Error("the passkey signature is not valid");
 }
 
+// --- the owner's passkey for one site, and what it signs (proposal 0001; only with experimental.approvalProofs) ---
+/** The challenge that stands for these statement bytes (0001, 6.2). */
+export const statementChallenge = bytes => createHash("sha256").update("xac-approval-v1\0").update(bytes).digest("base64url");
+
+/** Checks a passkey that the page script has just created. The caller has consumed the challenge. Answers { credential_id, jwk }. */
+export function readCreated(raw, { challenge, origin, rpId }) {
+  const a = JSON.parse(raw), c = JSON.parse(Buffer.from(String(a.clientDataJSON), "base64url")), data = Buffer.from(String(a.authenticatorData), "base64url");
+  if (c.type !== "webauthn.create" || c.challenge !== challenge || c.origin !== origin || c.crossOrigin === true) throw new Error("the passkey was made on another page");
+  if (data.length < 55 || !data.subarray(0, 32).equals(sha(rpId))) throw new Error("the passkey is for another site");
+  if ((data[32] & 0x45) !== 0x45) throw new Error("the passkey did not verify the person"); // present, verified, and with a key
+  // The identifier and the key come from the same bytes, never from members of their own that could disagree.
+  const length = data.readUInt16BE(53), id = data.subarray(55, 55 + length), cose = data.subarray(55 + length);
+  if (!length || length > 1023 || id.length !== length || (cose[0] >> 5) !== 5) throw new Error("the passkey cannot be read");
+  const { kty, crv, x, y } = publicKey(cose).export({ format: "jwk" });
+  if (kty !== "EC" || crv !== "P-256") throw new Error("the passkey has a key of another type");
+  return { credential_id: id.toString("base64url"), jwk: { kty, crv, alg: "ES256", x, y } };
+}
+
 /** The script of the kit's pages. It runs only when the person presses a button that needs the passkey. */
 export const PAGE_SCRIPT = `"use strict";
 const bytes = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
@@ -75,6 +93,17 @@ for (const button of document.querySelectorAll("[data-passkey]")) button.addEven
   try {
     const cred = await navigator.credentials.get({ publicKey: options }), r = cred.response;
     form.elements.assertion.value = JSON.stringify({ id: cred.id, clientDataJSON: text(r.clientDataJSON), authenticatorData: text(r.authenticatorData), signature: text(r.signature) });
+    form.elements.decision.value = "approve";
+    form.submit();
+  } catch { say.textContent = "The passkey step did not finish. You can try again."; button.disabled = false; }
+});
+for (const button of document.querySelectorAll("[data-site-passkey]")) button.addEventListener("click", async () => {
+  const form = button.form, options = JSON.parse(button.dataset.sitePasskey), say = form.querySelector("[data-say]");
+  options.challenge = bytes(options.challenge); options.user.id = bytes(options.user.id);
+  button.disabled = true; say.textContent = "";
+  try {
+    const r = (await navigator.credentials.create({ publicKey: options })).response;
+    form.elements.created.value = JSON.stringify({ clientDataJSON: text(r.clientDataJSON), authenticatorData: text(r.getAuthenticatorData()) });
     form.elements.decision.value = "approve";
     form.submit();
   } catch { say.textContent = "The passkey step did not finish. You can try again."; button.disabled = false; }

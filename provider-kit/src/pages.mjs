@@ -38,21 +38,32 @@ export function createPages({ name, stylesheet, path, registrableDomain }) {
     return typed(value) ? `<pre>${text}</pre>` : `<pre><mark>${text}</mark></pre><small>Not in your instruction word for word.</small>`;
   };
   const when = t => `<time datetime="${new Date(t).toISOString()}">${new Date(t).toISOString().slice(0, 16).replace("T", " ")} UTC</time>`;
+  /** What the site signed about a call. Its texts are the site's, so they are inert like the rest. */
+  const RECEIPT = { missing: "This site says that it gives receipts, and it gave none for this action.", unchecked: "The site gave a receipt. It has not been checked yet.", invalid: "The site gave a receipt, and it does not hold for this action. Do not rely on it." };
+  const RAN = { done: "It was done.", not_done: "Nothing was done.", awaiting_confirmation: "Nothing has happened yet: the site waits for a confirmation there.", unknown: "The site cannot tell whether it was done." };
+  const receipt = (r, siteHost) => !r ? "" : `<section><h2>Receipt</h2>${RECEIPT[r.state] ? `<p>${RECEIPT[r.state]}</p>` : `<p>${host(siteHost)} signed this. It is the site’s own statement.</p>
+${r.state === "differs" ? `<p role="alert"><b>What the site says it ran is not what you approved.</b></p><h2>${inert(r.tool)}</h2>${args(r.arguments, () => true)}` : "<p>Same action and values as you approved.</p>"}<p>${RAN[r.status]}</p>${r.conflict ? "<p><b>This does not agree with the site’s answer.</b> Check there.</p>" : ""}
+${r.recipients.length ? `<table>${r.recipients.map(x => `<tr><th>${inert(x.kind)}</th><td><pre>${x.approved ? inert(x.value) : `<mark>${inert(x.value)}</mark>`}</pre>${x.approved ? "" : "<small>Not one of the values you approved. Check it.</small>"}</td></tr>`).join("")}</table>` : "<p class=\"soft\">It names no recipient.</p>"}${r.reference ? `<p>Its reference: ${inert(r.reference)}</p>` : ""}${r.unchecked ? "<p class=\"soft\">The site did not check your passkey’s signature.</p>" : ""}`}</section>`;
   const back = `<p><a href="${path}/">Back to your agent</a></p>`;
 
   return {
     layout,
-    consent: ({ siteHost, claimedName, handle, act, replaces, fields, options }) => layout("Connect this site to your agent?", `<section><p>${host(siteHost)}</p>
+    consent: ({ siteHost, claimedName, handle, act, proof, replaces, fields, options }) => layout("Connect this site to your agent?", `<section><p>${host(siteHost)}</p>
 <p class="soft">It calls itself “${inert(claimedName)}”. That is the site’s own claim. Check the address above.</p><p>Your handle: <b>${esc(handle)}</b></p></section>
 <h2>The site will be able to</h2><ul><li>Send messages to your agent, and read the replies you approve.</li>${act ? "<li>Offer actions. Each one still needs your approval.</li>" : ""}</ul>
-<p>It receives your handle, and can use it to recognise you on other sites. You can end the connection at any time.</p>${replaces ? "<p>This replaces your current connection with this site.</p>" : ""}
+<p>It receives your handle, and can use it to recognise you on other sites. You can end the connection at any time.</p>${proof === "new" ? "<p>This site asks for a passkey of its own, with which you will approve its actions. You make it in the next step.</p>" : proof === "kept" ? "<p>You keep approving its actions with the passkey you made for this site.</p>" : ""}${replaces ? "<p>This replaces your current connection with this site.</p>" : ""}
 ${decision({ action: `${path}/consent`, fields, options, yes: "Connect with passkey", no: "Do not connect" })}`, true),
 
-    home: ({ agents, connections, messages, proposals, csrf }) => layout("Your agent", `<p>${agents.map(a => `<b>${esc(a.handle)}</b>`).join(", ") || "No agent yet."}</p>
+    sitePasskey: ({ siteHost, fields, options }) => layout("Make a passkey for this site", `<section><p>${host(siteHost)}</p><p>You will use it here to approve this site’s actions. The site gets its public half, and can check each approval against it.</p>
+<p class="soft">It does not sign you in, here or there. If you lose it, end the connection and connect again.</p></section>
+<form method="post" action="${path}/consent/passkey">${hidden({ ...fields, created: "", decision: "" })}<button type="button" class="main" data-site-passkey="${esc(JSON.stringify(options))}">Make the passkey</button><button name="answer" value="refuse">Do not connect</button><p role="alert" data-say></p></form>`, true),
+
+    home: ({ agents, connections, messages, proposals, ended, csrf }) => layout("Your agent", `<p>${agents.map(a => `<b>${esc(a.handle)}</b>`).join(", ") || "No agent yet."}</p>
 <h2>Actions</h2>${proposals.length ? `<table>${proposals.map(p => `<tr><td><a href="${path}/proposals/${esc(p.id)}">${esc(p.tool)}</a> at ${esc(p.host)}</td><td>${esc(p.say)}</td></tr>`).join("")}</table>` : "<p class=\"soft\">None.</p>"}
 <h2>Messages</h2>${messages.length ? `<table>${messages.map(m => `<tr><td><a href="${path}/messages/${esc(m.id)}">From ${esc(m.host)}</a></td><td>${when(m.at)}</td><td>${m.replies ? "Answered" : m.open ? "" : "Closed"}</td></tr>`).join("")}</table>` : "<p class=\"soft\">None.</p>"}
 <h2>Connected sites</h2>${connections.length ? connections.map(c => `<section>${host(c.host)}<br><small>As ${esc(c.handle)}, since ${when(c.since)}. ${c.act ? "Messages and actions." : "Messages."}</small>
-<form method="post" action="${path}/connections/${esc(c.id)}/end">${hidden({ csrf })}<button>End connection</button></form></section>`).join("") : "<p class=\"soft\">None.</p>"}`),
+<form method="post" action="${path}/connections/${esc(c.id)}/end">${hidden({ csrf })}<button>End connection</button></form></section>`).join("") : "<p class=\"soft\">None.</p>"}${ended?.length ? `
+<h2>Ended connections</h2>${ended.map(e => `<section>${host(e.host)}<br><small>As ${esc(e.handle)}, ended ${when(e.endedAt)}.</small><p role="status">${esc(e.say)}</p>${e.actions.length ? `<table>${e.actions.map(a => `<tr><td><a href="${path}/proposals/${esc(a.proposalId)}">${esc(a.tool)}</a></td><td>${{ received: "Not settled yet", stopped: "Stopped before it ran", already_executed: "Had already run" }[a.status]}${a.conflict ? ". <b>Its receipt says that it had run</b>" : ""}</td></tr>`).join("")}</table>` : ""}</section>`).join("")}` : ""}`),
 
     message: ({ id, siteHost, at, text, replies, open, draft, canDraft, csrf }) => layout("Message", `<section><p>${host(siteHost)} wrote, ${when(at)}:</p><pre>\n${inert(text, { lines: true })}</pre></section>
 ${replies.map(r => `<section><p>You replied, ${when(r.at)}:</p><pre>\n${inert(r.text, { lines: true })}</pre></section>`).join("")}
@@ -63,10 +74,12 @@ ${esc(draft ?? "")}</textarea><button class="main">Review reply</button></form>$
 <section><p>In answer to what ${esc(siteHost)} wrote:</p><pre>\n${inert(text, { lines: true })}</pre></section>
 ${decision({ action: `${path}/messages/${id}/send`, fields, options, yes: "Send with passkey", no: "Do not send" })}`, true),
 
-    proposal: ({ id, siteHost, origin, tool, title, description, args: value, typed, instruction, say, result, fields, options }) => layout(options ? "Approve this action?" : "Action", `<section><p>Site: ${host(siteHost)}<br>Action: <b>${esc(tool)}</b></p>
+    proposal: ({ id, siteHost, origin, tool, title, description, args: value, typed, instruction, say, result, whole, receipt: r, record, fields, options }) => layout(options ? "Approve this action?" : "Action", `<section><p>Site: ${host(siteHost)}<br>Action: <b>${esc(tool)}</b></p>
 ${options ? "" : `<p role="status"><b>${esc(say)}</b></p>`}<h2>Exactly this ${options ? "will be sent" : "was in it"}</h2>${args(value, typed)}</section>
 <section><p>Your instruction:</p><pre>\n${inert(instruction, { lines: true })}</pre></section>
 <section><p>What ${esc(siteHost)} says the action does. This is the site’s claim:</p><pre>\n${inert([title, description].filter(Boolean).join("\n"), { lines: true }) || "Nothing."}</pre></section>
+${whole && options ? `<section><p>Your passkey for ${esc(siteHost)} also signs the full definition of the action, as the site gives it. The passkey window does not show any of this: check it here.</p><pre>\n${inert(JSON.stringify(whole, null, 1), { lines: true })}</pre></section>` : ""}
+${receipt(r, siteHost)}${record ? `<p><a href="${path}/proposals/${esc(id)}/record">Download the record</a></p>` : ""}
 ${result === undefined ? "" : `<section><p>What ${esc(siteHost)} answered. This is the site’s text:</p><pre>\n${inert(result, { lines: true })}</pre>${linksTo(result, origin).map(u => `<p>Leaves for ${esc(siteHost)}: <a href="${esc(u)}" rel="noopener noreferrer" referrerpolicy="no-referrer" target="_blank">${esc(u)}</a></p>`).join("")}</section>`}
 ${options ? decision({ action: `${path}/proposals/${id}`, fields, options, yes: "Approve with passkey", no: "Refuse" }) : back}`, !!options),
 

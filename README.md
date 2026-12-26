@@ -23,6 +23,7 @@ A connected site can send messages and offer actions. The specification requires
 | List your provider (optional) | [directory/](directory/README.md) |
 | See what comes next | [Roadmap](https://xagentconnect.com/roadmap) |
 | Read proposed changes | [proposals/](proposals/) |
+| Try the drafts for v0.2 | [drafts/v0.2/](drafts/v0.2/README.md) |
 | See how the rules were tested | [evidence/](evidence/) |
 | Read why it matters (position paper) | [The Front Door of the Agent Economy](https://doi.org/10.5281/zenodo.25609919) |
 | Read the design paper | [doi.org/10.5281/zenodo.25609142](https://doi.org/10.5281/zenodo.25609142) |

@@ -2,7 +2,7 @@
 // person connects again, is a single atomic write that every token and proposal depends on (sections 6.4 and 6.5).
 import { random, sha256 } from "./jose.mjs";
 
-export function createConnections({ store, now, agents, emit }) {
+export function createConnections({ store, now, agents, emit, ending }) {
   const idOf = (agentId, clientId) => sha256(`${agentId}\n${clientId}`).slice(0, 32);
   const live = c => !!c && c.endedAt === undefined;
   const get = id => store.get("connection", id);
@@ -52,7 +52,12 @@ export function createConnections({ store, now, agents, emit }) {
 
   /** Ends the connection, or only one grant of it. Tokens, calls and proposals stop at that write. */
   async function end(id, by, grantId) {
+    // What the site will be told is written down first, so that a stop right after the end cannot lose it (proposal 0003).
+    const before = (await get(id))?.value, mine = live(before) && (grantId === undefined || before.grantId === grantId);
+    let notice = mine ? await ending?.prepare(id, before, by) : undefined;
     const ended = await change(id, c => live(c) && (grantId === undefined || c.grantId === grantId) ? { ...c, endedAt: now(), endedBy: by } : undefined);
+    if (notice && ended?.grantId !== before.grantId) { await notice.cancel(); notice = undefined; }
+    if (ended) await (notice ?? await ending?.prepare(id, ended, by))?.go();
     if (ended) { await store.take("job", `tools:${id}:${ended.grantId}`); await store.take("tools", id); await emit({ type: "ended", ownerId: ended.ownerId, connectionId: id, by }); }
     return !!ended;
   }
