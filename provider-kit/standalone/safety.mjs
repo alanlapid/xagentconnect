@@ -14,6 +14,15 @@ export const REFUSED_FROM = "0.1.0";
 export const RULES = 1;
 
 const loopback = host => host === "localhost" || host === "[::1]" || host === "::1" || (net.isIP(host) === 4 && host.startsWith("127."));
+/** One spelling for each address: "::0" is "::", "::ffff:0.0.0.0" is "0.0.0.0". A name stays as it is. */
+export function canonical(address) {
+  const a = String(address).replace(/%.*$/, "");
+  if (net.isIP(a) !== 6) return a;
+  const short = new URL(`http://[${a}]`).hostname.slice(1, -1), mapped = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(short);
+  if (!mapped) return short;
+  const [high, low] = [parseInt(mapped[1], 16), parseInt(mapped[2], 16)];
+  return [high >> 8, high & 255, low >> 8, low & 255].join(".");
+}
 const urlOf = text => { try { return new URL(text); } catch { return null; } };
 const addressesOfThisMachine = () => Object.values(networkInterfaces()).flat().filter(a => a && !a.internal && !a.address.startsWith("fe80:")).map(a => a.address);
 
@@ -42,7 +51,7 @@ export function settingProblems(env, { addresses } = {}) {
   const port = Number(env.PORT ?? 4000);
   need(env.PORT === undefined || (/^\d{1,5}$/.test(env.PORT) && port >= 1 && port <= 65535), "PORT: a number from 1 to 65535", !(Number.isInteger(port) && port >= 0 && port <= 65535));
   need([undefined, "", "0", "1"].includes(env.XAC_TRUST_PROXY), "XAC_TRUST_PROXY: 1, or leave it out. This value counts as left out");
-  const listen = env.XAC_LISTEN ?? "127.0.0.1";
+  const listen = canonical(env.XAC_LISTEN ?? "127.0.0.1");
   if (!loopback(listen) && env.XAC_PRIVATE_PORT !== "1") need(false, "XAC_LISTEN: this address takes connections from other machines, without TLS. Leave it out, or, if only your proxy can reach the port (a container, a firewall), say so with XAC_PRIVATE_PORT=1", publicListen(listen, addresses));
   for (const name of ["XAC_NOTIFY_URL", "XAC_DRAFT_URL"]) {
     if (!env[name]) continue;
@@ -81,6 +90,7 @@ export function repairFiles(folder, { platform = process.platform, uid = process
         if (!(s.mode & 0o077) || s.uid !== uid || (name ? !s.isFile() : readdirSync(folder).some(f => f !== "lost+found" && !DATA.includes(f)))) continue;
         const mode = name ? 0o600 : 0o700;
         chmodSync(path, mode); fixed.push(`${path}: permissions changed from ${(s.mode & 0o777).toString(8)} to ${mode.toString(8)}`);
+        if (name === "secrets.json" && s.mode & 0o044) fixed.push(`${path}: other users could read it until now, so your keys may have been read. Change the signing key: stop the provider, then run xac-keys rotate ${path} <your issuer>. If you think the key was taken, use xac-keys compromise instead (xac-keys list shows its kid)`);
       } catch { /* what could not be done shows below */ }
     }
   }
@@ -108,7 +118,7 @@ export async function exposureProblems(env, folder, { get = httpGet, addresses =
   for (const text of fileProblems(folder)) say(earlier ? "warn" : "fail", earlier ? `${text} (the next start does it where that is safe)` : text);
   const issuer = urlOf((env.XAC_ISSUER ?? "").replace(/\/$/, ""));
   if (issuer?.protocol !== "https:") return found;
-  const port = Number(env.PORT ?? 4000), listen = env.XAC_LISTEN ?? "127.0.0.1", meta = "/.well-known/openid-configuration";
+  const port = Number(env.PORT ?? 4000), listen = canonical(env.XAC_LISTEN ?? "127.0.0.1"), meta = "/.well-known/openid-configuration";
   const ours = r => { try { return r?.status === 200 && JSON.parse(r.text).issuer === issuer.origin; } catch { return false; } };
   const at = a => `http://${a.includes(":") ? `[${a}]` : a}:${port}`;
 

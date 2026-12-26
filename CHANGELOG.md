@@ -4,6 +4,10 @@
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+### Changes of 26 December 2026
+
+- Provider starter kit, the self-hosted program, not yet in an npm release. **A new install in a container now needs `XAC_PRIVATE_PORT=1`** beside `XAC_LISTEN=0.0.0.0`, and only your proxy may reach the port. A new install also does not start with data that other users can read, plain http to another machine for its webhooks, or settings it cannot understand. An existing install keeps starting with a warning, and from 0.1.0 will be refused too. No install starts with certificate checks turned off, or listening on a public address without `XAC_PRIVATE_PORT=1`. New: `server.mjs check`, which reads only and reports what is exposed.
+
 ### Changes of 25 December 2026
 
 - Provider starter kit, three corrections found by the approval battery ([findings](https://github.com/alanlapid/xagentconnect/tree/main/conformance/approval#what-it-found-in-the-starter-kit)). They are in the npm package from `0.1.0-preview.2`; `0.1.0-preview.1` does not have them. The 15 minutes of an approval are looked at again right before each call leaves (8.2 rule 4). The site's list of actions is read and compared before every repeat too, and a changed action is not sent again (8.2 rule 3). "Do not send" voids every confirmation of a reply to that message that was not used yet (7.2).

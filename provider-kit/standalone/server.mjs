@@ -71,7 +71,7 @@ async function main() {
   mkdirSync(folder, { recursive: true, mode: 0o700 });
   const files = earlier ? repairFiles(folder) : { fixed: [], left: fileProblems(folder) };
   if (!earlier) refuse(files.left);
-  for (const done of files.fixed) console.warn(`Fixed: ${done}`);
+  for (const done of files.fixed) console.warn(`${done.includes("may have been read") ? "WARNING" : "Fixed"}: ${done}`);
   const warnings = earlier ? [...problems.map(p => p.text), ...files.left] : [];
   if (warnings.length) console.warn(`\n!!! WARNING: not safe. It starts only because this install is older than these rules.\n!!! From version ${REFUSED_FROM} it will not start. To see it all: node ${process.argv[1]} check\n${warnings.map(w => `!!!   - ${w}`).join("\n")}\n`);
   const { createSqliteStore } = await import("./sqlite-store.mjs"), store = createSqliteStore(join(folder, "provider.db"));

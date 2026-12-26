@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createStandalone } from "../standalone/server.mjs";
-import { exposureProblems, fileProblems, installKind, repairFiles, settingProblems } from "../standalone/safety.mjs";
+import { exposureProblems, canonical, fileProblems, installKind, repairFiles, settingProblems } from "../standalone/safety.mjs";
 import { loadSecrets } from "../standalone/server.mjs";
 import { newKey } from "../src/keys.mjs";
 import { createSite, SITE } from "../../conformance/approval/site.mjs";
@@ -37,9 +37,13 @@ test("what stops every install, and what only stops a new one", () => {
   for (const soft of [{ XAC_LISTEN: "0.0.0.0" }, { XAC_LISTEN: "192.168.1.5" }, { XAC_LISTEN: "" }, { XAC_ISSUER: "https://localhost" }, { PORT: "0" }, { XAC_TRUST_PROXY: "true" }, { XAC_NOTIFY_URL: "http://agent:8080/n" }])
     assert.deepEqual(always(soft), [false], JSON.stringify(soft));
   for (const [hard, addresses] of [[{ XAC_LISTEN: "0.0.0.0" }, ["10.0.0.2", "8.8.8.8"]], [{ XAC_LISTEN: "::" }, ["2606:4700::1111"]], [{ XAC_LISTEN: "" }, ["8.8.8.8"]], [{ XAC_LISTEN: "my-host" }, ["8.8.8.8"]], [{ XAC_LISTEN: "8.8.8.8" }, []],
+    [{ XAC_LISTEN: "::0" }, ["8.8.8.8"]], [{ XAC_LISTEN: "0:0:0:0:0:0:0:0" }, ["2606:4700::1111"]], [{ XAC_LISTEN: "::ffff:0.0.0.0" }, ["8.8.8.8"]], [{ XAC_LISTEN: "::ffff:0:0" }, ["8.8.8.8"]], [{ XAC_LISTEN: "::ffff:8.8.8.8" }, []], [{ XAC_LISTEN: "0:0:0:0:0:ffff:808:808" }, []],
     [{ NODE_TLS_REJECT_UNAUTHORIZED: "0" }], [{ XAC_ISSUER: "http://agent.alan.example" }], [{ XAC_HANDLE: "alan" }], [{ PORT: "http" }]])
     assert.deepEqual(always(hard, addresses), [true], JSON.stringify(hard));
   assert.deepEqual(always({ XAC_LISTEN: "0.0.0.0" }, ["8.8.8.8", "2606:4700::1111"].slice(1)), [false], "0.0.0.0 is IPv4 only");
+  for (const private_ of ["::ffff:192.168.1.5", "::ffff:0.0.0.0"]) assert.deepEqual(always({ XAC_LISTEN: private_ }), [false], private_);
+  for (const own of ["0:0:0:0:0:0:0:1", "::ffff:127.0.0.1"]) assert.deepEqual(always({ XAC_LISTEN: own }), [], own);
+  assert.deepEqual(["::0", "::FFFF:8.8.8.8", "fe80::1%eth0", "my-host", ""].map(canonical), ["::", "8.8.8.8", "fe80::1", "my-host", ""]);
   assert.deepEqual(always({ XAC_LISTEN: "0.0.0.0", XAC_PRIVATE_PORT: "1" }, ["8.8.8.8"]), [], "the owner says that only the proxy reaches it");
 });
 
@@ -62,7 +66,7 @@ test("permissions are closed only where that cannot hurt anything else", { skip:
     for (const f of ["secrets.json", "provider.db"]) { writeFileSync(join(dir, f), "x"); chmodSync(join(dir, f), 0o644); }
     writeFileSync(join(dir, "website.html"), "x"); chmodSync(join(dir, "website.html"), 0o644); chmodSync(dir, 0o755);
     let r = repairFiles(dir);
-    assert.equal(r.fixed.length, 2); assert.equal(mode(join(dir, "secrets.json")), 0o600); assert.equal(mode(join(dir, "website.html")), 0o644);
+    assert.equal(r.fixed.length, 3); assert.match(r.fixed[1], /may have been read.*xac-keys rotate/); assert.equal(mode(join(dir, "secrets.json")), 0o600); assert.equal(mode(join(dir, "website.html")), 0o644);
     assert.equal(mode(dir), 0o755, "a folder that holds other things is left"); assert.match(r.left[0], /chmod 700/);
     rmSync(join(dir, "website.html")); r = repairFiles(dir); assert.equal(mode(dir), 0o700); assert.deepEqual(r.left, []);
     writeFileSync(join(elsewhere, "shared"), "x"); chmodSync(join(elsewhere, "shared"), 0o644); symlinkSync(join(elsewhere, "shared"), join(dir, "provider.db-wal"));
@@ -90,7 +94,7 @@ test("the program: an earlier install starts, is repaired and warned; a new one 
     writeFileSync(join(dir, "secrets.json"), JSON.stringify({ pairwiseSecret: "p".repeat(48), keyRing: { keys: [newKey()], endorsements: [] } })); writeFileSync(join(dir, "provider.db"), "");
     chmodSync(join(dir, "secrets.json"), 0o644); chmodSync(dir, 0o755);
     const before = readFileSync(join(dir, "secrets.json"), "utf8"), old = await run(env);
-    assert.equal(old.status, "listening", old.err); assert.match(old.err, /Fixed: .*secrets\.json: permissions changed from 644 to 600/); assert.equal(statSync(dir).mode & 0o777, 0o700);
+    assert.equal(old.status, "listening", old.err); assert.match(old.err, /Fixed: .*secrets\.json: permissions changed from 644 to 600\nWARNING: .*may have been read/); assert.equal(statSync(dir).mode & 0o777, 0o700);
     assert.match(old.err, /WARNING[\s\S]*From version 0\.1\.0[\s\S]* check[\s\S]*XAC_TRUST_PROXY[\s\S]*XAC_NOTIFY_URL/);
     assert.equal(readFileSync(join(dir, "secrets.json"), "utf8"), before, "it stays an earlier install until the owner acts");
     const tls = await run({ ...env, NODE_TLS_REJECT_UNAUTHORIZED: "0" }); assert.equal(tls.status, 1); assert.match(tls.err, /Not starting[\s\S]*certificates/);
