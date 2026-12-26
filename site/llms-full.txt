@@ -76,6 +76,8 @@ An assistant that speaks MCP can connect to https://xagentconnect.com/api/mcp (S
 - [Roadmap](https://xagentconnect.com/roadmap.md): Who connects, and in what order: websites and your agent today, then both directions, agent to agent, devices and robots, on one open standard.
 - [Governance](https://xagentconnect.com/governance.md): Who decides on xAgentConnect: public proposals and written decisions now, a committee with two independent implementations, then a neutral foundation.
 - [Trust](https://xagentconnect.com/trust.md): In the xAgentConnect specification, the owner consents on their provider’s screen, each site gets its own pairwise ID and replies need the owner’s tap.
+- [“Exactly once” after an approval: what a stable approval_id buys you](https://xagentconnect.com/exactly-once-after-approval.md): How a stable approval_id lets an approved action run at most once at a conforming site, even when the answer is lost.
+- [Articles](https://xagentconnect.com/articles.md): Notes on how xAgentConnect works and why.
 - [Provider directory](https://xagentconnect.com/directory.md): Agent providers that asked to be listed, passed the checks of xAgentConnect and completed a real test connection. Optional: agents connect without it.
 - [Everything in one text file](https://xagentconnect.com/llms-full.txt)
 - [Everything as files, zip](https://xagentconnect.com/xagentconnect-docs.zip): these pages in Markdown, skill, schemas, examples and kit

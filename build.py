@@ -32,7 +32,8 @@ PROPOSALS_OPEN = True
 ORIGIN = "https://xagentconnect.com"
 # The provider directory is linked from every footer once the site is public.
 DIRECTORY_LINK = ' <a href="/directory">Providers</a>' if PUBLISH else ""
-INDEXED = ["index.html", "demo.html", "roadmap.html", "governance.html", "trust.html", "directory.html"]  # devcenter.py adds its pages
+INDEXED = ["index.html", "demo.html", "roadmap.html", "governance.html", "trust.html", "directory.html",
+           "articles.html", "exactly-once-after-approval.html"]  # devcenter.py adds its pages
 # When the text of each indexed page last changed: {page: {"text": hash, "updated": date}}. The build moves a date only when
 # the text differs from the last build; the header, the footer and the styles do not count. The directory is left out:
 # its list is published without this build (directory/lib/publish.mjs), so a date here could be too old.
@@ -175,7 +176,7 @@ def page(name, title, desc, body, cls="", base="", frame=None, lang="en", other=
 <footer{chrome}><div class="wrap">
 <p>xAgentConnect: an open specification for the agent web. Text CC BY 4.0, code and examples Apache-2.0.</p>
 <p>Initiated by Alan D. Lapid.{dated}</p>
-<p class="foot"><a href="{base}build-with-ai.html">Build with your AI</a> <a href="{base}llms.txt">llms.txt</a> <a href="{base}ask.txt">ask.txt</a> <a href="{base}governance.html">Governance</a> <a href="{base}trust.html">Trust</a> <a href="{POSITION}" rel="noopener noreferrer">Position paper</a> <a href="{PAPER}" rel="noopener noreferrer">Design paper</a>{DIRECTORY_LINK}{twin}</p>
+<p class="foot"><a href="{base}build-with-ai.html">Build with your AI</a> <a href="{base}llms.txt">llms.txt</a> <a href="{base}ask.txt">ask.txt</a> <a href="{base}governance.html">Governance</a> <a href="{base}trust.html">Trust</a> <a href="{base}articles.html">Articles</a> <a href="{POSITION}" rel="noopener noreferrer">Position paper</a> <a href="{PAPER}" rel="noopener noreferrer">Design paper</a>{DIRECTORY_LINK}{twin}</p>
 <p class="foot legalfoot" lang="{lang}">{legal.footer_links(lang, base)}</p>
 </div></footer>
 <script src="{base}button/connect-agent.js"></script>
@@ -793,6 +794,18 @@ DEMO = (connectagent.demo_page(intro=intro, rows=rows, out=out, mission=mission,
  + '<section class="wrap prose"><p class="small">This demo shows the experience. To see the protocol itself run between a website and a provider, use the <a href="tools.html">kit</a>.</p></section>')
 BUTTON_PAGE = connectagent.button_page(intro=intro, rows=rows, table=table, snippet=snippet)
 
+# Articles: each is a Markdown file in articles/, newest first. A page has one address at the root, like the others.
+# (file name in articles/, date published, one-line description)
+ARTICLES = [("exactly-once-after-approval", datetime.date(2026, 12, 26),
+             "How a stable approval_id lets an approved action run at most once at a conforming site, even when the answer is lost.")]
+
+def article(name, day, desc):
+    """The page of one article: its title is the first line of the file. Answers (title, body)."""
+    head, text = (ROOT / "articles" / f"{name}.md").read_text(encoding="utf-8").split("\n", 1)
+    title = head.removeprefix("# ")
+    return title, (intro(html.escape(title, quote=False), f'By Alan D. Lapid, <time datetime="{day}">{day.day} {day:%B %Y}</time>.')
+                   + prose(devcenter.pandoc(text)))
+
 NOTFOUND = (intro("Page not found.", "There is nothing at this address. These are good places to go on.")
  + '<section class="wrap prose"><p class="actions"><a class="btn" href="/developers">Developers</a><a class="btn quiet" href="/demo">Try the demo</a><a class="textlink" href="/">Start page</a></p>'
  # demo.js shows it; the box is the one of the developer pages (devcenter.py)
@@ -818,6 +831,13 @@ page("demo.html", "Demo · xAgentConnect", "Press Connect Agent, pick a name and
 page("roadmap.html", "Roadmap · xAgentConnect", "Who connects, and in what order: websites and your agent today, then both directions, agent to agent, devices and robots, on one open standard.", ROADMAP)
 page("governance.html", "Governance · xAgentConnect", "Who decides on xAgentConnect: public proposals and written decisions now, a committee with two independent implementations, then a neutral foundation.", GOVERNANCE)
 page("trust.html", "Trust · xAgentConnect", "In the xAgentConnect specification, the owner consents on their provider’s screen, each site gets its own pairwise ID and replies need the owner’s tap.", TRUST_PAGE)
+listed = []
+for name, day, desc in ARTICLES:
+    title, body = article(name, day, desc)
+    page(f"{name}.html", html.escape(f"{title} · xAgentConnect"), desc, body)
+    listed.append((f'<a href="{name}.html">{html.escape(title, quote=False)}</a>', f'{desc} <span class="small">{day.day} {day:%B %Y}</span>'))
+page("articles.html", "Articles · xAgentConnect", "Notes on how xAgentConnect works and why.",
+     intro("Articles.", "Notes on how xAgentConnect works and why.") + prose(rows(listed)))
 page("directory.html", providerdir.TITLE, providerdir.DESC, providerdir.body(intro, rows, code, sh))
 for doc in legal.build(rows, table, LOGO_STATUS):
     name, title, desc, _, _, _, lang, other = doc
