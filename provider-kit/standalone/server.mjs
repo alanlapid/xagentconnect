@@ -9,7 +9,7 @@ import { createProvider, createKeyRing, normalizeHandle } from "../src/index.mjs
 import { newKey } from "../src/keys.mjs";
 import { random } from "../src/jose.mjs";
 import { createAccount } from "./account.mjs";
-import { exposureProblems, fileProblems, settingProblems } from "./safety.mjs";
+import { exposureProblems, fileProblems, installKind, REFUSED_FROM, repairFiles, RULES, settingProblems } from "./safety.mjs";
 
 /**
  * Everything put together, without a port. `local`: { origins, browserOrigin }, only to test on one machine.
@@ -44,7 +44,7 @@ export function createStandalone({ issuer, handle, name = "My agent", store, sec
 /** The secrets of this provider: created once, readable by its user only. Whoever has this file can act as the provider. */
 export function loadSecrets(folder) {
   const file = join(folder, "secrets.json");
-  if (!existsSync(file)) writeFileSync(file, JSON.stringify({ pairwiseSecret: random(48), keyRing: { keys: [newKey()], endorsements: [] } }, null, 2) + "\n", { mode: 0o600, flag: "wx" });
+  if (!existsSync(file)) writeFileSync(file, JSON.stringify({ rules: RULES, pairwiseSecret: random(48), keyRing: { keys: [newKey()], endorsements: [] } }, null, 2) + "\n", { mode: 0o600, flag: "wx" });
   return JSON.parse(readFileSync(file, "utf8"));
 }
 
@@ -65,9 +65,15 @@ async function main() {
     return;
   }
   const refuse = list => { if (list.length) throw new Error(`Not starting, because this is not safe:\n${list.map(w => `  - ${w}`).join("\n")}`); };
-  refuse(settingProblems(env));
+  // Decided by the data that is there, never by a setting. An earlier install keeps starting where that exposes nothing.
+  const earlier = installKind(folder) === "existing", problems = settingProblems(env);
+  refuse(problems.filter(p => p.always || !earlier).map(p => p.text));
   mkdirSync(folder, { recursive: true, mode: 0o700 });
-  refuse(fileProblems(folder));
+  const files = earlier ? repairFiles(folder) : { fixed: [], left: fileProblems(folder) };
+  if (!earlier) refuse(files.left);
+  for (const done of files.fixed) console.warn(`Fixed: ${done}`);
+  const warnings = earlier ? [...problems.map(p => p.text), ...files.left] : [];
+  if (warnings.length) console.warn(`\n!!! WARNING: not safe. It starts only because this install is older than these rules.\n!!! From version ${REFUSED_FROM} it will not start. To see it all: node ${process.argv[1]} check\n${warnings.map(w => `!!!   - ${w}`).join("\n")}\n`);
   const { createSqliteStore } = await import("./sqlite-store.mjs"), store = createSqliteStore(join(folder, "provider.db"));
   const adapter = await import(env.XAC_ADAPTER ? pathToFileURL(resolve(env.XAC_ADAPTER)).href : "./adapters/webhook.mjs");
   const { provider, account, listener } = createStandalone({ issuer, handle, name: env.XAC_NAME, store, secrets: loadSecrets(folder), registrableDomain: await publicSuffixes(), adapter,

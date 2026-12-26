@@ -55,13 +55,15 @@ It reads only, and ends with an error if something is unsafe: the port open with
 
 ## What it refuses
 
-The program does not start, and says why, if:
+A new install does not start, and says why, if:
 
 - `XAC_ISSUER` is not an https address with a domain name;
 - `XAC_LISTEN` takes connections from other machines and `XAC_PRIVATE_PORT=1` is not set;
 - `XAC_DATA` or a file in it is open to other users (not looked at on Windows);
 - `XAC_NOTIFY_URL` or `XAC_DRAFT_URL` is plain http to another machine, unless `XAC_ADAPTER_PLAIN_HTTP=1`;
 - `XAC_TRUST_PROXY`, `PORT` or `XAC_HANDLE` cannot be understood, or certificate checks are turned off.
+
+**An install from before these rules** (its `secrets.json` has no `rules` member) keeps starting. It closes the permissions of its own files where that is safe, says so, and warns about the rest; from version 0.1.0 the rest will stop it too. Some things stop every install: certificate checks turned off, plain http on a public address of this machine without `XAC_PRIVATE_PORT=1`, and settings that never worked, such as an issuer without https.
 
 ## Tell your agent
 

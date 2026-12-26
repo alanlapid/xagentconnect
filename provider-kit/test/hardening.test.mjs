@@ -3,13 +3,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
-import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createStandalone } from "../standalone/server.mjs";
-import { exposureProblems, fileProblems, settingProblems } from "../standalone/safety.mjs";
+import { exposureProblems, fileProblems, installKind, repairFiles, settingProblems } from "../standalone/safety.mjs";
+import { loadSecrets } from "../standalone/server.mjs";
 import { newKey } from "../src/keys.mjs";
 import { createSite, SITE } from "../../conformance/approval/site.mjs";
 import { browser } from "./person.mjs";
@@ -20,14 +21,83 @@ const temp = () => mkdtempSync(join(tmpdir(), "xac-safe-"));
 
 test("unsafe settings are refused, each with its reason", () => {
   assert.deepEqual(settingProblems(GOOD), []);
-  for (const fine of [{ XAC_LISTEN: "::1" }, { XAC_LISTEN: "0.0.0.0", XAC_PRIVATE_PORT: "1" }, { XAC_TRUST_PROXY: "1" }, { XAC_NOTIFY_URL: "http://127.0.0.1:9000/n" }, { XAC_DRAFT_URL: "https://model.example/draft" }, { XAC_DRAFT_URL: "http://model:8080", XAC_ADAPTER_PLAIN_HTTP: "1" }])
+  for (const fine of [{ XAC_LISTEN: "127.0.0.2" }, { XAC_LISTEN: "::1" }, { XAC_LISTEN: "0.0.0.0", XAC_PRIVATE_PORT: "1" }, { XAC_TRUST_PROXY: "1" }, { XAC_NOTIFY_URL: "http://127.0.0.1:9000/n" }, { XAC_DRAFT_URL: "https://model.example/draft" }, { XAC_DRAFT_URL: "http://model:8080", XAC_ADAPTER_PLAIN_HTTP: "1" }])
     assert.deepEqual(settingProblems({ ...GOOD, ...fine }), [], JSON.stringify(fine));
   for (const [bad, about] of [[{ XAC_ISSUER: "http://agent.alan.example" }, /XAC_ISSUER/], [{ XAC_ISSUER: "https://203.0.113.7" }, /XAC_ISSUER/], [{ XAC_ISSUER: "https://localhost" }, /XAC_ISSUER/], [{ XAC_ISSUER: "https://a.example/path" }, /XAC_ISSUER/],
     [{ XAC_HANDLE: "alan" }, /XAC_HANDLE/], [{ PORT: "http" }, /PORT/], [{ XAC_TRUST_PROXY: "true" }, /XAC_TRUST_PROXY/], [{ XAC_LISTEN: "0.0.0.0" }, /XAC_LISTEN/], [{ XAC_LISTEN: "192.168.1.5" }, /XAC_LISTEN/],
     [{ XAC_NOTIFY_URL: "http://agent.example/n" }, /XAC_NOTIFY_URL/], [{ XAC_DRAFT_URL: "file:///tmp/x" }, /XAC_DRAFT_URL/], [{ NODE_TLS_REJECT_UNAUTHORIZED: "0" }, /certificates/]]) {
     const list = settingProblems({ ...GOOD, ...bad });
-    assert.equal(list.length, 1, JSON.stringify(bad)); assert.match(list[0], about);
+    assert.equal(list.length, 1, JSON.stringify(bad)); assert.match(list[0].text, about);
   }
+});
+
+test("what stops every install, and what only stops a new one", () => {
+  const always = (change, addresses = ["172.17.0.2"]) => settingProblems({ ...GOOD, ...change }, { addresses }).map(p => p.always);
+  // Settings that exposed nothing more than before, or that a container needs.
+  for (const soft of [{ XAC_LISTEN: "0.0.0.0" }, { XAC_LISTEN: "192.168.1.5" }, { XAC_LISTEN: "" }, { XAC_ISSUER: "https://localhost" }, { PORT: "0" }, { XAC_TRUST_PROXY: "true" }, { XAC_NOTIFY_URL: "http://agent:8080/n" }])
+    assert.deepEqual(always(soft), [false], JSON.stringify(soft));
+  for (const [hard, addresses] of [[{ XAC_LISTEN: "0.0.0.0" }, ["10.0.0.2", "8.8.8.8"]], [{ XAC_LISTEN: "::" }, ["2606:4700::1111"]], [{ XAC_LISTEN: "" }, ["8.8.8.8"]], [{ XAC_LISTEN: "my-host" }, ["8.8.8.8"]], [{ XAC_LISTEN: "8.8.8.8" }, []],
+    [{ NODE_TLS_REJECT_UNAUTHORIZED: "0" }], [{ XAC_ISSUER: "http://agent.alan.example" }], [{ XAC_HANDLE: "alan" }], [{ PORT: "http" }]])
+    assert.deepEqual(always(hard, addresses), [true], JSON.stringify(hard));
+  assert.deepEqual(always({ XAC_LISTEN: "0.0.0.0" }, ["8.8.8.8", "2606:4700::1111"].slice(1)), [false], "0.0.0.0 is IPv4 only");
+  assert.deepEqual(always({ XAC_LISTEN: "0.0.0.0", XAC_PRIVATE_PORT: "1" }, ["8.8.8.8"]), [], "the owner says that only the proxy reaches it");
+});
+
+test("an earlier install is known by its data alone", () => {
+  const dir = temp(), secrets = join(dir, "secrets.json"), old = { pairwiseSecret: "p".repeat(40), keyRing: { keys: [newKey()], endorsements: [] } };
+  try {
+    assert.equal(installKind(join(dir, "not-there")), "new");
+    writeFileSync(secrets, JSON.stringify(old)); assert.equal(installKind(dir), "new", "secrets without a database");
+    writeFileSync(join(dir, "provider.db"), ""); assert.equal(installKind(dir), "existing");
+    writeFileSync(secrets, "{}"); assert.equal(installKind(dir), "new", "not the kit's data");
+    rmSync(secrets); assert.equal(loadSecrets(dir).rules, 1); assert.equal(installKind(dir), "new", "made under these rules");
+    // Changing the signing key keeps the mark.
+    execFileSync(process.execPath, [fileURLToPath(new URL("../bin/keys.mjs", import.meta.url)), "rotate", secrets, "https://agents.example"]); assert.equal(installKind(dir), "new");
+  } finally { rmSync(dir, { recursive: true }); }
+});
+
+test("permissions are closed only where that cannot hurt anything else", { skip: process.platform === "win32" }, () => {
+  const dir = temp(), elsewhere = temp(), mode = p => statSync(p).mode & 0o777;
+  try {
+    for (const f of ["secrets.json", "provider.db"]) { writeFileSync(join(dir, f), "x"); chmodSync(join(dir, f), 0o644); }
+    writeFileSync(join(dir, "website.html"), "x"); chmodSync(join(dir, "website.html"), 0o644); chmodSync(dir, 0o755);
+    let r = repairFiles(dir);
+    assert.equal(r.fixed.length, 2); assert.equal(mode(join(dir, "secrets.json")), 0o600); assert.equal(mode(join(dir, "website.html")), 0o644);
+    assert.equal(mode(dir), 0o755, "a folder that holds other things is left"); assert.match(r.left[0], /chmod 700/);
+    rmSync(join(dir, "website.html")); r = repairFiles(dir); assert.equal(mode(dir), 0o700); assert.deepEqual(r.left, []);
+    writeFileSync(join(elsewhere, "shared"), "x"); chmodSync(join(elsewhere, "shared"), 0o644); symlinkSync(join(elsewhere, "shared"), join(dir, "provider.db-wal"));
+    r = repairFiles(dir); assert.equal(mode(join(elsewhere, "shared")), 0o644, "a link is not followed"); assert.equal(r.left.length, 1);
+    chmodSync(join(dir, "secrets.json"), 0o644); assert.deepEqual(repairFiles(dir, { uid: -1 }).fixed, [], "another user's file");
+  } finally { rmSync(dir, { recursive: true }); rmSync(elsewhere, { recursive: true }); }
+});
+
+/** Starts the program and answers what it printed until it listened or stopped. */
+function run(env) {
+  return new Promise(done => {
+    const child = spawn(process.execPath, [SERVER], { env: { PATH: process.env.PATH, ...env } }); let out = "", err = "";
+    const end = status => { clearTimeout(timer); child.kill(); done({ status, out, err }); }, timer = setTimeout(() => end("timeout"), 20_000);
+    child.stdout.on("data", c => { out += c; if (out.includes("listening on")) end("listening"); }); child.stderr.on("data", c => err += c);
+    child.on("close", code => end(code));
+  });
+}
+
+test("the program: an earlier install starts, is repaired and warned; a new one with the same settings is refused", async t => {
+  try { await import("node:sqlite"); } catch { return t.skip("node:sqlite needs Node 22.13 or later"); }
+  if (process.platform === "win32") return t.skip("no file modes");
+  const dir = temp(), free = http.createServer(); await new Promise(done => free.listen(0, "127.0.0.1", done)); const port = String(free.address().port); await new Promise(done => free.close(done));
+  const env = { ...GOOD, XAC_DATA: dir, PORT: port, XAC_TRUST_PROXY: "true", XAC_NOTIFY_URL: "http://agent.internal/n" };
+  try {
+    writeFileSync(join(dir, "secrets.json"), JSON.stringify({ pairwiseSecret: "p".repeat(48), keyRing: { keys: [newKey()], endorsements: [] } })); writeFileSync(join(dir, "provider.db"), "");
+    chmodSync(join(dir, "secrets.json"), 0o644); chmodSync(dir, 0o755);
+    const before = readFileSync(join(dir, "secrets.json"), "utf8"), old = await run(env);
+    assert.equal(old.status, "listening", old.err); assert.match(old.err, /Fixed: .*secrets\.json: permissions changed from 644 to 600/); assert.equal(statSync(dir).mode & 0o777, 0o700);
+    assert.match(old.err, /WARNING[\s\S]*From version 0\.1\.0[\s\S]* check[\s\S]*XAC_TRUST_PROXY[\s\S]*XAC_NOTIFY_URL/);
+    assert.equal(readFileSync(join(dir, "secrets.json"), "utf8"), before, "it stays an earlier install until the owner acts");
+    const tls = await run({ ...env, NODE_TLS_REJECT_UNAUTHORIZED: "0" }); assert.equal(tls.status, 1); assert.match(tls.err, /Not starting[\s\S]*certificates/);
+    const fresh = await run({ ...env, XAC_DATA: join(dir, "typo") }); assert.equal(fresh.status, 1); assert.match(fresh.err, /Not starting[\s\S]*XAC_TRUST_PROXY/); assert.equal(existsSync(join(dir, "typo")), false);
+    const seen = await exposureProblems(env, dir, { addresses: [], get: async () => null });
+    assert.deepEqual(seen.filter(f => /XAC_TRUST_PROXY|XAC_NOTIFY_URL/.test(f.text)).map(f => f.level), ["warn", "warn"]);
+  } finally { rmSync(dir, { recursive: true }); }
 });
 
 test("data that other users can reach is refused", { skip: process.platform === "win32" }, () => {
