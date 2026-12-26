@@ -2,7 +2,7 @@
 // pushed notice) is not here: the kit does not push, which the proposal leaves optional.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, generateKeyPairSync, randomUUID } from "node:crypto";
 import { createProvider, createKeyRing, createMemoryStore } from "../src/index.mjs";
 import { newKey } from "../src/keys.mjs";
 import { random, sha256, signJwt } from "../src/jose.mjs";
@@ -72,7 +72,7 @@ function world({ standing = {}, off = false } = {}) {
   /** Connected, signed and running. */
   const running = async more => { const t = await connect(); await permit(t, more); await start(t); return t; };
   const sent = async (t, id) => (await get(t, id)).artifacts?.filter(a => a.metadata?.agent_approval?.approver === "agent") ?? [];
-  return { provider, make, store, site, model, errors, requests, call, look, fields, approve, connect, rpc, send, ask, get, refresh, record, review, sign, permit, post, start, running, sent, at, now, pass: ms => { clock += ms; } };
+  return { key, provider, make, store, site, model, errors, requests, call, look, fields, approve, connect, rpc, send, ask, get, refresh, record, review, sign, permit, post, start, running, sent, at, now, pass: ms => { clock += ms; } };
 }
 /** A classifier that waits until the test lets it go, so that something else can happen in between. */
 function held(w) {
@@ -366,4 +366,63 @@ test("an answer that says nobody is there is refused", () => {
   for (const text of ["Nobody is here on Monday.", "No one is there.", "No-one is at the shop.", "There is not one person here.", "We are not here on Sunday.", "The shop is not staffed.", "No hay nadie.", "Nadie está en la tienda.", "No hay personas en la tienda.", "No estamos el domingo."]) assert.ok(answerProblem(text), text);
   assert.ok(answerProblem("Nobody is here.", ["nobody"]), "also as a word of the provider");
   for (const text of ["There is no parking here.", "Closed on Sunday.", "Cerrado los domingos.", "No hay parking."]) assert.equal(answerProblem(text), null, text);
+});
+
+test("review 2: hostile text is read in linear time, and a long one not at all", () => {
+  const started = Date.now();
+  for (const message of ["a".repeat(20_000), "a.".repeat(1000), "a".repeat(2000), "@".repeat(2000), "a:".repeat(1000), "1.".repeat(1000), "\u3316".repeat(4000), "\ufdfa".repeat(2000)]) codeSignals(message);
+  assert.ok(Date.now() - started < 1000, `${Date.now() - started} ms`);
+  assert.deepEqual(codeSignals("\u3316".repeat(1500)), ["too_long"]);
+  for (const [message, signal] of [["write to ana@shop.example", "address"], ["see https://shop.example", "link"], ["www.shop", "link"], ["go to shop.example now", "domain"], ["at 10.0.0.1", "domain"]]) assert.ok(codeSignals(message).includes(signal), message);
+});
+
+test("review 2: a store that reorders the keys of an object, as jsonb does, still lets a run start and reply", async () => {
+  const w = world(), get = w.store.get.bind(w.store);
+  const reorder = v => Array.isArray(v) ? v.map(reorder) : v !== null && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().reverse().map(k => [k, reorder(v[k])])) : v;
+  w.store.get = async (...a) => { const r = await get(...a); return r && { ...r, value: reorder(r.value) }; };
+  const t = await w.running(), id = await w.ask(t);
+  assert.equal((await w.sent(t, id)).length, 1);
+});
+
+test("review 2: after an agent passes to another owner, that owner can end and revoke what they sign", async () => {
+  const w = world(), t = await w.running(), held = await w.store.get("standing", t.cid);
+  await w.store.replace("standing", t.cid, held.version, { ...held.value, ownerId: "before" }, { group: "before" });
+  assert.doesNotMatch(await w.look(w.at(t)), /Signed permission/);
+  assert.doesNotMatch(await w.look("/connections/standing"), /Run on/);
+  const before = await w.ask(t);
+  assert.equal(await w.store.get("standing-record", before), null);
+  await w.permit(t); await w.start(t);
+  const mine = (await w.store.get("standing", t.cid)).value;
+  assert.deepEqual([mine.ownerId, Object.keys(mine.signed).length], ["a", 1]);
+  assert.equal(await w.provider.standing.endRun("a", t.cid), true);
+  assert.equal(await w.provider.standing.revoke("a", t.cid), true);
+  assert.equal((await w.store.get("standing", t.cid)).value.permission, undefined);
+});
+
+test("review 2: a stored RSA key is compared whole, not only by the members of an elliptic key", async () => {
+  const rsa = () => generateKeyPairSync("rsa", { modulusLength: 2048 }).publicKey.export({ format: "jwk" });
+  const w = world(), t = await w.connect();
+  await w.permit(t);
+  w.key.a.publicKey = rsa(); // the registered passkey is now another key than the one that signed, both RSA
+  const held = await w.store.get("standing", t.cid);
+  held.value.permission.credential.publicKey = rsa();
+  await w.store.replace("standing", t.cid, held.version, held.value, { group: "a" });
+  const r = await w.start(t);
+  assert.equal(r.status, 400); assert.match(await r.text(), /not registered/);
+});
+
+test("review 2: nothing about a new owner's message is written in the record of the owner before", async () => {
+  const w = world(), t = await w.running(), gate = held(w);
+  const queued = (await w.send(t, [{ text: QUESTION }])).result.task.id; // its decision waits in the classifier
+  await gate.arrived(1);
+  const stored = await w.store.get("standing", t.cid);
+  await w.store.replace("standing", t.cid, stored.version, { ...stored.value, ownerId: "before" }, { group: "before" });
+  gate.release(); await w.provider.tick();
+  const later = await w.ask(t);
+  const page = w.fields(await w.look(`/connections/messages/${later}`));
+  assert.equal((await w.call(`/connections/messages/${later}/send`, { who: "a", form: { ...page, answer: "refuse" } })).status, 303);
+  const v = (await w.store.get("standing", t.cid)).value;
+  assert.deepEqual([Object.keys(v.tasks ?? {}), v.ownerId, v.permission.sent.length], [[], "before", 0]);
+  assert.equal(await w.store.get("standing-record", later), null);
+  assert.deepEqual([(await w.sent(t, queued)).length, (await w.sent(t, later)).length], [0, 0]);
 });

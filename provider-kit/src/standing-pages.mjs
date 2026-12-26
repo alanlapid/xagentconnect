@@ -18,7 +18,7 @@ export function createStandingPages({ path, now, pages, respond, standing, conne
   async function index(owner) {
     const rows = [];
     for (const c of await connections.list(owner.id)) {
-      const v = await standing.read(c.id);
+      const held = await standing.read(c.id), v = held?.ownerId === owner.id ? held : undefined;
       rows.push(`<tr><td><a href="${base}/${esc(c.id)}">${esc(c.host)}</a></td><td>${v?.permission ? standing.live(v.run) ? "Run on" : "Signed, no run" : "None"}</td></tr>`);
     }
     return pages.layout("Standing replies", `<p>Answers that you write and sign once. Your agent sends them without asking again, only during a run that you start. Actions are never covered.</p>
@@ -26,7 +26,7 @@ ${rows.length ? `<table>${rows.join("")}</table>` : '<p class="soft">No connecte
   }
 
   async function connection(owner, id) {
-    const c = await standing.mine(owner.id, id), v = await standing.read(id), p = v?.permission, s = p && JSON.parse(p.statement);
+    const c = await standing.mine(owner.id, id), held = await standing.read(id), v = held?.ownerId === owner.id ? held : undefined, p = v?.permission, s = p && JSON.parse(p.statement);
     const token = { csrf: csrf(owner) }, on = p && standing.live(v.run), over = s && now() >= s.exp * 1000;
     let accepts; try { accepts = !!await standing.accepting(c); } catch { accepts = false; }
     const current = p ? `<h2>Signed permission</h2>${show(s)}<p class="soft">Sent so far: ${p.total}.</p>

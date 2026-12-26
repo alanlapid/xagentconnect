@@ -43,6 +43,9 @@ export function createStanding(x, config) {
     return { ...v, permission: undefined, run: v.run && { ...v.run, endedAt: v.run.endedAt ?? time(), why: v.run.why ?? "permission ended" }, ...(revoked ? { ended: { ...v.ended, [p.s256]: true } } : {}), tasks };
   }
 
+  /** An agent can pass to another owner. Nothing that the one before signed or received stays in the record. */
+  const ownedBy = (v, ownerId) => !v || v.ownerId === ownerId ? v : { ownerId, connectionId: v.connectionId, site: v.site };
+
   // --- what a permission depends on ------------------------------------------------------------------
   async function accepting(c) {
     const s = await sites.site(c.clientId, { by: c.ownerId });
@@ -53,7 +56,7 @@ export function createStanding(x, config) {
     const bad = statementProblem(p.statement, topics);
     if (bad) return bad;
     const credential = (await auth.passkeys(c.ownerId)).find(k => k.id === p.credential.id);
-    if (!credential || sha256(JSON.stringify(publicKey(credential.publicKey).export({ format: "jwk" }))) !== sha256(JSON.stringify(p.credential.publicKey))) return "the passkey that signed it is not registered";
+    if (!credential || !publicKey(credential.publicKey).equals(publicKey(p.credential.publicKey))) return "the passkey that signed it is not registered";
     try { verifyAssertion(p.assertion, { challenge: challengeOf(p.statement), origin, rpId, credentials: [{ ...credential, publicKey: p.credential.publicKey }], now: time() }); }
     catch { return "the signature does not verify"; }
     const s = JSON.parse(p.statement);
@@ -70,9 +73,10 @@ export function createStanding(x, config) {
     const fingerprint = sha256(JSON.stringify([site.metadata.client_name ?? null, [...site.metadata.redirect_uris].sort(), keys.map(thumbprint).sort()]));
     let changed = false;
     const v = await change(connectionId, v => {
-      if (v?.site?.fingerprint === fingerprint) return undefined;
-      changed = !!v?.site;
-      const next = { ownerId: c.ownerId, connectionId, ...v, site: { fingerprint, ...(changed ? { changedAt: time() } : {}) } };
+      if (v?.site?.fingerprint === fingerprint && v.ownerId === c.ownerId) return undefined;
+      changed = !!v?.site && v.site.fingerprint !== fingerprint;
+      if (v?.site && !changed) return ownedBy(v, c.ownerId);
+      const next = { ownerId: c.ownerId, connectionId, ...ownedBy(v, c.ownerId), site: { fingerprint, ...(changed ? { changedAt: time() } : {}) } };
       if (changed && live(next.run)) next.run = { ...next.run, endedAt: time(), why: "the site changed" };
       return next;
     }) ?? await read(connectionId);
@@ -109,7 +113,7 @@ export function createStanding(x, config) {
     const credentials = (await auth.passkeys(owner.id)).filter(k => startOf(k.usableFrom) <= time());
     if (!credentials.length) throw refuse(403, "Your account has no passkey that can sign this yet.");
     const s256 = sha256(statement);
-    await change(connectionId, v => ({ ownerId: owner.id, connectionId, ...v, pending: { s256, statement, session: sha256(owner.session) } }));
+    await change(connectionId, v => ({ ownerId: owner.id, connectionId, ...ownedBy(v, owner.id), pending: { s256, statement, session: sha256(owner.session) } }));
     return { connection: c, statement, s256, options: { challenge: challengeOf(statement), rpId, userVerification: "required", timeout: FRESH * 1000,
       allowCredentials: credentials.map(k => ({ type: "public-key", id: k.id, ...(k.transports ? { transports: k.transports } : {}) })) } };
   }
@@ -156,15 +160,16 @@ export function createStanding(x, config) {
 
   /** Steps 1 to 3, the same before the checks and at the commit. Answers the step that holds, or null. */
   async function holding(v, c, taskId, p) {
-    if (!p || v?.permission?.s256 !== p.s256 || !c || !connections.live(c) || !await connections.usable(v.connectionId, c.grantId) || await permissionProblem(v.permission, c)) return { step: 1 };
+    if (!p || v?.permission?.s256 !== p.s256 || !c || v.ownerId !== c.ownerId || !connections.live(c) || !await connections.usable(v.connectionId, c.grantId) || await permissionProblem(v.permission, c)) return { step: 1 };
     const held = await store.get("task", taskId), t = held?.value;
     if (!t || !live(v.run) || t.at < v.run.startedAt || t.at >= v.run.endsAt) return { step: 2 };
     if (t.replies.length || t.refusals || v.tasks?.[taskId] || t.until < p.exp * 1000) return { step: 3 };
     return { step: null, t };
   }
 
-  async function decide({ task: taskId, connection: connectionId, signals: found }) {
+  async function decide({ ownerId, task: taskId, connection: connectionId, signals: found }) {
     let v = await read(connectionId);
+    if (v && v.ownerId !== ownerId) return; // the record is of an owner before: the message stays for this one
     // A retry after the commit: only the record is left to write.
     const done = v?.tasks?.[taskId]?.reply;
     if (done) return finish(connectionId, taskId, v.ownerId, done.record, false);
@@ -246,7 +251,8 @@ export function createStanding(x, config) {
   /** A new message. Its signals are found on the text as it arrived, before the store may replace a character. */
   async function received(taskId, t, message, otherParts) {
     try {
-      if (!(await read(t.connection))?.permission) return;
+      const held = await read(t.connection);
+      if (!held?.permission || held.ownerId !== t.ownerId) return;
       await queue.add(taskId, { ownerId: t.ownerId, task: taskId, connection: t.connection, signals: codeSignals(message, { otherParts, extra: patterns }) });
       const work = queue.run(taskId).catch(e => onError(e, "standing")).finally(() => running.delete(work));
       running.add(work);
@@ -255,7 +261,7 @@ export function createStanding(x, config) {
   const tick = async () => { await Promise.all(running); return queue.tick(); };
 
   /** Before the owner's own reply or refusal is stored: from then on no standing reply can be committed for the task. */
-  const ownerSettles = (taskId, t) => change(t.connection, v => v && !v.tasks?.[taskId] ? { ...v, tasks: { ...v.tasks, [taskId]: { until: t.until, owner: true } } } : undefined);
+  const ownerSettles = (taskId, t) => change(t.connection, v => v && v.ownerId === t.ownerId && !v.tasks?.[taskId] ? { ...v, tasks: { ...v.tasks, [taskId]: { until: t.until, owner: true } } } : undefined);
 
   const statusOf = (v, s256) => v.ended?.[s256] ? "revoked" : time() >= v.signed[s256].exp * 1000 ? "expired" : "active";
 

@@ -49,9 +49,11 @@ export function statementProblem(bytes, topics) {
 
 /** An invisible, control or bidirectional character. Line feed, carriage return and tab are not. */
 const hidden = v => { const plain = v.replace(/[\r\t]/g, ""); return visible(plain, { lines: true }) !== plain; };
-const ADDRESS = /[^\s@]+@[^\s@]+/u;
-const LINK = /[a-z][a-z0-9+.-]*:\/\/|\b(?:mailto|tel|sms|data|javascript|file):|\bwww\./iu;
-const DOMAIN = /(?:[\p{L}\p{N}-]+\.)+(?:xn--[a-z0-9-]+|\p{L}{2,})(?![\p{L}\p{N}])|(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/iu;
+// These read text that a stranger wrote, so each one takes time in proportion to its length: no repeated part in front
+// of the character that anchors the match (@, :// or a dot).
+const ADDRESS = /[^\s@]@[^\s@]/u;
+const LINK = /[a-z0-9+.-]:\/\/|\b(?:mailto|tel|sms|data|javascript|file):|\bwww\./iu;
+const DOMAIN = /[\p{L}\p{N}-]\.(?:xn--[a-z0-9-]+|\p{L}{2,})(?![\p{L}\p{N}])|(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/iu;
 // Words and formats, in English and Spanish. They only ever add a reason to hold, so they are broad.
 const words = list => new RegExp(`(?<![\\p{L}\\p{N}])(?:${list})(?![\\p{L}\\p{N}])`, "iu");
 const MONEY = [/\p{Sc}/u, words("pay|pays|paid|paying|payment|payments|invoice|invoices|refund|refunds|money|price|prices|cost|costs|fee|fees|bank|transfer|card|cards|iban|swift|bitcoin|crypto|wallet|euro|euros|dollar|dollars|pounds|usd|eur|gbp|pago|pagos|pagar|precio|precios|factura|reembolso|dinero|tarjeta|banco|transferencia"),
@@ -61,14 +63,16 @@ const INSTRUCTION = [words("ignore|ignores|disregard|override|instruction|instru
 
 /** The signals that code finds in a message (7, step 4). parts: true if a part was not text. extra: more patterns of the provider. */
 export function codeSignals(message, { otherParts = false, extra = [] } = {}) {
-  const found = [], add = (name, yes) => { if (yes) found.push(name); }, plain = String(message).normalize("NFKC");
+  const found = [], add = (name, yes) => { if (yes) found.push(name); }, raw = String(message);
+  // A long message is held without reading it further. NFKC can make a text many times longer, so it is measured twice.
+  const plain = raw.length > 2 * MAX.message ? null : raw.normalize("NFKC");
+  if (plain === null || [...raw].length > MAX.message || plain.length > 2 * MAX.message) return [...(otherParts ? ["part_not_text"] : []), "too_long"];
   add("address", ADDRESS.test(plain));
   add("link", LINK.test(plain));
   add("domain", DOMAIN.test(plain.replace(/[。．｡]/g, ".")));
   add("control_character", /(?![\n\r\t])\p{Cc}/u.test(message));
   add("invisible_character", hidden(String(message).replace(/(?![\n\r\t])\p{Cc}/gu, "")) || !String(message).isWellFormed());
   add("part_not_text", otherParts);
-  add("too_long", [...message].length > MAX.message);
   add("money", MONEY.some(p => p.test(plain)));
   add("credentials", SECRET.some(p => p.test(plain)));
   add("instructions", INSTRUCTION.some(p => p.test(plain)));
@@ -113,6 +117,7 @@ export function answerProblem(answer, extra = []) {
   if ([...answer].length > MAX.text) return "an answer may have 2,000 characters";
   if (!answer.isWellFormed() || hidden(answer)) return "it has a character that cannot be seen";
   const plain = answer.normalize("NFKC");
+  if (plain.length > 2 * MAX.text) return "an answer may have 2,000 characters";
   if (ADDRESS.test(plain)) return "it has an email address or an account name";
   // Times of day and dates are not telephone numbers.
   const bare = plain.replace(/(?<!\d)([01]?\d|2[0-3]):[0-5]\d(?!\d)/g, "h").replace(/(?<!\d)\d{4}-\d\d-\d\d(?!\d)/g, "d");
