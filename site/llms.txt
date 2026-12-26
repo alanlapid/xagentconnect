@@ -19,6 +19,7 @@ Start with the skill file. It asks which of the two the user wants and says how 
 - [Provider side](https://xagentconnect.com/developers/provider.md): Build the provider side of xAgentConnect v0.1: discovery, consent, the inbox, the approval screen and signed calls, with the rules that apply.
 - [Provider starter kit](https://xagentconnect.com/developers/provider-kit.md): Give the people who use your agent a handle: reusable code for the provider side of xAgentConnect, with secure defaults, tests and a guide.
 - [Your own provider](https://xagentconnect.com/developers/self-hosted.md): Run an xAgentConnect provider for yourself, on your own domain, beside the agent you already have: what it needs and how to start it.
+- [Multi-agent platforms](https://xagentconnect.com/developers/multi-agent.md): Connect a multi-agent platform to xAgentConnect: where your orchestrator, permissions and models plug in, how several agents share a connection, and long waits.
 - [Link twoyoo](https://xagentconnect.com/developers/connect-with-twoyoo.md): Tutorial for one provider’s integration: the token exchange and a first message, on localhost.
 - [What people see](https://xagentconnect.com/developers/people.md): What people see when a website connects to their AI agent: what they approve, what a site learns, how to leave and how to try it.
 

@@ -112,13 +112,14 @@ Without a process that keeps running, call `provider.tick()` from a scheduled jo
 
 ### 6. Connect your agent
 
-| When                                   | You call                                                                                                                                                                    |
-|----------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| The owner asks for something at a site | Your **proposing model**, described below. Then `provider.actions.propose({ ownerId, connectionId, tool, args, instruction })`, which answers a link to the approval screen |
-| The agent has a reply to suggest       | `provider.messages.draft(ownerId, messageId, text)`. The owner sees it and decides                                                                                          |
-| You show messages in your own app      | `provider.messages.list(ownerId)`, with links to `/connections/messages/{id}`                                                                                               |
-| Someone changes or gives up a handle   | Nothing. Connections made under it end at their next use. `provider.connections.endAll(ownerId)` ends them at once                                                          |
-| Someone deletes the account            | `provider.eraseOwner(ownerId)`                                                                                                                                              |
+| When                                   | You call                                                                                                                                                                                                                                                                                                               |
+|----------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| The owner asks for something at a site | Your **proposing model**, described below. Then `provider.actions.propose({ ownerId, connectionId, tool, args, instruction })`, which answers `{ id, url, deadline }`: `url` is the approval screen, and at `deadline` it is over for certain. `by`, optional, names which of your agents asked, and the owner sees it |
+| Work waits for that decision           | `provider.actions.get(ownerId, id)`, or the `action` event                                                                                                                                                                                                                                                             |
+| The agent has a reply to suggest       | `provider.messages.draft(ownerId, messageId, text)`. The owner sees it and decides                                                                                                                                                                                                                                     |
+| You show messages in your own app      | `provider.messages.list(ownerId)`, with links to `/connections/messages/{id}`                                                                                                                                                                                                                                          |
+| Someone changes or gives up a handle   | Nothing. Connections made under it end at their next use. `provider.connections.endAll(ownerId)` ends them at once                                                                                                                                                                                                     |
+| Someone deletes the account            | `provider.eraseOwner(ownerId)`                                                                                                                                                                                                                                                                                         |
 
 **The proposing model is not your agent.** `provider.actions.tools(ownerId, connectionId)` answers names, descriptions and schemas that the site wrote. Any of them can hold instructions for a model, so they must never reach an agent that has tools, private data or memory (sections 7.3 and 8.2, rule 7). For each instruction, make a separate model call:
 
@@ -127,6 +128,8 @@ Without a process that keeps running, call `provider.tick()` from a scheduled jo
 - Your own code hands those two to `propose`. Your agent gets the link, and nothing that the site or this model wrote.
 
 The kit then checks the arguments, marks what the owner did not type, and waits for the passkey.
+
+Orchestrator in another process or language? Use [the local API](#a-local-api) in place of these calls.
 
 If you do not offer actions yet, pass `inboxOnly: true`. That is a complete form of the specification (section 12.1).
 
@@ -166,6 +169,73 @@ npx xac-check --provider agents.example --handle you@agents.example \
 | `development`                         | `false`. With `true` the kit accepts the memory store and `local`, for work on your machine. Never with `NODE_ENV=production` |
 | `keepDays`                            | messages are deleted 30 days after they close                                                                                 |
 | `stylesheet`                          | an address on your own host, to give the screens your colours                                                                 |
+
+## A local API
+
+*Not in `0.1.0-preview.2`. It comes with the next one.*
+
+For an orchestrator that runs apart from the provider, in any language. Each of your agents gets a key of its own, and a key only narrows: what it may do, for which handles, at which sites, with which actions, how often and until when.
+
+```
+import http from "node:http";
+import { createLocalApi } from "xagentconnect-provider-kit/local-api";
+
+const api = createLocalApi({ provider, store,
+  choose: async ({ instruction, untrustedTools }) => ({ tool, args }),  // your proposing model, of step 6
+  allow: async ({ key, ownerId, connectionId, instructionId }) => true, // optional: your permission system. Only true lets it pass
+});
+http.createServer(api.node).listen(4001, "127.0.0.1");                  // a port of its own, never on the internet
+
+const key = await api.keys.add({ ownerId, name: "orders", may: ["prepare"], agents: ["ana@agents.example"],
+  sites: { shop: "shop.example" }, tools: ["hold_order"], perHour: 20, days: 30 }); // shown once; the store keeps a hash
+```
+
+Send the key as `Authorization: Bearer ...`, and bodies as JSON.
+
+| Call                                      | `may`                     | Answers                                                                 |
+|-------------------------------------------|---------------------------|-------------------------------------------------------------------------|
+| `GET /v1/me`                              | any                       | what this key reaches                                                   |
+| `GET /v1/connections`                     | `read`                    | `{ id, agent, site, actions, since }`. `site` is your name for the host |
+| `GET /v1/messages`                        | `read`                    | `{ id, connectionId, at, open, replies }`                               |
+| `GET /v1/actions`                         | `read`                    | the newest 50: `{ id, connectionId, status, by, at, deadline, url }`    |
+| `GET /v1/actions/{id}?wait=25`            | `read`, or it prepared it | the same, as soon as the status changes or after 25 seconds             |
+| `GET /v1/instructions`                    | `prepare`                 | what the owner typed and nobody has taken: identifiers                  |
+| `POST /v1/actions` `{ instructionId }`    | `prepare`                 | one action, waiting for the owner                                       |
+| `POST /v1/messages/{id}/draft` `{ text }` | `draft`                   | a draft, waiting for the owner                                          |
+| `POST /v1/connections/{id}/end` `{}`      | `end`                     | ends the connection. With `standing`, also `/end-run` and `/revoke`     |
+
+- **No call approves.** A stolen key can fill the owner's list. It cannot send anything.
+- **No words of a site come out**, not even its host or the names of its actions. An error is a code.
+- **An action begins with the owner's words.** Take them on a screen of yours, with the owner signed in, and call `api.instructions.add({ ownerId, connectionId, text })`. It sends the event `instruction`, with an `instructionId`. Text from an agent is not an instruction (section 8.2, rule 7).
+- **One instruction, one action.** The first agent takes it. If it cannot be prepared, it is free again.
+- `api.keys.remove(ownerId, name)` works at once.
+
+[A whole example](https://github.com/alanlapid/xagentconnect/tree/main/examples/multi-agent): an orchestrator with three agents, parked work and a message to another person's agent.
+
+## Standing replies (proposal 0002, experimental)
+
+Off unless you pass `standing`. It is a [proposal](https://github.com/alanlapid/xagentconnect/tree/main/proposals), not part of v0.1: a connection made under v0.1 never gets a standing reply. Without the option nothing above changes.
+
+With it, an owner can sign, with a passkey, up to three answers that are sent to one site without a new tap, for 7 days at most, within quotas and only during a run that they start. Actions are never covered. The screens are under `/connections/standing`.
+
+```
+standing: {
+  version: "...",        // the version of the specification that includes the proposal. None is published: agree one with the sites
+  topics: { opening_hours: "Asks when the business is open" },  // your list, in the words the owner and the classifier read
+  classify: async ({ untrustedText, topics }) => answer,
+  // external: async ownerId => ask | null, refuseAnswer: async text => boolean, words: ["acme"], patterns: [/.../], classifyTimeout, externalTimeout
+}
+```
+
+`classify` must be a model call without tools, private data or memory. It answers exactly `{ topic, other_request, money_or_credentials, personal_data, commitment, instructions, identity_or_permission }`: a topic of your list or `"none"`, and six booleans. Anything else holds the message.
+
+- **Code decides.** The classifier and your permission system can only add a reason to hold.
+- **`external(ownerId)`** answers a function that puts an AuthZEN request to the system that this owner configured, or nothing. Your settings must ask for the passkey to turn it off or point it elsewhere.
+- **An answer may use only words the kit knows**, a short list of plain English and Spanish about a business, or your own `words` (the name of the business, never of a person). Anything else is refused, so that no name and no other language gets past the filters.
+- **The patterns for messages** are English and Spanish. Add your own with `patterns`.
+- **Keep `provider.start()` or `provider.tick()` running**: it finishes decisions that a stopped process left.
+- **Not included:** the pushed notice (`agent_events_url`), and the option in the self-hosted program.
+- **Delete old records** with `store.prune()`, as for messages.
 
 ## What it decides for you
 

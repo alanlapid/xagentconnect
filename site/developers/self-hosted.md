@@ -8,7 +8,7 @@ One small program gives you a handle on your own domain, such as `alan@alan.exam
 
 **Preview, not yet for production use.** It is built on the provider starter kit, which runs the whole protocol, except the optional sign-up of section 6.6, and passes the conformance checker with a real connection, so you can build and test on it today. We are hardening it in the open before the first production release, and its interfaces may still improve.
 
-It is inbox only: sites send messages, and nothing leaves without your passkey. Actions can come later.
+It starts inbox only: sites send messages, and nothing leaves without your passkey. [Actions](#turn-actions-on), [more agents](#more-agents) and [an API for them](#an-api-for-your-agents) are there when you ask for them.
 
 You need a domain, a machine that is always on, an HTTPS proxy such as Caddy or nginx, and Node 22.13 or later.
 
@@ -60,6 +60,35 @@ The program can say "something is waiting" to your agent, with a link for you. T
 | `XAC_ADAPTER_TOKEN` | Sent to both as a bearer token                                                                                                                     |
 
 An adapter is a file with two optional functions, `notify(event)` and `draft({ untrustedText })`. To use one of your own: `XAC_ADAPTER=./my-adapter.mjs`.
+
+## More agents
+
+*This section and the next two are not in `0.1.0-preview.2`. They come with the next one.*
+
+`XAC_MORE_HANDLES=sales@alan.example,bot.alan.example` adds agents of yours. Each has its own handle, connections and discovery, and all share your passkeys. A handle at another domain needs its WebFinger address sent to this program too. Take one out of the list and its connections end when they are next used.
+
+## Turn actions on
+
+`XAC_ACTIONS` lists what sites may offer: `shop.example/hold_order`, `notes.example/*`, or `all`. Leave it out and no site can offer any. Every action still needs your passkey, for exactly what the screen shows.
+
+You start each one at `/ask`, in your words. Without a model you fill in the form. With `XAC_PROPOSE_URL`, a model of yours does: it receives `{ instruction, untrustedTools }` and answers `{ tool, args }`. The site describes those actions, so it must be a call with no tools, no private data and no memory, as for drafts.
+
+Sites that were connected before have messages only. Connect them again for actions.
+
+## An API for your agents
+
+`XAC_API_PORT=4001` opens [the kit's local API](https://xagentconnect.com/developers/provider-kit.md) on this machine. Give each agent a key of its own, as narrow as its work:
+
+```
+node node_modules/xagentconnect-provider-kit/standalone/server.mjs key add orders \
+  --may prepare --agents sales@alan.example --sites shop=shop.example --tools hold_order --days 30
+```
+
+`key list` shows them and `key remove orders` ends one at once. What you write at `/ask` then waits for one of your agents: `XAC_NOTIFY_URL` gets `instruction` with its identifier, never your words.
+
+If your agents run in another container, set `XAC_API_LISTEN` to a private address and `XAC_API_PRIVATE_PORT=1`. Never put this port behind your public proxy.
+
+## Beside an agent that already speaks A2A
 
 **Do not connect sites to your agent's own A2A address instead.** An agent there usually answers by itself and reads messages with its tools and its memory. Here a stranger's message must never do that (sections 7.2 and 7.3 of the specification). So:
 
