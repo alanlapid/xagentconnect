@@ -1,0 +1,133 @@
+// The OAuth client: starting a connection, coming back from the provider, refreshing and revoking (section 6).
+import { createHash, randomUUID } from "node:crypto";
+import { decodeJwt, publicPart, random, sha256, signJwt, signingKeys, verifiedBy } from "./jose.mjs";
+import { refuse, retryAfter, unavailable } from "./errors.mjs";
+
+const MINUTE = 60_000, DAY = 24 * 60 * MINUTE;
+export const SKEW = 30;
+const text = v => typeof v === "string" && v !== "";
+
+export function createOAuth({ store, connections, discovery, fetch, now, wait, clientId, redirectUri, signingKey, wantsActions, onError }) {
+  /** A new assertion for each request, for one issuer and never for an endpoint (6.1). */
+  function client(issuer) {
+    const iat = Math.floor(now() / 1000);
+    return { client_id: clientId, client_assertion_type: "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
+      client_assertion: signJwt(signingKey, "client-authentication+jwt", { iss: clientId, sub: clientId, aud: issuer, jti: randomUUID(), iat, exp: iat + 60 }) };
+  }
+  const post = (url, issuer, fields) => fetch(url, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" }, body: new URLSearchParams({ ...fields, ...client(issuer) }).toString() });
+
+  /** Ends the whole grant at the provider (RFC 7009). Answers whether the provider confirmed it. */
+  async function revoke({ iss, endpoints, refresh }) {
+    for (let n = 0; n < 2; n++) {
+      try { const r = await post(endpoints.revocation, iss, { token: refresh, token_type_hint: "refresh_token" }); if (r.status === 200) return true; if (r.status < 500) return false; } catch { /* once more */ }
+    }
+    return false;
+  }
+
+  /** Discovery and the request. Answers where to send the browser, and the secret that goes in its cookie. */
+  async function start(typed, account) {
+    const d = await discovery.discover(typed), secret = random(), tx = { ...d, account, state: random(), nonce: random(), verifier: random() };
+    tx.scopes = ["openid", "agent:inbox", ...(wantsActions && d.offersActions ? ["agent:act"] : [])];
+    await store.create("signin", sha256(secret), tx, { expiresAt: now() + 15 * MINUTE });
+    const url = new URL(d.endpoints.authorization);
+    for (const [k, v] of Object.entries({ response_type: "code", client_id: clientId, redirect_uri: redirectUri, scope: tx.scopes.join(" "), resource: d.inbox, login_hint: d.handle, agent_profile_version: d.version,
+      state: tx.state, nonce: tx.nonce, code_challenge: createHash("sha256").update(tx.verifier).digest("base64url"), code_challenge_method: "S256" })) url.searchParams.set(k, v);
+    return { url: url.href, secret };
+  }
+
+  /** The answer of a code exchange, checked in full. Answers the claims and the provider's signing keys. */
+  async function identity(tx, t) {
+    if (!text(t.id_token)) throw new Error("no ID token");
+    const jwks = await discovery.document(tx.endpoints.jwks), keys = signingKeys(jwks.keys).map(publicPart);
+    if (!verifiedBy(t.id_token, keys)) throw new Error("the ID token is not signed by the provider");
+    const { claims: c } = decodeJwt(t.id_token), s = now() / 1000;
+    const aud = Array.isArray(c.aud) ? c.aud : [c.aud];
+    if (c.iss !== tx.issuer || aud.length !== 1 || aud[0] !== clientId || (c.azp !== undefined && c.azp !== clientId)) throw new Error("the ID token is for somebody else");
+    if (!Number.isFinite(c.exp) || !Number.isFinite(c.iat) || c.exp <= s - SKEW || c.iat > s + SKEW) throw new Error("the ID token is not valid now");
+    if (c.nonce !== tx.nonce) throw new Error("the ID token belongs to another sign-in");
+    if (!text(c.sub) || c.sub.length > 255) throw new Error("the ID token has no usable sub");
+    if (c.agent_handle !== tx.handle) throw new Error("another agent answered than the one that was typed");
+    return { claims: c, keys };
+  }
+
+  /** The way back. secret: from the cookie of this browser. account: who is signed in now. */
+  async function finish(query, secret, account) {
+    const one = name => { const all = query.getAll(name); if (all.length > 1) throw refuse("bad_answer", "The provider's answer cannot be read. Start again."); return all[0]; };
+    const mine = () => refuse("wrong_browser", "This does not belong to a connection started in this browser. Start again.");
+    const id = secret && sha256(secret), seen = id && (await store.get("signin", id))?.value;
+    // Looked at before it is used up, so that a link from elsewhere cannot spoil a connection under way.
+    if (!seen || one("state") !== seen.state) throw mine();
+    if (seen.account !== account) throw refuse("wrong_account", "You signed in to another account meanwhile. Start again.", { status: 403 });
+    const tx = await store.take("signin", id);
+    if (!tx || tx.state !== seen.state) throw mine();
+    if (one("iss") !== tx.issuer) throw refuse("wrong_issuer", "The answer came from an unexpected provider. Nothing was connected.");
+    const error = one("error"), code = one("code");
+    if (error !== undefined) throw refuse(error === "access_denied" ? "denied" : "provider_error", error === "access_denied" ? "The connection was not allowed. Nothing was connected." : "The provider could not complete the connection.");
+    if (!text(code)) throw refuse("bad_answer", "The provider's answer has no code. Start again.");
+
+    // A code exchange is never repeated (6.4).
+    let r; try { r = await post(tx.endpoints.token, tx.issuer, { grant_type: "authorization_code", code, redirect_uri: redirectUri, code_verifier: tx.verifier, resource: tx.inbox }); }
+    catch (e) { throw refuse("provider_error", "The provider did not answer. Start again.", { status: 502, cause: e }); }
+    const t = r.json;
+    if (r.status !== 200 || !t || typeof t !== "object") throw refuse("provider_error", "The provider refused to complete the connection. Start again.", { status: 502 });
+    const tokens = { iss: tx.issuer, endpoints: tx.endpoints, refresh: t.refresh_token };
+    let who, scopes;
+    try {
+      if (!text(t.access_token) || !text(t.refresh_token) || !/^bearer$/i.test(t.token_type)) throw new Error("a token is missing");
+      who = await identity(tx, t);
+      scopes = text(t.scope) ? [...new Set(t.scope.split(" "))].filter(x => tx.scopes.includes(x)) : [];
+      if (!scopes.includes("agent:inbox")) throw new Error("the inbox was not granted");
+    } catch (e) {
+      if (text(t.refresh_token)) await revoke(tokens);
+      throw refuse("identity", "The provider's answer does not match the address you typed. Nothing was connected.", { status: 502, cause: e });
+    }
+    const value = { ...tokens, sub: who.claims.sub, account, handle: tx.handle, version: tx.version, inbox: tx.inbox, tenant: tx.tenant, scopes, access: t.access_token, pinned: who.keys,
+      grant: random(12), connectedAt: now(), refreshedAt: now(), maintainAt: now() + 7 * DAY };
+    const other = await connections.link(value);
+    if (other) { await connections.forget(other); if (!await revoke(other.value)) onError(new Error("the provider did not confirm the end of a replaced connection"), "revoke"); }
+    return value;
+  }
+
+  // --- refresh: one at a time for each connection, also between instances (6.4) ------------------------
+  const running = new Map();
+  function refresh(held) {
+    const key = `${held.id} ${held.value.grant}`;
+    if (!running.has(key)) running.set(key, renew(held).finally(() => running.delete(key)));
+    return running.get(key);
+  }
+  /** Answers the connection with a new access token, the suspended connection, or null if it ended. Throws if the provider cannot be reached. */
+  async function renew({ id, value: old }) {
+    const read = async () => { const c = await connections.get(id); return c?.value.grant === old.grant ? c : null; }, moved = c => !c || c.value.suspended || c.value.access !== old.access;
+    // The lease outlives the work: nothing below starts a request later than 45 seconds in, and a request takes 10 at most.
+    const lease = () => store.create("refresh", id, {}, { expiresAt: now() + 70_000 });
+    for (let n = 0; !await lease(); n++) {
+      if (n === 40) throw unavailable();
+      await wait(250);
+      const c = await read(); if (moved(c)) return c;
+    }
+    try {
+      const c = await read(); if (moved(c)) return c; // another instance was faster
+      const began = now(); let r, busy = 0;
+      for (let n = 0; n < 3; n++) {
+        if (n) { const s = Math.min(busy, 30); if (now() - began + s * 1000 > 45_000) break; if (s) await wait(s * 1000); }
+        try { r = await post(old.endpoints.token, old.iss, { grant_type: "refresh_token", refresh_token: c.value.refresh, resource: old.inbox }); } catch { r = undefined; }
+        if (r && r.status < 500) break;
+        busy = r ? retryAfter(r.headers, now()) : 0;
+      }
+      if (!r || r.status >= 500) throw unavailable("The provider cannot be reached at the moment.", busy || 10);
+      if (r.status === 429) throw unavailable("The provider asks us to wait.", retryAfter(r.headers, now()) || 30);
+      const t = r.json;
+      if (r.status === 200 && text(t?.access_token)) {
+        const kept = await connections.update(id, old.grant, v => ({ ...v, refresh: text(t.refresh_token) ? t.refresh_token : v.refresh, access: t.access_token,
+          scopes: text(t.scope) ? v.scopes.filter(x => t.scope.split(" ").includes(x)) : v.scopes, refreshedAt: now(), maintainAt: now() + 7 * DAY }));
+        if (!kept && text(t.refresh_token)) await revoke({ ...old, refresh: t.refresh_token }); // disconnected meanwhile: this token must not outlive it
+        return kept;
+      }
+      if (t?.error === "invalid_grant") return await suspend({ id, value: old }, "ended");
+      throw refuse("provider_error", "The provider refused to renew the connection.", { status: 502 });
+    } finally { await store.take("refresh", id); }
+  }
+  const suspend = ({ id, value }, why) => connections.update(id, value.grant, v => ({ ...v, suspended: why }));
+
+  return { start, finish, refresh, revoke, suspend };
+}

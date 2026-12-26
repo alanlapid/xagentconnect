@@ -1,0 +1,212 @@
+// xAgentConnect v0.1, the website side, for a Node server you already have. No dependencies.
+// Start with README.md. Sections in brackets are those of the specification.
+import { readFileSync } from "node:fs";
+import { createPrivateKey, createPublicKey } from "node:crypto";
+import { publicPart, signingKeys } from "./jose.mjs";
+import { safeFetch } from "./safe-fetch.mjs";
+import { createDiscovery } from "./discovery.mjs";
+import { createConnections, suspendedNow } from "./connections.mjs";
+import { createTrust } from "./trust.mjs";
+import { createOAuth } from "./oauth.mjs";
+import { createInbox } from "./inbox.mjs";
+import { actionProblems, createActions } from "./actions.mjs";
+import { SiteKitError, refuse, unavailable } from "./errors.mjs";
+
+export { ActionRefused } from "./actions.mjs";
+export { SiteKitError } from "./errors.mjs";
+export { createMemoryStore, checkStore } from "./store.mjs";
+export { normalizeHandle } from "./handle.mjs";
+export { safeFetch, isPublicAddress } from "./safe-fetch.mjs";
+
+const SECURITY = { "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "same-origin",
+  "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'" };
+const BUTTON = readFileSync(new URL("../assets/connect-agent.js", import.meta.url), "utf8");
+const LOOPBACK = /^(127\.0\.0\.1|([a-z0-9-]+\.)*localhost)$/;
+const HOUR = 3600_000;
+
+/** Text for HTML. Control, bidirectional and invisible characters are written out, so that a text hides nothing. */
+export const inert = v => String(v).replace(/(?![ \n])[\p{C}\p{Z}\p{Default_Ignorable_Code_Point}]/gu, c => `\\u{${c.codePointAt(0).toString(16)}}`)
+  .replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+const isPath = v => typeof v === "string" && /^\/(?!\/)[\w\-./~]*$/.test(v) && !/\/\.{1,2}(\/|$)/.test(v);
+
+/** Every problem with the configuration at once, in words. */
+function problems(o) {
+  const list = [], need = (ok, what) => { if (!ok) list.push(what); };
+  let at; try { at = new URL(o.origin); } catch { /* reported below */ }
+  need(at?.protocol === "https:" && at.origin === o.origin, "origin: the https origin of your site without a final slash, for example https://shop.example");
+  need(typeof o.name === "string" && o.name.trim(), "name: what people call your site");
+  need(typeof o.account === "function", "account: a function from a request to the id of the signed-in account, or null");
+  need(["get", "create", "replace", "take", "due"].every(k => typeof o.store?.[k] === "function"), "store: the five functions of src/store.mjs");
+  const keys = o.keys?.keys;
+  need(Array.isArray(keys) && keys.length > 0 && keys.every(k => { try { return signingKeys([publicPart(k)]).length === 1 && createPublicKey(createPrivateKey({ key: k, format: "jwk" })).export({ format: "jwk" }).x === k.x; } catch { return false; } }) && new Set(keys.map(k => k.kid)).size === keys.length,
+    "keys: the content of the file that bin/keys.mjs makes");
+  need(o.mcpPath === undefined || (isPath(o.mcpPath) && !o.mcpPath.startsWith("/agent/")), "mcpPath: a path of your site, for example /mcp");
+  need(o.fetch === undefined || typeof o.fetch === "function", "fetch: a function with the interface and the rules of safeFetch");
+  need(o.after === undefined || isPath(o.after), "after: a path of your site");
+  if (o.actions !== undefined) list.push(...actionProblems(o.actions));
+  // Safe unless you say otherwise: a server that forgot to set NODE_ENV is still a real one.
+  const trying = o.development === true && process.env.NODE_ENV !== "production", only = "only with development: true, and never in production";
+  need(!o.local || trying, `local: ${only}`);
+  need(o.store?.durable !== false || trying, `store: the memory store loses everything on a restart, so ${only}`);
+  const here = v => { try { const u = new URL(v); return u.protocol === "http:" && LOOPBACK.test(u.hostname) && u.origin === v; } catch { return false; } };
+  if (o.local) need(here(o.local.browserOrigin), "local.browserOrigin: an http origin of this machine");
+  for (const [from, to] of Object.entries(o.local?.origins ?? {})) { let ok = false; try { ok = new URL(from).origin === from && from.startsWith("https://") && here(to); } catch { /* reported */ } need(ok, `local.origins: ${from} must be an https origin that points to an http origin of this machine`); }
+  return list;
+}
+
+/**
+ * options: see "The options" in README.md. Answers:
+ *   node(req, res, next)     serves the kit's addresses, for node:http and Express. Without next, true if it answered
+ *   connection(account)      { handle, issuer, scopes, connectedAt, suspended } or null
+ *   send, replies            messages to the agent
+ *   disconnect(account)      ends the connection here and at the provider
+ *   unsettled, settle        actions whose outcome nobody recorded
+ *   tick(), start()          keeps idle connections alive
+ */
+export function createSiteKit(options) {
+  const wrong = problems(options ?? {});
+  if (wrong.length) throw new Error(`The site is not configured:\n${wrong.map(w => `  - ${w}`).join("\n")}`);
+  const { origin, name, keys: { keys }, store, account, actions = [], mcpPath = "/mcp", after = "/", local, now = Date.now, wait = ms => new Promise(done => setTimeout(done, ms)), onConnected, page,
+    onError = (e, where) => console.error(`[xagentconnect] ${where}: ${e.message}`) } = options;
+  const clientId = `${origin}/.well-known/agent-client/client.json`, redirectUri = `${origin}/agent/callback`, mcpUrl = origin + mcpPath, pageOrigin = local?.browserOrigin ?? origin;
+  const metadata = { client_id: clientId, client_name: name, redirect_uris: [redirectUri], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"],
+    token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}) };
+  const jwks = { keys: keys.map(publicPart) };
+
+  // Only for tests on one machine: some https origins live at a port of this one. Every other request keeps all the rules of 10.1.
+  const localOf = url => local?.origins?.[new URL(url).origin];
+  const browserUrl = url => { const to = localOf(url), u = new URL(url); return to ? to + u.pathname + u.search : url; };
+  async function fetcher(url, init = {}) {
+    const to = localOf(url), max = 256 * 1024;
+    if (!to) return (options.fetch ?? safeFetch)(url, init);
+    const u = new URL(url), res = await fetch(`http://127.0.0.1:${new URL(to).port || 80}${u.pathname}${u.search}`, { redirect: "manual", signal: AbortSignal.timeout(10_000), ...init });
+    const text = await res.text(); if (text.length > max) throw new Error("too large");
+    let json; try { json = JSON.parse(text); } catch { /* not JSON */ }
+    return { status: res.status, headers: res.headers, text, json };
+  }
+
+  const discovery = createDiscovery({ fetch: fetcher }), connections = createConnections({ store, now });
+  const oauth = createOAuth({ store, connections, discovery, fetch: fetcher, now, wait, clientId, redirectUri, signingKey: keys[0], wantsActions: actions.length > 0, onError });
+  const inbox = createInbox({ store, connections, oauth, fetch: fetcher, now, wait }), trust = createTrust({ discovery, connections, now });
+  const mcp = createActions({ store, connections, trust, now, clientId, url: mcpUrl, actions, onError, patience: options.patience });
+
+  // --- HTTP ---------------------------------------------------------------------------------------------
+  const cookie = local ? "xac-signin" : "__Host-xac-signin";
+  const setCookie = (value, seconds) => ({ "set-cookie": `${cookie}=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${seconds}${local ? "" : "; Secure"}` });
+  const secretOf = req => new RegExp(`(?:^|; )${cookie}=([\\w-]{43})(?:;|$)`).exec(req.headers.cookie ?? "")?.[1];
+  const reply = (res, status, body, type, headers = {}) => { res.writeHead(status, { ...SECURITY, ...(type ? { "content-type": type } : {}), ...headers }); res.end(body); };
+  const json = (res, status, value, headers) => reply(res, status, value === undefined ? "" : JSON.stringify(value), "application/json", headers);
+  const redirect = (res, location, headers) => reply(res, 303, "", undefined, { location, ...headers });
+  const html = (res, status, title, body, headers) => reply(res, status, `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${inert(title)}</title><h1>${inert(title)}</h1>${body}</html>`, "text/html; charset=utf-8", headers);
+  async function read(req, limit) {
+    const chunks = []; let size = 0;
+    for await (const c of req) { if ((size += c.length) > limit) throw refuse("too_large", "The request is too large.", { status: 413 }); chunks.push(c); }
+    return Buffer.concat(chunks);
+  }
+  async function signedIn(req) {
+    const id = await account(req);
+    if (id === null || id === undefined) throw refuse("signed_out", "Sign in first, then connect your agent.", { status: 401 });
+    if (typeof id !== "string" || !id) throw new Error("account() must answer a string or null");
+    return id;
+  }
+  /** Only a form on this site may start or end a connection (6.4). A browser always sends Origin with a POST. */
+  async function form(req) {
+    if (req.headers.origin !== pageOrigin || !["same-origin", undefined].includes(req.headers["sec-fetch-site"])) throw refuse("cross_site", "This can only be done from a page of this site.", { status: 403 });
+    if (!/^application\/x-www-form-urlencoded\b/i.test(req.headers["content-type"] ?? "")) throw refuse("bad_form", "A form is expected.", { status: 415 });
+    return new URLSearchParams((await read(req, 8 * 1024)).toString("utf8"));
+  }
+  /** At most 10 look-ups a minute for each account, in this process: each one makes requests to a host that the person typed. */
+  const tries = new Map();
+  function allow(who) {
+    const t = now(); if (tries.size > 10_000) for (const [k, v] of tries) if (v.until <= t) tries.delete(k);
+    const v = tries.get(who); if (!v || v.until <= t) tries.set(who, { n: 1, until: t + 60_000 }); else if (++v.n > 10) throw refuse("too_many", "Too many attempts. Wait a minute.", { status: 429, retryAfter: 60 });
+  }
+
+  async function disconnect(who) {
+    const held = await connections.ofAccount(who);
+    if (!held) return { revoked: true };
+    await connections.forget(held); // here at once, whatever the provider answers
+    return { revoked: await oauth.revoke(held.value) };
+  }
+
+  const ROUTES = {
+    "GET /.well-known/agent-client/client.json": (req, res) => json(res, 200, metadata),
+    "GET /agent/jwks.json": (req, res) => json(res, 200, jwks),
+    "GET /agent/connect-agent.js": (req, res) => reply(res, 200, BUTTON, "text/javascript; charset=utf-8", { "cache-control": "public, max-age=3600" }),
+    // The page behind the link for browsers without scripts (Appendix A).
+    "GET /agent/connect": async (req, res) => { await signedIn(req); html(res, 200, "Connect your agent", '<form method="post" action="/agent/connect"><p><label>Your agent’s address <input name="handle" required maxlength="320" placeholder="@name.provider.example" autocapitalize="none" autocomplete="off" spellcheck="false"></label></p><button>Continue</button></form><p>An agent at any provider that speaks xAgentConnect works. Your provider asks you to approve the connection, on its own page.</p>'); },
+    "POST /agent/connect": async (req, res) => {
+      const f = await form(req), who = await signedIn(req);
+      allow(who);
+      const { url, secret } = await oauth.start(f.get("handle") ?? "", who);
+      redirect(res, browserUrl(url), setCookie(secret, 900));
+    },
+    "GET /agent/callback": async (req, res, query) => {
+      const secret = secretOf(req), who = await account(req) ?? null;
+      const value = await oauth.finish(query, secret, who);
+      if (onConnected) try { await onConnected({ account: value.account, handle: value.handle, issuer: value.iss, sub: value.sub }); } catch (e) { onError(e, "onConnected"); }
+      redirect(res, after, setCookie("", 0));
+    },
+    "POST /agent/disconnect": async (req, res) => { await form(req); await disconnect(await signedIn(req)); redirect(res, after); },
+    [`POST ${mcpPath}`]: async (req, res) => {
+      const a = await mcp.answer({ method: "POST", headers: req.headers, body: await read(req, 64 * 1024) });
+      json(res, a.status, a.value, a.headers);
+    },
+  };
+  if (!actions.length) delete ROUTES[`POST ${mcpPath}`];
+  const paths = new Set(Object.keys(ROUTES).map(k => k.split(" ")[1]));
+
+  async function fail(req, res, path, e) {
+    const known = e instanceof SiteKitError;
+    if (!known || e.cause || e.status >= 500) onError(e.cause ?? e, `${req.method} ${path}`);
+    if (res.headersSent) return res.destroy();
+    const headers = { ...(known && e.retryAfter ? { "retry-after": String(e.retryAfter) } : {}), ...(e.code === "too_large" ? { connection: "close" } : {}) };
+    // For the provider: something here is out of reach, and its token is not at fault (2.3).
+    if (path === mcpPath) return json(res, known ? e.status : 503, { error: known ? e.code : "temporarily_unavailable" }, { "retry-after": "10", ...headers });
+    const shown = known ? { status: e.status, code: e.code, message: e.message } : { status: 500, code: "error", message: "Something went wrong. Nothing was connected." };
+    if (page) return page(req, res, shown);
+    html(res, shown.status, "That did not work", `<p>${inert(shown.message)}</p><p><a href="${after}">Back</a></p>`, headers);
+  }
+
+  async function node(req, res, next) {
+    let url; try { url = new URL(req.originalUrl ?? req.url, origin); } catch { /* not ours */ }
+    if (!url || !paths.has(url.pathname)) { if (next) next(); return false; }
+    const path = url.pathname, method = req.method === "HEAD" ? "GET" : req.method, route = ROUTES[`${method} ${path}`];
+    try {
+      if (route) await route(req, res, url.searchParams);
+      else reply(res, 405, "", undefined, { allow: Object.keys(ROUTES).filter(k => k.endsWith(` ${path}`)).map(k => k.split(" ")[0]).join(", ") });
+    } catch (e) { try { await fail(req, res, path, e); } catch (x) { onError(x, "error page"); res.destroy(); } }
+    return true;
+  }
+
+  // --- what outlives a request ----------------------------------------------------------------------------
+  /** Renews the tokens and the pinned keys of connections nobody used for 7 days (8.3). Answers how many were looked at. */
+  async function tick(limit = 200) {
+    const due = await store.due("connection", now(), limit);
+    for (const { id, value } of due) {
+      try {
+        const held = await oauth.refresh({ id, value });
+        if (held && !held.value.suspended && held.value.scopes.includes("agent:act")) await trust.keysFor(held);
+      } catch (e) {
+        onError(e, "tick");
+        await connections.update(id, value.grant, v => ({ ...v, maintainAt: now() + 6 * HOUR }));
+      }
+    }
+    return due.length;
+  }
+  function start({ every = HOUR } = {}) {
+    let busy = false;
+    const timer = setInterval(async () => { if (busy) return; busy = true; try { await tick(); } catch (e) { onError(e, "tick"); } finally { busy = false; } }, every);
+    timer.unref();
+    return () => clearInterval(timer);
+  }
+
+  return {
+    node, disconnect, tick, start, clientId, send: inbox.send, replies: inbox.replies, unsettled: mcp.unsettled, settle: mcp.settle,
+    async connection(who) {
+      const v = (await connections.ofAccount(who))?.value;
+      return v ? { handle: v.handle, issuer: v.iss, scopes: v.scopes.filter(s => s !== "openid"), connectedAt: v.connectedAt, suspended: suspendedNow(v, now()) ?? null } : null;
+    },
+  };
+}

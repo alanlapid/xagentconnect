@@ -1,0 +1,33 @@
+{
+  "name": "xagentconnect-site-kit",
+  "version": "0.1.0-preview.0",
+  "private": true,
+  "description": "The website side of xAgentConnect v0.1, for a Node server you already have. Preview, not yet for production use",
+  "keywords": ["xagentconnect", "connect-agent", "ai-agent", "a2a", "mcp", "oauth", "webfinger"],
+  "author": "Alan D. Lapid",
+  "bugs": "https://github.com/alanlapid/xagentconnect/issues",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alanlapid/xagentconnect.git",
+    "directory": "site-kit"
+  },
+  "homepage": "https://xagentconnect.com/developers/website",
+  "bin": {
+    "xac-site-keys": "bin/keys.mjs"
+  },
+  "exports": {
+    ".": "./src/index.mjs",
+    "./store": "./src/store.mjs"
+  },
+  "scripts": {
+    "dev": "node dev/server.mjs",
+    "check": "node ../conformance/xac-check.mjs site https://your-site.example/.well-known/agent-client/client.json --map https://your-site.example=http://localhost:3000 --connection ../conn.json --call hold_order --args \"{\\\"order_id\\\":\\\"A-101\\\"}\"",
+    "keys": "node bin/keys.mjs",
+    "test": "node --test test/parts.test.mjs test/flow.test.mjs"
+  }
+}
