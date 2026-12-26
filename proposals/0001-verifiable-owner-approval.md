@@ -2,6 +2,8 @@
 
 **Status:** proposal for v0.2, open for comments. Optional, and not part of v0.1. A first implementation of both sides is in this repository, off by default: the provider starter kit (`experimental.approvalProofs`) and [drafts/v0.2](../drafts/v0.2/README.md).
 
+**Comments:** 14 days, under [GOVERNANCE.md](../GOVERNANCE.md), counted from 26 December 2026, when this date was added. Closing date: 9 January 2027. Discussion and decision: [issue 4](https://github.com/alanlapid/xagentconnect/issues/4).
+
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.
 
 Section numbers are those of [v0.1](../spec/xagentconnect-v0.1.md). Capitalised key words apply only to implementations that adopt this proposal.

@@ -2,7 +2,7 @@
 
 **Status:** in design, open for comments. Text only: not implemented, and not part of v0.1. Under v0.1, actions that move money are out of scope and a provider should refuse them (v0.1, 8.2 rule 9). That stays so unless this is accepted.
 
-**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 9 January 2027.
+**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 9 January 2027. Discussion and decision: [issue 9](https://github.com/alanlapid/xagentconnect/issues/9).
 
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.
 
