@@ -9,6 +9,7 @@ import { createProvider, createKeyRing, normalizeHandle } from "../src/index.mjs
 import { newKey } from "../src/keys.mjs";
 import { random } from "../src/jose.mjs";
 import { createAccount } from "./account.mjs";
+import { exposureProblems, fileProblems, settingProblems } from "./safety.mjs";
 
 /**
  * Everything put together, without a port. `local`: { origins, browserOrigin }, only to test on one machine.
@@ -56,7 +57,17 @@ async function main() {
   process.umask(0o077); // the data folder is for this user only
   const env = process.env, need = k => { if (!env[k]) throw new Error(`Set ${k}. See standalone/README.md`); return env[k]; };
   const issuer = need("XAC_ISSUER").replace(/\/$/, ""), handle = need("XAC_HANDLE"), folder = resolve(env.XAC_DATA ?? "data"), port = Number(env.PORT ?? 4000), listen = env.XAC_LISTEN ?? "127.0.0.1";
+  if (process.argv[2] === "check") { // changes nothing
+    const found = await exposureProblems(env, folder);
+    for (const { level, text } of found) console.log(`${level.toUpperCase().padEnd(5)} ${text}`);
+    console.log("This looks from this machine only. Look from another network too.");
+    if (found.some(f => f.level === "fail")) process.exitCode = 1;
+    return;
+  }
+  const refuse = list => { if (list.length) throw new Error(`Not starting, because this is not safe:\n${list.map(w => `  - ${w}`).join("\n")}`); };
+  refuse(settingProblems(env));
   mkdirSync(folder, { recursive: true, mode: 0o700 });
+  refuse(fileProblems(folder));
   const { createSqliteStore } = await import("./sqlite-store.mjs"), store = createSqliteStore(join(folder, "provider.db"));
   const adapter = await import(env.XAC_ADAPTER ? pathToFileURL(resolve(env.XAC_ADAPTER)).href : "./adapters/webhook.mjs");
   const { provider, account, listener } = createStandalone({ issuer, handle, name: env.XAC_NAME, store, secrets: loadSecrets(folder), registrableDomain: await publicSuffixes(), adapter,
