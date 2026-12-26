@@ -39,12 +39,14 @@ The approval is sent to the host as a reply. It is not a booking, and the host h
 
 Not covered, because this flow does not use them: the receipt, transparency log, attestation, StayIntent, node page and browser-readable vectors. The refund schedule is not evaluated either.
 
+[RESULTS.md](RESULTS.md) has the result of each vector, with commit and date, and one check against a live node.
+
 ## What is simplified
 
 - **Domain lists.** The flow uses the few Public Suffix List and top-level domain entries that come with the vectors. A real verifier needs both full lists. Without lists the verifier answers "unknown".
 - **Redirects.** The draft allows a redirect within the host's domain. The flow refuses all of them.
 - **The guest's agent** is a script with a software passkey, and the check runs in that script, not in the provider. There is no AI.
-- **The offer request** is a GET with query parameters, our choice: the draft names the parameters and not the method.
+- **The offer request** is a GET with query parameters. The v0.1 draft names the parameters and not the method; the reference node answers GET.
 - Everything the [main demo](../demo/README.md) simplifies: plain HTTP on this machine, state in memory.
 
 ## Where the vectors come from
