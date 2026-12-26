@@ -32,8 +32,9 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: npm
-          cache-dependency-path: demo-app/package-lock.json
+          cache-dependency-path: "*/package-lock.json"
       - run: npm ci --prefix demo-app
+      - run: npm ci --prefix provider-kit # its tests start the self-hosted program, which needs tldts
       - name: Specification, schemas, checker and local demo
         run: npm test
       - name: Site, setup server and generated code
@@ -53,3 +54,4 @@ jobs:
           node-version: 22
       # the root package has no dependencies, so no lock file
       - run: npm audit --prefix demo-app
+      - run: npm audit --prefix provider-kit

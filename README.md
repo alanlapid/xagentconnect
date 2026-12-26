@@ -43,9 +43,10 @@ A site cannot verify that the owner really approved: that is the provider's word
 
 ## Run the tests
 
-Node 20 or later, no dependencies to install.
+Node 20 or later. The provider kit has one dependency, and its tests need it.
 
 ```sh
+npm ci --prefix provider-kit
 npm test
 ```
 
