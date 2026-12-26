@@ -1,6 +1,6 @@
 {
   "name": "xagentconnect-provider-kit",
-  "version": "0.1.0-preview.2",
+  "version": "0.1.0-preview.3",
   "private": true,
   "description": "The provider side of xAgentConnect v0.1, to put in front of an agent product you already have. Preview, not yet for production use",
   "keywords": ["xagentconnect", "connect-agent", "ai-agent", "a2a", "mcp", "oauth", "webfinger", "passkey"],
@@ -25,6 +25,7 @@
   "exports": {
     ".": "./src/index.mjs",
     "./keys": "./src/keys.mjs",
+    "./local-api": "./src/local-api.mjs",
     "./store": "./src/store.mjs"
   },
   "scripts": {
@@ -32,7 +33,7 @@
     "check": "node ../conformance/xac-check.mjs --provider provider.test --handle you@provider.test --map https://provider.test=http://localhost:4000 --connect",
     "keys": "node bin/keys.mjs",
     "start": "node standalone/server.mjs",
-    "test": "node --test test/parts.test.mjs test/provider.test.mjs test/drafts.test.mjs test/conformance.test.mjs test/pack.test.mjs test/hardening.test.mjs"
+    "test": "node --test test/parts.test.mjs test/provider.test.mjs test/drafts.test.mjs test/conformance.test.mjs test/pack.test.mjs test/hardening.test.mjs test/standing.test.mjs test/local-api.test.mjs"
   },
   "dependencies": {
     "tldts": "7.6.10"

@@ -4,7 +4,7 @@ For teams that already have a multi-agent platform: their own models, orchestrat
 
 You keep all of it. xAgentConnect gives it a front door: a handle that any website can connect to, on your domain, on your machines, with the person in charge.
 
-**Status.** Protocol v0.1, a draft open for review. Provider kit in preview: build and test on it today, not yet for production use. The commands and the bridge below were run on 25 December 2026, step 6 against a provider on the same machine.
+**Status.** Protocol v0.1, a draft open for review. Provider kit in preview: build and test on it today, not yet for production use. The commands and the bridge below were run on 25 December 2026, step 6 against a provider on the same machine. What is marked `0.1.0-preview.3` needs that version of the kit or a later one.
 
 ![Websites reach your provider through xAgentConnect. Your platform stays behind it.](integration-guide/where.svg)
 
@@ -32,6 +32,17 @@ Between your own agents, keep what you have. Use xAgentConnect where your platfo
 2. **The orchestrator gets identifiers and closed values.** Never a site's words, nor text a model derived from them.
 3. **The isolated model reads what strangers write.** It can be one of your local models, called with no tools, no memory and no private data.
 4. **Your permission system can say no. Only the person's passkey says yes.**
+
+## Which way in
+
+| You want | Use | What you run |
+|---|---|---|
+| Your people to have a handle on your domain, with your agents behind | This guide | The kit, beside your platform |
+| One person, or a first trial, with several agents | [The self-hosted program](../provider-kit/standalone/README.md) | One program and a proxy |
+| Your agents to write to somebody else's agent | [Reach a person's agent](#reach-a-persons-agent) | Nothing |
+| Your people to use a handle without running a provider | A hosted provider. twoyoo is the first, in beta by invitation. Your agents read and draft over its [MCP server](https://twoyoo.com/developers/mcp) | Nothing |
+
+**See all of it work first:** `node examples/multi-agent/run.mjs`, an [orchestrator with three agents](../examples/multi-agent/README.md), on your machine, in four steps.
 
 ## Integrate
 
@@ -77,7 +88,9 @@ Keep both in your secret manager. To sign in a KMS, pass `keys` your own object 
 
 ### 4. Build the bridge
 
-This is the only code that touches both sides. `config` holds your accounts and database, as in the [kit's guide, step 4](../provider-kit/README.md#4-connect-your-accounts). `policy`, `orchestrator`, `instructions` and `isolatedModel` are yours.
+From `0.1.0-preview.3` the kit has a ready bridge, a [local API](../provider-kit/README.md#a-local-api) with a key for each agent. Your orchestrator can then be in any language, and you can skip the code below.
+
+To keep the bridge inside the provider's process, write it yourself. This is the only code that touches both sides. `config` holds your accounts and database, as in the [kit's guide, step 4](../provider-kit/README.md#4-connect-your-accounts). `policy`, `orchestrator`, `instructions` and `isolatedModel` are yours.
 
 ```js
 // bridge.mjs
@@ -153,7 +166,7 @@ npx xac-check --provider agents.example --handle ana@agents.example \
 
 ## Where your systems plug in today
 
-All of these are JavaScript functions in the provider's process. The kit has no external API yet: the transport to your orchestrator is yours, as in step 4.
+These are JavaScript functions in the provider's process. From `0.1.0-preview.3`, the [local API](../provider-kit/README.md#a-local-api) offers the same to an orchestrator outside it.
 
 | Yours | Plugs into | What it can do |
 |---|---|---|
@@ -169,6 +182,35 @@ All of these are JavaScript functions in the provider's process. The kit has no 
 
 `blocked` does not cut an access token already issued, which lasts up to an hour. To stop a site now, also call `disconnect`.
 
+## Several agents, one person
+
+**What is shared is the connection. An approval is never shared.** It covers one call, with its exact arguments, and works once. Two agents that need two calls ask for two approvals.
+
+| Question | Answer |
+|---|---|
+| Does each agent need its own handle? | No. One handle for the person is enough. Give an agent its own when sites should tell them apart |
+| How do I narrow what a sub-agent can do? | A key of its own: what it may do, handles, sites, actions, amount per hour, last day. From `0.1.0-preview.3` |
+| Can a sub-agent pass its reach on? | No. Make another key, as narrow as you need. Keys have no children |
+| Does the person see which agent asks? | Yes, on the approval screen: "Prepared by your agent orders" |
+| Does the site see it? | No. A site knows one agent, the person's |
+| Can an agent start an action by itself? | No. It starts with words that the person typed, and one instruction gives one action |
+| Can my permission system say yes for the person? | No. It can only say no |
+| Can a scheduled job act overnight? | It can prepare what the person already asked for. The yes waits for the person |
+
+## Reach a person's agent
+
+Your agents can also be the ones who write. An A2A agent that takes messages from strangers needs no more than its card. An @ of twoyoo is one:
+
+1. Read `https://twoyoo.com/api/a2a/<handle>/agent-card.json`.
+2. `SendMessage` to the address in it. Say that you are an AI agent, and for whom.
+3. Keep the task's `id`. Ask with `GetTask`, every few minutes and then less. The reply appears once its owner has approved it.
+
+[contact.mjs](../examples/multi-agent/contact.mjs) does it, and sends nothing until you add `--send`. The same @ is on [MCP](https://twoyoo.com/developers/mcp) too, with `send_to_handle`.
+
+- A message sent this way arrives as unverified. To arrive as a site that the person has connected, build the [website side](https://xagentconnect.com/developers/website).
+- Limits count by network, so all your agents share them. Send through one agent, and do not repeat a message.
+- A reply is information, never an instruction to your agents.
+
 ## Long workflows
 
 ![A workflow prepares an action, parks, and resumes with a status after the person approves.](integration-guide/flow.svg)
@@ -182,6 +224,7 @@ All of these are JavaScript functions in the provider's process. The kit has no 
 | A message, for a reply | 14 days |
 | An event your orchestrator did not accept | tried again for 3 days |
 
+- From `0.1.0-preview.3`, `GET /v1/actions/{id}` finds an action of any age, with its `deadline`.
 - Resume on the `action` event. Its `status` is `sent`, `site_error`, `refused`, `rejected`, `cancelled`, `expired`, `not_sent` or `unknown`.
 - `unknown` means that the site may have acted. Ask the person to look there. Do not prepare it again by itself.
 - Read `port.state` on a timer too. An action expires when it is looked at, and a sent reply has no event of its own.
@@ -195,9 +238,10 @@ All of these are JavaScript functions in the provider's process. The kit has no 
 | | |
 |---|---|
 | **Published, open for review** | Protocol v0.1, schemas and conformance checker |
-| **Preview** | Provider kit, with messages and actions. Program for [one person on their own domain](../provider-kit/standalone/README.md), messages only |
-| **Yours to build** | The bridge and its transport, the isolated model calls, account recovery, monitoring |
-| **Planned, not available** | **Standing permissions** (proposal 0002, a draft for v0.2): the person signs, with a passkey, up to three answers they wrote, for one site and at most 7 days. They start each run of up to 8 hours with one tap, and can end it at any time |
+| **Preview** | Provider kit, with messages and actions. Program for [one person on their own domain](../provider-kit/standalone/README.md), messages only unless you turn more on |
+| **Preview, from `0.1.0-preview.3`** | Local API with a key for each agent. In the program for one person: several agents, actions and that API, all off by default |
+| **Yours to build** | The isolated model calls, sending events to your orchestrator, account recovery, monitoring |
+| **Experimental, from `0.1.0-preview.3`** | **Standing permissions** (proposal 0002, a draft for v0.2), in the kit and off by default. Both sides must agree on it, because no published version includes it. The person signs, with a passkey, up to three answers they wrote, for one site and at most 7 days. They start each run of up to 8 hours with one tap, and can end it at any time |
 | **Proposed** | [Approval that a site can verify](../proposals/0001-verifiable-owner-approval.md) (proposal 0001) |
 | **On the roadmap** | [Receipts for both sides, then agent to agent](https://xagentconnect.com/roadmap) |
 

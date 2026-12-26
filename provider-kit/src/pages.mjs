@@ -58,7 +58,8 @@ ${decision({ action: `${path}/consent`, fields, options, yes: "Connect with pass
 <p class="soft">It does not sign you in, here or there. If you lose it, end the connection and connect again.</p></section>
 <form method="post" action="${path}/consent/passkey">${hidden({ ...fields, created: "", decision: "" })}<button type="button" class="main" data-site-passkey="${esc(JSON.stringify(options))}">Make the passkey</button><button name="answer" value="refuse">Do not connect</button><p role="alert" data-say></p></form>`, true),
 
-    home: ({ agents, connections, messages, proposals, ended, csrf }) => layout("Your agent", `<p>${agents.map(a => `<b>${esc(a.handle)}</b>`).join(", ") || "No agent yet."}</p>
+    home: ({ agents, connections, messages, proposals, ended, csrf, standing }) => layout("Your agent", `<p>${agents.map(a => `<b>${esc(a.handle)}</b>`).join(", ") || "No agent yet."}</p>
+${standing ? `<p><a href="${path}/standing">Standing replies</a></p>` : ""}
 <h2>Actions</h2>${proposals.length ? `<table>${proposals.map(p => `<tr><td><a href="${path}/proposals/${esc(p.id)}">${esc(p.tool)}</a> at ${esc(p.host)}</td><td>${esc(p.say)}</td></tr>`).join("")}</table>` : "<p class=\"soft\">None.</p>"}
 <h2>Messages</h2>${messages.length ? `<table>${messages.map(m => `<tr><td><a href="${path}/messages/${esc(m.id)}">From ${esc(m.host)}</a></td><td>${when(m.at)}</td><td>${m.replies ? "Answered" : m.open ? "" : "Closed"}</td></tr>`).join("")}</table>` : "<p class=\"soft\">None.</p>"}
 <h2>Connected sites</h2>${connections.length ? connections.map(c => `<section>${host(c.host)}<br><small>As ${esc(c.handle)}, since ${when(c.since)}. ${c.act ? "Messages and actions." : "Messages."}</small>
@@ -66,7 +67,7 @@ ${decision({ action: `${path}/consent`, fields, options, yes: "Connect with pass
 <h2>Ended connections</h2>${ended.map(e => `<section>${host(e.host)}<br><small>As ${esc(e.handle)}, ended ${when(e.endedAt)}.</small><p role="status">${esc(e.say)}</p>${e.actions.length ? `<table>${e.actions.map(a => `<tr><td><a href="${path}/proposals/${esc(a.proposalId)}">${esc(a.tool)}</a></td><td>${{ received: "Not settled yet", stopped: "Stopped before it ran", already_executed: "Had already run" }[a.status]}${a.conflict ? ". <b>Its receipt says that it had run</b>" : ""}</td></tr>`).join("")}</table>` : ""}</section>`).join("")}` : ""}`),
 
     message: ({ id, siteHost, at, text, replies, open, draft, canDraft, csrf }) => layout("Message", `<section><p>${host(siteHost)} wrote, ${when(at)}:</p><pre>\n${inert(text, { lines: true })}</pre></section>
-${replies.map(r => `<section><p>You replied, ${when(r.at)}:</p><pre>\n${inert(r.text, { lines: true })}</pre></section>`).join("")}
+${replies.map(r => `<section><p>${r.standing ? "Sent under your standing permission" : "You replied"}, ${when(r.at)}:</p><pre>\n${inert(r.text, { lines: true })}</pre></section>`).join("")}
 ${open ? `<form method="post" action="${path}/messages/${esc(id)}/review">${hidden({ csrf, ...(draft ? { ai: "1" } : {}) })}<label for="text">Your reply${draft ? " (drafted by your agent)" : ""}</label><textarea id="text" name="text" required maxlength="10000">
 ${esc(draft ?? "")}</textarea><button class="main">Review reply</button></form>${canDraft ? `<form method="post" action="${path}/messages/${esc(id)}/draft">${hidden({ csrf })}<button>Suggest a reply</button></form>` : ""}` : "<p class=\"soft\">This message can no longer be answered.</p>"}${back}`),
 
@@ -74,7 +75,7 @@ ${esc(draft ?? "")}</textarea><button class="main">Review reply</button></form>$
 <section><p>In answer to what ${esc(siteHost)} wrote:</p><pre>\n${inert(text, { lines: true })}</pre></section>
 ${decision({ action: `${path}/messages/${id}/send`, fields, options, yes: "Send with passkey", no: "Do not send" })}`, true),
 
-    proposal: ({ id, siteHost, origin, tool, title, description, args: value, typed, instruction, say, result, whole, receipt: r, record, fields, options }) => layout(options ? "Approve this action?" : "Action", `<section><p>Site: ${host(siteHost)}<br>Action: <b>${esc(tool)}</b></p>
+    proposal: ({ id, siteHost, origin, tool, title, description, args: value, typed, instruction, by, say, result, whole, receipt: r, record, fields, options }) => layout(options ? "Approve this action?" : "Action", `<section><p>Site: ${host(siteHost)}<br>Action: <b>${esc(tool)}</b>${by ? `<br><small>Prepared by your agent ${esc(by)}</small>` : ""}</p>
 ${options ? "" : `<p role="status"><b>${esc(say)}</b></p>`}<h2>Exactly this ${options ? "will be sent" : "was in it"}</h2>${args(value, typed)}</section>
 <section><p>Your instruction:</p><pre>\n${inert(instruction, { lines: true })}</pre></section>
 <section><p>What ${esc(siteHost)} says the action does. This is the site’s claim:</p><pre>\n${inert([title, description].filter(Boolean).join("\n"), { lines: true }) || "Nothing."}</pre></section>

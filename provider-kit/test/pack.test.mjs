@@ -12,7 +12,7 @@ test("the package holds the kit, the checker and the licence, and runs by itself
   const dir = mkdtempSync(join(tmpdir(), "xac-installed-"));
   try {
     const { file, files } = pack(dir);
-    for (const f of ["README.md", "LICENSE", "src/index.mjs", "standalone/server.mjs", "conformance/xac-check.mjs", "schemas/webfinger.schema.json"]) assert.ok(files.includes(f), f);
+    for (const f of ["README.md", "LICENSE", "src/index.mjs", "standalone/server.mjs", "standalone/safety.mjs", "standalone/options.mjs", "standalone/ask.mjs", "standalone/api-keys.mjs", "src/local-api.mjs", "src/instructions.mjs", "src/standing.mjs", "src/standing-rules.mjs", "src/standing-pages.mjs", "src/revocation.mjs", "src/receipts.mjs", "conformance/xac-check.mjs", "schemas/webfinger.schema.json"]) assert.ok(files.includes(f), f);
     assert.deepEqual(files.filter(f => /test|\.env|secrets|keys\.json|\.db/.test(f)), []);
     execFileSync("tar", ["xzf", file, "-C", dir]);
     const root = join(dir, "package"), manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));

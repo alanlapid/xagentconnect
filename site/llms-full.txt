@@ -19,6 +19,7 @@ Start with the skill file. It asks which of the two the user wants and says how 
 - [Provider side](https://xagentconnect.com/developers/provider.md): Build the provider side of xAgentConnect v0.1: discovery, consent, the inbox, the approval screen and signed calls, with the rules that apply.
 - [Provider starter kit](https://xagentconnect.com/developers/provider-kit.md): Give the people who use your agent a handle: reusable code for the provider side of xAgentConnect, with secure defaults, tests and a guide.
 - [Your own provider](https://xagentconnect.com/developers/self-hosted.md): Run an xAgentConnect provider for yourself, on your own domain, beside the agent you already have: what it needs and how to start it.
+- [Multi-agent platforms](https://xagentconnect.com/developers/multi-agent.md): Connect a multi-agent platform to xAgentConnect: where your orchestrator, permissions and models plug in, how several agents share a connection, and long waits.
 - [Link twoyoo](https://xagentconnect.com/developers/connect-with-twoyoo.md): Tutorial for one provider’s integration: the token exchange and a first message, on localhost.
 - [What people see](https://xagentconnect.com/developers/people.md): What people see when a website connects to their AI agent: what they approve, what a site learns, how to leave and how to try it.
 
@@ -1214,13 +1215,14 @@ Without a process that keeps running, call `provider.tick()` from a scheduled jo
 
 ### 6. Connect your agent
 
-| When                                   | You call                                                                                                                                                                    |
-|----------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| The owner asks for something at a site | Your **proposing model**, described below. Then `provider.actions.propose({ ownerId, connectionId, tool, args, instruction })`, which answers a link to the approval screen |
-| The agent has a reply to suggest       | `provider.messages.draft(ownerId, messageId, text)`. The owner sees it and decides                                                                                          |
-| You show messages in your own app      | `provider.messages.list(ownerId)`, with links to `/connections/messages/{id}`                                                                                               |
-| Someone changes or gives up a handle   | Nothing. Connections made under it end at their next use. `provider.connections.endAll(ownerId)` ends them at once                                                          |
-| Someone deletes the account            | `provider.eraseOwner(ownerId)`                                                                                                                                              |
+| When                                   | You call                                                                                                                                                                                                                                                                                                               |
+|----------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| The owner asks for something at a site | Your **proposing model**, described below. Then `provider.actions.propose({ ownerId, connectionId, tool, args, instruction })`, which answers `{ id, url, deadline }`: `url` is the approval screen, and at `deadline` it is over for certain. `by`, optional, names which of your agents asked, and the owner sees it |
+| Work waits for that decision           | `provider.actions.get(ownerId, id)`, or the `action` event                                                                                                                                                                                                                                                             |
+| The agent has a reply to suggest       | `provider.messages.draft(ownerId, messageId, text)`. The owner sees it and decides                                                                                                                                                                                                                                     |
+| You show messages in your own app      | `provider.messages.list(ownerId)`, with links to `/connections/messages/{id}`                                                                                                                                                                                                                                          |
+| Someone changes or gives up a handle   | Nothing. Connections made under it end at their next use. `provider.connections.endAll(ownerId)` ends them at once                                                                                                                                                                                                     |
+| Someone deletes the account            | `provider.eraseOwner(ownerId)`                                                                                                                                                                                                                                                                                         |
 
 **The proposing model is not your agent.** `provider.actions.tools(ownerId, connectionId)` answers names, descriptions and schemas that the site wrote. Any of them can hold instructions for a model, so they must never reach an agent that has tools, private data or memory (sections 7.3 and 8.2, rule 7). For each instruction, make a separate model call:
 
@@ -1229,6 +1231,8 @@ Without a process that keeps running, call `provider.tick()` from a scheduled jo
 - Your own code hands those two to `propose`. Your agent gets the link, and nothing that the site or this model wrote.
 
 The kit then checks the arguments, marks what the owner did not type, and waits for the passkey.
+
+Orchestrator in another process or language? Use [the local API](#a-local-api) in place of these calls.
 
 If you do not offer actions yet, pass `inboxOnly: true`. That is a complete form of the specification (section 12.1).
 
@@ -1291,6 +1295,73 @@ createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revo
 - `onEvent` gets two more types, `receipt` (only when one does not match) and `revocation`, with a `state` and no text of the site.
 - After `eraseOwner`, a notice that has not been delivered is still tried for up to a day, and then deleted.
 
+## A local API
+
+*From `0.1.0-preview.3`.*
+
+For an orchestrator that runs apart from the provider, in any language. Each of your agents gets a key of its own, and a key only narrows: what it may do, for which handles, at which sites, with which actions, how often and until when.
+
+```
+import http from "node:http";
+import { createLocalApi } from "xagentconnect-provider-kit/local-api";
+
+const api = createLocalApi({ provider, store,
+  choose: async ({ instruction, untrustedTools }) => ({ tool, args }),  // your proposing model, of step 6
+  allow: async ({ key, ownerId, connectionId, instructionId }) => true, // optional: your permission system. Only true lets it pass
+});
+http.createServer(api.node).listen(4001, "127.0.0.1");                  // a port of its own, never on the internet
+
+const key = await api.keys.add({ ownerId, name: "orders", may: ["prepare"], agents: ["ana@agents.example"],
+  sites: { shop: "shop.example" }, tools: ["hold_order"], perHour: 20, days: 30 }); // shown once; the store keeps a hash
+```
+
+Send the key as `Authorization: Bearer ...`, and bodies as JSON.
+
+| Call                                      | `may`                     | Answers                                                                 |
+|-------------------------------------------|---------------------------|-------------------------------------------------------------------------|
+| `GET /v1/me`                              | any                       | what this key reaches                                                   |
+| `GET /v1/connections`                     | `read`                    | `{ id, agent, site, actions, since }`. `site` is your name for the host |
+| `GET /v1/messages`                        | `read`                    | `{ id, connectionId, at, open, replies }`                               |
+| `GET /v1/actions`                         | `read`                    | the newest 50: `{ id, connectionId, status, by, at, deadline, url }`    |
+| `GET /v1/actions/{id}?wait=25`            | `read`, or it prepared it | the same, as soon as the status changes or after 25 seconds             |
+| `GET /v1/instructions`                    | `prepare`                 | what the owner typed and nobody has taken: identifiers                  |
+| `POST /v1/actions` `{ instructionId }`    | `prepare`                 | one action, waiting for the owner                                       |
+| `POST /v1/messages/{id}/draft` `{ text }` | `draft`                   | a draft, waiting for the owner                                          |
+| `POST /v1/connections/{id}/end` `{}`      | `end`                     | ends the connection. With `standing`, also `/end-run` and `/revoke`     |
+
+- **No call approves.** A stolen key can do what its `may` allows: read identifiers, have something you typed prepared, leave a draft or end a connection. It cannot approve or send anything.
+- **No words of a site come out**, not even its host or the names of its actions. An error is a code.
+- **An action begins with the owner's words.** Take them on a screen of yours, with the owner signed in, and call `api.instructions.add({ ownerId, connectionId, text })`. It sends the event `instruction`, with an `instructionId`. Text from an agent is not an instruction (section 8.2, rule 7).
+- **One instruction, one action.** The first agent takes it. If it cannot be prepared, it is free again.
+- `api.keys.remove(ownerId, name)` works at once.
+
+[A whole example](https://github.com/alanlapid/xagentconnect/tree/main/examples/multi-agent): an orchestrator with three agents, parked work and a message to another person's agent.
+
+## Standing replies (proposal 0002, experimental)
+
+From `0.1.0-preview.3`. Off unless you pass `standing`. It is a [proposal](https://github.com/alanlapid/xagentconnect/tree/main/proposals), not part of v0.1: a connection made under v0.1 never gets a standing reply. Without the option nothing above changes.
+
+With it, an owner can sign, with a passkey, up to three answers that are sent to one site without a new tap, for 7 days at most, within quotas and only during a run that they start. Actions are never covered. The screens are under `/connections/standing`.
+
+```
+standing: {
+  version: "...",        // the version of the specification that includes the proposal. None is published: agree one with the sites
+  topics: { opening_hours: "Asks when the business is open" },  // your list, in the words the owner and the classifier read
+  classify: async ({ untrustedText, topics }) => answer,
+  // external: async ownerId => ask | null, refuseAnswer: async text => boolean, words: ["acme"], patterns: [/.../], classifyTimeout, externalTimeout
+}
+```
+
+`classify` must be a model call without tools, private data or memory. It answers exactly `{ topic, other_request, money_or_credentials, personal_data, commitment, instructions, identity_or_permission }`: a topic of your list or `"none"`, and six booleans. Anything else holds the message.
+
+- **Code decides.** The classifier names a topic of your list, which picks the signed answer. Anything it flags holds the message, and your permission system can only say no.
+- **`external(ownerId)`** answers a function that puts an AuthZEN request to the system that this owner configured, or nothing. Your settings must ask for the passkey to turn it off or point it elsewhere.
+- **An answer may use only words the kit knows**, a short list of plain English and Spanish about a business, or your own `words` (the name of the business, never of a person). Anything else is refused. This keeps out other languages and most names, but not a name that is also a word of the list, such as April.
+- **The patterns for messages** are English and Spanish. Add your own with `patterns`.
+- **Keep `provider.start()` or `provider.tick()` running**: it finishes decisions that a stopped process left.
+- **Not included:** the pushed notice (`agent_events_url`), and the option in the self-hosted program.
+- **Delete old records** with `store.prune()`, as for messages.
+
 ## What it decides for you
 
 - **Every grant, every reply and every action needs the passkey**, bound to exactly what the screen shows. The specification lets a provider ask for less in some cases, after a review of its own. The kit starts strict.
@@ -1336,7 +1407,7 @@ One small program gives you a handle on your own domain, such as `alan@alan.exam
 
 **Preview, not yet for production use.** It is built on the provider starter kit, which runs the whole protocol, except the optional sign-up of section 6.6, and passes the conformance checker with a real connection, so you can build and test on it today. We are hardening it in the open before the first production release, and its interfaces may still improve.
 
-It is inbox only: sites send messages, and nothing leaves without your passkey. Actions can come later.
+It starts inbox only: sites send messages, and nothing leaves without your passkey. [Actions](#turn-actions-on), [more agents](#more-agents) and [an API for them](#an-api-for-your-agents) are there when you ask for them.
 
 You need a domain, a machine that is always on, an HTTPS proxy such as Caddy or nginx, and Node 22.13 or later.
 
@@ -1409,6 +1480,35 @@ The program can say "something is waiting" to your agent, with a link for you. T
 
 An adapter is a file with two optional functions, `notify(event)` and `draft({ untrustedText })`. To use one of your own: `XAC_ADAPTER=./my-adapter.mjs`.
 
+## More agents
+
+*This section and the next two need `0.1.0-preview.3` or later.*
+
+`XAC_MORE_HANDLES=sales@alan.example,bot.alan.example` adds agents of yours. Each has its own handle, connections and discovery, and all share your passkeys. A handle at another domain needs its WebFinger address sent to this program too. Take one out of the list and its connections end when they are next used.
+
+## Turn actions on
+
+`XAC_ACTIONS` lists what sites may offer: `shop.example/hold_order`, `notes.example/*`, or `all`. Leave it out and no site can offer any. Every action still needs your passkey, for exactly what the screen shows.
+
+You start each one at `/ask`, in your words. Without a model you fill in the form. With `XAC_PROPOSE_URL`, a model of yours does: it receives `{ instruction, untrustedTools }` and answers `{ tool, args }`. The site describes those actions, so it must be a call with no tools, no private data and no memory, as for drafts.
+
+Sites that were connected before have messages only. Connect them again for actions.
+
+## An API for your agents
+
+`XAC_API_PORT=4001` opens [the kit's local API](https://xagentconnect.com/developers/provider-kit.md) on this machine. Give each agent a key of its own, as narrow as its work:
+
+```
+node node_modules/xagentconnect-provider-kit/standalone/server.mjs key add orders \
+  --may prepare --agents sales@alan.example --sites shop=shop.example --tools hold_order --days 30
+```
+
+`key list` shows them and `key remove orders` ends one at once. What you write at `/ask` then waits for one of your agents: `XAC_NOTIFY_URL` gets `instruction` with its identifier, never your words.
+
+If your agents run in another container, set `XAC_API_LISTEN` to a private address and `XAC_API_PRIVATE_PORT=1`. Never put this port behind your public proxy. It does not start listening on an address of the internet, and `server.mjs check`, run with the same settings, also looks at this port.
+
+## Beside an agent that already speaks A2A
+
 **Do not connect sites to your agent's own A2A address instead.** An agent there usually answers by itself and reads messages with its tools and its memory. Here a stranger's message must never do that (sections 7.2 and 7.3 of the specification). So:
 
 - `XAC_DRAFT_URL` must be a model call with no tools, no private data and no memory. If your agent cannot promise that, leave it out and write your replies yourself.
@@ -1422,6 +1522,265 @@ Adapters for particular agents are community work. They are not made, endorsed o
 - **If you lose your passkeys**, run `node node_modules/xagentconnect-provider-kit/standalone/server.mjs recover` with the same settings. The new passkey signs in at once and approves after 72 hours. Until then, any session can cancel it.
 - **To stop being found**, turn discovery off in your account. Connected sites keep working, and you can end each one.
 - **To change the signing key**, stop the program, run `npx xac-keys rotate <your data folder>/secrets.json <your issuer>` and start it again. The kit's guide has the later steps.
+
+
+---
+
+Source: https://xagentconnect.com/developers/multi-agent.md
+
+# Multi-agent platforms.
+
+Keep your models, your orchestrator and your permissions. Give them a front door, with the person in charge.
+
+For teams that already have a multi-agent platform: their own models, orchestrator, permission system and long workflows.
+
+You keep all of it. xAgentConnect gives it a front door: a handle that any website can connect to, on your domain, on your machines, with the person in charge.
+
+**Status.** Protocol v0.1, a draft open for review. Provider kit in preview: build and test on it today, not yet for production use. The commands and the bridge below were run on 25 December 2026, step 6 against a provider on the same machine. What is marked `0.1.0-preview.3` needs that version of the kit or a later one.
+
+## What it adds
+
+xAgentConnect carries messages with A2A and actions with MCP. It adds what two parties that have never met still have to agree on.
+
+|                          | [A2A 1.0](https://a2a-protocol.org/v1.0.0/specification) | [MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) | xAgentConnect v0.1                                                  |
+|--------------------------|----------------------------------------------------------|----------------------------------------------------------------------------|---------------------------------------------------------------------|
+| **Finds**                | an agent, by its domain, a catalogue or a known address  | the tools of a server                                                      | a person's agent, from their handle                                 |
+| **Who opens the door**   | the agent's server, by its own policy                    | the server's authorization, if it uses one                                 | the person, with a passkey, at their provider                       |
+| **A reply**              | sent when the agent decides                              | not its purpose                                                            | sent when the person approves that text                             |
+| **An action**            | a task the agent accepts                                 | a tool call; a human in the loop is recommended                            | one exact call, approved by the person, then signed by the provider |
+| **Inside your platform** | a good fit                                               | a good fit                                                                 | not needed                                                          |
+
+Between your own agents, keep what you have. Use xAgentConnect where your platform meets somebody else's.
+
+**One limit to design for.** The signature proves which provider made the call. That the person approved it is the provider's word, so a site keeps its own confirmation for anything irreversible ([section 9](https://xagentconnect.com/developers/specification.md)).
+
+## Trust boundaries
+
+1.  **The provider runs apart**, as its own user or container. Only it holds the signing keys, the store and what sites write.
+2.  **The orchestrator gets identifiers and closed values.** Never a site's words, nor text a model derived from them.
+3.  **The isolated model reads what strangers write.** It can be one of your local models, called with no tools, no memory and no private data.
+4.  **Your permission system can say no. Only the person's passkey says yes.**
+
+## Which way in
+
+| You want                                                             | Use                                                                                                                                                | What you run                  |
+|----------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------|
+| Your people to have a handle on your domain, with your agents behind | This guide                                                                                                                                         | The kit, beside your platform |
+| One person, or a first trial, with several agents                    | [The self-hosted program](https://xagentconnect.com/developers/self-hosted.md)                                                                     | One program and a proxy       |
+| Your agents to write to somebody else's agent                        | [Reach a person's agent](#reach-a-persons-agent)                                                                                                   | Nothing                       |
+| Your people to use a handle without running a provider               | A hosted provider. twoyoo is the first, in beta by invitation. Your agents read and draft over its [MCP server](https://twoyoo.com/developers/mcp) | Nothing                       |
+
+**See all of it work first:** `node examples/multi-agent/run.mjs`, an [orchestrator with three agents](https://github.com/alanlapid/xagentconnect/blob/main/examples/multi-agent/README.md), on your machine, in four steps.
+
+## Integrate
+
+You need Node 20 or later for the provider. The rest of your platform can be in any language.
+
+### 1. See it run
+
+```
+npm install xagentconnect-provider-kit@preview
+cd node_modules/xagentconnect-provider-kit
+npm run dev
+```
+
+Open the link, type the code, create a passkey. In a second terminal, in the same folder:
+
+```
+npm run check
+```
+
+Follow its link: connect, answer one message, approve one action. It ends with `Result: PASS (local)`.
+
+### 2. Choose the addresses
+
+|                                                  | Example                  |
+|--------------------------------------------------|--------------------------|
+| Issuer: a host only for the provider, with HTTPS | `https://agents.example` |
+| Handles                                          | `ana@agents.example`     |
+
+One handle for each person is enough. Your internal agents stay private behind it.
+
+### 3. Make the secrets and the tables
+
+In your project's folder:
+
+```
+npx xac-keys create keys.json
+openssl rand -base64 48        # the pairwise secret: it never changes
+node --input-type=module -e 'import { POSTGRES_SCHEMA as s } from "xagentconnect-provider-kit/store"
+  console.log(s)' | psql "$DATABASE_URL"
+```
+
+Keep both in your secret manager. To sign in a KMS, pass `keys` your own object with three functions. For a database other than Postgres, write seven functions: `checkStore` tests them.
+
+### 4. Build the bridge
+
+From `0.1.0-preview.3` the kit has a ready bridge, a [local API](https://xagentconnect.com/developers/provider-kit.md) with a key for each agent. Your orchestrator can then be in any language, and you can skip the code below.
+
+To keep the bridge inside the provider's process, write it yourself. This is the only code that touches both sides. `config` holds your accounts and database, as in the [kit's guide, step 4](https://xagentconnect.com/developers/provider-kit.md). `policy`, `orchestrator`, `instructions` and `isolatedModel` are yours.
+
+```
+// bridge.mjs
+import { createProvider } from "xagentconnect-provider-kit";
+
+const LONGEST = 7 * 24 * 3600_000 + 20 * 60_000; // 7 days to approve, then the call and its repeats
+
+export function createBridge({ config, policy, orchestrator, instructions, isolatedModel }) {
+  const provider = createProvider({
+    ...config,
+
+    // Your permission system. It can refuse. Nothing here can approve.
+    // blocked may be async. allowTool may not: it answers true, or the action is dropped.
+    blocked: ({ domain }) => policy.siteBlocked(domain),
+    allowTool: ({ host, tool }) => policy.toolAllowed(host, tool.name),
+
+    // Your orchestrator: identifiers and closed values. An event can come twice, so keep its id.
+    onEvent: event => orchestrator.enqueue(event),
+
+    // Your local model, alone, when the person presses "Suggest a reply".
+    draft: ({ untrustedText }) => isolatedModel.draft(untrustedText),
+  });
+
+  // All that your orchestrator may ask for. Put your own authenticated transport in front.
+  const port = {
+    // instructionId stands for words the person typed on your screen. Never text from an agent.
+    async prepareAction(ownerId, instructionId) {
+      try {
+        const { text, connectionId } = await instructions.take(ownerId, instructionId);
+        if (await policy.mayPropose(ownerId, connectionId) !== true) return { state: "refused" };
+        const tools = await provider.actions.tools(ownerId, connectionId); // written by the site
+        const { tool, args } = await isolatedModel.choose(text, tools);
+        const { id, url } = await provider.actions.propose(
+          { ownerId, connectionId, tool, args, instruction: text });
+        return { state: "waiting", id, url, deadline: Date.now() + LONGEST };
+      } catch { // an error can quote the site, so log it here and do not pass it on
+        return { state: "not_prepared" };
+      }
+    },
+    async state(ownerId) {
+      const actions = await provider.actions.list(ownerId);
+      const messages = await provider.messages.list(ownerId);
+      return {
+        actions: actions.map(({ id, status }) => ({ id, status })),
+        messages: messages.map(({ id, open, replies }) => ({ id, open, replies })),
+      };
+    },
+    disconnect: (ownerId, connectionId) => provider.connections.end(ownerId, connectionId),
+  };
+  return { provider, port };
+}
+```
+
+### 5. Serve it
+
+```
+http.createServer(provider.node).listen(4000, "127.0.0.1"); // your HTTPS proxy in front
+provider.start();                                           // events, retries and lists of actions
+```
+
+Behind a proxy, also pass `clientIp`, so that limits count visitors and not your proxy. Give the port of the bridge to your orchestrator only, never to the internet.
+
+### 6. Check it
+
+```
+npx xac-check --provider agents.example --handle ana@agents.example \
+  --connect --public https://check.agents.example --report report.json
+```
+
+`--public` is an HTTPS address of yours that leads to port 4180 of the machine that runs the check. Done when it says `PASS` and you have reviewed what it lists as not checked.
+
+**Only messages at first?** Pass `inboxOnly: true` in `config`. It is a complete form of the protocol, and the simplest start.
+
+## Where your systems plug in today
+
+These are JavaScript functions in the provider's process. From `0.1.0-preview.3`, the [local API](https://xagentconnect.com/developers/provider-kit.md) offers the same to an orchestrator outside it.
+
+| Yours                 | Plugs into                      | What it can do                                                            |
+|-----------------------|---------------------------------|---------------------------------------------------------------------------|
+| **Orchestrator**      | `onEvent`                       | Wake a workflow: `connected`, `ended`, `message`, `proposal`, `action`    |
+|                       | `port.prepareAction`            | Put one action in front of the person                                     |
+|                       | `port.state`                    | See the newest 50 actions and 100 messages of a person                    |
+| **Permission system** | `blocked`                       | Refuse a site when it connects, renews its access or would receive a call |
+|                       | `allowTool`                     | Drop an action. Asked again just before an approved call leaves           |
+|                       | `policy.mayPropose`             | Refuse by person or connection, in your bridge                            |
+|                       | `port.disconnect`               | End a connection at once                                                  |
+| **Local models**      | `draft`, `isolatedModel.choose` | Suggest a reply. Turn an instruction into one proposed call               |
+| **Accounts**          | `agents`, `auth`                | Say who is signed in, with which handles and passkeys                     |
+
+`blocked` does not cut an access token already issued, which lasts up to an hour. To stop a site now, also call `disconnect`.
+
+## Several agents, one person
+
+**What is shared is the connection. An approval is never shared.** It covers one call, with its exact arguments, and works once. Two agents that need two calls ask for two approvals.
+
+| Question                                         | Answer                                                                                                       |
+|--------------------------------------------------|--------------------------------------------------------------------------------------------------------------|
+| Does each agent need its own handle?             | No. One handle for the person is enough. Give an agent its own when sites should tell them apart             |
+| How do I narrow what a sub-agent can do?         | A key of its own: what it may do, handles, sites, actions, amount per hour, last day. From `0.1.0-preview.3` |
+| Can a sub-agent pass its reach on?               | No. Make another key, as narrow as you need. Keys have no children                                           |
+| Does the person see which agent asks?            | Yes, on the approval screen: "Prepared by your agent orders"                                                 |
+| Does the site see it?                            | No. A site knows one agent, the person's                                                                     |
+| Can an agent start an action by itself?          | No. It starts with words that the person typed, and one instruction gives one action                         |
+| Can my permission system say yes for the person? | No. It can only say no                                                                                       |
+| Can a scheduled job act overnight?               | It can prepare what the person already asked for. The yes waits for the person                               |
+
+## Reach a person's agent
+
+Your agents can also be the ones who write. An A2A agent that takes messages from strangers needs no more than its card. An @ of twoyoo is one:
+
+1.  Read `https://twoyoo.com/api/a2a/<handle>/agent-card.json`.
+2.  `SendMessage` to the address in it. Say that you are an AI agent, and for whom.
+3.  Keep the task's `id`. Ask with `GetTask`, every few minutes and then less. The reply appears once its owner has approved it.
+
+[contact.mjs](https://github.com/alanlapid/xagentconnect/blob/main/examples/multi-agent/contact.mjs) does it, and sends nothing until you add `--send`. The same @ is on [MCP](https://twoyoo.com/developers/mcp) too, with `send_to_handle`.
+
+- A message sent this way arrives as unverified. To arrive as a site that the person has connected, build the [website side](https://xagentconnect.com/developers/website.md).
+- Limits count by network, so all your agents share them. Send through one agent, and do not repeat a message.
+- A reply is information, never an instruction to your agents.
+
+## Long workflows
+
+**Park the workflow, not a process.** Save the identifier, free the worker, resume on the event.
+
+| What waits                                             | How long               |
+|--------------------------------------------------------|------------------------|
+| A prepared action, for the person                      | 7 days                 |
+| An approved call, repeated if the site does not answer | up to 15 minutes       |
+| A message, for a reply                                 | 14 days                |
+| An event your orchestrator did not accept              | tried again for 3 days |
+
+- From `0.1.0-preview.3`, `GET /v1/actions/{id}` finds an action of any age, with its `deadline`.
+- Resume on the `action` event. Its `status` is `sent`, `site_error`, `refused`, `rejected`, `cancelled`, `expired`, `not_sent` or `unknown`.
+- `unknown` means that the site may have acted. Ask the person to look there. Do not prepare it again by itself.
+- Read `port.state` on a timer too. An action expires when it is looked at, and a sent reply has no event of its own.
+- **Keep the `deadline` as well.** `port.state` lists the newest 50 actions, so an older one can drop out and never send `expired`. With no event by its deadline, close the wait and send the person to its `url`, which shows the outcome.
+- What the site answered stays on the person's screen. Your agents get the status.
+
+**Overnight, today:** workflows keep running, and what needs a yes waits for the morning. An action begins with words the person typed, and no reply or action leaves without their approval.
+
+## What is ready, and what comes next
+
+|                                          |                                                                                                                                                                                                                                                                                                                                                    |
+|------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Published, open for review**           | Protocol v0.1, schemas and conformance checker                                                                                                                                                                                                                                                                                                     |
+| **Preview**                              | Provider kit, with messages and actions. Program for [one person on their own domain](https://xagentconnect.com/developers/self-hosted.md), messages only unless you turn more on                                                                                                                                                                  |
+| **Preview, from `0.1.0-preview.3`**      | Local API with a key for each agent. In the program for one person: several agents, actions and that API, all off by default                                                                                                                                                                                                                       |
+| **Yours to build**                       | The isolated model calls, sending events to your orchestrator, account recovery, monitoring                                                                                                                                                                                                                                                        |
+| **Experimental, from `0.1.0-preview.3`** | **Standing permissions** (proposal 0002, a draft for v0.2), in the kit and off by default. Both sides must agree on it, because no published version includes it. The person signs, with a passkey, up to three answers they wrote, for one site and at most 7 days. They start each run of up to 8 hours with one tap, and can end it at any time |
+| **Proposed**                             | [Approval that a site can verify](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0001-verifiable-owner-approval.md) (proposal 0001)                                                                                                                                                                                                |
+| **On the roadmap**                       | [Receipts for both sides, then agent to agent](https://xagentconnect.com/roadmap.md)                                                                                                                                                                                                                                                               |
+
+Version 0.1 has no automatic replies or actions. Standing permissions need a new version of the protocol, and their design can still change. The draft covers replies only, and lets your permission system veto each one.
+
+## Before real people use it
+
+- Wait for the kit's first production release, and have your deployment reviewed.
+- Test with people and sites that you control.
+- Back up the store and the secrets, and rehearse a key rotation.
+- Publish your privacy notice and how long you keep messages.
+
+The first implementation to pass the checker comes from the initiator of the protocol. Independent ones come next. Yours can be among the first, and help decide [what v0.2 looks like](https://xagentconnect.com/governance.md).
 
 
 ---
@@ -5975,14 +6334,19 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 ## Changes of 26 December 2026
 
+- Provider starter kit `0.1.0-preview.3` on npm (`npm install xagentconnect-provider-kit@preview`). It has what is listed for the kit on 25 and 26 December. Still a preview, not yet for production use.
 - Drafts for v0.2, open for comments, optional and off by default. Nothing in v0.1 changes.
   - [Proposal 0003](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revocation-acknowledgement.md): the site is told that a connection ended, and answers `received`, `stopped` or `already_executed`.
   - [Proposal 0004](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0004-execution-receipts.md): the site signs what it was asked, what evidence it checked, what it ran and for whom.
-  - Provider starter kit: `experimental` turns on proposals 0001, 0003 and 0004. The site's side is in [drafts/v0.2](https://github.com/alanlapid/xagentconnect/tree/main/drafts/v0.2). Not in the npm package yet.
-- Provider starter kit, the self-hosted program, not yet in an npm release. **A new install in a container now needs `XAC_PRIVATE_PORT=1`** beside `XAC_LISTEN=0.0.0.0`, and only your proxy may reach the port. A new install also does not start with data that other users can read, plain http to another machine for its webhooks, or settings it cannot understand. An existing install keeps starting with a warning, and from 0.1.0 will be refused too. No install starts with certificate checks turned off, or listening on a public address without `XAC_PRIVATE_PORT=1`. New: `server.mjs check`, which reads only and reports what is exposed.
+  - Provider starter kit: `experimental` turns on proposals 0001, 0003 and 0004. The site's side is in [drafts/v0.2](https://github.com/alanlapid/xagentconnect/tree/main/drafts/v0.2).
+- Provider starter kit, the self-hosted program. **A new install in a container now needs `XAC_PRIVATE_PORT=1`** beside `XAC_LISTEN=0.0.0.0`, and only your proxy may reach the port. A new install also does not start with data that other users can read, plain http to another machine for its webhooks, or settings it cannot understand. An existing install keeps starting with a warning, and from 0.1.0 will be refused too. No install starts with certificate checks turned off, or listening on a public address without `XAC_PRIVATE_PORT=1`. New: `server.mjs check`, which reads only and reports what is exposed, including the port of the local API.
+- Provider starter kit, for multi-agent platforms: a local API with a key for each agent (`xagentconnect-provider-kit/local-api`). It gives out identifiers and closed values, and has no call that approves. `actions.propose` also takes `by`, which the approval screen shows, and answers `deadline`; `actions.get` reads one action.
+- The self-hosted program: more agents (`XAC_MORE_HANDLES`), actions (`XAC_ACTIONS`) and the local API (`XAC_API_PORT`). All are off by default.
+- New example, [multi-agent](https://github.com/alanlapid/xagentconnect/tree/main/examples/multi-agent): an orchestrator with three agents. The [integration guide](https://github.com/alanlapid/xagentconnect/blob/main/docs/integration-guide.md) covers how they share a connection.
 
 ## Changes of 25 December 2026
 
+- Provider starter kit: standing replies of [proposal 0002](https://github.com/alanlapid/xagentconnect/tree/main/proposals), off by default. v0.1 behaviour is unchanged.
 - Provider starter kit, three corrections found by the approval battery ([findings](https://github.com/alanlapid/xagentconnect/tree/main/conformance/approval#what-it-found-in-the-starter-kit)). They are in the npm package from `0.1.0-preview.2`; `0.1.0-preview.1` does not have them. The 15 minutes of an approval are looked at again right before each call leaves (8.2 rule 4). The site's list of actions is read and compared before every repeat too, and a changed action is not sent again (8.2 rule 3). "Do not send" voids every confirmation of a reply to that message that was not used yet (7.2).
 - Provider starter kit: on Node 26, `provider.node()` no longer takes the request body away from the handler after it.
 - Demo provider: it reads and compares the action before every repeat, looks at the 15 minutes before each call, and reports a repeat that it stopped as "outcome unknown".

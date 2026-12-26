@@ -7,6 +7,7 @@ import { networkInterfaces } from "node:os";
 import { join } from "node:path";
 import { normalizeHandle } from "../src/handle.mjs";
 import { isPublicAddress } from "../src/safe-fetch.mjs";
+import { readOptions } from "./options.mjs";
 
 /** The version in which what an earlier install is only warned about stops it from starting. */
 export const REFUSED_FROM = "0.1.0";
@@ -107,6 +108,25 @@ async function httpGet(url) {
   } catch { return null; }
 }
 
+/** The port of the local API: only your agents may reach it. Without a key it answers 401, and that is how it is known. */
+async function localApiProblems(env, issuer, { get, addresses, say }) {
+  const port = Number(env.XAC_API_PORT);
+  if (!/^\d{1,5}$/.test(env.XAC_API_PORT ?? "") || port < 1 || port > 65535) return; // off, or reported above
+  const listen = canonical(env.XAC_API_LISTEN ?? "127.0.0.1"), path = "/v1/me";
+  const api = r => r?.status === 401 && r.text.includes('"invalid_key"');
+  const at = a => `http://${a.includes(":") ? `[${a}]` : a}:${port}`;
+  const local = ["0.0.0.0", "::"].includes(listen) ? "127.0.0.1" : listen;
+  const running = api(await get(at(local) + path));
+  if (!running) say("warn", `The local API does not answer at ${at(local)}. Start the program and run this check again: what it listens on was not looked at.`);
+  const open = [];
+  for (const a of addresses) if (api(await get(at(a) + path))) open.push(at(a));
+  if (open.length) say(env.XAC_API_PRIVATE_PORT === "1" && !addresses.some(a => isPublicAddress(a) && open.includes(at(a))) ? "warn" : "fail", `The local API answers without TLS at ${open.join(", ")}. Only your agents may reach it: check the firewall.`);
+  else if (running) say("ok", "The local API does not answer on the network addresses of this machine.");
+  if (issuer?.protocol !== "https:") return;
+  for (const url of [issuer.origin, `http://${issuer.hostname}:${port}`, `https://${issuer.hostname}:${port}`])
+    if (api(await get(url + path))) say("fail", `${url} hands out the local API. Take it off your proxy and close port ${port}.`);
+}
+
 /**
  * Looks at a running provider from this machine. Answers [{ level: "fail" | "warn" | "ok", text }]. It reads only.
  * It cannot see what the internet sees: a firewall or a router may open or close more than shows from here.
@@ -116,7 +136,10 @@ export async function exposureProblems(env, folder, { get = httpGet, addresses =
   const earlier = installKind(folder) === "existing", until = ` (this install starts anyway; refused from ${REFUSED_FROM})`;
   for (const { text, always } of settingProblems(env, { addresses })) say(earlier && !always ? "warn" : "fail", earlier && !always ? text + until : text);
   for (const text of fileProblems(folder)) say(earlier ? "warn" : "fail", earlier ? `${text} (the next start does it where that is safe)` : text);
+  // What turns on more handles, actions and the local API: a value that stops the start shows here too.
+  try { readOptions(env, { addresses }); } catch (e) { if (!e.problems) throw e; for (const text of e.problems) say("fail", text); }
   const issuer = urlOf((env.XAC_ISSUER ?? "").replace(/\/$/, ""));
+  await localApiProblems(env, issuer, { get, addresses, say });
   if (issuer?.protocol !== "https:") return found;
   const port = Number(env.PORT ?? 4000), listen = canonical(env.XAC_LISTEN ?? "127.0.0.1"), meta = "/.well-known/openid-configuration";
   const ours = r => { try { return r?.status === 200 && JSON.parse(r.text).issuer === issuer.origin; } catch { return false; } };

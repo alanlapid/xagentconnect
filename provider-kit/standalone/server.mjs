@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // An xAgentConnect provider for one person, on a domain of their own, beside an agent they already run.
-// Inbox only (specification, section 12.1): sites write, the owner reads and answers. See README.md in this folder.
+// Inbox only (specification, section 12.1) unless XAC_ACTIONS says otherwise: sites write, the owner reads and answers.
+// See README.md in this folder.
 import http from "node:http";
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -8,23 +9,32 @@ import { pathToFileURL } from "node:url";
 import { createProvider, createKeyRing, normalizeHandle } from "../src/index.mjs";
 import { newKey } from "../src/keys.mjs";
 import { random } from "../src/jose.mjs";
-import { createAccount } from "./account.mjs";
 import { exposureProblems, fileProblems, installKind, REFUSED_FROM, repairFiles, RULES, settingProblems } from "./safety.mjs";
+import { createLocalApi } from "../src/local-api.mjs";
+import { createAccount, OWNER } from "./account.mjs";
+import { createAsk } from "./ask.mjs";
+import { keyCommand } from "./api-keys.mjs";
+import { readOptions } from "./options.mjs";
 
 /**
  * Everything put together, without a port. `local`: { origins, browserOrigin }, only to test on one machine.
- * extra(request, tools): routes of your own, asked last. See dev/server.mjs.
+ * extra(request, tools): routes of your own, asked last. handles: more agents of the same owner, beside `handle`.
+ * localApi: true also answers `api`, for a server of its own (src/local-api.mjs). adapter.propose is its isolated model.
  */
-export function createStandalone({ issuer, handle, name = "My agent", store, secrets, registrableDomain, adapter = {}, inboxOnly = true, local, development = false, now, clientIp, extra, onError }) {
+export function createStandalone({ issuer, handle, handles = [], name = "My agent", store, secrets, registrableDomain, adapter = {}, inboxOnly = true, local, development = false, now, clientIp, extra, allowTool, localApi = false, onError }) {
   const origin = local?.browserOrigin ?? issuer, { handle: mine, host } = normalizeHandle(handle);
-  let provider;
+  const others = [...new Set(handles.map(h => normalizeHandle(h).handle))].filter(h => h !== mine);
+  let provider, api;
   // Notices of the account travel with the events of the kit: they wait in the store and are tried again.
   const notify = event => provider.notify(event);
   const layout = (title, body) => provider.layout(title, body);
-  const account = createAccount({ store, origin, rpId: new URL(origin).hostname, name, handle: mine, now, secure: !local, notify, onError, layout, asset: "/connections/passkey.js" });
+  const account = createAccount({ store, origin, rpId: new URL(origin).hostname, name, handle: mine, handles: others, asks: !inboxOnly, now, secure: !local, notify, onError, layout, asset: "/connections/passkey.js" });
   provider = createProvider({ issuer, name, store, keys: createKeyRing(secrets.keyRing, { now }), pairwiseSecret: secrets.pairwiseSecret, registrableDomain, agents: account.agents, auth: account.auth,
-    handleDomains: [host], onEvent: adapter.notify, draft: adapter.draft, inboxOnly, local, development, now, clientIp, onError });
-  const own = async (request, form, ip) => (await account.fetch(request, form, { ip })) ?? (await extra?.(request, { form, provider, owner: account.auth.owner, layout, origin })) ?? null;
+    handleDomains: [...new Set([host, ...others.map(h => normalizeHandle(h).host)])], allowTool, onEvent: adapter.notify, draft: adapter.draft, inboxOnly, local, development, now, clientIp, onError });
+  if (localApi) api = createLocalApi({ provider, store, choose: inboxOnly ? undefined : adapter.propose, now, onError });
+  const ask = inboxOnly ? undefined : createAsk({ choose: adapter.propose, instructions: () => api?.instructions, onError });
+  const tools = form => ({ form, provider, owner: account.auth.owner, layout, origin });
+  const own = async (request, form, ip) => (await account.fetch(request, form, { ip })) ?? (await ask?.(request, tools(form))) ?? (await extra?.(request, tools(form))) ?? null;
   async function listener(req, res) {
     await provider.node(req, res, async () => {
       let answer;
@@ -38,7 +48,7 @@ export function createStandalone({ issuer, handle, name = "My agent", store, sec
       res.end(Buffer.from(await answer.arrayBuffer()));
     });
   }
-  return { provider, account, listener };
+  return { provider, account, listener, api };
 }
 
 /** The secrets of this provider: created once, readable by its user only. Whoever has this file can act as the provider. */
@@ -74,16 +84,20 @@ async function main() {
   for (const done of files.fixed) console.warn(`${done.includes("may have been read") ? "WARNING" : "Fixed"}: ${done}`);
   const warnings = earlier ? [...problems.map(p => p.text), ...files.left] : [];
   if (warnings.length) console.warn(`\n!!! WARNING: not safe. It starts only because this install is older than these rules.\n!!! From version ${REFUSED_FROM} it will not start. To see it all: node ${process.argv[1]} check\n${warnings.map(w => `!!!   - ${w}`).join("\n")}\n`);
+  const { handles, allowTool, api: apiAt } = readOptions(env);
   const { createSqliteStore } = await import("./sqlite-store.mjs"), store = createSqliteStore(join(folder, "provider.db"));
+  if (process.argv[2] === "key") { try { return await keyCommand(process.argv.slice(3), { store, ownerId: OWNER }); } finally { store.close(); } }
   const adapter = await import(env.XAC_ADAPTER ? pathToFileURL(resolve(env.XAC_ADAPTER)).href : "./adapters/webhook.mjs");
-  const { provider, account, listener } = createStandalone({ issuer, handle, name: env.XAC_NAME, store, secrets: loadSecrets(folder), registrableDomain: await publicSuffixes(), adapter,
+  const { provider, account, listener, api } = createStandalone({ issuer, handle, handles, inboxOnly: !allowTool, allowTool, localApi: !!apiAt, name: env.XAC_NAME, store, secrets: loadSecrets(folder), registrableDomain: await publicSuffixes(), adapter,
     // Behind a reverse proxy of your own, the visitor's address is the last one it added.
     clientIp: env.XAC_TRUST_PROXY === "1" ? req => String(req.headers["x-forwarded-for"] ?? "").split(",").at(-1).trim() || req.socket.remoteAddress : undefined });
   if (process.argv[2] === "recover") { console.log(`Open ${issuer}/account/setup within an hour and type this code:  ${await account.recoveryCode()}`); return store.close(); }
   await new Promise((done, failed) => http.createServer(listener).once("error", failed).listen(port, listen, done));
+  if (apiAt) await new Promise((done, failed) => http.createServer(api.node).once("error", failed).listen(apiAt.port, apiAt.listen, done));
   provider.start();
   setInterval(() => store.prune().catch(console.error), 3600_000).unref();
-  console.log(`${handle} at ${issuer}, listening on ${listen}:${port}. Put your HTTPS proxy in front.`);
+  console.log(`${[handle, ...handles].join(", ")} at ${issuer}, listening on ${listen}:${port}. Put your HTTPS proxy in front.`);
+  if (apiAt) console.log(`Local API for your agents on ${apiAt.listen}:${apiAt.port}. Do not put a proxy in front.`);
   const code = await account.setupCode();
   if (code) console.log(`First time: open ${issuer}/account/setup within an hour and type this code:  ${code}`);
 }

@@ -13,6 +13,8 @@ import { createInbox } from "./inbox.mjs";
 import { createActions } from "./actions.mjs";
 import { createEvents } from "./events.mjs";
 import { createRevocations } from "./revocation.mjs";
+import { createStanding, standingProblems } from "./standing.mjs";
+import { createStandingPages } from "./standing-pages.mjs";
 import { network } from "./network.mjs";
 import { storable } from "./store.mjs";
 
@@ -59,6 +61,7 @@ function problems(o) {
     let a, b; try { a = new URL(from); b = new URL(to); } catch { /* reported */ }
     need(a?.protocol === "https:" && b?.protocol === "http:" && /^(127\.0\.0\.1|([a-z0-9-]+\.)*localhost)$/.test(b.hostname), `local.origins: ${from} must be an https origin that points to this machine`);
   }
+  if (o.standing) list.push(...standingProblems(o.standing, VERSIONS));
   return list;
 }
 
@@ -183,6 +186,11 @@ export function createProvider(options) {
   const sites = createSites({ store, fetch: fetcher, now, limit, onError, issuer, registrableDomain, blocked: options.blocked ?? (() => false) });
   const base = { path, store, issuer, name, now, keys, sites, connections, agents, auth, pages, respond, limit, limitVisitor, limits, inboxUrl, resourceMetadata, inboxOnly, local: map, verify, emit, csrf, onError, draft,
     subjectKey: derive("sub"), fetch: fetcher, experimental, replyDays: 14, keepDays: options.keepDays ?? 30, allowTool: options.allowTool ?? (() => true) };
+  // Standing permissions (proposal 0002) exist only when they are asked for. Without them nothing below changes.
+  const versions = options.standing ? [...VERSIONS, options.standing.version] : VERSIONS;
+  const standing = options.standing && createStanding({ ...base, deliveryKey: derive("standing replies"), rpId, origin: pageOrigin, versions: [options.standing.version] }, options.standing);
+  const standingPages = standing && createStandingPages({ path, now, pages, respond, standing, connections, csrf, topics: options.standing.topics });
+  Object.assign(base, { versions, standing });
   const oauth = createOAuth(base), inbox = createInbox(base), actions = createActions(base), revocations = createRevocations({ ...base, approvalsOf: actions.approvalsOf });
 
   const metadata = () => ({ issuer, authorization_endpoint: `${issuer}/authorize`, token_endpoint: `${issuer}/token`, revocation_endpoint: `${issuer}/revoke`, jwks_uri: `${issuer}/jwks.json`,
@@ -192,7 +200,7 @@ export function createProvider(options) {
     token_endpoint_auth_methods_supported: ["private_key_jwt", "none"], token_endpoint_auth_signing_alg_values_supported: ["ES256"],
     revocation_endpoint_auth_methods_supported: ["private_key_jwt", "none"], revocation_endpoint_auth_signing_alg_values_supported: ["ES256"],
     // OpenID Connect Discovery asks for RS256 in this list. Sites must register ES256 (section 5), so it is never used.
-    id_token_signing_alg_values_supported: ["ES256", "RS256"], agent_profile_versions_supported: VERSIONS,
+    id_token_signing_alg_values_supported: ["ES256", "RS256"], agent_profile_versions_supported: versions, ...(standing ? { agent_standing_replies_supported: true } : {}),
     ...(keys.endorsements().length ? { agent_key_endorsements: keys.endorsements() } : {}),
     // Drafts for v0.2: optional members, which a v0.1 site ignores (2.1).
     ...(experimental.approvalProofs ? { agent_approval_proofs_supported: ["webauthn-1"] } : {}), ...(experimental.receipts ? { agent_execution_receipts_supported: ["execution-1"] } : {}), ...(experimental.revocationNotices ? { agent_revocation_notices_supported: true } : {}) });
@@ -246,10 +254,11 @@ export function createProvider(options) {
     if (typeof owner.id !== "string" || typeof owner.session !== "string") throw new Error("auth.owner must answer { id, session }");
     const [, kind, id, what] = p.slice(path.length).split("/"), form = post ? new URLSearchParams(await respond.form(request)) : null;
     const own = () => { if (form.get("csrf") !== csrf(owner)) throw refuse(403, "That page was too old. Open it again."); };
-    if (get && !kind) return respond.page(pages.home({ agents: await agents.ofOwner(owner.id), connections: await connections.list(owner.id), messages: await inbox.list(owner.id), proposals: inboxOnly ? [] : await actions.list(owner.id), ended: experimental.revocationNotices ? await revocations.list(owner.id) : undefined, csrf: csrf(owner) }));
+    if (get && !kind) return respond.page(pages.home({ agents: await agents.ofOwner(owner.id), connections: await connections.list(owner.id), messages: await inbox.list(owner.id), proposals: inboxOnly ? [] : await actions.list(owner.id), ended: experimental.revocationNotices ? await revocations.list(owner.id) : undefined, csrf: csrf(owner), standing: !!standing }));
     if (post && kind === "consent" && !id) return oauth.consent(owner, form);
     if (post && kind === "consent" && id === "passkey" && !what) return oauth.sitePasskey(owner, form);
     if (get && kind === "proposals" && id && what === "record" && !inboxOnly) return respond.json(await actions.record(owner.id, id), 200, { "content-disposition": 'attachment; filename="action-record.json"' });
+    if (kind === "standing" && standing) return standingPages(owner, id, what, form);
     if (kind === "messages" && id) {
       if (get && !what) return inbox.page(owner, id);
       if (post && what === "review") { own(); return inbox.review(owner, id, form); }
@@ -291,12 +300,12 @@ export function createProvider(options) {
     layout: (title, body) => pages.layout(title, body),
     fetch: handle, node, metadata,
     /** Everything that is due: calls being repeated, lists of actions, events. Call it from a timer or a scheduled job; several processes may. */
-    tick: async () => (await Promise.all([actions.tick(), events.tick(), revocations.tick()])).reduce((a, b) => a + b),
+    tick: async () => (await Promise.all([actions.tick(), events.tick(), revocations.tick(), standing ? standing.tick() : 0])).reduce((a, b) => a + b),
     /** An event of your own, on the way of the others: onEvent gets it, again and again until it succeeds. Give ownerId and type. */
     notify: emit,
     /** For a server that keeps running: does the pending work every second. Answers a function that stops it. */
     start({ every = 1000 } = {}) {
-      const timers = [actions.tick, events.tick, revocations.tick].map(tick => { let busy = false; const t = setInterval(async () => { if (busy) return; busy = true; try { await tick(); } catch (e) { onError(e, "tick"); } finally { busy = false; } }, every); t.unref?.(); return t; });
+      const timers = [actions.tick, events.tick, revocations.tick, ...(standing ? [standing.tick] : [])].map(tick => { let busy = false; const t = setInterval(async () => { if (busy) return; busy = true; try { await tick(); } catch (e) { onError(e, "tick"); } finally { busy = false; } }, every); t.unref?.(); return t; });
       return () => timers.forEach(clearInterval);
     },
     connections: {
@@ -316,13 +325,15 @@ export function createProvider(options) {
       draft: inbox.setDraft,
     },
     /** tools: written by the site, so only for the proposing model of README.md, step 6, or your own screens. Never for the agent. */
-    actions: { tools: actions.tools, propose: inboxOnly ? async () => { throw new Error("this provider is inbox only"); } : actions.propose, list: actions.list,
+    actions: { tools: actions.tools, propose: inboxOnly ? async () => { throw new Error("this provider is inbox only"); } : actions.propose, list: actions.list, get: actions.get,
       /** What was asked and approved, with the owner's signature and the site's receipt if there are any. It holds text of the site: for the owner, not for the agent. */
       record: actions.record },
+    /** Only with `standing`. Your own software may end a run or revoke a permission. It cannot create one or start a run (5.4). */
+    ...(standing ? { standing: { endRun: standing.endRun, revoke: standing.revoke, records: standing.records } } : {}),
     /** Ends every connection and deletes what the kit holds about a person. */
     async eraseOwner(ownerId) {
       for (const c of await connections.list(ownerId)) await connections.end(c.id, "owner");
-      for (const kind of ["task", "proposal", "tools", "connection", "event", "revocation"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) await store.take(kind, r.id);
+      for (const kind of ["task", "proposal", "tools", "connection", "event", "revocation", "standing", "standing-record", "standing-job", "instruction", "api-key"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) await store.take(kind, r.id);
     },
   };
 }

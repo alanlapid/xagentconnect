@@ -6,14 +6,19 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 ### Changes of 26 December 2026
 
+- Provider starter kit `0.1.0-preview.3` on npm (`npm install xagentconnect-provider-kit@preview`). It has what is listed for the kit on 25 and 26 December. Still a preview, not yet for production use.
 - Drafts for v0.2, open for comments, optional and off by default. Nothing in v0.1 changes.
   - [Proposal 0003](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revocation-acknowledgement.md): the site is told that a connection ended, and answers `received`, `stopped` or `already_executed`.
   - [Proposal 0004](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0004-execution-receipts.md): the site signs what it was asked, what evidence it checked, what it ran and for whom.
-  - Provider starter kit: `experimental` turns on proposals 0001, 0003 and 0004. The site's side is in [drafts/v0.2](https://github.com/alanlapid/xagentconnect/tree/main/drafts/v0.2). Not in the npm package yet.
-- Provider starter kit, the self-hosted program, not yet in an npm release. **A new install in a container now needs `XAC_PRIVATE_PORT=1`** beside `XAC_LISTEN=0.0.0.0`, and only your proxy may reach the port. A new install also does not start with data that other users can read, plain http to another machine for its webhooks, or settings it cannot understand. An existing install keeps starting with a warning, and from 0.1.0 will be refused too. No install starts with certificate checks turned off, or listening on a public address without `XAC_PRIVATE_PORT=1`. New: `server.mjs check`, which reads only and reports what is exposed.
+  - Provider starter kit: `experimental` turns on proposals 0001, 0003 and 0004. The site's side is in [drafts/v0.2](https://github.com/alanlapid/xagentconnect/tree/main/drafts/v0.2).
+- Provider starter kit, the self-hosted program. **A new install in a container now needs `XAC_PRIVATE_PORT=1`** beside `XAC_LISTEN=0.0.0.0`, and only your proxy may reach the port. A new install also does not start with data that other users can read, plain http to another machine for its webhooks, or settings it cannot understand. An existing install keeps starting with a warning, and from 0.1.0 will be refused too. No install starts with certificate checks turned off, or listening on a public address without `XAC_PRIVATE_PORT=1`. New: `server.mjs check`, which reads only and reports what is exposed, including the port of the local API.
+- Provider starter kit, for multi-agent platforms: a local API with a key for each agent (`xagentconnect-provider-kit/local-api`). It gives out identifiers and closed values, and has no call that approves. `actions.propose` also takes `by`, which the approval screen shows, and answers `deadline`; `actions.get` reads one action.
+- The self-hosted program: more agents (`XAC_MORE_HANDLES`), actions (`XAC_ACTIONS`) and the local API (`XAC_API_PORT`). All are off by default.
+- New example, [multi-agent](https://github.com/alanlapid/xagentconnect/tree/main/examples/multi-agent): an orchestrator with three agents. The [integration guide](https://github.com/alanlapid/xagentconnect/blob/main/docs/integration-guide.md) covers how they share a connection.
 
 ### Changes of 25 December 2026
 
+- Provider starter kit: standing replies of [proposal 0002](https://github.com/alanlapid/xagentconnect/tree/main/proposals), off by default. v0.1 behaviour is unchanged.
 - Provider starter kit, three corrections found by the approval battery ([findings](https://github.com/alanlapid/xagentconnect/tree/main/conformance/approval#what-it-found-in-the-starter-kit)). They are in the npm package from `0.1.0-preview.2`; `0.1.0-preview.1` does not have them. The 15 minutes of an approval are looked at again right before each call leaves (8.2 rule 4). The site's list of actions is read and compared before every repeat too, and a changed action is not sent again (8.2 rule 3). "Do not send" voids every confirmation of a reply to that message that was not used yet (7.2).
 - Provider starter kit: on Node 26, `provider.node()` no longer takes the request body away from the handler after it.
 - Demo provider: it reads and compares the action before every repeat, looks at the 15 minutes before each call, and reports a repeat that it stopped as "outcome unknown".

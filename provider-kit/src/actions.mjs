@@ -95,6 +95,10 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
   }
   const hashOf = ({ name, title, description, inputSchema, outputSchema, annotations }) => sha256(JSON.stringify([name, title ?? null, description ?? null, inputSchema, outputSchema ?? null, annotations ?? null]));
 
+  const urlOf = id => `${issuer}${path}/proposals/${id}`;
+  /** When a proposal is over for certain: the last moment to approve it, then the call with its repeats. */
+  const deadlineOf = p => (p.approvedAt ?? p.until) + MAX_CALL + LEASE;
+
   // --- proposals (8.2) ------------------------------------------------------------------------------
   const proposalOptions = p => ({ group: p.ownerId, expiresAt: (p.status === "pending" ? p.until : now()) + 30 * DAY });
   async function settle(id, from, status, more = {}) {
@@ -112,11 +116,14 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
   /**
    * Prepares an action for the owner to decide. Your proposing model calls this and can do nothing else (8.2 rule 7).
    * instruction: what the owner typed, word for word. args: an object, or the JSON text a model wrote.
+   * by: which of your agents asked, optional. The owner sees it on the approval screen. A name you chose, never one a site or a model wrote.
+   * Answers { id, url, deadline }: at the deadline it is over for certain, whatever happened.
    */
-  async function propose({ ownerId, connectionId, tool: toolName, args, instruction }) {
+  async function propose({ ownerId, connectionId, tool: toolName, args, instruction, by }) {
     const c = (await connections.get(connectionId))?.value;
     if (!c || c.ownerId !== ownerId || !await connections.usable(connectionId, c.grantId) || !c.act) throw refuse(404, "There is no such connection with actions.");
     if (typeof instruction !== "string" || !instruction.trim() || instruction.length > 4000) throw refuse(400, "An instruction of the owner is needed, of at most 4,000 characters.");
+    if (by !== undefined && (typeof by !== "string" || !/^[\w .-]{1,40}$/.test(by))) throw refuse(400, "by: a name of at most 40 letters, digits, spaces, dots, - and _.");
     const offered = await connections.toolsOf(connectionId, c);
     if (!offered) throw refuse(409, "The site’s list of actions has not arrived yet.");
     const found = offered.find(t => t.tool.name === toolName);
@@ -133,10 +140,10 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     const waiting = (await store.list("proposal", ownerId, 500)).filter(p => p.value.connection === connectionId && p.value.grantId === c.grantId && p.value.status === "pending" && p.value.until > now()).length;
     if (waiting >= 10) throw refuse(429, "Ten actions for this site are waiting already.");
     const id = random(18), { title, description } = found.tool;
-    const p = { ownerId, connection: connectionId, grantId: c.grantId, host: c.host, clientId: c.clientId, tool: toolName, title, description, toolHash: found.hash, args: value, instruction, status: "pending", at: now(), until: now() + 7 * DAY, ...(c.proofKey ? { proofKey: c.proofKey, whole: found.whole, sub: c.sub } : {}) };
+    const p = { ownerId, connection: connectionId, grantId: c.grantId, host: c.host, clientId: c.clientId, tool: toolName, title, description, toolHash: found.hash, args: value, instruction, ...(by ? { by } : {}), status: "pending", at: now(), until: now() + 7 * DAY, ...(c.proofKey ? { proofKey: c.proofKey, whole: found.whole, sub: c.sub } : {}) };
     await store.create("proposal", id, p, proposalOptions(p));
     await emit({ type: "proposal", ownerId, connectionId, proposalId: id });
-    return { id, url: `${issuer}${path}/proposals/${id}` };
+    return { id, url: urlOf(id), deadline: deadlineOf(p) };
   }
 
   /** The proposal as it stands: one whose time ran out, or whose connection ended, is settled when it is looked at. */
@@ -160,7 +167,7 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
 
   async function page(owner, id) {
     const p = await current(owner.id, id), ask = () => p.proofKey ? verify.statement(owner, "approve", binding(id, p), p.proofKey, ...statement(p)) : verify.options(owner, "approve", binding(id, p));
-    return respond.page(pages.proposal({ id, siteHost: p.host, origin: new URL(p.clientId).origin, tool: p.tool, title: p.title, description: p.description, args: p.args, typed: typedBy(p.instruction), instruction: p.instruction,
+    return respond.page(pages.proposal({ id, siteHost: p.host, origin: new URL(p.clientId).origin, tool: p.tool, title: p.title, description: p.description, args: p.args, typed: typedBy(p.instruction), instruction: p.instruction, by: p.by,
       say: say(p), result: p.result, whole: p.whole, receipt: p.receipt, record: recorded && !!(p.proof || p.receipt?.jws), fields: {}, options: p.status === "pending" ? await ask() : undefined }));
   }
 
@@ -285,7 +292,10 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
   const jobs = createQueue({ store, kind: "job", now, onError, step: job => job.type === "call" ? stepCall(job.proposal).then(at => at === undefined ? undefined : { at }) : stepTools(job) });
 
   /** One that is not over is looked at first: its time may have run out, or its connection may have been replaced. */
-  const list = async ownerId => (await Promise.all((await store.list("proposal", ownerId, 50)).map(async ({ id, value }) => ({ id, value: ["pending", "approved"].includes(value.status) ? await current(ownerId, id).catch(() => value) : value })))).map(({ id, value: p }) => ({ id, connectionId: p.connection, host: p.host, tool: p.tool, status: p.status, say: say(p), at: p.at }));
+  const summary = (id, p) => ({ id, connectionId: p.connection, host: p.host, tool: p.tool, status: p.status, say: say(p), at: p.at, by: p.by, deadline: deadlineOf(p), url: urlOf(id) });
+  const list = async ownerId => (await Promise.all((await store.list("proposal", ownerId, 50)).map(async ({ id, value }) => ({ id, value: ["pending", "approved"].includes(value.status) ? await current(ownerId, id).catch(() => value) : value })))).map(({ id, value: p }) => summary(id, p));
+  /** One of them, also when it is no longer among the newest 50. */
+  const get = async (ownerId, id) => summary(id, await current(ownerId, id));
   const tools = async (ownerId, connectionId) => { const c = (await connections.get(connectionId))?.value; return c?.ownerId === ownerId && connections.live(c) ? (await connections.toolsOf(connectionId, c) ?? []).map(t => t.tool) : []; };
-  return { propose, page, decide, tick: jobs.tick, list, tools, record, approvalsOf };
+  return { propose, page, decide, tick: jobs.tick, list, get, tools, record, approvalsOf };
 }

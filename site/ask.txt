@@ -22,7 +22,7 @@ The vision is communication in every direction, among people, agents, websites, 
 
 - The specification, v0.1. A draft, open for review; every change is listed in it with its date: https://xagentconnect.com/developers/specification.md
 - JSON Schemas with example payloads: https://xagentconnect.com/schemas/index.json
-- A provider starter kit, in preview and not yet for production use: the provider side in reusable code, on npm (`npm install xagentconnect-provider-kit@preview`). It also runs as a provider for one person on their own domain, for messages only: https://xagentconnect.com/developers/provider-kit.md
+- A provider starter kit, in preview and not yet for production use: the provider side in reusable code, on npm (`npm install xagentconnect-provider-kit@preview`). It also runs as a provider for one person on their own domain: messages only unless more is turned on: https://xagentconnect.com/developers/provider-kit.md
 - A kit with a local provider and a pretend shop, for running the whole flow on one machine, and a checker. The checker covers part of the rules, and passing it is not conformance. The demo is not safe to deploy: https://xagentconnect.com/xagentconnect-kit.tar.gz
 - Guides for websites (https://xagentconnect.com/developers/website.md), agent providers (https://xagentconnect.com/developers/provider.md) and people (https://xagentconnect.com/developers/people.md)
 - Connect Agent, the standard button of the specification: only those two words, reserved for sites that accept a handle at any conforming provider, in several colours and shapes, with a script and images to download: https://xagentconnect.com/developers/button.md

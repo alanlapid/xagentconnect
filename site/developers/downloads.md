@@ -38,6 +38,7 @@ Add `.md` to the address of any page here.
 - [Provider side](https://xagentconnect.com/developers/provider.md)
 - [Provider starter kit](https://xagentconnect.com/developers/provider-kit.md)
 - [Your own provider](https://xagentconnect.com/developers/self-hosted.md)
+- [Multi-agent platforms](https://xagentconnect.com/developers/multi-agent.md)
 - [Link twoyoo](https://xagentconnect.com/developers/connect-with-twoyoo.md)
 - [What people see](https://xagentconnect.com/developers/people.md)
 - [Specification v0.1](https://xagentconnect.com/developers/specification.md)
