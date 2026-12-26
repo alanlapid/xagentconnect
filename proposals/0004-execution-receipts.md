@@ -1,0 +1,141 @@
+# Proposal 0004: execution receipts
+
+**Status:** proposal for v0.2, open for comments. Optional, and not part of v0.1. A first implementation of both sides is in this repository, off by default (section 9).
+
+**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: to be set when it is published.
+
+**Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.
+
+Section numbers written as "v0.1, 8.3" are those of [v0.1](../spec/xagentconnect-v0.1.md); the others are of this text. Capitalised key words apply only to implementations that adopt this proposal.
+
+## 1. The problem
+
+After an action, the provider has a record of what the owner approved, and the site has a record of what it ran. Nothing ties the two together. If an invoice went to the wrong person, neither side can show the other what happened, and the answer of the call is free text that nobody signed.
+
+The recipient is the part that gets lost. In [a replay of 1,409 archived sends](https://arxiv.org/abs/2612.27678), the redacted logs of 94 of the 163 wrong ones could not be told apart from those of the right ones.
+
+## 2. Summary
+
+The site signs a **receipt** for each call it finishes. It holds the `approval_id` of the call and four statements: what was **asked**, what **approval evidence** the site checked, what it **executed**, and who the **actual recipients** were. The provider checks it against its own record and shows the owner any difference.
+
+Together with [proposal 0001](0001-verifiable-owner-approval.md) each side then holds something the other one signed: the site a statement signed with the owner's passkey for this connection, the owner a statement signed by the site. Each works without the other.
+
+## 3. Negotiation
+
+All members are new and optional.
+
+| Where | Member | Meaning |
+|---|---|---|
+| Client metadata | `agent_execution_receipts` | array of receipt types the site gives; this proposal defines `"execution-1"` |
+| Provider metadata | `agent_execution_receipts_supported` | array of types the provider checks |
+| `params._meta` of `tools/call` | `com.xagentconnect/receipt-request` | `"execution-1"`: the provider asks for one |
+
+A site MUST NOT send a receipt that was not asked for. If the site's metadata lists the type and a final answer comes without one, the provider SHOULD tell the owner.
+
+## 4. The receipt
+
+A JWT signed with one of the site's signing keys (v0.1, 5), with `typ` `agent-receipt+jwt`:
+
+```json
+{
+  "iss": "https://shop.example/.well-known/agent-client/client.json",
+  "aud": "https://provider.example",
+  "sub": "pairwise-subject",
+  "iat": 1798000005,
+  "jti": "...",
+  "approval_id": "b7c2...",
+  "asked": { "body_sha256": "n4bQgYhMfWWaL-qgxVrQFaO_TxsrC4Is0V1sFbDwCgg" },
+  "approved": { "evidence": "webauthn-1", "statement_sha256": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU" },
+  "executed": { "status": "done", "at": 1798000004, "tool": "send_invoice",
+    "arguments": { "to": "bo@example.org" }, "reference": "INV-2041" },
+  "recipients": [ { "kind": "email", "value": "bo@example.org" } ]
+}
+```
+
+| Member | Rule |
+|---|---|
+| `asked` | the `body_sha256` of the request the site acted on, as in its call token. Both sides have those bytes |
+| `approved.evidence` | what the site **checked**: `webauthn-1` if every check of 0001, section 7 passed, with the SHA-256 of the statement bytes; otherwise `provider_statement`, which means the call token and nothing more |
+| `executed.status` | `done`; `not_done`, nothing took effect; `awaiting_confirmation`, nothing has happened until the person confirms at the site (v0.1, 9); `unknown`, the site cannot tell |
+| `executed.tool`, `executed.arguments` | the values the action ran with. If the site changed any, the changed ones |
+| `executed.reference` | optional, the site's own reference, at most 200 characters |
+| `recipients` | who or what the action was addressed to, at most 20, each with a `kind` (at most 40 characters, such as `email`, `phone` or `account`) and a `value` (at most 500). Empty if the action has none |
+
+- **`executed` and `recipients` MUST be taken from the execution**, from the component that had the effect, and never copied from the request. A receipt that repeats the arguments shows nothing.
+- `recipients` holds the destination in full. It MUST NOT be masked or replaced by an alias. If the site looked an address up from an identifier in the arguments, it is the address found.
+- A destination that was handed over is not one that was reached. `done` for a message means that the site sent it, not that it arrived.
+- The site MUST NOT write that the owner approved, saw or signed anything. It does not know that (0001, 3; v0.1, 9).
+
+It travels in `result._meta` under `com.xagentconnect/receipt`, as a compact JWS of at most 64 KB. The site stores it with the result (v0.1, 8.3), so a repeat with the same `approval_id` gets the same receipt. `isError` is true with `not_done`, and false with `done` and `awaiting_confirmation`. An error answer has no receipt.
+
+## 5. What the provider checks
+
+1. `typ`, and the signature with a current signing key of the site (v0.1, 5). If the site's keys are out of reach or do not hold this `kid` yet, the receipt is "not checked yet", and the provider looks again later. It does not call the site's action again.
+2. `iss`, `aud`, `sub` and `approval_id` are those of the call. A genuine receipt of another call fails here.
+3. `iat` is between the approval and now (30 s skew).
+4. `asked.body_sha256` is that of a request the provider sent for this approval.
+5. With `webauthn-1`, `statement_sha256` is that of the statement it sent.
+
+Then it compares: `executed.tool` and `executed.arguments` with what was approved, as parsed JSON, and each recipient with the approved values.
+
+**A receipt never changes the outcome of the call.** A call with a bad receipt is not repeated and not reported as failed. The two are shown side by side:
+
+| Finding | What the owner is told |
+|---|---|
+| all hold, same values | the site signed that it ran the same action and values |
+| other tool or arguments | what the site says it ran is not what was approved, with the values |
+| a recipient that is not one of the approved values | that recipient, marked. It can be right: the site may have looked it up |
+| the receipt contradicts `isError` | the two do not agree |
+| a check of 1 to 5 fails | the receipt does not hold for this action |
+| `provider_statement` although a proof was sent | the site did not check the passkey's signature |
+
+All text in a receipt is site text and is rendered inert (v0.1, 8.4). It MUST NOT reach a model that has tools, private data or memory (v0.1, 7.3).
+
+## 6. The record
+
+A provider that keeps receipts SHOULD let the owner download both halves: what was asked, the statement and signature of 0001 with the public key, the receipt, and **the site's public key as it was when checked**, because the site may retire it.
+
+## 7. What it proves, and what it does not
+
+A receipt that passes proves that the holder of the site's key made these statements about this call. It does **not** prove:
+
+- that they are true. A dishonest or faulty site can sign anything;
+- that the owner saw or understood what was approved. Neither the receipt nor the passkey shows that;
+- when the action happened, beyond the site's word;
+- anything in a legal sense.
+
+What it gives is a statement the site cannot later disown, with the same `approval_id` on both sides.
+
+**Privacy.** A receipt repeats personal data that the call already held, and can add an address the site looked up, which may be a third person's. The site SHOULD name only recipients the owner would see anyway in the site's own account. Both sides set a retention period, and a receipt is evidence for as long as it is kept.
+
+## 8. Compatibility, and what v0.2 would change
+
+Nothing in v0.1 changes. A side that does not know the `_meta` members ignores them. If accepted, v0.2 would add the members of section 3, the result member to 8.4, and answer question 5 of v0.1, 14. New identifiers: `agent_execution_receipts`, `agent_execution_receipts_supported`, `com.xagentconnect/receipt-request`, `com.xagentconnect/receipt` and `agent-receipt+jwt`.
+
+## 9. Conformance cases
+
+All of these run in `npm test`, between the starter kit (`experimental.receipts`) and the site reference in [drafts/v0.2](../drafts/v0.2/README.md), both by the same author. An independent second implementation is still needed.
+
+| # | Case | Expected |
+|---|---|---|
+| 1 | Answer lost, call repeated | one execution, one receipt, valid |
+| 2 | Receipt altered, or signed by another key or with another `typ` | does not hold; the call stays done |
+| 3 | Genuine receipt of an earlier call | does not hold |
+| 4 | Another `iss`, `aud`, `sub`, `body_sha256` or statement; a time before the approval | does not hold |
+| 5 | Other arguments executed; a recipient nobody approved; `not_done` with a success answer | shown to the owner |
+| 6 | Site's new key not published yet; site out of reach | not checked yet, then valid |
+| 7 | Site that promises receipts gives none | the owner is told |
+| 8 | Receipt not asked for | none is sent |
+
+## 10. Alternatives considered
+
+1. **Sign the HTTP answer** ([RFC 9421](https://www.rfc-editor.org/rfc/rfc9421)). It covers all bytes, but it says nothing about recipients or evidence, and has to be kept with the whole answer.
+2. **A hash of the arguments and recipients instead of the values.** Better for privacy, and useless to an owner who asks "who got it?". The provider already has the arguments.
+3. **A public log of receipts.** It would show third parties when people act. Not needed between two parties that both hold a copy.
+
+## 11. Open questions
+
+1. A receipt with `awaiting_confirmation` stays as it is after the person confirms. Should the site be able to send a second one?
+2. Should it cover the text of the result?
+3. Should `kind` have a shared list of values?
+4. Should a site that offers actions with a recipient be required to give receipts?

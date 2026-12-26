@@ -1,6 +1,6 @@
 # Proposal 0001: verifiable owner approval
 
-**Status:** proposal for a later version, open for comments. Optional, and not part of v0.1.
+**Status:** proposal for v0.2, open for comments. Optional, and not part of v0.1. A first implementation of both sides is in this repository, off by default: the provider starter kit (`experimental.approvalProofs`) and [drafts/v0.2](../drafts/v0.2/README.md).
 
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.
 
@@ -213,4 +213,5 @@ Corrections are welcome, with the section of the standard they refer to.
 3. Should attestation be an optional requirement of a site, at the cost of privacy and possibly of synced passkeys?
 4. An owner with several devices: a list of keys per connection, or synced passkeys only?
 5. Standing rules (14) would need a signed rule and a proof that a call fits it. Not addressed.
-6. Test vectors and a second implementation are needed before this enters a version of the specification.
+6. The starter kit makes one key per connection, keeps it when a person connects again over a live connection, and makes a new one after an end. Should the text ask for the first two?
+7. Test vectors and a second implementation, by another author, are needed before this enters a version of the specification.
