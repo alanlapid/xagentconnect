@@ -69,7 +69,12 @@ href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revoca
 <li><a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0004-execution-receipts.md">Proposal
 0004</a>: the site signs what it was asked, what evidence it checked,
-what it ran and for whom. &lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</li>
+what it ran and for whom.</li>
+<li><a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0005-agent-started-proposals.md">Proposal
+0005</a>: an agent the owner allows may start a proposal from closed
+values; the owner still approves each call. Text only, not
+implemented.</li>
 <li>Provider starter kit: <code>experimental</code> turns on proposals
 0001, 0003 and 0004. The site's side is in <a
 href="https://github.com/alanlapid/xagentconnect/tree/main/drafts/v0.2">drafts/v0.2</a>.</li>
@@ -98,45 +103,8 @@ the local API (<code>XAC_API_PORT</code>). All are off by default.</li>
 href="https://github.com/alanlapid/xagentconnect/tree/main/examples/multi-agent">multi-agent</a>:
 an orchestrator with three agents. The <a
 href="https://github.com/alanlapid/xagentconnect/blob/main/docs/integration-guide.md">integration
-guide</a> covers how they share a connection. =======
-<ul>
-<li><a
-href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0005-agent-started-proposals.md">Proposal
-0005</a>: an agent the owner allows may start a proposal from closed
-values; the owner still approves each call. Text only, not
-implemented.</li>
-<li>Provider starter kit: <code>experimental</code> turns on proposals
-0001, 0003 and 0004. The site's side is in <a
-href="https://github.com/alanlapid/xagentconnect/tree/main/drafts/v0.2">drafts/v0.2</a>.
-Not in the npm package yet.</li>
-</ul></li>
-<li>Provider starter kit, the self-hosted program, not yet in an npm
-release. <strong>A new install in a container now needs
-<code>XAC_PRIVATE_PORT=1</code></strong> beside
-<code>XAC_LISTEN=0.0.0.0</code>, and only your proxy may reach the port.
-A new install also does not start with data that other users can read,
-plain http to another machine for its webhooks, or settings it cannot
-understand. An existing install keeps starting with a warning, and from
-0.1.0 will be refused too. No install starts with certificate checks
-turned off, or listening on a public address without
-<code>XAC_PRIVATE_PORT=1</code>. New: <code>server.mjs check</code>,
-which reads only and reports what is exposed.</li>
+guide</a> covers how they share a connection.</li>
 </ul>
-<blockquote>
-<blockquote>
-<blockquote>
-<blockquote>
-<blockquote>
-<blockquote>
-<blockquote>
-<p>30e434c069e30663c1172496f86ac58ae0d0d95e</p>
-</blockquote>
-</blockquote>
-</blockquote>
-</blockquote>
-</blockquote>
-</blockquote>
-</blockquote>
 <h2 id="changes-of-25-december-2026">Changes of 25 December 2026</h2>
 <ul>
 <li>Provider starter kit: standing replies of <a
