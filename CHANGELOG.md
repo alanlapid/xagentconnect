@@ -10,6 +10,7 @@ The first edition, a draft open for comments. Its changes are dated below and in
   - [Proposal 0003](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revocation-acknowledgement.md): the site is told that a connection ended, and answers `received`, `stopped` or `already_executed`.
   - [Proposal 0004](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0004-execution-receipts.md): the site signs what it was asked, what evidence it checked, what it ran and for whom.
   - Provider starter kit: `experimental` turns on proposals 0001, 0003 and 0004. The site's side is in [drafts/v0.2](https://github.com/alanlapid/xagentconnect/tree/main/drafts/v0.2). Not in the npm package yet.
+- Provider starter kit, the self-hosted program, not yet in an npm release. **A new install in a container now needs `XAC_PRIVATE_PORT=1`** beside `XAC_LISTEN=0.0.0.0`, and only your proxy may reach the port. A new install also does not start with data that other users can read, plain http to another machine for its webhooks, or settings it cannot understand. An existing install keeps starting with a warning, and from 0.1.0 will be refused too. No install starts with certificate checks turned off, or listening on a public address without `XAC_PRIVATE_PORT=1`. New: `server.mjs check`, which reads only and reports what is exposed.
 
 ### Changes of 25 December 2026
 

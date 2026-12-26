@@ -32,7 +32,7 @@
     "check": "node ../conformance/xac-check.mjs --provider provider.test --handle you@provider.test --map https://provider.test=http://localhost:4000 --connect",
     "keys": "node bin/keys.mjs",
     "start": "node standalone/server.mjs",
-    "test": "node --test test/parts.test.mjs test/provider.test.mjs test/drafts.test.mjs test/conformance.test.mjs test/pack.test.mjs"
+    "test": "node --test test/parts.test.mjs test/provider.test.mjs test/drafts.test.mjs test/conformance.test.mjs test/pack.test.mjs test/hardening.test.mjs"
   },
   "dependencies": {
     "tldts": "7.6.10"
