@@ -2,7 +2,7 @@
 
 **Status:** proposal for v0.2, open for comments. Optional, and not part of v0.1. A first implementation of both sides is in this repository, off by default (section 11).
 
-**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: to be set when it is published.
+**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 9 January 2027.
 
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.
 

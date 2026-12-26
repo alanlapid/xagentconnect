@@ -65,7 +65,7 @@ Source: [draft-ietf-webbotauth-httpsig-protocol-01](https://www.ietf.org/archive
 
 ## Limits
 
-- **Plain HTTP on 127.0.0.1.** The gate takes the public URL from configuration, not from `Host`. The draft says to refuse signatures sent without TLS.
+- **Plain HTTP on 127.0.0.1.** The gate takes the public URL from configuration, not from `Host`. The draft says verifiers should refuse signatures sent without TLS. Keep the shop reachable only through the gate.
 - **Key fetches** only reach the demo's own addresses. A real verifier must refuse private and loopback addresses and bound the fetch (draft 6.7).
 - **Partial.** Ed25519 only. No older bare-string `Signature-Agent`, so software that still sends that form is refused. No signature on the directory response (appendix B), no chains of signers, and only the `key` parameter on covered headers.
 - **Replay and key caches are in memory.**

@@ -31,7 +31,7 @@ In the repository or the download, run `npm install` and `npm start` in `provide
 
 `XAC_TRUST_PROXY=1` says that the proxy adds each visitor's address, as Caddy does. Without it every visitor counts as one, and strangers could use up your tries to sign in.
 
-In a container, also set `XAC_LISTEN=0.0.0.0`, and publish the port to your proxy only. By default the program answers only on its own machine.
+In a container, also set `XAC_LISTEN=0.0.0.0` and `XAC_PRIVATE_PORT=1`, and publish the port to your proxy only. By default the program answers only on its own machine.
 
 **3. Put your proxy in front.** With Caddy:
 
@@ -48,6 +48,26 @@ alan.example {
 **4. Make your account.** Open `https://agent.alan.example/account/setup` and type the code from the terminal. Add a second passkey while you are there.
 
 **5. Check it.** `npx xac-check --provider agent.alan.example --handle alan@alan.example`. It covers what your provider publishes. For the whole check, with a real connection, add `--connect --public` and an https address of yours that leads to port 4180.
+
+**6. Check what it exposes.** With the same settings, while it runs:
+
+```
+node node_modules/xagentconnect-provider-kit/standalone/server.mjs check
+```
+
+It reads only, and ends with an error if something is unsafe: the port open without TLS, plain http, data files that your web server hands out, or files that other users of the machine can read. It looks from this machine, so it cannot prove what the internet sees.
+
+## What it refuses
+
+A new install does not start, and says why, if:
+
+- `XAC_ISSUER` is not an https address with a domain name;
+- `XAC_LISTEN` takes connections from other machines and `XAC_PRIVATE_PORT=1` is not set;
+- `XAC_DATA` or a file in it is open to other users (not looked at on Windows);
+- `XAC_NOTIFY_URL` or `XAC_DRAFT_URL` is plain http to another machine, unless `XAC_ADAPTER_PLAIN_HTTP=1`;
+- `XAC_TRUST_PROXY`, `PORT` or `XAC_HANDLE` cannot be understood, or certificate checks are turned off.
+
+**An install from before these rules** (its `secrets.json` has no `rules` member) keeps starting. It closes the permissions of its own files where that is safe, says so (if `secrets.json` was readable, change the signing key), and warns about the rest; from version 0.1.0 the rest will stop it too. Some things stop every install: certificate checks turned off, plain http on a public address of this machine without `XAC_PRIVATE_PORT=1`, and settings that never worked, such as an issuer without https.
 
 ## Tell your agent
 

@@ -48,7 +48,7 @@
 <details class="kcmenu"><summary><span>Developers</span> Your own provider</summary><nav aria-label="Developer pages"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted" aria-current="page">Your own provider</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></details>
 <nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted" aria-current="page">Your own provider</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
 <div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/self-hosted.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/self-hosted.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
-<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#start-it">Start it</a></li><li><a href="#tell-your-agent">Tell your agent</a></li><li><a href="#keep-it">Keep it</a></li></ul></nav></details><section class="hero slim wrap"><h1>Your own provider.</h1><p class="lead">A handle on your own domain, beside the agent you already run.</p></section><section class="wrap prose"><p class="actions"><a class="btn" href="/xagentconnect-kit.tar.gz" download>Download the kit</a></p><p>One small program gives you a handle on your own domain, such as
+<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#start-it">Start it</a></li><li><a href="#what-it-refuses">What it refuses</a></li><li><a href="#tell-your-agent">Tell your agent</a></li><li><a href="#keep-it">Keep it</a></li></ul></nav></details><section class="hero slim wrap"><h1>Your own provider.</h1><p class="lead">A handle on your own domain, beside the agent you already run.</p></section><section class="wrap prose"><p class="actions"><a class="btn" href="/xagentconnect-kit.tar.gz" download>Download the kit</a></p><p>One small program gives you a handle on your own domain, such as
 <code>alan@alan.example</code>. Any site that speaks xAgentConnect can
 then write to you, and you answer. It runs beside the agent you already
 have, whatever it is.</p>
@@ -79,9 +79,9 @@ node node_modules/xagentconnect-provider-kit/standalone/server.mjs</code></pre>
 <p><code>XAC_TRUST_PROXY=1</code> says that the proxy adds each
 visitor's address, as Caddy does. Without it every visitor counts as
 one, and strangers could use up your tries to sign in.</p>
-<p>In a container, also set <code>XAC_LISTEN=0.0.0.0</code>, and publish
-the port to your proxy only. By default the program answers only on its
-own machine.</p>
+<p>In a container, also set <code>XAC_LISTEN=0.0.0.0</code> and
+<code>XAC_PRIVATE_PORT=1</code>, and publish the port to your proxy
+only. By default the program answers only on its own machine.</p>
 <p><strong>3. Put your proxy in front.</strong> With Caddy:</p>
 <pre tabindex="0" role="region" aria-label="Example: Start it (2)"><code>agent.alan.example {
   reverse_proxy 127.0.0.1:4000
@@ -98,6 +98,38 @@ from the terminal. Add a second passkey while you are there.</p>
 It covers what your provider publishes. For the whole check, with a real
 connection, add <code>--connect --public</code> and an https address of
 yours that leads to port 4180.</p>
+<p><strong>6. Check what it exposes.</strong> With the same settings,
+while it runs:</p>
+<pre tabindex="0" role="region" aria-label="Example: Start it (3)"><code>node node_modules/xagentconnect-provider-kit/standalone/server.mjs check</code></pre>
+<p>It reads only, and ends with an error if something is unsafe: the
+port open without TLS, plain http, data files that your web server hands
+out, or files that other users of the machine can read. It looks from
+this machine, so it cannot prove what the internet sees.</p>
+<h2 id="what-it-refuses">What it refuses</h2>
+<p>A new install does not start, and says why, if:</p>
+<ul>
+<li><code>XAC_ISSUER</code> is not an https address with a domain
+name;</li>
+<li><code>XAC_LISTEN</code> takes connections from other machines and
+<code>XAC_PRIVATE_PORT=1</code> is not set;</li>
+<li><code>XAC_DATA</code> or a file in it is open to other users (not
+looked at on Windows);</li>
+<li><code>XAC_NOTIFY_URL</code> or <code>XAC_DRAFT_URL</code> is plain
+http to another machine, unless
+<code>XAC_ADAPTER_PLAIN_HTTP=1</code>;</li>
+<li><code>XAC_TRUST_PROXY</code>, <code>PORT</code> or
+<code>XAC_HANDLE</code> cannot be understood, or certificate checks are
+turned off.</li>
+</ul>
+<p><strong>An install from before these rules</strong> (its
+<code>secrets.json</code> has no <code>rules</code> member) keeps
+starting. It closes the permissions of its own files where that is safe,
+says so (if <code>secrets.json</code> was readable, change the signing
+key), and warns about the rest; from version 0.1.0 the rest will stop it
+too. Some things stop every install: certificate checks turned off,
+plain http on a public address of this machine without
+<code>XAC_PRIVATE_PORT=1</code>, and settings that never worked, such as
+an issuer without https.</p>
 <h2 id="tell-your-agent">Tell your agent</h2>
 <p>The program can say "something is waiting" to your agent, with a link
 for you. The adapter in <code>adapters/webhook.mjs</code> needs only
@@ -162,12 +194,12 @@ and start it again. The kit's guide has the later steps.</li>
 </ul>
 </section>
 <nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/provider-kit"><span>Previous</span>Provider starter kit</a><a class="next" href="/developers/connect-with-twoyoo"><span>Next</span>Link twoyoo</a></nav></div>
-<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#start-it">Start it</a></li><li><a href="#tell-your-agent">Tell your agent</a></li><li><a href="#keep-it">Keep it</a></li></ul></nav></div>
+<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#start-it">Start it</a></li><li><a href="#what-it-refuses">What it refuses</a></li><li><a href="#tell-your-agent">Tell your agent</a></li><li><a href="#keep-it">Keep it</a></li></ul></nav></div>
 </div>
 </main>
 <footer><div class="wrap">
 <p>xAgentConnect: an open specification for the agent web. Text CC BY 4.0, code and examples Apache-2.0.</p>
-<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-24">24 December 2026</time>.</p>
+<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-26">26 December 2026</time>.</p>
 <p class="foot"><a href="/developers/quickstart">Build with your AI</a> <a href="/llms.txt">llms.txt</a> <a href="/ask.txt">ask.txt</a> <a href="/governance">Governance</a> <a href="/trust">Trust</a> <a href="https://doi.org/10.5281/zenodo.25609919" rel="noopener noreferrer">Position paper</a> <a href="https://doi.org/10.5281/zenodo.25609142" rel="noopener noreferrer">Design paper</a> <a href="/directory">Providers</a> <a href="/developers/self-hosted.md">This page in Markdown</a></p>
 <p class="foot legalfoot" lang="en"><a href="/legal">Legal notice</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/cookies">Cookies</a> <a href="/trademarks">Trademarks</a> <a href="/licences">Licences</a> <a href="/report-vulnerability">Report a vulnerability</a></p>
 </div></footer>

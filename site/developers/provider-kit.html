@@ -48,7 +48,7 @@
 <details class="kcmenu"><summary><span>Developers</span> Provider starter kit</summary><nav aria-label="Developer pages"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit" aria-current="page">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></details>
 <nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit" aria-current="page">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
 <div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/provider-kit.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/provider-kit.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
-<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#see-it-work">See it work</a></li><li><a href="#put-it-in-your-product">Put it in your product</a></li><li><a href="#the-interfaces">The interfaces</a></li><li><a href="#what-it-decides-for-you">What it decides for you</a></li><li><a href="#what-stays-with-you">What stays with you</a></li><li><a href="#change-the-signing-key">Change the signing key</a></li><li><a href="#for-one-person-on-their-own-domain">For one person, on their own
+<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#see-it-work">See it work</a></li><li><a href="#put-it-in-your-product">Put it in your product</a></li><li><a href="#the-interfaces">The interfaces</a></li><li><a href="#drafts-for-v02">Drafts for v0.2</a></li><li><a href="#what-it-decides-for-you">What it decides for you</a></li><li><a href="#what-stays-with-you">What stays with you</a></li><li><a href="#change-the-signing-key">Change the signing key</a></li><li><a href="#for-one-person-on-their-own-domain">For one person, on their own
 domain</a></li></ul></nav></details><section class="hero slim wrap"><h1>Become a provider.</h1><p class="lead">Code to start from, a guide of seven steps, and a check that tells you when it works.</p></section><section class="wrap prose"><p class="actions"><a class="btn" href="/xagentconnect-kit.tar.gz" download>Download the kit</a></p><p>Give the people who use your agent a handle that any website can
 connect to. The kit is the provider side of xAgentConnect v0.1. You put
 it in front of the agent product you already have.</p>
@@ -320,15 +320,75 @@ memory store and <code>local</code>, for work on your machine. Never
 with <code>NODE_ENV=production</code></td>
 </tr>
 <tr class="even">
+<td><code>experimental</code></td>
+<td>all off: see <a href="#drafts-for-v02">Drafts for v0.2</a></td>
+</tr>
+<tr class="odd">
 <td><code>keepDays</code></td>
 <td>messages are deleted 30 days after they close</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>stylesheet</code></td>
 <td>an address on your own host, to give the screens your colours</td>
 </tr>
 </tbody>
 </table></div>
+<h2 id="drafts-for-v02">Drafts for v0.2</h2>
+<p>Three optional additions to the protocol, to try and to comment on.
+They can still change. Each is off until you turn it on, and a site that
+does not know them notices nothing.</p>
+<pre tabindex="0" role="region" aria-label="Example: Drafts for v0.2"><code>createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revocationNotices: true } });</code></pre>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: Drafts for v0.2"><table>
+<thead>
+<tr class="header">
+<th>Option</th>
+<th>What the owner gets</th>
+<th>Proposal</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>approvalProofs</code></td>
+<td>At a site that asks for it, a passkey for that site alone. It signs
+the exact action, and the site checks it before it runs anything</td>
+<td><a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0001-verifiable-owner-approval.md">0001</a></td>
+</tr>
+<tr class="even">
+<td><code>receipts</code></td>
+<td>The site's signed statement of what it ran and for whom, compared
+with what was approved, on the page of the action</td>
+<td><a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0004-execution-receipts.md">0004</a></td>
+</tr>
+<tr class="odd">
+<td><code>revocationNotices</code></td>
+<td>The site is told when a connection ends. The owner sees, for each
+one, whether the site stopped, what had already run, or that it did not
+confirm</td>
+<td><a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revocation-acknowledgement.md">0003</a></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>The kit keeps the passkeys made for sites. Your sign-in never gets
+them, and must refuse a passkey it does not know, as it does today.</li>
+<li>The signature does not prove that the owner saw or read the text.
+Say "signed with the passkey registered for this connection". A receipt
+or an acknowledgement is the site's own statement.</li>
+<li><code>provider.actions.record(ownerId, id)</code> answers both
+halves of the evidence, and the page of the action offers it as a
+download, while <code>approvalProofs</code> or <code>receipts</code> is
+on. It holds text of the site: for the owner, not for the agent.</li>
+<li><code>provider.connections.ended(ownerId)</code> lists ended
+connections and what each site said.</li>
+<li><code>onEvent</code> gets two more types, <code>receipt</code> (only
+when one does not match) and <code>revocation</code>, with a
+<code>state</code> and no text of the site.</li>
+<li>After <code>eraseOwner</code>, a notice that has not been delivered
+is still tried for up to a day, and then deleted.</li>
+</ul>
 <h2 id="what-it-decides-for-you">What it decides for you</h2>
 <ul>
 <li><strong>Every grant, every reply and every action needs the
@@ -376,13 +436,13 @@ domain</h2>
 a small program for one owner, to run beside an agent of your own.</p>
 </section>
 <nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/provider"><span>Previous</span>Provider side</a><a class="next" href="/developers/self-hosted"><span>Next</span>Your own provider</a></nav></div>
-<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#see-it-work">See it work</a></li><li><a href="#put-it-in-your-product">Put it in your product</a></li><li><a href="#the-interfaces">The interfaces</a></li><li><a href="#what-it-decides-for-you">What it decides for you</a></li><li><a href="#what-stays-with-you">What stays with you</a></li><li><a href="#change-the-signing-key">Change the signing key</a></li><li><a href="#for-one-person-on-their-own-domain">For one person, on their own
+<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#see-it-work">See it work</a></li><li><a href="#put-it-in-your-product">Put it in your product</a></li><li><a href="#the-interfaces">The interfaces</a></li><li><a href="#drafts-for-v02">Drafts for v0.2</a></li><li><a href="#what-it-decides-for-you">What it decides for you</a></li><li><a href="#what-stays-with-you">What stays with you</a></li><li><a href="#change-the-signing-key">Change the signing key</a></li><li><a href="#for-one-person-on-their-own-domain">For one person, on their own
 domain</a></li></ul></nav></div>
 </div>
 </main>
 <footer><div class="wrap">
 <p>xAgentConnect: an open specification for the agent web. Text CC BY 4.0, code and examples Apache-2.0.</p>
-<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-24">24 December 2026</time>.</p>
+<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-26">26 December 2026</time>.</p>
 <p class="foot"><a href="/developers/quickstart">Build with your AI</a> <a href="/llms.txt">llms.txt</a> <a href="/ask.txt">ask.txt</a> <a href="/governance">Governance</a> <a href="/trust">Trust</a> <a href="https://doi.org/10.5281/zenodo.25609919" rel="noopener noreferrer">Position paper</a> <a href="https://doi.org/10.5281/zenodo.25609142" rel="noopener noreferrer">Design paper</a> <a href="/directory">Providers</a> <a href="/developers/provider-kit.md">This page in Markdown</a></p>
 <p class="foot legalfoot" lang="en"><a href="/legal">Legal notice</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/cookies">Cookies</a> <a href="/trademarks">Trademarks</a> <a href="/licences">Licences</a> <a href="/report-vulnerability">Report a vulnerability</a></p>
 </div></footer>
