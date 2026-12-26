@@ -53,13 +53,15 @@ export function meaning(r) {
 export function createActions({ path, store, issuer, name, now, keys, sites, connections, fetch, pages, respond, verify, emit, allowTool, onError, experimental }) {
   // --- one signed request (8.1, 8.3) ----------------------------------------------------------------
   const bodyOf = (method, params, meta) => Buffer.from(JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: { ...params, _meta: { [`${META}protocolVersion`]: MCP, [`${META}clientInfo`]: { name, version: "0.1" }, [`${META}clientCapabilities`]: {}, ...meta } } }));
+  // Proposal 0006: from when the check of the grant counts. The read below comes after t and before the request, so no token that leaves overstates how fresh it is.
+  const checkedAt = (method, t) => experimental.checkTime && method === "tools/call" ? { authority_checked_at: t } : {};
   /** until: when the approval ends. Looked at last, when all that takes time is done. */
   async function call(id, c, method, params = {}, claims = {}, until = Infinity, meta = {}) {
     const s = await sites.site(c.clientId), url = s.mcpUrl; // from metadata that is never older than 24 hours
     if (!url) throw Object.assign(new Error("the site offers no actions now"), { final: true });
     const body = bodyOf(method, params, meta);
     const t = Math.floor(now() / 1000), target = new URL(url); target.search = target.hash = "";
-    const token = await signJwt(keys.current(), "agent-call+jwt", { iss: issuer, aud: c.clientId, sub: c.sub, iat: t, exp: t + 60, jti: random(18), htm: "POST", htu: target.href, body_sha256: sha256(body), ...claims });
+    const token = await signJwt(keys.current(), "agent-call+jwt", { iss: issuer, aud: c.clientId, sub: c.sub, iat: t, exp: t + 60, jti: random(18), htm: "POST", htu: target.href, body_sha256: sha256(body), ...checkedAt(method, t), ...claims });
     if (!await connections.usable(id, c.grantId)) throw Object.assign(new Error("the connection ended"), { final: true });
     if (now() >= until) throw Object.assign(new Error("the approval ran out"), { late: true });
     const read = sseReader(1), r = await fetch(url, { method: "POST", body, timeout: 30 * SECOND, limit: 256 * 1024, onText: (piece, headers) => isEventStream(headers.get("content-type")) && !!read(piece),

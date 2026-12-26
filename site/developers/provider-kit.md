@@ -173,17 +173,18 @@ npx xac-check --provider agents.example --handle you@agents.example \
 
 ## Drafts for v0.2
 
-Three optional additions to the protocol, to try and to comment on. They can still change. Each is off until you turn it on, and a site that does not know them notices nothing.
+Four optional additions to the protocol, to try and to comment on. They can still change. Each is off until you turn it on, and a site that does not know them notices nothing.
 
 ```
-createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revocationNotices: true } });
+createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revocationNotices: true, checkTime: true } });
 ```
 
-| Option              | What the owner gets                                                                                                                               | Proposal                                                                                                  |
-|---------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
-| `approvalProofs`    | At a site that asks for it, a passkey for that site alone. It signs the exact action, and the site checks it before it runs anything              | [0001](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0001-verifiable-owner-approval.md)  |
-| `receipts`          | The site's signed statement of what it ran and for whom, compared with what was approved, on the page of the action                               | [0004](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0004-execution-receipts.md)         |
-| `revocationNotices` | The site is told when a connection ends. The owner sees, for each one, whether the site stopped, what had already run, or that it did not confirm | [0003](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revocation-acknowledgement.md) |
+| Option              | What the owner gets                                                                                                                                                                                                                                                                                                          | Proposal                                                                                                  |
+|---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
+| `approvalProofs`    | At a site that asks for it, a passkey for that site alone. It signs the exact action, and the site checks it before it runs anything                                                                                                                                                                                         | [0001](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0001-verifiable-owner-approval.md)  |
+| `receipts`          | The site's signed statement of what it ran and for whom, compared with what was approved, on the page of the action                                                                                                                                                                                                          | [0004](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0004-execution-receipts.md)         |
+| `revocationNotices` | The site is told when a connection ends. The owner sees, for each one, whether the site stopped, what had already run, or that it did not confirm                                                                                                                                                                            | [0003](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revocation-acknowledgement.md) |
+| `checkTime`         | The call of an approved action states from when the provider's check of the grant counts (`authority_checked_at`). The provider's word, not evidence. Your `store` and `agents.byId` must read the current data, not a cache or a lagging replica, or the time overstates how fresh the check is. Not yet in the npm package | [0006](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0006-owner-approved-payments.md)    |
 
 - The kit keeps the passkeys made for sites. Your sign-in never gets them, and must refuse a passkey it does not know, as it does today.
 - The signature does not prove that the owner saw or read the text. Say "signed with the passkey registered for this connection". A receipt or an acknowledgement is the site's own statement.

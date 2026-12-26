@@ -1,5 +1,5 @@
-// The site's side of three drafts for v0.2: verifiable approval (proposal 0001), revocation with acknowledgement (0003)
-// and execution receipts (0004). A reference to read and to test against, with its state in memory. NOT production-safe:
+// The site's side of drafts for v0.2: verifiable approval (proposal 0001), revocation with acknowledgement (0003),
+// execution receipts (0004) and the check time of 0006, section 4. A reference to read and to test against, with its state in memory. NOT production-safe:
 // a real site keeps the ledger in its database, and every step marked ATOMIC in one transaction.
 // What v0.1 asks of a call token (8.3) comes first and is not repeated here.
 import { createHash, createPublicKey, randomUUID, verify } from "node:crypto";
@@ -23,6 +23,23 @@ export function parseStrict(text) {
     else if (top?.keys && top.key) { const k = JSON.parse(t); need(!top.keys.has(k), "an object has the same key twice"); top.keys.add(k); }
   }
   need(isObject(value), "not an object"); return value;
+}
+
+// --- proposal 0006: how old the provider says its check is -------------------------------------------------------
+
+/**
+ * The age in seconds of the provider's check, from the claims of a call token that already passed 8.3, against the
+ * site's own bound. Throws without the claim, or over the bound. It is the provider's word (v0.1, 9).
+ * now: in milliseconds. The provider's clock may differ by 30 s (8.3), so a bound of a few seconds means little. The
+ * age is that of this moment: a site that runs the action later calls this again then. It says nothing about the age
+ * of the owner's approval.
+ */
+export function checkAge(claims, { maxAge, now = Date.now() }) {
+  const at = claims.authority_checked_at;
+  need(Number.isInteger(at) && at >= 0 && at <= claims.iat && at <= now / 1000 + 30, "no usable check time");
+  const age = Math.max(0, Math.floor(now / 1000) - at);
+  need(Number.isFinite(maxAge) && age <= maxAge, "the check is too old");
+  return age;
 }
 
 // --- proposal 0001: the owner's passkey for this site -------------------------------------------------------------

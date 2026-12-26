@@ -345,10 +345,10 @@ with <code>NODE_ENV=production</code></td>
 </tbody>
 </table></div>
 <h2 id="drafts-for-v02">Drafts for v0.2</h2>
-<p>Three optional additions to the protocol, to try and to comment on.
+<p>Four optional additions to the protocol, to try and to comment on.
 They can still change. Each is off until you turn it on, and a site that
 does not know them notices nothing.</p>
-<pre tabindex="0" role="region" aria-label="Example: Drafts for v0.2"><code>createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revocationNotices: true } });</code></pre>
+<pre tabindex="0" role="region" aria-label="Example: Drafts for v0.2"><code>createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revocationNotices: true, checkTime: true } });</code></pre>
 <div class="scroll" tabindex="0" role="region" aria-label="Table: Drafts for v0.2"><table>
 <thead>
 <tr class="header">
@@ -379,6 +379,16 @@ one, whether the site stopped, what had already run, or that it did not
 confirm</td>
 <td><a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revocation-acknowledgement.md">0003</a></td>
+</tr>
+<tr class="even">
+<td><code>checkTime</code></td>
+<td>The call of an approved action states from when the provider's check
+of the grant counts (<code>authority_checked_at</code>). The provider's
+word, not evidence. Your <code>store</code> and <code>agents.byId</code>
+must read the current data, not a cache or a lagging replica, or the
+time overstates how fresh the check is. Not yet in the npm package</td>
+<td><a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0006-owner-approved-payments.md">0006</a></td>
 </tr>
 </tbody>
 </table></div>

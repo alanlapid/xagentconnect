@@ -1,6 +1,6 @@
 # Proposal 0006: payments that the owner approves
 
-**Status:** in design, open for comments. Text only: not implemented, and not part of v0.1. Under v0.1, actions that move money are out of scope and a provider should refuse them (v0.1, 8.2 rule 9). That stays so unless this is accepted.
+**Status:** in design, open for comments. Payments are text only: not implemented, and not part of v0.1. The optional check time of section 4 runs in the starter kit, off by default (`experimental.checkTime`). Under v0.1, actions that move money are out of scope and a provider should refuse them (v0.1, 8.2 rule 9). That stays so unless this is accepted.
 
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 9 January 2027. Discussion and decision: [issue 9](https://github.com/alanlapid/xagentconnect/issues/9).
 
@@ -57,6 +57,7 @@ A payment is always sensitive (v0.1, 8.2.1), and all of v0.1, 8.2 applies. In ad
 - **Any change needs a new offer and a new approval**, even a lower total.
 - A model may find and compare. It MUST NOT approve, sign or choose how to pay.
 - **Checked again at the last moment** (added 26 December 2026). Immediately before it acts on an approval, by opening the checkout or starting the payment protocol, the provider MUST check at its own source, not in a cached copy, that the approval has not been withdrawn and the connection to the site has not been revoked. If it cannot check, it MUST NOT act. It records when it checked and when it acted.
+- **The time of the check, sent with a call** (added 26 December 2026, optional; after a question by Miroslav Milenkovic). A provider MAY add the claim `authority_checked_at`, a time in whole seconds since 1970, to the call token of a `tools/call` (v0.1, 8.3). It is no later than `iat`, and the provider MUST check at its own source that the grant still stands at or after that time and before the request leaves; if the check fails, it sends nothing. A party with its own bound compares the age with it. The claim is the provider's word, as the approval is (v0.1, 9): it says how old the provider states the check to be, not that it happened. A v0.1 site ignores it. It covers actions only: no message of xAgentConnect carries it yet for a payment by way A or B of section 5.
 - With [proposal 0001](0001-verifiable-owner-approval.md), the site can check a statement signed with the owner's passkey. Without it, the approval is the provider's word (v0.1, 9), and the site MUST treat it so.
 
 ## 5. The payment
@@ -103,7 +104,7 @@ Purchases say a lot about a person. The provider keeps the offer, the decision a
 4. Can one signed offer serve AP2, UCP and ACP, or should each keep its own format and be shown the same way?
 5. How are totals handled that are not known in advance, such as deposits, tips and weighed goods?
 6. Which conformance cases can a checker observe without moving real money?
-7. How old may an authority check be for a party that verifies it on its own, away from the provider? The check in section 4 does not cover that. Miroslav Milenkovic asks this in [ITU FG-TIDA use case 71](https://github.com/fg-tida-wg0/use-cases/issues/71).
+7. How old may an authority check be for a party that verifies it on its own, away from the provider? The check in section 4 does not cover that: its optional claim tells such a party the age the provider states, for actions, and gives no evidence of it. Miroslav Milenkovic asks this in [ITU FG-TIDA use case 71](https://github.com/fg-tida-wg0/use-cases/issues/71).
 
 ## 9. Credits
 

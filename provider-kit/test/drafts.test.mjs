@@ -9,7 +9,7 @@ import { decodeJwt, random, sha256, signJwt } from "../src/jose.mjs";
 import { publicKey, statementChallenge } from "../src/passkey.mjs";
 import { readReceipt } from "../src/receipts.mjs";
 import { readAck } from "../src/revocation.mjs";
-import { approvalKeyOf, createLedger, PROOF, RECEIPT, RECEIPT_REQUEST, REVOKED, verifyApprovalProof } from "../../drafts/v0.2/site.mjs";
+import { approvalKeyOf, checkAge, createLedger, PROOF, RECEIPT, RECEIPT_REQUEST, REVOKED, verifyApprovalProof } from "../../drafts/v0.2/site.mjs";
 import { signJwt as signSync } from "../../conformance/lib/jwt.mjs";
 import { validate } from "../../conformance/lib/validate.mjs";
 import { runBattery } from "../../conformance/approval/battery.mjs";
@@ -18,7 +18,7 @@ import { adapterFor } from "./approval-adapter.mjs";
 import * as kit from "../src/index.mjs";
 
 const ISSUER = "https://agents.test", SITE = "https://shop.example", CLIENT = `${SITE}/.well-known/agent-client/client.json`, HANDLE = "ana@agents.test", SECOND = 1000, HOUR = 3600 * SECOND;
-const ALL = { approvalProofs: true, receipts: true, revocationNotices: true };
+const ALL = { approvalProofs: true, receipts: true, revocationNotices: true, checkTime: true };
 const TOOL = { name: "send_invoice", title: "Send", description: "Sends an invoice.", inputSchema: { type: "object", properties: { to: { type: "string" }, copies: { type: "integer" } }, required: ["to"], additionalProperties: false }, _meta: { "example.shop/version": 3 } };
 const schema = name => JSON.parse(readFileSync(new URL(`../../drafts/v0.2/schemas/${name}.schema.json`, import.meta.url), "utf8"));
 const fits = (name, value) => assert.deepEqual(validate(schema(name), value), [], name), decoded = jws => { const { header, claims } = decodeJwt(jws); return { header, claims }; };
@@ -79,6 +79,21 @@ test("off by default: the metadata, the ID token, the call and the screens are t
   const { html } = await w.approve(); assert.match(html, /Done\./); assert.doesNotMatch(html, /Receipt|Download/); { const { id } = await w.approve(); assert.equal((await w.go(`/connections/proposals/${id}/record`)).status, 404); await assert.rejects(w.provider.actions.record("a", id), /nothing at this address/); } assert.deepEqual(Object.keys(w.site.calls[0].params._meta).filter(k => !k.startsWith("io.modelcontextprotocol/")), []);
   await w.end(); await w.tick(HOUR); assert.equal(w.site.notices.length, 0); assert.doesNotMatch((await w.go("/connections/")).html, /Ended connections/);
   assert.throws(() => world({ experimental: { reciepts: true } }), /experimental: /); assert.throws(() => world({ experimental: { receipts: 1 } }), /experimental: /);
+});
+
+test("0006: the check time goes with the call of an action only, afresh with each request, and the site can bound its age", async () => {
+  const off = world({ experimental: {} }); off.site.ledger = createLedger({ clientId: CLIENT, key: off.site.key, now: off.now }); await off.connect(); await off.approve();
+  assert.equal("authority_checked_at" in off.site.calls[0].claims, false, "off by default");
+  const w = world({ experimental: { checkTime: true }, offers: {} }); await w.connect(); const before = Math.floor(w.now() / 1000); w.site.lose = true; await w.approve(); await w.tick(70 * SECOND);
+  assert.equal(w.site.calls.length, 2, "the answer was lost, so it was asked again"); const [first, second] = w.site.calls.map(c => c.claims);
+  for (const c of [first, second]) assert.ok(c.authority_checked_at >= before && c.authority_checked_at <= c.iat);
+  assert.ok(second.authority_checked_at > first.authority_checked_at, "a repeat is checked again");
+  const now = (first.authority_checked_at + 120) * SECOND;
+  assert.equal(checkAge(first, { maxAge: 300, now }), 120);
+  assert.throws(() => checkAge(first, { maxAge: 60, now }), /too old/);
+  assert.throws(() => checkAge(first, { now }), /too old/, "no bound is not any bound");
+  assert.throws(() => checkAge(first, { maxAge: 300, now: first.iat }), /no usable check time/, "a time given in seconds does not pass as age 0");
+  for (const at of [undefined, -1, 1.5, String(first.iat), first.iat + 1]) assert.throws(() => checkAge({ ...first, authority_checked_at: at }, { maxAge: 300, now }), /no usable check time/, String(at));
 });
 
 test("a provider with every draft on works with a site that knows none of them", async () => {

@@ -24,8 +24,8 @@ export { safeFetch, isPublicAddress } from "./safe-fetch.mjs";
 export { normalizeHandle } from "./handle.mjs";
 
 const SECURITY = { "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "same-origin" };
-/** Drafts for v0.2, all off unless you ask for them: proposals 0001, 0004 and 0003. */
-const EXPERIMENTS = ["approvalProofs", "receipts", "revocationNotices"];
+/** Drafts for v0.2, all off unless you ask for them: proposals 0001, 0004 and 0003, and the check time of 0006. */
+const EXPERIMENTS = ["approvalProofs", "receipts", "revocationNotices", "checkTime"];
 const isFunction = v => typeof v === "function";
 
 // The body of a node:http request, touched only when somebody reads it. Given req itself, Node 26 starts reading it as
