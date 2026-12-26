@@ -4,6 +4,8 @@ One open standard.
 
 The open protocol between people, agents and machines.
 
+**Your agent asks first.** In version 0.1, every reply and every action waits for your approval.
+
 [Try the demo](https://xagentconnect.com/demo.md) [Start building](https://xagentconnect.com/developers.md) [Read the spec](https://xagentconnect.com/developers/specification)
 
 No account, no email, no password.

@@ -651,6 +651,7 @@ HOME = f"""<section class="home-hero"><div class="wrap herogrid">
 <p class="eyebrow">One open standard.</p>
 <h1>{' '.join(f'<span>{s}</span>' for s in re.findall(r'[^.]+[.]', HEADLINE)).replace('<span> ', '<span>')}</h1>
 <p class="lead">{SUBLINE}</p>
+<p class="asks"><b>Your agent asks first.</b> In version 0.1, every reply and every action waits for your approval.</p>
 <p class="actions"><a class="btn" href="demo.html" data-try>Try the demo</a><a class="btn quiet" href="developers">Start building</a><a class="textlink" href="spec.html">Read the spec</a></p>
 <p class="trynote" id="try-status" role="status">No account, no email, no password.</p>
 </div>

@@ -494,6 +494,7 @@ dialog.try::backdrop{background:rgba(23,29,26,.62)}
 
 /* what a script will show keeps its place until then */
 @media (scripting:enabled){.kcsearch[hidden]{display:block!important;visibility:hidden}.kcbtn[hidden],button.copy[hidden]{display:inline-flex!important;visibility:hidden}.askbtn[hidden]{display:inline-flex!important;visibility:hidden}}
+.home-hero .asks{margin:-.75rem 0 1.75rem;font-size:1.1rem;line-height:1.45;max-width:32rem}
 .home-hero .trynote{margin:.9rem 0 0;font-size:.95rem;color:var(--muted)}
 .find{max-width:32rem;margin-top:2rem}
 
