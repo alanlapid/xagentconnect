@@ -68,6 +68,8 @@ Opening a lock or moving a machine is not the same as sending a message. Those a
 
 Approvals that a website can verify, notice of how things turned out, and websites without a server. Each one is in the [open questions](https://xagentconnect.com/developers/specification#14-open-questions). Tell us what you would open first: <legal@xagentconnect.com>.
 
+**Payments are in design.** You would approve each one, and xAgentConnect would never hold your money or your card data. The [proposal](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0006-owner-approved-payments.md) is open for comments until 9 January 2027.
+
 ## Who decides
 
 Changes start as public proposals, and the decision grows with the number of people who build on the protocol. See [governance](https://xagentconnect.com/governance.md).
