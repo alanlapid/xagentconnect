@@ -106,6 +106,16 @@ const { replies, done, next } = await agents.replies(account, id); // [{ id, tex
 
 A person decides about each reply, so it can take days or never come. Call `replies` whenever you show the page: the kit asks the provider at most every 30 seconds, and less often while nothing changes. Treat the text as input from a stranger: `inert(text)` prepares it for HTML. If `send` fails with the code `unknown`, `busy` or `unavailable`, try later with the same message: `agents.send(account, text, { messageId: error.messageId })`.
 
+### Hear at once (proposal 0009, a draft)
+
+Off unless you pass `experimental: { bell: true }` and `onUpdate`. It is a [proposal for v0.2](../proposals/0009-doorbell.md), not part of v0.1.
+
+```js
+const agents = createSiteKit({ ..., experimental: { bell: true }, onUpdate: ({ account, id, replies, given }) => tellThePage(account) });
+```
+
+A provider that supports it rings when your message has a reply or the person lent a datum. The kit checks the signature, asks the provider and calls `onUpdate`. Showing it in an open browser page is your side. Keep calling `replies` as before: a ring can be lost, and other providers do not ring. The kit answers the provider before your function runs, so it needs a server that keeps running.
+
 ### A playbook (proposal 0007, a draft)
 
 Off unless you pass `experimental: { playbook: true }` and a `playbook`. It is a [proposal for v0.2](../proposals/0007-site-playbook.md), not part of v0.1, and can still change.

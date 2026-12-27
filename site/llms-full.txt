@@ -60,6 +60,7 @@ An assistant that speaks MCP can connect to https://xagentconnect.com/api/mcp (S
 - [Schemas and example payloads](https://xagentconnect.com/schemas/index.json): one JSON Schema and example per wire format
 - [Website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit): the website side for a Node server, in the repository (preview, not yet for production use)
 - [Sites that start something](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md): proposal 0007, optional, a draft for v0.2; in both starter kits and in twoyoo (beta)
+- [Hear at once](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md): proposal 0009, optional, a draft for v0.2; the provider rings the site when a reply is ready; in both starter kits
 - [Try it](https://demo.xagentconnect.com/restaurant): a pretend restaurant that sends news, asks one thing and offers other tables, to a twoyoo agent (beta, testers admitted one by one)
 - [Kit](https://xagentconnect.com/xagentconnect-kit.tar.gz): provider starter kit (preview, not yet for production use), checker, local provider and shop, tests
 
@@ -1298,7 +1299,7 @@ npx xac-check --provider agents.example --handle you@agents.example \
 Five optional additions to the protocol, to try and to comment on. They can still change. Each is off until you turn it on, and a site that does not know them notices nothing.
 
 ```
-createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revocationNotices: true, checkTime: true, playbook: true } });
+createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revocationNotices: true, checkTime: true, playbook: true, bell: true } });
 ```
 
 | Option              | What the owner gets                                                                                                                                                                                                                                                                                                    | Proposal                                                                                                  |
@@ -1308,6 +1309,7 @@ createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revo
 | `revocationNotices` | The site is told when a connection ends. The owner sees, for each one, whether the site stopped, what had already run, or that it did not confirm                                                                                                                                                                      | [0003](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revocation-acknowledgement.md) |
 | `checkTime`         | The call of an approved action states from when the provider's check of the grant counts (`authority_checked_at`). The provider's word, not evidence. Your `store` and `agents.byId` must read the current data, not a cache or a lagging replica, or the time overstates how fresh the check is. From 0.1.0-preview.5 | [0006](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0006-owner-approved-payments.md)    |
 | `playbook`          | A site may start a few known moves: inform, ask for one datum, propose 2 or 3 of its actions, withdraw. The owner turns each one on for each site with the passkey, and approves each action and each datum. From 0.1.0-preview.5                                                                                      | [0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md)              |
+| `bell`              | When the owner sends a reply or lends a datum, a site that publishes `agent_bell_url` is told, with no content: at once on a server that keeps running, and otherwise at your next `tick()`. Nothing rings for a refusal. The site still polls. From 0.1.0-preview.6                                                   | [0009](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md)                   |
 
 - The kit keeps the passkeys made for sites. Your sign-in never gets them, and must refuse a passkey it does not know, as it does today.
 - The signature does not prove that the owner saw or read the text. Say "signed with the passkey registered for this connection". A receipt or an acknowledgement is the site's own statement.
@@ -6380,6 +6382,10 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - Proposal 0007, the playbook of a site: inform, ask for one datum, propose 2 or 3 actions, withdraw. Optional, off until the owner turns each part on. With a template for reservations. v0.1 is unchanged.
 - Provider and website starter kits implement it. The provider kit refuses to turn on a question whose datum has one of the HTML autocomplete names for cards, passwords or one-time codes. Provider kit 0.1.0-preview.5.
 - Checker 0.6.0 reads a published playbook.
+
+## A site hears at once (optional, draft)
+
+- Proposal 0009, the doorbell: when a reply or a lent datum is ready, the provider rings the site (at once on a server that keeps running), without content, and the site asks with `GetTask`. Nothing rings for a refusal. Off by default, and polling goes on. v0.1 is unchanged. Both starter kits implement it (provider kit 0.1.0-preview.6). The checker does not cover it.
 
 ## Changes of 27 December 2026
 

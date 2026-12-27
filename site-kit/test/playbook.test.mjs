@@ -37,7 +37,7 @@ async function world({ experimental = { playbook: true }, site: siteOptions = SI
   const at = `http://127.0.0.1:${server.address().port}`; w.close = () => { server.closeAllConnections(); server.close(); };
 
   const config = { issuer: ISSUER, name: "Agents", store, keys: kit.createKeyRing({ keys: [providerKey()], endorsements: [] }, { now }), pairwiseSecret: "p".repeat(40), registrableDomain: h => h.split(".").slice(-2).join("."), now, development: true, limits, inboxOnly,
-    fetch: async (url, init = {}) => { const u = new URL(url); if (init.body) toSite.push(JSON.parse(init.body).method); else gets.push(u.pathname); if (w.book && u.pathname.endsWith("/playbook.json")) { const b = await w.book(); return { status: b.status ?? 200, headers: new Headers({ "content-type": b.type ?? "application/json" }), text: b.text }; } const r = await shaped(await fetch(at + u.pathname, { method: init.method, headers: init.headers, body: init.body })); if (w.tools && r.json?.result?.tools) { r.json.result.tools = w.tools(r.json.result.tools); r.text = JSON.stringify(r.json); } return r; },
+    fetch: async (url, init = {}) => { const u = new URL(url); if (init.body) toSite.push(JSON.parse(init.body).method); else gets.push(u.pathname); if (u.pathname === "/agent/bell") (w.bells ??= []).push(init); if (w.book && u.pathname.endsWith("/playbook.json")) { const b = await w.book(); return { status: b.status ?? 200, headers: new Headers({ "content-type": b.type ?? "application/json" }), text: b.text }; } const r = await shaped(await fetch(at + u.pathname, { method: init.method, headers: init.headers, body: init.body })); if (w.tools && r.json?.result?.tools) { r.json.result.tools = w.tools(r.json.result.tools); r.text = JSON.stringify(r.json); } return r; },
     agents: { byHandle: async h => h === HANDLE ? agent : null, byId: async () => agent, ofOwner: async () => [agent] },
     auth: { owner: async r => { const s = /s=(\w+)/.exec(r.headers.get("cookie") ?? "")?.[1]; return s ? { id: s === "eve" ? "e" : "a", session: s } : null; }, signInUrl: () => "/login", passkeys: async () => [{ id: key.id, publicKey: key.publicKey }] },
     onEvent: e => { events.push(e); }, onError: e => errors.push(e.message), ...(standing ? { standing } : {}) };
@@ -637,4 +637,68 @@ test("a playbook is read only from the origin of the site, and a confirmation se
     await w.ask(); await w.propose(); const [a] = await w.asks(), [p] = await w.waiting(), form = w.signed((await w.go(`/connections/proposals/${p.id}`)).html);
     assert.equal((await w.go(`/connections/asks/${a.id}`, { form: { ...form, form: "full", value: "10:30", until: String(w.now() + HOUR) } })).status, 403); assert.equal((await w.go(w.page, { form: { ...w.signed((await w.go(`/connections/proposals/${p.id}`)).html), moves: ALL[0] } })).status, 403); assert.equal((await w.provider.asks.get("a", a.id)).status, "pending");
   } finally { w.close(); }
+});
+
+// --- the doorbell (proposal 0009) --------------------------------------------------------------------
+const BELL = { playbook: true, bell: true };
+const rang = async (list, n = 1) => { for (let i = 0; i < 200 && list.length < n; i++) await settled(); return list; };
+async function belled(t, experimental = BELL) {
+  const news = [], w = await world({ experimental, site: { ...SITE_ON, experimental: BELL, onUpdate: u => news.push(u) } });
+  t.after(w.close); await w.connect(); await w.allow();
+  w.news = news;
+  w.answer = async (id, text) => {
+    const path = `/connections/messages/${id}`, csrf = /name="csrf" value="([^"]*)"/.exec((await w.go(path)).html)[1];
+    const r = await w.go(`${path}/review`, { form: { csrf, text } });
+    return w.go(`${path}/send`, { form: w.signed(r.html) });
+  };
+  w.ring = async authorization => { const res = { headers: {}, writeHead(status) { this.status = status; }, end() {} }; await w.shop.node({ method: "POST", url: "/agent/bell", headers: authorization ? { authorization } : {} }, res); return res.status; };
+  return w;
+}
+
+test("a reply the owner sends reaches the site at once, and only then", async t => {
+  const w = await belled(t), sent = await w.shop.send("me", "Is it Friday?");
+  assert.equal((w.bells ?? []).length, 0, "receiving a message rings nothing");
+  await w.answer(sent.id, "Friday is fine.");
+  const [u] = await rang(w.news);
+  assert.equal(u.account, "me"); assert.equal(u.id, sent.id); assert.deepEqual(u.replies.map(r => r.text), ["Friday is fine."]);
+  assert.equal(w.bells[0].body, undefined, "a ring has no content");
+  // The same ring again, a ring nobody signed and none at all open nothing.
+  const gets = w.toSite.length;
+  for (const a of [w.bells[0].headers.authorization, "Bearer a.b.c", undefined]) assert.equal(await w.ring(a), 401);
+  assert.equal(w.news.length, 1); assert.equal(w.toSite.length, gets);
+});
+
+test("declining a question rings nothing", async t => {
+  const w = await belled(t);
+  await w.ask(); const [first] = await w.asks();
+  const page = `/connections/asks/${first.id}`, csrf = /name="csrf" value="([^"]*)"/.exec((await w.go(page)).html)[1];
+  await w.go(`${page}/decline`, { form: { csrf } }); await settled(); await settled();
+  assert.equal((w.bells ?? []).length, 0);
+});
+
+test("a given datum is at the site without any polling", async t => {
+  const w = await belled(t);
+  await w.ask(); const [a] = await w.asks();
+  await w.lend(a.id, "20:30");
+  const [u] = await rang(w.news);
+  assert.equal(u?.given, true);
+  assert.equal((await w.shop.lent("me"))[0].value, "20:30");
+});
+
+test("without the option nothing rings", async t => {
+  const w = await belled(t, { playbook: true }), sent = await w.shop.send("me", "Is it Friday?");
+  await w.answer(sent.id, "Friday is fine."); await settled(); await settled();
+  assert.equal((w.bells ?? []).length, 0); assert.equal(w.news.length, 0);
+});
+
+test("a second reply right after a ring is not lost, and a page asking meanwhile does not undo it", async t => {
+  const w = await belled(t), sent = await w.shop.send("me", "Is it Friday?");
+  await w.answer(sent.id, "Yes.");
+  await rang(w.news);
+  await w.answer(sent.id, "At eight."); // within the two seconds: the test's wait() does not move the clock
+  w.skip(3000);
+  await w.answer(sent.id, "Bring the order.");
+  await rang(w.news, 2);
+  assert.equal(w.news.at(-1).replies.length, 3);
+  assert.equal((await w.shop.replies("me", sent.id)).replies.length, 3);
 });

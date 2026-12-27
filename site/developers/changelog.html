@@ -49,7 +49,8 @@
 <nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog" aria-current="page">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
 <div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/changelog.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/changelog.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
 <details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#sites-can-start-something-optional-draft">Sites can start
-something (optional, draft)</a></li><li><a href="#changes-of-27-december-2026">Changes of 27 December 2026</a></li><li><a href="#changes-of-26-december-2026">Changes of 26 December 2026</a></li><li><a href="#changes-of-25-december-2026">Changes of 25 December 2026</a></li><li><a href="#changes-of-24-december-2026">Changes of 24 December 2026</a></li><li><a href="#specification">Specification</a></li><li><a href="#schemas-and-tools">Schemas and tools</a></li><li><a href="#implementations">Implementations</a></li></ul></nav></details><section class="hero slim wrap"><h1>Changelog.</h1><p class="lead">What changed in the specification, the schemas and the tools.</p></section><section class="wrap prose"><h2 id="01-open-for-review">0.1: open for review</h2>
+something (optional, draft)</a></li><li><a href="#a-site-hears-at-once-optional-draft">A site hears at once
+(optional, draft)</a></li><li><a href="#changes-of-27-december-2026">Changes of 27 December 2026</a></li><li><a href="#changes-of-26-december-2026">Changes of 26 December 2026</a></li><li><a href="#changes-of-25-december-2026">Changes of 25 December 2026</a></li><li><a href="#changes-of-24-december-2026">Changes of 24 December 2026</a></li><li><a href="#specification">Specification</a></li><li><a href="#schemas-and-tools">Schemas and tools</a></li><li><a href="#implementations">Implementations</a></li></ul></nav></details><section class="hero slim wrap"><h1>Changelog.</h1><p class="lead">What changed in the specification, the schemas and the tools.</p></section><section class="wrap prose"><h2 id="01-open-for-review">0.1: open for review</h2>
 <p>The first edition, a draft open for comments. Its changes are dated
 below and in the specification (2.2). Once it is final, its text and
 schemas stay as they are (2.1).</p>
@@ -64,6 +65,16 @@ refuses to turn on a question whose datum has one of the HTML
 autocomplete names for cards, passwords or one-time codes. Provider kit
 0.1.0-preview.5.</li>
 <li>Checker 0.6.0 reads a published playbook.</li>
+</ul>
+<h2 id="a-site-hears-at-once-optional-draft">A site hears at once
+(optional, draft)</h2>
+<ul>
+<li>Proposal 0009, the doorbell: when a reply or a lent datum is ready,
+the provider rings the site (at once on a server that keeps running),
+without content, and the site asks with <code>GetTask</code>. Nothing
+rings for a refusal. Off by default, and polling goes on. v0.1 is
+unchanged. Both starter kits implement it (provider kit
+0.1.0-preview.6). The checker does not cover it.</li>
 </ul>
 <h2 id="changes-of-27-december-2026">Changes of 27 December 2026</h2>
 <ul>
@@ -400,7 +411,8 @@ href="https://xagentconnect.com/developers/conformance#first-result">result</a>)
 </section>
 <nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/faq"><span>Previous</span>FAQ</a></nav></div>
 <div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#sites-can-start-something-optional-draft">Sites can start
-something (optional, draft)</a></li><li><a href="#changes-of-27-december-2026">Changes of 27 December 2026</a></li><li><a href="#changes-of-26-december-2026">Changes of 26 December 2026</a></li><li><a href="#changes-of-25-december-2026">Changes of 25 December 2026</a></li><li><a href="#changes-of-24-december-2026">Changes of 24 December 2026</a></li><li><a href="#specification">Specification</a></li><li><a href="#schemas-and-tools">Schemas and tools</a></li><li><a href="#implementations">Implementations</a></li></ul></nav></div>
+something (optional, draft)</a></li><li><a href="#a-site-hears-at-once-optional-draft">A site hears at once
+(optional, draft)</a></li><li><a href="#changes-of-27-december-2026">Changes of 27 December 2026</a></li><li><a href="#changes-of-26-december-2026">Changes of 26 December 2026</a></li><li><a href="#changes-of-25-december-2026">Changes of 25 December 2026</a></li><li><a href="#changes-of-24-december-2026">Changes of 24 December 2026</a></li><li><a href="#specification">Specification</a></li><li><a href="#schemas-and-tools">Schemas and tools</a></li><li><a href="#implementations">Implementations</a></li></ul></nav></div>
 </div>
 </main>
 <footer><div class="wrap">

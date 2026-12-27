@@ -11,6 +11,7 @@ import { createOAuth } from "./oauth.mjs";
 import { createInbox } from "./inbox.mjs";
 import { actionProblems, createActions } from "./actions.mjs";
 import { createLent } from "./lent.mjs";
+import { createBell } from "./bell.mjs";
 import { known, playbookProblem } from "./playbook.mjs";
 import { SiteKitError, refuse, unavailable } from "./errors.mjs";
 
@@ -46,7 +47,7 @@ function problems(o) {
   need(o.mcpPath === undefined || (isPath(o.mcpPath) && !o.mcpPath.startsWith("/agent/")), "mcpPath: a path of your site, for example /mcp");
   need(o.fetch === undefined || typeof o.fetch === "function", "fetch: a function with the interface and the rules of safeFetch");
   need(o.after === undefined || isPath(o.after), "after: a path of your site");
-  need(o.experimental === undefined || (o.experimental !== null && typeof o.experimental === "object" && Object.entries(o.experimental).every(([k, v]) => k === "playbook" ? typeof v === "boolean" : k === "approvalProofs" && [undefined, false, "requested", "required"].includes(v))), "experimental: true or false for playbook, \"requested\" or \"required\" for approvalProofs");
+  need(o.experimental === undefined || (o.experimental !== null && typeof o.experimental === "object" && Object.entries(o.experimental).every(([k, v]) => k === "playbook" || k === "bell" ? typeof v === "boolean" : k === "approvalProofs" && [undefined, false, "requested", "required"].includes(v))), "experimental: true or false for playbook and bell, \"requested\" or \"required\" for approvalProofs");
   need(!o.experimental?.approvalProofs || o.actions?.length > 0, "approvalProofs: it needs actions");
   // A proof carries the whole definition and the arguments in 32 KB (0001, 6.1).
   if (o.experimental?.approvalProofs && Array.isArray(o.actions)) for (const a of o.actions) need(Buffer.byteLength(JSON.stringify([a?.title, a?.description, a?.inputSchema]) ?? "") <= 20 * 1024, `approvalProofs: ${a?.name}: title, description and inputSchema are too long to be signed (20 KB at most)`);
@@ -56,6 +57,7 @@ function problems(o) {
     if (!p) for (const t of known(o.playbook).flatMap(e => e.tools ?? [])) need(Array.isArray(o.actions) && o.actions.some(a => a?.name === t), `playbook: ${t} is not one of your actions`);
   }
   if (o.actions !== undefined) list.push(...actionProblems(o.actions));
+  need(o.experimental?.bell === true ? typeof o.onUpdate === "function" : o.onUpdate === undefined, "onUpdate: a function, together with experimental.bell: true");
   // Safe unless you say otherwise: a server that forgot to set NODE_ENV is still a real one.
   const trying = o.development === true && process.env.NODE_ENV !== "production", only = "only with development: true, and never in production";
   need(!o.local || trying, `local: ${only}`);
@@ -79,12 +81,12 @@ function problems(o) {
 export function createSiteKit(options) {
   const wrong = problems(options ?? {});
   if (wrong.length) throw new Error(`The site is not configured:\n${wrong.map(w => `  - ${w}`).join("\n")}`);
-  const { origin, name, keys: { keys }, store, account, actions = [], mcpPath = "/mcp", after = "/", local, playbook, now = Date.now, wait = ms => new Promise(done => setTimeout(done, ms)), onConnected, page,
+  const { origin, name, keys: { keys }, store, account, actions = [], mcpPath = "/mcp", after = "/", local, playbook, now = Date.now, wait = ms => new Promise(done => setTimeout(done, ms)), onConnected, onUpdate, page,
     onError = (e, where) => console.error(`[xagentconnect] ${where}: ${e.message}`) } = options;
   const proofs = options.experimental?.approvalProofs || undefined;
   const clientId = `${origin}/.well-known/agent-client/client.json`, redirectUri = `${origin}/agent/callback`, mcpUrl = origin + mcpPath, pageOrigin = local?.browserOrigin ?? origin;
   const metadata = { client_id: clientId, client_name: name, redirect_uris: [redirectUri], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"],
-    token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}), ...(playbook ? { agent_playbook_url: `${origin}/.well-known/agent-client/playbook.json` } : {}), ...(proofs ? { agent_approval_proof: proofs } : {}) };
+    token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}), ...(playbook ? { agent_playbook_url: `${origin}/.well-known/agent-client/playbook.json` } : {}), ...(proofs ? { agent_approval_proof: proofs } : {}), ...(options.experimental?.bell ? { agent_bell_url: `${origin}/agent/bell` } : {}) };
   const jwks = { keys: keys.map(publicPart) };
 
   // Only for tests on one machine: some https origins live at a port of this one. Every other request keeps all the rules of 10.1.
@@ -105,6 +107,7 @@ export function createSiteKit(options) {
   const mcp = createActions({ store, connections, trust, now, clientId, url: mcpUrl, actions, proofs, onError, patience: options.patience });
   const lent = createLent({ store, connections, now });
   const inbox = createInbox({ store, connections, oauth, trust, fetch: fetcher, now, wait, actionProblem: mcp.problemOf, playbook, lent });
+  const ringing = options.experimental?.bell ? createBell({ store, connections, trust, now, clientId, url: `${origin}/agent/bell` }) : undefined;
 
   // --- HTTP ---------------------------------------------------------------------------------------------
   const cookie = local ? "xac-signin" : "__Host-xac-signin";
@@ -170,6 +173,16 @@ export function createSiteKit(options) {
   // For everybody alike: a playbook says what the site may start with any agent (proposal 0007).
   if (playbook) ROUTES["GET /.well-known/agent-client/playbook.json"] = (req, res) => json(res, 200, { ...playbook, client_id: clientId });
   if (!actions.length) delete ROUTES[`POST ${mcpPath}`];
+  // Answered before the look: the provider does not wait for your code, and a failure here is yours, not its.
+  if (ringing) ROUTES["POST /agent/bell"] = async (req, res) => {
+    let ring; try { ring = await ringing(req.headers.authorization); } catch (e) { onError(e, "bell"); }
+    if (!ring) return reply(res, 401, "");
+    reply(res, 204, "");
+    try {
+      const news = await inbox.rung(ring.held, ring.task);
+      if (news) await onUpdate(news);
+    } catch (e) { onError(e, "bell"); }
+  };
   const paths = new Set(Object.keys(ROUTES).map(k => k.split(" ")[1]));
 
   async function fail(req, res, path, e) {

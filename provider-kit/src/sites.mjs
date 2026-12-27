@@ -44,7 +44,8 @@ export function createSites({ store, fetch, now, limit, onError, issuer, registr
       // Proposals 0001, 0003 and 0004. A value that is not usable counts as absent, so that it cannot break a v0.1 connection.
       approvalProof: keyed && ["requested", "required"].includes(held.metadata.agent_approval_proof), receipts: keyed && [].concat(held.metadata.agent_execution_receipts ?? []).includes("execution-1"),
       playbookUrl: keyed && ownAddress(u, held.metadata.agent_playbook_url) ? held.metadata.agent_playbook_url : undefined, // proposal 0007
-      revocationUrl: keyed && ownAddress(u, held.metadata.agent_revocation_url) ? held.metadata.agent_revocation_url : undefined };
+      revocationUrl: keyed && ownAddress(u, held.metadata.agent_revocation_url) ? held.metadata.agent_revocation_url : undefined,
+      bellUrl: ownAddress(u, held.metadata.agent_bell_url) && new URL(held.metadata.agent_bell_url).href === held.metadata.agent_bell_url ? held.metadata.agent_bell_url : undefined }; // proposal 0009
   };
 
   async function save(clientId, value) {

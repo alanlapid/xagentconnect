@@ -13,6 +13,7 @@ import { createInbox } from "./inbox.mjs";
 import { createActions } from "./actions.mjs";
 import { createEvents } from "./events.mjs";
 import { createMoves } from "./moves.mjs";
+import { createBell } from "./bell.mjs";
 import { createAsks } from "./asks.mjs";
 import { VERSION as PLAYBOOK } from "./playbook.mjs";
 import { createRevocations } from "./revocation.mjs";
@@ -27,8 +28,8 @@ export { safeFetch, isPublicAddress } from "./safe-fetch.mjs";
 export { normalizeHandle } from "./handle.mjs";
 
 const SECURITY = { "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "same-origin" };
-/** Drafts for v0.2, all off unless you ask for them: proposals 0001, 0004 and 0003, the check time of 0006, and 0007 (playbook). */
-const EXPERIMENTS = ["approvalProofs", "receipts", "revocationNotices", "checkTime", "playbook"];
+/** Drafts for v0.2, all off unless you ask for them: proposals 0001, 0004 and 0003, the check time of 0006, 0007 (playbook) and 0009 (bell). */
+const EXPERIMENTS = ["approvalProofs", "receipts", "revocationNotices", "checkTime", "playbook", "bell"];
 const isFunction = v => typeof v === "function";
 
 // The body of a node:http request, touched only when somebody reads it. Given req itself, Node 26 starts reading it as
@@ -191,6 +192,8 @@ export function createProvider(options) {
     subjectKey: derive("sub"), fetch: fetcher, experimental, replyDays: 14, keepDays: options.keepDays ?? 30, allowTool: options.allowTool ?? (() => true) };
   // Standing permissions (proposal 0002) exist only when they are asked for. Without them nothing below changes.
   const versions = options.standing ? [...VERSIONS, options.standing.version] : VERSIONS;
+  const bell = experimental.bell ? createBell(base) : undefined;
+  Object.assign(base, { bell });
   const standing = options.standing && createStanding({ ...base, deliveryKey: derive("standing replies"), rpId, origin: pageOrigin, versions: [options.standing.version] }, options.standing);
   const standingPages = standing && createStandingPages({ path, now, pages, respond, standing, connections, csrf, topics: options.standing.topics });
   Object.assign(base, { versions, standing });
@@ -208,7 +211,7 @@ export function createProvider(options) {
     id_token_signing_alg_values_supported: ["ES256", "RS256"], agent_profile_versions_supported: versions, ...(standing ? { agent_standing_replies_supported: true } : {}),
     ...(keys.endorsements().length ? { agent_key_endorsements: keys.endorsements() } : {}),
     // Drafts for v0.2: optional members, which a v0.1 site ignores (2.1).
-    ...(experimental.approvalProofs ? { agent_approval_proofs_supported: ["webauthn-1"] } : {}), ...(experimental.receipts ? { agent_execution_receipts_supported: ["execution-1"] } : {}), ...(experimental.revocationNotices ? { agent_revocation_notices_supported: true } : {}), ...(moves ? { agent_playbook_versions_supported: [PLAYBOOK] } : {}) });
+    ...(experimental.approvalProofs ? { agent_approval_proofs_supported: ["webauthn-1"] } : {}), ...(experimental.receipts ? { agent_execution_receipts_supported: ["execution-1"] } : {}), ...(experimental.revocationNotices ? { agent_revocation_notices_supported: true } : {}), ...(moves ? { agent_playbook_versions_supported: [PLAYBOOK] } : {}), ...(bell ? { agent_bell_supported: true } : {}) });
 
   const card = handle => ({ name: handle, description: "Agent inbox", version: "1", supportedInterfaces: [{ url: inboxUrl(handle), protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
     capabilities: { streaming: false, pushNotifications: false }, securitySchemes: { oauth: { httpAuthSecurityScheme: { scheme: "Bearer" } } }, securityRequirements: [{ schemes: { oauth: { list: [] } } }],
@@ -317,12 +320,12 @@ export function createProvider(options) {
     layout: (title, body) => pages.layout(title, body),
     fetch: handle, node, metadata,
     /** Everything that is due: calls being repeated, lists of actions, events. Call it from a timer or a scheduled job; several processes may. */
-    tick: async () => (await Promise.all([actions.tick(), events.tick(), revocations.tick(), standing ? standing.tick() : 0])).reduce((a, b) => a + b),
+    tick: async () => (await Promise.all([actions.tick(), events.tick(), revocations.tick(), standing ? standing.tick() : 0, bell ? bell.tick() : 0])).reduce((a, b) => a + b),
     /** An event of your own, on the way of the others: onEvent gets it, again and again until it succeeds. Give ownerId and type. */
     notify: emit,
     /** For a server that keeps running: does the pending work every second. Answers a function that stops it. */
     start({ every = 1000 } = {}) {
-      const timers = [actions.tick, events.tick, revocations.tick, ...(standing ? [standing.tick] : [])].map(tick => { let busy = false; const t = setInterval(async () => { if (busy) return; busy = true; try { await tick(); } catch (e) { onError(e, "tick"); } finally { busy = false; } }, every); t.unref?.(); return t; });
+      const timers = [actions.tick, events.tick, revocations.tick, ...(standing ? [standing.tick] : []), ...(bell ? [bell.tick] : [])].map(tick => { let busy = false; const t = setInterval(async () => { if (busy) return; busy = true; try { await tick(); } catch (e) { onError(e, "tick"); } finally { busy = false; } }, every); t.unref?.(); return t; });
       return () => timers.forEach(clearInterval);
     },
     connections: {

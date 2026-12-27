@@ -9,7 +9,7 @@ const DAY = 24 * 3600_000, MAX_BODY = 256 * 1024, MAX_TEXT = 20_000;
 const OTHER_A2A = ["SendStreamingMessage", "SubscribeToTask", "ListTasks", "CancelTask", "GetExtendedAgentCard"];
 const PUSH = /^(Create|Get|List|Delete)TaskPushNotificationConfigs?$/;
 
-export function createInbox({ path, store, now, connections, pages, respond, limit, limits, replyDays, keepDays, resourceMetadata, verify, emit, draft, csrf, standing, siteMoves, siteAsked, lentOf }) {
+export function createInbox({ path, store, now, connections, pages, respond, limit, limits, replyDays, keepDays, resourceMetadata, verify, emit, draft, csrf, standing, siteMoves, siteAsked, lentOf, bell }) {
   const taskOptions = t => ({ group: t.ownerId, expiresAt: t.until + keepDays * DAY });
   const open = t => t.until > now();
 
@@ -114,7 +114,10 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
       if (!m.open || m.c.grantId !== c.grantId) throw refuse(400, "The connection ended before the reply was sent.");
       if ((m.t.refusals ?? 0) !== (t.refusals ?? 0)) throw refuse(403, "You chose not to send it. Nothing was sent.");
       const next = { ...m.t, replies: [...m.t.replies, said], draft: undefined };
-      if (await store.replace("task", id, m.version, next, taskOptions(next))) return respond.redirect(`${path}/messages/${id}`);
+      if (await store.replace("task", id, m.version, next, taskOptions(next))) {
+        await bell?.ring(next.connection, id);
+        return respond.redirect(`${path}/messages/${id}`);
+      }
     }
     throw new Error("the message is changing too often");
   }

@@ -348,7 +348,7 @@ with <code>NODE_ENV=production</code></td>
 <p>Five optional additions to the protocol, to try and to comment on.
 They can still change. Each is off until you turn it on, and a site that
 does not know them notices nothing.</p>
-<pre tabindex="0" role="region" aria-label="Example: Drafts for v0.2"><code>createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revocationNotices: true, checkTime: true, playbook: true } });</code></pre>
+<pre tabindex="0" role="region" aria-label="Example: Drafts for v0.2"><code>createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revocationNotices: true, checkTime: true, playbook: true, bell: true } });</code></pre>
 <div class="scroll" tabindex="0" role="region" aria-label="Table: Drafts for v0.2"><table>
 <thead>
 <tr class="header">
@@ -398,6 +398,16 @@ each site with the passkey, and approves each action and each datum.
 From 0.1.0-preview.5</td>
 <td><a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md">0007</a></td>
+</tr>
+<tr class="even">
+<td><code>bell</code></td>
+<td>When the owner sends a reply or lends a datum, a site that publishes
+<code>agent_bell_url</code> is told, with no content: at once on a
+server that keeps running, and otherwise at your next
+<code>tick()</code>. Nothing rings for a refusal. The site still polls.
+From 0.1.0-preview.6</td>
+<td><a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md">0009</a></td>
 </tr>
 </tbody>
 </table></div>

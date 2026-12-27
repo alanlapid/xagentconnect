@@ -12,6 +12,10 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - Provider and website starter kits implement it. The provider kit refuses to turn on a question whose datum has one of the HTML autocomplete names for cards, passwords or one-time codes. Provider kit 0.1.0-preview.5.
 - Checker 0.6.0 reads a published playbook.
 
+## A site hears at once (optional, draft)
+
+- Proposal 0009, the doorbell: when a reply or a lent datum is ready, the provider rings the site (at once on a server that keeps running), without content, and the site asks with `GetTask`. Nothing rings for a refusal. Off by default, and polling goes on. v0.1 is unchanged. Both starter kits implement it (provider kit 0.1.0-preview.6). The checker does not cover it.
+
 ## Changes of 27 December 2026
 
 - [Proposal 0008](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md): a draft for v0.2, open for comments until 10 January 2027. A site asks for exactly the data one task needs, and the person approves it once. Optional, text only, not implemented. Nothing in v0.1 changes.

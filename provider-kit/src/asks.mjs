@@ -9,7 +9,7 @@ const DAY = 24 * 3600_000;
 const SAY = { pending: "Waiting for you", given: "You gave it", declined: "You did not give it", expired: "Expired", cancelled: "Cancelled" };
 const WHY = { replaced: "the site sent a newer one", withdrawn: "the site took it back", connection_ended: "the connection ended", switched_off: "this is no longer allowed", said_no: "you said no to the same question" };
 
-export function createAsks({ path, store, issuer, now, connections, moves, pages, respond, verify, csrf, emit }) {
+export function createAsks({ path, store, issuer, now, connections, moves, pages, respond, verify, csrf, emit, bell }) {
   const options = a => ({ group: a.ownerId, expiresAt: Math.max(a.until, a.given?.keepUntil ?? 0) + 30 * DAY });
   const say = a => `${SAY[a.status]}${a.why ? `: ${WHY[a.why]}` : ""}.`;
   /** A "no" is kept for the person, the site's domain and the datum, so that a new connection or question does not get around it. */
@@ -68,7 +68,7 @@ export function createAsks({ path, store, issuer, now, connections, moves, pages
     await verify.check(owner, "lend", binding(id, a, x), form.get("assertion"));
     if (!(x.keepUntil > now() && x.keepUntil <= a.keepUntil)) throw refuse(400, "That time is over already.");
     if ((await current(owner.id, id)).status !== "pending") return there; // taken back while the passkey was asked
-    await settle(id, "given", { given: { form: x.level, value: x.value, keepUntil: x.keepUntil } });
+    if (await settle(id, "given", { given: { form: x.level, value: x.value, keepUntil: x.keepUntil } })) await bell?.ring(a.connection, a.task);
     return there;
   }
   async function decline(owner, id) {
