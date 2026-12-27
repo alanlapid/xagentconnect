@@ -117,7 +117,11 @@ of 0.2 with a provider that announces playbooks, the two answers of the
 proposal are expected instead. The run sees answers only: that nothing
 was prepared for the owner is for you to look at. What a provider
 publishes is also read for versions that are not written
-<code>major.minor</code> or are listed twice.</p>
+<code>major.minor</code>, a failure, or are listed twice, a warning. On
+a connection of 0.2 the ID token must name the version
+(<code>agent_profile_version</code>, <a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md">proposal
+0013</a>, section 4).</p>
 <p>A code is tried with a wrong PKCE verifier as its first use, and then
 without any <code>code_verifier</code>: PKCE is for every client type
 (6.1), and a provider that compares the verifier only when one is sent

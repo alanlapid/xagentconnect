@@ -133,7 +133,8 @@ it.</p>
 SQL for Postgres. Run it with your migrations. Its texts must take any
 character, because sites write them. For another database, write the
 seven functions described at the top of that file, then let the kit test
-them:</p>
+them. The version of a record is opaque: a number, an ETag or a random
+text all do, as long as it is another one after every write.</p>
 <pre tabindex="0" role="region" aria-label="Example: 3. Create the tables"><code>import { checkStore } from &quot;xagentconnect-provider-kit/store&quot;;
 console.log(await checkStore(yourStore)); // [] means that every promise is kept</code></pre>
 <h3 id="4-connect-your-accounts">4. Connect your accounts</h3>
@@ -250,10 +251,15 @@ enough. Then review by hand what the report lists under
 checker</a>.</p>
 <h2 id="the-interfaces">The interfaces</h2>
 <p><strong><code>agents</code>.</strong> <code>id</code> belongs to one
-agent for ever: never give it to somebody else. <code>handle</code> is
-the normalized form, in lower case and without <code>@</code> in front.
-With <code>discoverable: false</code> nobody new can connect; tell the
-owner that existing connections keep working.</p>
+agent for ever: never give it to somebody else. A new person needs a new
+<code>id</code>, also if the handle is the same. If it happens all the
+same, the kit protects the first person: for every site the new one is
+somebody new (section 6.4), with none of the messages, switches or
+connections of the one before. For that it keeps, for ever, a mark made
+with the pairwise secret, which names nobody. <code>handle</code> is the
+normalized form, in lower case and without <code>@</code> in front. With
+<code>discoverable: false</code> nobody new can connect; tell the owner
+that existing connections keep working.</p>
 <p><strong><code>auth.owner</code></strong> answers who is signed in, or
 null. <code>session</code> is a value that belongs to this one session,
 such as its id. Your session cookie needs <code>Secure</code>,
@@ -349,10 +355,16 @@ with <code>NODE_ENV=production</code></td>
 can still change. Each is off until you turn it on, and a site that does
 not know them notices nothing.</p>
 <p><strong>Two versions.</strong> The kit announces
-<code>agent_profile_versions_supported: ["0.1", "0.2"]</code>. The site
-takes the highest version it shares, and it holds for that connection
-until the person connects again. <code>0.2</code> is v0.1 plus the
-drafts, whose text is the proposals.</p>
+<code>agent_profile_versions_supported: ["0.1"]</code>, and
+<code>["0.1", "0.2"]</code> once you turn on <code>playbook</code>,
+<code>bell</code> or <code>standing</code>. The site takes the highest
+version it shares, and it holds for that connection until the person
+connects again. <code>0.2</code> is v0.1 plus optional modules, still a
+draft: <a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md">proposal
+0013</a> says which. The ID token of a connection of <code>0.2</code>
+names it, so that nobody on the way can change it. Turn the modules on
+here before sites do.</p>
 <ul>
 <li><code>playbook</code>, <code>bell</code> and <a
 href="#standing-replies-proposal-0002-experimental"><code>standing</code></a>
@@ -425,8 +437,9 @@ href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-p
 event <code>urn:agent-handle:event:task-updated</code> at its
 <code>agent_events_url</code> is told, with no content: at once on a
 server that keeps running, and otherwise at your next
-<code>tick()</code>. Nothing rings for a refusal. The site still polls.
-From 0.1.0-preview.6</td>
+<code>tick()</code>. If the site asks to wait
+(<code>Retry-After</code>), the kit waits, up to an hour. Nothing rings
+for a refusal. The site still polls. From 0.1.0-preview.6</td>
 <td><a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md">0009</a></td>
 </tr>
@@ -476,6 +489,13 @@ Without it, nothing is prepared after two days.</li>
 kit cannot recognise them, nor advertising, nor a question for a secret
 under a harmless label.</li>
 </ul></li>
+<li><strong>Known limits.</strong> A site that takes an action off its
+list after it proposed it can work out that the owner approved, because
+v0.1, 8.1 has the kit read that list just before it sends the call. And
+a site can learn that a visitor owns an address, or does not, if the
+visitor goes back to it: the kit shows a page of its own first, "This
+agent cannot be connected from your account", so that no site can try
+addresses unseen.</li>
 <li>After <code>eraseOwner</code>, a notice that has not been delivered
 is still tried for up to a day, and then deleted.</li>
 </ul>
@@ -483,7 +503,8 @@ is still tried for up to a day, and then deleted.</li>
 <p>"Download the record" gives one file with both halves of an action.
 <code>xac-claim</code> (<code>bin/claim.mjs</code>) reads it for
 somebody who trusts neither side: it fetches the site's keys from the
-site, checks both signatures, and says what they show and what they do
+site, and those it has retired if it publishes them, checks both
+signatures and the dates, and says what they show and what they do
 not.</p>
 <pre tabindex="0" role="region" aria-label="Example: A claim file"><code>npx xac-claim action-record.json</code></pre>
 <p>A prototype. It has no independent timestamp, and a receipt stays the

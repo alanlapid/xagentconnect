@@ -51,7 +51,8 @@
 <details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#sites-can-start-something-optional-draft">Sites can start
 something (optional, draft)</a></li><li><a href="#version-02-a-draft-beside-v01">Version 0.2, a draft beside
 v0.1</a></li><li><a href="#new-proposals-drafts-for-v02-open-for-comments">New proposals
-(drafts for v0.2, open for comments)</a></li><li><a href="#a-site-hears-at-once-optional-draft">A site hears at once
+(drafts for v0.2, open for comments)</a></li><li><a href="#found-by-three-reviews-and-corrected-in-both-kits">Found by
+three reviews, and corrected in both kits</a></li><li><a href="#a-site-hears-at-once-optional-draft">A site hears at once
 (optional, draft)</a></li><li><a href="#changes-of-27-december-2026">Changes of 27 December 2026</a></li><li><a href="#changes-of-26-december-2026">Changes of 26 December 2026</a></li><li><a href="#changes-of-25-december-2026">Changes of 25 December 2026</a></li><li><a href="#changes-of-24-december-2026">Changes of 24 December 2026</a></li><li><a href="#specification">Specification</a></li><li><a href="#schemas-and-tools">Schemas and tools</a></li><li><a href="#implementations">Implementations</a></li></ul></nav></details><section class="hero slim wrap"><h1>Changelog.</h1><p class="lead">What changed in the specification, the schemas and the tools.</p></section><section class="wrap prose"><h2 id="01-open-for-review">0.1: open for review</h2>
 <p>The first edition, a draft open for comments. Its changes are dated
 below and in the specification (2.2). Once it is final, its text and
@@ -71,10 +72,15 @@ autocomplete names for cards, passwords or one-time codes. Provider kit
 <h2 id="version-02-a-draft-beside-v01">Version 0.2, a draft beside
 v0.1</h2>
 <ul>
-<li>Both starter kits announce and speak <code>0.1</code> and
-<code>0.2</code>, take the highest version in common, and fix it with
-the connection. Without one in common no connection starts. v0.1, its
-text and its schemas are unchanged.</li>
+<li><a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md">Proposal
+0013</a> says what 0.2 is: v0.1 plus optional modules. Both starter kits
+speak <code>0.1</code>, and announce <code>0.2</code> too only when a
+module that needs it is on. They take the highest version in common, fix
+it with the connection, and the provider confirms it in the ID token
+(<code>agent_profile_version</code>): a website refuses a connection
+where the two differ. Without one in common no connection starts. v0.1,
+its text and its schemas are unchanged.</li>
 <li><strong>What relaxes a rule of v0.1 works only on a connection made
 under 0.2</strong>: proposals 0002, 0005, 0007 and 0009. Under 0.1 a
 site's move is an ordinary message with the ordinary answer, no switch
@@ -91,8 +97,9 @@ proposals 0002, 0003 and 0009 (0009, section 3).
 <li>Provider kit: <code>standing.version</code> takes only
 <code>"0.2"</code>.</li>
 <li>Checker 0.7.0: a provider run fails if a connection of 0.1 applies
-0007, or if a version is listed twice or not as
-<code>major.minor</code>. <code>--profile-version 0.2</code> connects
+0007, or if a version is not written <code>major.minor</code>; one
+listed twice is a warning. On a connection of 0.2 it asks for the
+version in the ID token. <code>--profile-version 0.2</code> connects
 with the draft. For a site it reads <code>agent_events_url</code> and
 <code>agent_events_accepted</code>. A provider run now sends four
 messages.</li>
@@ -104,15 +111,51 @@ messages.</li>
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0010-field-rules-and-holds.md">0010</a>:
 a site publishes its rules, holds a part of a connection with a signed
 reason and an end, never what lets a person leave, and can be answered
-back. Text only.</li>
+back. Text, schemas and vectors.</li>
 <li><a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0011-signed-site-messages.md">0011</a>:
 a site signs the messages it sends, so that what it proposed can be
-shown later. Text only.</li>
+shown later. Required only where both sides list it. Text, schema and
+vectors.</li>
 <li><a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0012-door-without-button.md">0012</a>:
 a public file by which a person's agent finds the page with the button.
-The website kit publishes it, off by default.</li>
+The website kit publishes it at
+<code>/.well-known/agent-client/door.json</code>, off by default.</li>
+<li>0004, section 6.1: a key that no longer signs is never left among
+those that do. A site can publish it apart
+(<code>agent_retired_keys_url</code>), for whoever checks an old
+receipt. The website kit has the option <code>retiredKeys</code>, and
+<code>xac-claim</code> reads it.</li>
+<li>0005 and 0010 say who signs and who answers, and keep types of their
+own for what somebody signs for another.</li>
+</ul>
+<h2 id="found-by-three-reviews-and-corrected-in-both-kits">Found by
+three reviews, and corrected in both kits</h2>
+<ul>
+<li><strong>Provider kit: an agent id that passes to another
+person</strong> no longer keeps the identifier, messages or switches of
+the one before at a site (v0.1, 6.4).</li>
+<li>Provider kit: an answer of a site with content of a wrong type is
+final, and the action is not sent again. An operation that the owner
+decided is not forgotten because the site takes many others back. A
+malformed site description is a <code>400</code>, not a
+<code>500</code>. When an agent is not the visitor's, a page of the
+provider comes before the site is told. <code>eraseOwner</code> also
+deletes rings that wait. The bell respects <code>Retry-After</code>.
+<code>agent_events_accepted</code> must be a list of texts, each once,
+and the addresses of a site must be in their normal form.</li>
+<li>Website kit: replies were lost with a store whose versions are not
+numbers that grow by one. An answer that passes 256 KB because of its
+receipt keeps the receipt and loses its text. <code>providers()</code>
+asks nobody when a page opens. <code>onUpdate</code> runs only for news,
+one connection cannot ring without limit, and what cannot be checked now
+is a <code>503</code>. A <code>connectPage</code> that leads to itself
+is refused.</li>
+<li><code>xac-claim</code> shows the dates of a receipt, and warns about
+those that cannot be right.</li>
+<li>Tests take free ports. A fixed one, already taken, was why one of
+them failed now and then.</li>
 </ul>
 <h2 id="a-site-hears-at-once-optional-draft">A site hears at once
 (optional, draft)</h2>
@@ -461,7 +504,8 @@ href="https://xagentconnect.com/developers/conformance#first-result">result</a>)
 <div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#sites-can-start-something-optional-draft">Sites can start
 something (optional, draft)</a></li><li><a href="#version-02-a-draft-beside-v01">Version 0.2, a draft beside
 v0.1</a></li><li><a href="#new-proposals-drafts-for-v02-open-for-comments">New proposals
-(drafts for v0.2, open for comments)</a></li><li><a href="#a-site-hears-at-once-optional-draft">A site hears at once
+(drafts for v0.2, open for comments)</a></li><li><a href="#found-by-three-reviews-and-corrected-in-both-kits">Found by
+three reviews, and corrected in both kits</a></li><li><a href="#a-site-hears-at-once-optional-draft">A site hears at once
 (optional, draft)</a></li><li><a href="#changes-of-27-december-2026">Changes of 27 December 2026</a></li><li><a href="#changes-of-26-december-2026">Changes of 26 December 2026</a></li><li><a href="#changes-of-25-december-2026">Changes of 25 December 2026</a></li><li><a href="#changes-of-24-december-2026">Changes of 24 December 2026</a></li><li><a href="#specification">Specification</a></li><li><a href="#schemas-and-tools">Schemas and tools</a></li><li><a href="#implementations">Implementations</a></li></ul></nav></div>
 </div>
 </main>
