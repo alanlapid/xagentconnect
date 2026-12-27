@@ -345,9 +345,29 @@ with <code>NODE_ENV=production</code></td>
 </tbody>
 </table></div>
 <h2 id="drafts-for-v02">Drafts for v0.2</h2>
-<p>Five optional additions to the protocol, to try and to comment on.
-They can still change. Each is off until you turn it on, and a site that
-does not know them notices nothing.</p>
+<p>Optional additions to the protocol, to try and to comment on. They
+can still change. Each is off until you turn it on, and a site that does
+not know them notices nothing.</p>
+<p><strong>Two versions.</strong> The kit announces
+<code>agent_profile_versions_supported: ["0.1", "0.2"]</code>. The site
+takes the highest version it shares, and it holds for that connection
+until the person connects again. <code>0.2</code> is v0.1 plus the
+drafts, whose text is the proposals.</p>
+<ul>
+<li><code>playbook</code>, <code>bell</code> and <a
+href="#standing-replies-proposal-0002-experimental"><code>standing</code></a>
+relax a rule of v0.1, so they work only on connections made under
+<code>0.2</code>. Under <code>0.1</code> a message that carries a move
+is an ordinary message, with the ordinary answer: nothing is prepared,
+no switch can be turned on, and the bell does not ring.</li>
+<li><code>approvalProofs</code>, <code>receipts</code>,
+<code>revocationNotices</code> and <code>checkTime</code> work under
+both.</li>
+<li><strong>People who connected before must connect that site
+again</strong> to use the first three. The screens say so. If you turned
+<code>playbook</code> on with a release before this one, their switches
+stop working and what was waiting is cancelled.</li>
+</ul>
 <pre tabindex="0" role="region" aria-label="Example: Drafts for v0.2"><code>createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revocationNotices: true, checkTime: true, playbook: true, bell: true } });</code></pre>
 <div class="scroll" tabindex="0" role="region" aria-label="Table: Drafts for v0.2"><table>
 <thead>
@@ -401,8 +421,9 @@ href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-p
 </tr>
 <tr class="even">
 <td><code>bell</code></td>
-<td>When the owner sends a reply or lends a datum, a site that publishes
-<code>agent_bell_url</code> is told, with no content: at once on a
+<td>When the owner sends a reply or lends a datum, a site that takes the
+event <code>urn:agent-handle:event:task-updated</code> at its
+<code>agent_events_url</code> is told, with no content: at once on a
 server that keeps running, and otherwise at your next
 <code>tick()</code>. Nothing rings for a refusal. The site still polls.
 From 0.1.0-preview.6</td>
@@ -422,7 +443,11 @@ halves of the evidence, and the page of the action offers it as a
 download, while <code>approvalProofs</code> or <code>receipts</code> is
 on. It holds text of the site: for the owner, not for the agent.</li>
 <li><code>provider.connections.ended(ownerId)</code> lists ended
-connections and what each site said.</li>
+connections and what each site said. The notice goes to
+<code>agent_events_url</code> if the site lists
+<code>urn:agent-handle:event:connection-revoked</code> in
+<code>agent_events_accepted</code>, and otherwise to
+<code>agent_revocation_url</code>, the address it had before.</li>
 <li><code>onEvent</code> gets two more types, <code>receipt</code> (only
 when one does not match) and <code>revocation</code>, with a
 <code>state</code> and no text of the site.</li>
@@ -574,7 +599,7 @@ are sent to one site without a new tap, for 7 days at most, within
 quotas and only during a run that they start. Actions are never covered.
 The screens are under <code>/connections/standing</code>.</p>
 <pre tabindex="0" role="region" aria-label="Example: Standing replies (proposal 0002, experimental)"><code>standing: {
-  version: &quot;...&quot;,        // the version of the specification that includes the proposal. None is published: agree one with the sites
+  version: &quot;0.2&quot;,        // the only value: a connection made under 0.1 never gets a standing reply
   topics: { opening_hours: &quot;Asks when the business is open&quot; },  // your list, in the words the owner and the classifier read
   classify: async ({ untrustedText, topics }) =&gt; answer,
   // external: async ownerId =&gt; ask | null, refuseAnswer: async text =&gt; boolean, words: [&quot;acme&quot;], patterns: [/.../], classifyTimeout, externalTimeout

@@ -15,6 +15,7 @@ import { createTrust } from "../src/trust.mjs";
 import { decodeJwt, newKey, publicPart, signJwt, signingKeys, verifiedBy } from "../src/jose.mjs";
 import { argumentProblem, schemaProblem } from "../src/schema.mjs";
 import { retryAfter } from "../src/errors.mjs";
+import { VERSIONS, highestCommon, isV02 } from "../src/versions.mjs";
 import { createMemoryStore as providerStore } from "../../provider-kit/src/store.mjs";
 import { validate } from "../../conformance/lib/validate.mjs";
 import { checkSite } from "../../conformance/xac-check.mjs";
@@ -61,10 +62,17 @@ test("discovery refuses everything that does not fit (4)", async () => {
   const cases = {
     "another subject": w => { w.finger.subject = "acct:b@p.example"; }, "two issuers": w => { w.finger.links.push({ ...w.finger.links[0] }); }, "two cards": w => { w.finger.links.push({ ...w.finger.links[1] }); }, "two own issuers": w => { for (let n = 0; n < 2; n++) w.finger.links.push({ rel: "urn:agent-handle:rel:issuer", href: HOST }); },
     "links that are not a list": w => { w.finger.links = { length: 1 }; }, "a link that is null": w => { w.finger.links = [null]; }, "http issuer": w => { w.finger.links[0].href = "http://p.example"; }, "http card": w => { w.finger.links[1].href = "http://p.example/card"; }, "javascript card": w => { w.finger.links[1].href = "javascript:1"; },
-    "other issuer in the metadata": w => { w.meta.issuer = "https://q.example"; }, "a slash more": w => { w.meta.issuer = `${HOST}/`; }, "no version": w => { delete w.meta.agent_profile_versions_supported; }, "future version": w => { w.meta.agent_profile_versions_supported = ["0.2"]; }, "no iss": w => { delete w.meta.authorization_response_iss_parameter_supported; },
+    "other issuer in the metadata": w => { w.meta.issuer = "https://q.example"; }, "a slash more": w => { w.meta.issuer = `${HOST}/`; }, "no version": w => { delete w.meta.agent_profile_versions_supported; }, "future version": w => { w.meta.agent_profile_versions_supported = ["0.3"]; }, "versions as text": w => { w.meta.agent_profile_versions_supported = "0.1 0.2"; }, "no versions": w => { w.meta.agent_profile_versions_supported = []; }, "no iss": w => { delete w.meta.authorization_response_iss_parameter_supported; },
     "plain PKCE": w => { w.meta.code_challenge_methods_supported = ["plain"]; }, "http token endpoint": w => { w.meta.token_endpoint = "http://p.example/token"; }, "javascript authorization endpoint": w => { w.meta.authorization_endpoint = "javascript:alert(1)"; }, "scopes as text": w => { w.meta.scopes_supported = "openid agent:inbox"; },
     "no JSONRPC inbox": w => { w.card.supportedInterfaces[0].protocolVersion = "0.3"; }, "an inbox of another provider": w => { w.resource.authorization_servers = ["https://q.example"]; }, "another resource": w => { w.resource.resource = `${HOST}/a2a/b`; }, "no resource metadata": w => { delete w.resource; } };
   for (const [name, change] of Object.entries(cases)) { const w = good(); change(w); await assert.rejects(serve(w).discover("a@p.example"), { name: "SiteKitError" }, name); }
+});
+
+test("the highest version both speak, number by number; none in common is no version (2.1)", () => {
+  assert.deepEqual(VERSIONS, ["0.1", "0.2"]);
+  for (const [offered, version] of [[["0.1"], "0.1"], [["0.2"], "0.2"], [["0.1", "0.2"], "0.2"], [["0.2", "0.1", "0.3"], "0.2"], [["0.3"], undefined], [[], undefined], [undefined, undefined], ["0.2", undefined], [[0.2], undefined], [["0.20"], undefined], [{ 0: "0.2" }, undefined]]) assert.equal(highestCommon(offered), version, JSON.stringify(offered));
+  assert.equal(highestCommon(["0.9", "0.10"], ["0.10", "0.9"]), "0.10"); assert.equal(highestCommon(["0.9", "1.0"], ["1.0", "0.9"]), "1.0");
+  for (const c of [undefined, null, {}, { version: "0.1" }, { version: 0.2 }, { version: "0.3" }]) assert.equal(isV02(c), false); assert.equal(isV02({ version: "0.2" }), true);
 });
 
 test("WebFinger redirects: the same host over https, 3 at most (4.1)", async () => {

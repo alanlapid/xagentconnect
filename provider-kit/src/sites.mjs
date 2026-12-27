@@ -32,6 +32,18 @@ export function metadataProblem(clientId, r) {
   return null;
 }
 
+/** What a site may be told at its one address, agent_events_url (proposals 0002, 0003 and 0009). */
+export const EVENT = { ended: "urn:agent-handle:event:connection-revoked", standing: "urn:agent-handle:event:standing-permission-terminated", task: "urn:agent-handle:event:task-updated" };
+/**
+ * Where a site takes one kind of event, or undefined. It lists the kinds in agent_events_accepted. Without a list it means
+ * what proposal 0002 gave the address first. agent_revocation_url is the address that 0003 had before, for that kind only.
+ */
+function eventAddress(client, m, kind) {
+  const url = ownAddress(client, m.agent_events_url) && m.agent_events_url, takes = m.agent_events_accepted === undefined ? [EVENT.standing] : [].concat(m.agent_events_accepted);
+  if (url && takes.includes(kind)) return url;
+  return kind === EVENT.ended && ownAddress(client, m.agent_revocation_url) ? m.agent_revocation_url : undefined;
+}
+
 const ownAddress = (client, v) => { try { return typeof v === "string" && !/[?#]/.test(v) && new URL(v).origin === client.origin && !new URL(v).username && !new URL(v).password; } catch { return false; } };
 
 export function createSites({ store, fetch, now, limit, onError, issuer, registrableDomain, blocked }) {
@@ -44,8 +56,8 @@ export function createSites({ store, fetch, now, limit, onError, issuer, registr
       // Proposals 0001, 0003 and 0004. A value that is not usable counts as absent, so that it cannot break a v0.1 connection.
       approvalProof: keyed && ["requested", "required"].includes(held.metadata.agent_approval_proof), receipts: keyed && [].concat(held.metadata.agent_execution_receipts ?? []).includes("execution-1"),
       playbookUrl: keyed && ownAddress(u, held.metadata.agent_playbook_url) ? held.metadata.agent_playbook_url : undefined, // proposal 0007
-      revocationUrl: keyed && ownAddress(u, held.metadata.agent_revocation_url) ? held.metadata.agent_revocation_url : undefined,
-      bellUrl: ownAddress(u, held.metadata.agent_bell_url) && new URL(held.metadata.agent_bell_url).href === held.metadata.agent_bell_url ? held.metadata.agent_bell_url : undefined }; // proposal 0009
+      revocationUrl: keyed ? eventAddress(u, held.metadata, EVENT.ended) : undefined, // its answer is signed
+      bellUrl: eventAddress(u, held.metadata, EVENT.task) }; // proposal 0009
   };
 
   async function save(clientId, value) {

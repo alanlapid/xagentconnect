@@ -27,7 +27,9 @@ node conformance/xac-check.mjs --provider your-provider.example \
 
 Without `--connect` it needs no person. It checks discovery (4.1, 4.4), metadata (4.2), the agent card and resource metadata (4.3), keys and endorsements (8.3), and that the endpoints and the inbox refuse requests without a valid token (6.1, 7.1). The result is then `INCOMPLETE` at best.
 
-**With `--connect` it makes a real connection, and only that can give a `PASS`.** The checker becomes a small website and prints a link. You follow it for a few minutes: allow four connections with your passkey, answer one message and approve one action. Two messages arrive: answer the newest, which begins "Please reply with this text"; the other, "Length test", needs no answer. Meanwhile it checks codes and PKCE, client assertions, ID tokens, refresh and its repeats, reconnection, revocation (6), messages and replies (7), and the calls your provider signs, including what it does when an answer is lost (8). An inbox-only provider is not asked for the action.
+**With `--connect` it makes a real connection, and only that can give a `PASS`.** The checker becomes a small website and prints a link. You follow it for a few minutes: allow four connections with your passkey, answer one message and approve one action. Four messages arrive: answer the newest, which begins "Please reply with this text"; the others, one "Length test" and two "Version test", need no answer. Meanwhile it checks codes and PKCE, client assertions, ID tokens, refresh and its repeats, reconnection, revocation (6), messages and replies (7), and the calls your provider signs, including what it does when an answer is lost (8). An inbox-only provider is not asked for the action.
+
+**The version.** The connection is made with version 0.1, or with the draft 0.2 if you add `--profile-version 0.2`; the report says which in `profileVersion`. The version belongs to the connection (2.1). In v0.1 a site message never originates a proposal (8.2, rule 7), and `agent_move` of [proposal 0007](https://xagentconnect.com/../proposals/0007-site-playbook.md) is an unknown member. So on a connection of 0.1 a message that carries one, well formed or not, must be answered like the message before it; a provider that marks it, or refuses the malformed one, applies the draft where it does not belong, and fails. On a connection of 0.2 with a provider that announces playbooks, the two answers of the proposal are expected instead. The run sees answers only: that nothing was prepared for the owner is for you to look at. What a provider publishes is also read for versions that are not written `major.minor` or are listed twice.
 
 A code is tried with a wrong PKCE verifier as its first use, and then without any `code_verifier`: PKCE is for every client type (6.1), and a provider that compares the verifier only when one is sent gives tokens to whoever holds a stolen code. If the provider spent the code at the wrong verifier, which it may, the check asks you for one more connection, and the request without a verifier is the first use of that code. The next code is tried without a client assertion and with eight faulty ones, and then redeemed: that it still works shows that each refusal was about the assertion and not about a code already spent. A provider may spend a code at the first request it refuses. The check then asks you for two more connections, one to try a forged assertion on a new code and one for the tokens; the other seven faulty assertions are `SKIP` at the code exchange, and are tried on refresh requests as before.
 
@@ -98,7 +100,7 @@ node conformance/xac-check.mjs --provider your-provider.example \
 {
   "report": "xagentconnect-conformance",
   "reportVersion": 1,
-  "tool": { "name": "xac-check", "version": "0.6.0" },
+  "tool": { "name": "xac-check", "version": "0.7.0" },
   "specification": "0.1",
   "kind": "provider",
   "target": "you@your-provider.example",
@@ -119,7 +121,9 @@ node conformance/xac-check.mjs --provider your-provider.example \
 
 - **Decide by `verdict`, `environment` and `missing`.** `environment` is `local` as soon as one `--map` was used: such a report says nothing about the public service.
 - `missing` holds `published`, `handle`, `connection`, one of its steps (`connection.codes`, `connection.tokens`, `connection.reply`, `connection.notice`, `connection.reconnect`, `connection.public`), `actions`, `actions.repeat` (the stored result of a repeated call was not seen) or `rate-limited` (the site kept answering `429`).
-- Checks `0007/…` run only for a site that names a playbook (a draft for v0.2). They look at the shape of the document, not at every rule of the proposal, and not at any move.
+- Checks `0007/…` run only for a site that names a playbook (a draft for v0.2). They look at the shape of the document, not at every rule of the proposal. The two `0007/…` checks of a provider run only with `--profile-version 0.2`.
+- Checks `0009/…` and `0003/…` of a site read `agent_events_url` and `agent_events_accepted`, if it names them. No event is sent.
+- `profileVersion`, only with `--connect`, is the version of the connection that was made. `specification` stays `0.1`: a run with 0.2 also checks what v0.1 asks, plus what is named above, and says nothing else about the drafts.
 - `id` is the stable name of a check. `checks.json` lists those of a complete provider run; `name` and `detail` are for people. `"error": "unreachable"` marks a check that the network stopped.
 - `detail` can repeat text of the server that was checked, with control characters escaped. Treat it as untrusted.
 - `report.schema.json` is the JSON Schema. Members may be added within `reportVersion` 1; ignore the ones you do not know.

@@ -9,7 +9,7 @@ import { random, sha256, signJwt } from "../src/jose.mjs";
 import { answerProblem, challengeOf, classification, codeSignals, statementProblem, FLAGS } from "../src/standing-rules.mjs";
 import { passkey, unescape } from "./person.mjs";
 
-const ISSUER = "https://agents.test", VERSION = "0.2-test", SECOND = 1000, MINUTE = 60_000, DAY = 86_400_000;
+const ISSUER = "https://agents.test", VERSION = "0.2", SECOND = 1000, MINUTE = 60_000, DAY = 86_400_000;
 const TOPICS = { opening_hours: "Asks when the business is open", parking: "Asks whether there is parking", returns: "Asks about returning goods" };
 const HOURS = "We are open Monday to Friday, 9:00 to 18:00.";
 const FINE = { topic: "opening_hours", ...Object.fromEntries(FLAGS.map(f => [f, false])) };
@@ -83,17 +83,26 @@ function held(w) {
 
 test("off by default: nothing of it is announced, served or accepted", async () => {
   const w = world({ off: true }), meta = w.provider.metadata();
-  assert.deepEqual(meta.agent_profile_versions_supported, ["0.1"]); assert.equal(meta.agent_standing_replies_supported, undefined); assert.equal(w.provider.standing, undefined);
+  assert.deepEqual(meta.agent_profile_versions_supported, ["0.1", "0.2"]); assert.equal(meta.agent_standing_replies_supported, undefined); assert.equal(w.provider.standing, undefined);
   const t = await w.connect("0.1"); assert.equal((await w.call(w.at(t), { who: "a" })).status, 404); assert.doesNotMatch(await w.look("/connections/"), /Standing/);
   const id = await w.ask(t); assert.deepEqual(Object.keys((await w.get(t, id)).metadata), ["agent_reply_until"]);
   assert.equal((await w.store.list("standing", "a")).length, 0); assert.equal((await w.store.list("standing-job", "a")).length, 0);
 });
 
 test("a configuration without a version, topics or a classifier does not start, and a v0.1 connection never gets a standing reply", async () => {
-  for (const standing of [{ version: undefined }, { version: "0.1" }, { topics: {} }, { topics: { other: "x" } }, { classify: undefined }, { patterns: ["x"] }]) assert.throws(() => world({ standing }), /standing\./);
+  for (const standing of [{ version: undefined }, { version: "0.1" }, { version: "0.2-test" }, { version: ["0.2"] }, { topics: {} }, { topics: { other: "x" } }, { classify: undefined }, { patterns: ["x"] }]) assert.throws(() => world({ standing }), /standing\./);
   const w = world(), t = await w.connect("0.1");
   assert.deepEqual(w.provider.metadata().agent_profile_versions_supported, ["0.1", VERSION]); assert.equal(w.provider.metadata().agent_standing_replies_supported, true);
   const r = await w.review(t); assert.equal(r.status, 400); assert.match(await r.text(), /without standing permissions/);
+  assert.equal((await w.store.list("standing", "a")).length, 0); assert.equal(w.model.seen.length, 0);
+});
+
+test("a permission does not outlive its version: the connection made again under 0.1 has none, and a record moved to 0.1 holds everything", async () => {
+  const w = world(), t = await w.running(), before = await w.ask(t); assert.equal((await w.sent(t, before)).length, 1);
+  const c = await w.store.get("connection", t.cid); await w.store.replace("connection", t.cid, c.version, { ...c.value, version: "0.1" }, { group: "a" });
+  const id = await w.ask(t); assert.deepEqual(await w.sent(t, id), []); assert.equal((await w.get(t, before)).artifacts, undefined, "a Task of v0.1 has no standing reply");
+  const other = world(), o = await other.running(); assert.equal((await other.sent(o, await other.ask(o))).length, 1);
+  const again = await other.connect("0.1"), later = await other.ask(again); assert.deepEqual(await other.sent(again, later), []); assert.deepEqual(Object.keys((await other.get(again, later)).metadata), ["agent_reply_until"]);
 });
 
 test("case 1 and 6: the signed text byte for byte, as approver agent, with a new reference each time", async () => {

@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import { readFileSync } from "node:fs";
 import { createMemoryStore, createSiteKit } from "../src/index.mjs";
-import { newKey } from "../src/jose.mjs";
+import { decodeJwt, newKey } from "../src/jose.mjs";
+import { TASK_UPDATED } from "../src/events.mjs";
 import * as kit from "../../provider-kit/src/index.mjs";
 import { newKey as providerKey } from "../../provider-kit/src/keys.mjs";
 import { passkey, unescape } from "../../provider-kit/test/person.mjs";
@@ -22,22 +23,23 @@ const PLAYBOOK = { playbook_version: "1", sector: "shops", objective: "Fewer ret
 const SITE_ON = { experimental: { playbook: true }, playbook: PLAYBOOK }, ALL = PLAYBOOK.moves.map(m => `${m.move}:${m.category}`);
 const settled = () => new Promise(done => setTimeout(done, 15));
 
-async function world({ experimental = { playbook: true }, site: siteOptions = SITE_ON, standing, limits = { perConnection: 1000, perOwner: 1000, perDomain: 1000, polls: 1000 }, inboxOnly } = {}) {
+async function world({ experimental = { playbook: true }, site: siteOptions = SITE_ON, standing, versions, limits = { perConnection: 1000, perOwner: 1000, perDomain: 1000, polls: 1000 }, inboxOnly } = {}) {
   let clock = 0; const now = () => Date.now() + clock, key = passkey(), store = kit.createMemoryStore({ now }), events = [], errors = [], runs = [], wire = [], toSite = [], gets = [];
-  const siteStore = siteOptions.store, w = { siteStore, store, events, errors, runs, wire, toSite, gets, key, now, skip: ms => { clock += ms; }, tools: undefined };
+  const siteStore = siteOptions.store, w = { versions, siteStore, store, events, errors, runs, wire, toSite, gets, key, now, skip: ms => { clock += ms; }, tools: undefined };
   const agent = { id: "1", ownerId: "a", handle: HANDLE, discoverable: true };
   const shaped = async r => { const text = await r.text(); let json; try { json = JSON.parse(text); } catch { /* not JSON */ } return { status: r.status, headers: r.headers, text, json, size: text.length }; };
 
   // The site, behind real HTTP. The person is whoever the header says.
   let providerOf;
   const shop = w.shop = createSiteKit({ origin: SITE, name: "Shop", keys: { keys: [newKey()] }, store: { ...createMemoryStore({ now }), durable: true }, account: req => req.headers["x-account"] ?? null, now, wait: async () => {}, onError: () => {},
-    fetch: async (url, init = {}) => { if (init.body && url.endsWith("/a2a")) wire.push(JSON.parse(init.body)); const r = await shaped(await providerOf().fetch(new Request(url, { method: init.method, headers: init.headers, body: init.body }), { ip: "192.0.2.1" })); if (r.json && url.endsWith("/a2a")) w.last = r.json; return r; },
+    fetch: async (url, init = {}) => { if (init.body && url.endsWith("/a2a")) wire.push(JSON.parse(init.body)); const r = await shaped(await providerOf().fetch(new Request(url, { method: init.method, headers: init.headers, body: init.body }), { ip: "192.0.2.1" })); if (r.json && url.endsWith("/a2a")) w.last = r.json; if (w.versions && r.json?.agent_profile_versions_supported) r.json.agent_profile_versions_supported = w.versions; return r; },
     actions: ["hold_order", "cancel_order"].map(name => ({ name, description: `Does ${name}.`, inputSchema: { type: "object", properties: { order_id: { type: "string" }, note: { type: "string" }, n: { type: "integer" } }, required: ["order_id"], additionalProperties: false }, run: async args => { runs.push([name, args]); return "Done it."; } })), ...siteOptions });
   const server = http.createServer((req, res) => shop.node(req, res)); await new Promise(done => server.listen(0, "127.0.0.1", done));
-  const at = `http://127.0.0.1:${server.address().port}`; w.close = () => { server.closeAllConnections(); server.close(); };
+  const at = `http://127.0.0.1:${server.address().port}`; w.at = at; w.close = () => { server.closeAllConnections(); server.close(); };
 
-  const config = { issuer: ISSUER, name: "Agents", store, keys: kit.createKeyRing({ keys: [providerKey()], endorsements: [] }, { now }), pairwiseSecret: "p".repeat(40), registrableDomain: h => h.split(".").slice(-2).join("."), now, development: true, limits, inboxOnly,
-    fetch: async (url, init = {}) => { const u = new URL(url); if (init.body) toSite.push(JSON.parse(init.body).method); else gets.push(u.pathname); if (u.pathname === "/agent/bell") (w.bells ??= []).push(init); if (w.book && u.pathname.endsWith("/playbook.json")) { const b = await w.book(); return { status: b.status ?? 200, headers: new Headers({ "content-type": b.type ?? "application/json" }), text: b.text }; } const r = await shaped(await fetch(at + u.pathname, { method: init.method, headers: init.headers, body: init.body })); if (w.tools && r.json?.result?.tools) { r.json.result.tools = w.tools(r.json.result.tools); r.text = JSON.stringify(r.json); } return r; },
+  const keys = w.providerKeys = kit.createKeyRing({ keys: [providerKey()], endorsements: [] }, { now });
+  const config = { issuer: ISSUER, name: "Agents", store, keys, pairwiseSecret: "p".repeat(40), registrableDomain: h => h.split(".").slice(-2).join("."), now, development: true, limits, inboxOnly,
+    fetch: async (url, init = {}) => { const u = new URL(url); if (u.pathname === "/agent/events") (w.bells ??= []).push(init); else if (init.body) toSite.push(JSON.parse(init.body).method); else gets.push(u.pathname); if (w.book && u.pathname.endsWith("/playbook.json")) { const b = await w.book(); return { status: b.status ?? 200, headers: new Headers({ "content-type": b.type ?? "application/json" }), text: b.text }; } const r = await shaped(await fetch(at + u.pathname, { method: init.method, headers: init.headers, body: init.body })); if (w.tools && r.json?.result?.tools) { r.json.result.tools = w.tools(r.json.result.tools); r.text = JSON.stringify(r.json); } return r; },
     agents: { byHandle: async h => h === HANDLE ? agent : null, byId: async () => agent, ofOwner: async () => [agent] },
     auth: { owner: async r => { const s = /s=(\w+)/.exec(r.headers.get("cookie") ?? "")?.[1]; return s ? { id: s === "eve" ? "e" : "a", session: s } : null; }, signInUrl: () => "/login", passkeys: async () => [{ id: key.id, publicKey: key.publicKey }] },
     onEvent: e => { events.push(e); }, onError: e => errors.push(e.message), ...(standing ? { standing } : {}) };
@@ -69,6 +71,8 @@ async function world({ experimental = { playbook: true }, site: siteOptions = SI
   w.list = () => w.provider.actions.list("a");
   w.waiting = async () => (await w.list()).filter(p => p.status === "pending");
   w.decide = async (id, answer = "approve", n = 1) => { const path = `/connections/proposals/${id}`, { html } = await go(path); await go(path, { form: answer === "approve" ? signed(html, undefined, n) : { ...fields(html), answer: "refuse" } }); return go(path); };
+  /** Posts to the address of the site for events, as anybody can. */
+  w.ring = async (body, type = "application/secevent+jwt") => { const r = await fetch(`${w.at}/agent/events`, { method: "POST", headers: { "content-type": type }, body }); return [r.status, await r.text()]; };
   /** A message written by hand, as a site without this kit would. */
   w.raw = async (metadata, { parts = [{ text: TEXT }], messageId = `m-${Math.random()}`, body } = {}) => {
     const c = (await shopStore()).access; const r = await w.provider.fetch(new Request(`${ISSUER}/agents/${HANDLE}/a2a`, { method: "POST", headers: { "content-type": "application/json", "a2a-version": "1.0", authorization: `Bearer ${c}` }, body: body ?? JSON.stringify({ jsonrpc: "2.0", id: 1, method: "SendMessage", params: { message: { messageId, role: "ROLE_USER", parts, ...(metadata ? { metadata } : {}) }, configuration: { returnImmediately: true } } }) }));
@@ -272,7 +276,7 @@ test("the owner's own actions are never kept out by those of the site (case 14)"
 });
 
 test("a standing permission never covers it, nor answers the message that carries it (case 15)", async () => {
-  const w = await open({ standing: { version: "0.2-test", topics: { opening_hours: "Asks when the business is open" }, classify: async () => { throw new Error("not asked"); } } });
+  const w = await open({ standing: { version: "0.2", topics: { opening_hours: "Asks when the business is open" }, classify: async () => { throw new Error("not asked"); } } });
   try {
     await w.propose(); assert.equal((await w.waiting()).length, 1); assert.equal(w.runs.length, 0); assert.equal((await w.provider.messages.list("a"))[0].replies, 0);
   } finally { w.close(); }
@@ -651,7 +655,6 @@ async function belled(t, experimental = BELL) {
     const r = await w.go(`${path}/review`, { form: { csrf, text } });
     return w.go(`${path}/send`, { form: w.signed(r.html) });
   };
-  w.ring = async authorization => { const res = { headers: {}, writeHead(status) { this.status = status; }, end() {} }; await w.shop.node({ method: "POST", url: "/agent/bell", headers: authorization ? { authorization } : {} }, res); return res.status; };
   return w;
 }
 
@@ -661,10 +664,13 @@ test("a reply the owner sends reaches the site at once, and only then", async t 
   await w.answer(sent.id, "Friday is fine.");
   const [u] = await rang(w.news);
   assert.equal(u.account, "me"); assert.equal(u.id, sent.id); assert.deepEqual(u.replies.map(r => r.text), ["Friday is fine."]);
-  assert.equal(w.bells[0].body, undefined, "a ring has no content");
+  const { header, claims } = decodeJwt(w.bells[0].body);
+  assert.deepEqual([header.typ, claims.aud, claims.events], ["secevent+jwt", w.shop.clientId, { [TASK_UPDATED]: { task: sent.id } }], "a ring says which Task, and nothing of what is in it");
+  assert.deepEqual(validate(draft("task-updated"), { header, claims }), []);
+  assert.deepEqual(Object.keys(claims).sort(), ["aud", "events", "iat", "iss", "jti", "sub"]); assert.ok(!Buffer.from(w.bells[0].body.split(".")[1], "base64url").includes("Friday")); assert.equal(w.bells[0].headers.authorization, undefined);
   // The same ring again, a ring nobody signed and none at all open nothing.
   const gets = w.toSite.length;
-  for (const a of [w.bells[0].headers.authorization, "Bearer a.b.c", undefined]) assert.equal(await w.ring(a), 401);
+  for (const a of [w.bells[0].body, "a.b.c", ""]) assert.deepEqual(await w.ring(a), [400, '{"err":"invalid_request"}']);
   assert.equal(w.news.length, 1); assert.equal(w.toSite.length, gets);
 });
 
@@ -701,4 +707,105 @@ test("a second reply right after a ring is not lost, and a page asking meanwhile
   await rang(w.news, 2);
   assert.equal(w.news.at(-1).replies.length, 3);
   assert.equal((await w.shop.replies("me", sent.id)).replies.length, 3);
+});
+
+test("no other token opens the site's address for events, and what is refused never says why (0009, 6)", async t => {
+  const w = await belled(t), sent = await w.shop.send("me", "Is it Friday?"); await w.answer(sent.id, "Friday is fine."); await rang(w.news);
+  const { header, claims } = decodeJwt(w.bells[0].body), keys = w.providerKeys, asked = w.toSite.length, sign = (change = {}, typ = "secevent+jwt") => signJwt(keys.current(), typ, { ...claims, iat: Math.floor(w.now() / 1000), jti: `j-${Math.random()}`, ...change });
+  const { signJwt } = await import("../../provider-kit/src/jose.mjs");
+  const bad = { "a call token's type": await sign({}, "agent-call+jwt"), "the type of the first draft": await sign({}, "agent-bell+jwt"), "another site": await sign({ aud: "https://other.example/.well-known/agent-client/client.json" }), "another person": await sign({ sub: "somebody" }), "too old": await sign({ iat: Math.floor(w.now() / 1000) - 91 }), "of the future": await sign({ iat: Math.floor(w.now() / 1000) + 120 }),
+    "another event": await sign({ events: { "urn:agent-handle:event:connection-revoked": {} } }), "two events": await sign({ events: { ...claims.events, "urn:agent-handle:event:connection-revoked": {} } }), "no event": await sign({ events: {} }), "no task": await sign({ events: { [TASK_UPDATED]: {} } }), "no jti": await sign({ jti: undefined }), "a key of nobody": await signJwt(kit.createKeyRing({ keys: [providerKey()], endorsements: [] }).current(), "secevent+jwt", { ...claims, jti: "x" }), "a changed byte": `${w.bells[0].body.slice(0, -4)}AAAA` };
+  assert.equal(header.alg, "ES256");
+  for (const [name, body] of Object.entries(bad)) assert.deepEqual(await w.ring(body), [400, '{"err":"invalid_request"}'], name);
+  assert.deepEqual(await w.ring(await sign(), "application/json"), [400, '{"err":"invalid_request"}'], "another type of body"); assert.equal(w.toSite.length, asked); assert.equal(w.news.length, 1);
+  assert.deepEqual(await w.ring(await sign()), [202, ""], "the same, well made");
+});
+
+// --- the version of the connection (2.1): what a site starts exists only under 0.2 -------------------
+const V01 = { versions: ["0.1"], allow: false }, NOTHING = ["suggestion", "site-proposal", "proposal", "ask", "site-no"];
+const nothing = async w => { for (const kind of NOTHING) assert.deepEqual(await w.store.list(kind, "a", 10), [], kind); assert.equal(w.runs.length, 0); assert.deepEqual(await w.waiting(), []); assert.deepEqual(await w.provider.asks?.list("a") ?? [], []); };
+/** What the site reads, without what differs in any two messages. */
+const read = ({ result }) => JSON.stringify(result.task, (k, v) => k === "id" ? "id" : k === "agent_reply_until" ? "time" : v);
+const versionOf = async w => (await w.store.get("connection", w.id)).value.version;
+
+test("both kits take the highest version they share, and fix it with the connection", async () => {
+  for (const [versions, version] of [[undefined, "0.2"], [["0.2", "0.1"], "0.2"], [["0.1", "0.9", "0.10"], "0.1"], [["0.2"], "0.2"], [["0.1"], "0.1"]]) {
+    const w = await open({ versions, allow: false });
+    try { assert.equal(await versionOf(w), version, String(versions)); assert.equal((await w.shop.connection("me")).version, version); } finally { w.close(); }
+  }
+});
+
+test("without a version in common nothing starts, and the person's provider is not even opened", async () => {
+  for (const versions of [["0.3"], ["1.0"], [], ["0.20"], "0.1"]) {
+    const w = await world({ versions });
+    try {
+      const r = await fetch(`${w.at}/agent/connect`, { method: "POST", redirect: "manual", headers: { origin: SITE, "x-account": "me", "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ handle: HANDLE }) });
+      assert.equal(r.headers.get("location")?.startsWith(ISSUER) ?? false, false, String(versions)); assert.deepEqual(await w.provider.connections.list("a"), []); assert.equal(await w.shop.connection("me"), null);
+    } finally { w.close(); }
+  }
+});
+
+test("under 0.1 a move creates nothing: right, wrong or of any kind, it is an ordinary message with the ordinary answer", async () => {
+  const answers = [], w = await open(V01), off = await open({ ...V01, experimental: {} });
+  try {
+    assert.equal(await versionOf(w), "0.1"); const ordinary = read(await w.raw()); assert.ok(!ordinary.includes("agent_move"));
+    const good = GOOD(), moves = { good, "with a tool that is not there": GOOD({ tool: "nope", arguments: {} }), "without options": { ...good, options: [] }, "not a move": 7, "of an unknown kind": { move: "pay" }, inform: { move: "inform", category: "orders", subject: "A-100" },
+      ask: { move: "ask", category: "delivery", subject: "A-100", summary: "When?", operation_id: "q", revision: 1, keep_until: later(DAY), expires_at: later(HOUR) }, withdraw: { move: "withdraw", operation_id: good.operation_id }, "too large": { ...good, summary: "x".repeat(30_000) } };
+    for (const x of [w, off]) for (const [name, move] of Object.entries(moves)) { const r = await x.raw(PROPOSED(move)); assert.equal(r.error, undefined, name); assert.equal(read(r), ordinary, name); answers.push(r); }
+    await w.provider.tick(); w.skip(DAY); await w.provider.tick(); await nothing(w); await nothing(off);
+    // The owner has the words, as an ordinary message, with nothing proposed beside them.
+    const { html } = await w.go(`/connections/messages/${answers[0].result.task.id}`); assert.ok(html.includes(TEXT)); assert.doesNotMatch(html, /proposed actions|Look at it and decide/);
+    // The same message under 0.2 does arrive, so what is tested above is the version and nothing else.
+    const now = await open(); try { await now.raw(PROPOSED(GOOD())); assert.equal((await now.waiting()).length, 1); assert.ok((await now.raw(PROPOSED(7))).error); } finally { now.close(); }
+  } finally { w.close(); off.close(); }
+});
+
+test("under 0.1 this kit sends no move, and the message without one still goes", async () => {
+  const w = await open(V01), sent = w.wire.length;
+  try {
+    for (const go of [() => w.propose(), () => w.ask(), () => w.shop.inform("me", { category: "orders", subject: "A-100", text: "It left." }), () => w.shop.withdraw("me", "op-1")]) await assert.rejects(go(), e => e.code === "not_supported" && /connect their agent again/.test(e.message));
+    assert.equal(w.wire.length, sent, "nothing was sent"); assert.equal((await w.shop.send("me", "Is it Friday?")).id.length > 0, true); await nothing(w);
+  } finally { w.close(); }
+});
+
+test("under 0.1 the owner can turn nothing on: no page, no signature and no list, and the screen says what to do", async () => {
+  const w = await open(V01), other = await open({ allow: false });
+  try {
+    assert.match((await w.go("/connections/")).html, /connect the site again/); assert.ok(!(await w.go("/connections/")).html.includes("/connections/playbook/"));
+    const page = await w.go(w.page); assert.equal(page.status, 400); assert.match(page.html, /earlier version.*connect the site again/s); assert.deepEqual(await w.provider.playbook.state("a", w.id), []);
+    // The form of a connection that may, sent to the one that may not.
+    const csrf = /name="csrf" value="([^"]*)"/.exec((await w.go("/connections/")).html)[1]; assert.equal((await w.go(`${w.page}/review`, { form: { csrf, m: ALL[0] } })).status, 400); assert.equal((await w.go(w.page, { form: { ...other.signed((await other.review()).html), csrf } })).status, 400);
+    assert.equal((await w.store.get("connection", w.id)).value.moves, undefined); await w.raw(PROPOSED(GOOD())); await nothing(w);
+  } finally { w.close(); other.close(); }
+});
+
+test("a connection of 0.1 that already had switches and a proposal waiting, from before the versions were apart, loses both", async () => {
+  const w = await open();
+  try {
+    await w.propose(); await w.ask(); const [p] = await w.waiting(), form = w.signed((await w.go(`/connections/proposals/${p.id}`)).html), had = await w.store.get("connection", w.id);
+    assert.equal(await w.store.replace("connection", w.id, had.version, { ...had.value, version: "0.1" }, { group: "a" }), true);
+    await w.go(`/connections/proposals/${p.id}`, { form }); assert.equal(w.runs.length, 0, "an approval signed before does not run it"); assert.deepEqual(await w.waiting(), []);
+    assert.equal(await w.isOn(), false); await w.raw(PROPOSED(GOOD())); assert.deepEqual(await w.waiting(), []);
+  } finally { w.close(); }
+});
+
+test("connecting again changes the version, starts with everything off, and going back leaves nothing of 0.2 to read", async () => {
+  const w = await open(V01);
+  try {
+    w.versions = undefined; await w.connect(); assert.equal(await versionOf(w), "0.2"); assert.equal(await w.isOn(), false, "a new version turns nothing on by itself");
+    await w.propose(); assert.deepEqual(await w.waiting(), []); await w.allow(); const asked = await w.ask(), [a] = await w.asks(); await w.lend(a.id, "20:30"); w.skip(MINUTE); await w.shop.replies("me", asked.id); assert.equal((await w.shop.lent("me"))[0].value, "20:30");
+    w.versions = ["0.1"]; await w.connect(); assert.equal(await versionOf(w), "0.1"); assert.equal(await w.isOn(), false);
+    const again = await w.raw(undefined, { body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "GetTask", params: { id: asked.id } }) }); if (again.result) assert.doesNotMatch(JSON.stringify(again.result), /agent_move|datum|artifacts|lent/); await w.propose().then(() => assert.fail("sent"), e => assert.equal(e.code, "not_supported"));
+  } finally { w.close(); }
+});
+
+test("under 0.1 the bell is silent, whatever both sides turned on, and the reply arrives by asking (0009)", async t => {
+  const news = [], w = await world({ versions: ["0.1"], experimental: BELL, site: { ...SITE_ON, experimental: BELL, onUpdate: u => news.push(u) } }); t.after(w.close); await w.connect();
+  const sent = await w.shop.send("me", "Is it Friday?"), path = `/connections/messages/${sent.id}`, csrf = /name="csrf" value="([^"]*)"/.exec((await w.go(path)).html)[1];
+  await w.go(`${path}/send`, { form: w.signed((await w.go(`${path}/review`, { form: { csrf, text: "Friday is fine." } })).html) }); await settled(); await settled(); await w.provider.tick();
+  assert.equal((w.bells ?? []).length, 0); assert.deepEqual(await w.store.list("bell", "a", 10), []); assert.equal(news.length, 0);
+  // A provider that rings all the same makes this site ask nothing.
+  const { signJwt } = await import("../../provider-kit/src/jose.mjs"), asked = w.toSite.length, c = (await w.store.get("connection", w.id)).value, body = await signJwt(w.providerKeys.current(), "secevent+jwt", { iss: ISSUER, aud: w.shop.clientId, sub: c.sub, iat: Math.floor(w.now() / 1000), jti: "j", events: { [TASK_UPDATED]: { task: sent.id } } });
+  assert.deepEqual(await w.ring(body), [400, '{"err":"invalid_request"}']); assert.equal(news.length, 0); assert.equal(w.toSite.length, asked);
+  w.skip(MINUTE); assert.deepEqual((await w.shop.replies("me", sent.id)).replies.map(r => r.text), ["Friday is fine."]);
 });

@@ -20,7 +20,9 @@ export async function runProvider(input, options = {}) {
   // Whatever a stranger's server answers, the run ends with a result.
   try { await provider(c, input, options, found); } catch (e) { c.lacks("published"); c.broke("4", "every answer has a shape that can be read", e); }
   if (options.connect) {
-    if (found.bound && found.meta && found.keys) await runConnection({ c, found, checkMessaging, ...options.connect });
+    const version = options.connect.profileVersion ?? "0.1", listed = [].concat(found.meta?.agent_profile_versions_supported ?? []).includes(version);
+    if (found.meta && !listed) { c.lacks("connection"); c.skip("2.1", "a connection with the version of --profile-version", `the provider does not list ${version}`); }
+    else if (found.bound && found.meta && found.keys) await runConnection({ c, found, checkMessaging, ...options.connect });
     else { c.lacks("connection"); c.skip("6", "a real connection", "what the provider publishes must be right first"); }
   }
   return { results: c.results, missing: c.missing, found };
@@ -127,6 +129,8 @@ async function checkIssuer(c, issuer, found) {
     found.meta = m;
     c.ok("4.2", "issuer is identical to the discovered issuer", m.issuer === issuer, `got ${m.issuer}`);
     c.shape("4.2", "provider metadata has the required members", "provider-metadata", m);
+    const versions = Array.isArray(m.agent_profile_versions_supported) ? m.agent_profile_versions_supported : [];
+    c.ok("2.1", "every version listed is written major.minor, and once", versions.length > 0 && new Set(versions).size === versions.length && versions.every(v => typeof v === "string" && /^(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(v)), JSON.stringify(m.agent_profile_versions_supported));
     const jwks = m.jwks_uri && await c.document("8.3", "jwks_uri", m.jwks_uri);
     if (jwks) {
       found.keys = jwks.json.keys;

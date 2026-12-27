@@ -1,8 +1,9 @@
 // From what a person typed to the provider that answers for it (sections 3, 4 and 10.1). Everything read here is hostile input.
 import { normalizeHandle } from "./handle.mjs";
 import { refuse } from "./errors.mjs";
+import { highestCommon } from "./versions.mjs";
 
-const VERSIONS = ["0.1"], OPENID = "http://openid.net/specs/connect/1.0/issuer", OWN = "urn:agent-handle:rel:issuer", CARD = "urn:agent-handle:rel:agent-card";
+const OPENID = "http://openid.net/specs/connect/1.0/issuer", OWN = "urn:agent-handle:rel:issuer", CARD = "urn:agent-handle:rel:agent-card";
 
 /** An https URL without credentials or a fragment, exactly as written. */
 export const isHttps = v => { try { const u = new URL(v); return typeof v === "string" && u.protocol === "https:" && !u.username && !u.password && !v.includes("#"); } catch { return false; } };
@@ -63,8 +64,8 @@ export function createDiscovery({ fetch }) {
 
   /** What the metadata of a provider must say (4.2), and what a site uses of it. */
   function profile(meta) {
-    const version = VERSIONS.find(v => has(meta.agent_profile_versions_supported, v));
-    if (!version) throw unfit("it does not speak this version of xAgentConnect");
+    const version = highestCommon(meta.agent_profile_versions_supported);
+    if (!version) throw unfit("it speaks no version of xAgentConnect that this site speaks");
     if (!["authorization_endpoint", "token_endpoint", "revocation_endpoint"].every(k => isHttps(meta[k])) || !has(meta.scopes_supported, "openid", "agent:inbox") ||
         !has(meta.code_challenge_methods_supported, "S256") || meta.client_id_metadata_document_supported !== true || meta.authorization_response_iss_parameter_supported !== true ||
         !has(meta.token_endpoint_auth_methods_supported, "private_key_jwt") || !has(meta.token_endpoint_auth_signing_alg_values_supported, "ES256") || !has(meta.id_token_signing_alg_values_supported, "ES256"))

@@ -4,6 +4,7 @@ import { sha256 } from "./jose.mjs";
 import { refuse, retryAfter, unavailable } from "./errors.mjs";
 import { IF_IGNORED, isSummary, isTool, MOST } from "./playbook.mjs";
 import { LENT } from "./lent.mjs";
+import { isV02 } from "./versions.mjs";
 
 const DAY = 24 * 3600_000, FLOOR = 30_000, CEILING = 3600_000, RING = 2000;
 
@@ -91,6 +92,8 @@ export function createInbox({ store, connections, oauth, trust, fetch, now, wait
   async function post(account, text, messageId, move, asked) {
     const held = await mine(account), more = move.operation_id ? { operationId: move.operation_id, ...(move.revision ? { revision: move.revision } : {}) } : {};
     if (!held.value.scopes.includes("agent:act")) throw refuse("no_actions", "This connection was made without actions.", { status: 409 });
+    // v0.1 says that a site message never creates a proposal, so nothing is even sent on a connection made under it.
+    if (!isV02(held.value)) throw refuse("not_supported", "This connection was made under a version without playbooks. Nothing was sent. The person has to connect their agent again.", { status: 409 });
     if (!await trust.takesMoves(held.value.iss)) throw refuse("not_supported", "This agent's provider does not read playbooks. Nothing was sent.", { status: 409 });
     try { return { ...await deliver(account, text, messageId, { [MOVE]: move }, asked), ...more }; }
     catch (e) { if (e.name === "SiteKitError") Object.assign(e, more); throw e; }

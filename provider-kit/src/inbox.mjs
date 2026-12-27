@@ -4,6 +4,7 @@ import { refuse } from "./sites.mjs";
 import { storable } from "./store.mjs";
 import { depth } from "./schema.mjs";
 import { readMove, STATE } from "./moves.mjs";
+import { isV02 } from "./versions.mjs";
 
 const DAY = 24 * 3600_000, MAX_BODY = 256 * 1024, MAX_TEXT = 20_000;
 const OTHER_A2A = ["SendStreamingMessage", "SubscribeToTask", "ListTasks", "CancelTask", "GetExtendedAgentCard"];
@@ -32,7 +33,7 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
       if (typeof p.id !== "string") return error(-32602, "id is required");
       if (!await limit(`poll:${held.connection}`, limits.polls)) return respond.empty(429, { "retry-after": "60" });
       const t = (await store.get("task", p.id))?.value;
-      return t && t.thread === c.thread ? answer({ result: await seen(p.id, t) }) : error(-32001, "Task not found");
+      return t && t.thread === c.thread ? answer({ result: await seen(p.id, t, c) }) : error(-32001, "Task not found");
     }
     if (PUSH.test(m.method)) return error(-32003, "Push notifications are not supported");
     if (OTHER_A2A.includes(m.method)) return error(-32004, "This operation is not supported");
@@ -47,31 +48,34 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
     if (parts.some(x => x.data !== undefined && depth(x.data, 33) > 32)) return error(-32602, "The data of a message may have 32 levels");
     const text = parts.map(x => typeof x.text === "string" ? x.text : JSON.stringify(x.data, null, 2)).join("\n\n");
     if ([...text].length > MAX_TEXT) return error(-32602, `A message may have ${MAX_TEXT} characters`);
-    // A move of the site's playbook (0007). Without the option the member is unknown, and ignored like any other.
-    let what; if (siteMoves) try { what = readMove(msg, body, c.act); } catch (e) { return error(-32602, e.message); }
+    // A move of the site's playbook (0007). Without the option, or on a connection of v0.1, the member is unknown and ignored
+    // like any other (2.1): right or wrong, whatever the owner allows, it is an ordinary message with the ordinary answer.
+    let what; if (siteMoves && isV02(c)) try { what = readMove(msg, body, c.act); } catch (e) { return error(-32602, e.message); }
     // The id comes from the messageId, so the same message can only ever be one task, also when it arrives twice at once.
     const id = sha256(`${c.thread}\n${msg.messageId}`), again = await store.get("task", id);
-    if (again) return answer({ result: { task: await seen(id, again.value) } });
+    if (again) return answer({ result: { task: await seen(id, again.value, c) } });
     // In this order, and stopping at the first: what one site sends in excess does not use up the owner's allowance.
     // No grant and no registrable domain gets more than half of it (7.1).
     for (const [key, max] of [[`send:${connectionId}`, limits.perConnection], [`send:${c.domain}:${c.ownerId}`, limits.perOwner / 2], [`send:${c.domain}`, limits.perDomain], [`send:${c.ownerId}`, limits.perOwner]])
       if (!await limit(key, max)) return respond.empty(429, { "retry-after": "60" });
     const t = { connection: connectionId, ownerId: c.ownerId, thread: c.thread, host: c.host, clientId: c.clientId, at: now(), until: now() + replyDays * DAY, text, replies: [], ...(what ? { move: what.move } : {}) };
-    if (!await store.create("task", id, t, taskOptions(t))) return answer({ result: { task: await seen(id, (await store.get("task", id)).value) } });
+    if (!await store.create("task", id, t, taskOptions(t))) return answer({ result: { task: await seen(id, (await store.get("task", id)).value, c) } });
     // Queued before the site is answered. The decision itself is not waited for.
     await standing?.received(id, t, text, !!what || parts.some(x => x.data !== undefined));
     // What a site starts disturbs nobody unless the owner turned that move on: siteMoves decides, after the answer.
     if (what) await siteMoves(id, { connection: connectionId, grantId, at: t.at }, what);
     else await emit({ type: "message", ownerId: c.ownerId, connectionId, messageId: id });
-    return answer({ result: { task: view(id, t) } });
+    return answer({ result: { task: view(id, t, c) } });
   }
 
   /** What the site sees. It never learns whether the owner read, ignored or refused something (7.2). */
-  const view = (id, t) => ({ id, status: { state: open(t) ? "TASK_STATE_WORKING" : "TASK_STATE_COMPLETED" }, metadata: { agent_reply_until: new Date(t.until).toISOString(), ...(t.move && siteMoves ? { [STATE]: "received" } : {}) },
+  const view = (id, t, c) => ({ id, status: { state: open(t) ? "TASK_STATE_WORKING" : "TASK_STATE_COMPLETED" }, metadata: { agent_reply_until: new Date(t.until).toISOString(), ...(t.move && siteMoves && isV02(c) ? { [STATE]: "received" } : {}) },
     ...(t.replies.length ? { artifacts: t.replies.map(r => ({ artifactId: r.id, parts: [{ text: r.text }], ...(r.ai ? { metadata: { agent_ai_generated: true } } : {}) })) } : {}) });
 
-  const seen = async (id, t) => {
-    const v = standing ? await standing.view(id, t, view(id, t)) : view(id, t);
+  /** c: the grant that asks. One of v0.1 gets a Task of v0.1, also for a message of an earlier grant (2.1). */
+  const seen = async (id, t, c) => {
+    if (!isV02(c)) return view(id, t, c);
+    const v = standing ? await standing.view(id, t, view(id, t, c)) : view(id, t, c);
     if (t.move !== "ask" || !lentOf) return v;
     const lent = await lentOf((await siteAsked(id))?.item); // what the owner lent, while it is lent
     return lent.length ? { ...v, artifacts: [...(v.artifacts ?? []), ...lent] } : v;

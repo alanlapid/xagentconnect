@@ -82,11 +82,24 @@ function references(root) {
 /** Reads the references of each tool whose schema is within the depth limit; a deeper one is reported for its depth. */
 const referencesOf = tools => tools.filter(t => depth(t?.inputSchema) <= 16).map(t => { try { return references(t.inputSchema); } catch { return { cycle: false, external: false }; } });
 
+const EVENTS = { "urn:agent-handle:event:connection-revoked": "0003", "urn:agent-handle:event:standing-permission-terminated": "0002", "urn:agent-handle:event:task-updated": "0009" };
+/** The one address for what a provider tells a site: proposals 0002, 0003 and 0009, drafts for v0.2. Only the document is read. */
+function events(c, m, u, keyed) {
+  const at = m.agent_events_url, takes = m.agent_events_accepted;
+  if (at === undefined && takes === undefined) return;
+  c.ok("0009", "agent_events_url is an https address of the client_id origin, without query, fragment or credentials", ownAddress(at, u), at);
+  if (takes === undefined) return;
+  if (!c.ok("0009", "agent_events_accepted is a list of event identifiers, each once", Array.isArray(takes) && takes.every(x => typeof x === "string" && x) && new Set(takes).size === takes.length, JSON.stringify(takes))) return;
+  c.ok("0009", "agent_events_accepted names only events of the proposals", takes.every(x => Object.hasOwn(EVENTS, x)), takes.filter(x => !Object.hasOwn(EVENTS, x)).join(" "), "WARN");
+  if (takes.includes("urn:agent-handle:event:connection-revoked")) c.ok("0003", "a site that takes connection-revoked uses private_key_jwt", keyed, "private_key_jwt not listed");
+}
+const ownAddress = (at, u) => typeof at === "string" && !/[?#]/.test(at) && URL.canParse(at) && new URL(at).origin === u.origin && u.protocol === "https:" && !new URL(at).username && !new URL(at).password;
+
 /** Proposal 0007, a draft for v0.2: only for a site that publishes a playbook. It covers the document, not the moves. */
 async function playbook(c, m, u, keyed) {
   const at = m.agent_playbook_url;
   if (at === undefined) return;
-  const here = typeof at === "string" && !/[?#]/.test(at) && URL.canParse(at) && new URL(at).origin === u.origin && u.protocol === "https:" && !new URL(at).username && !new URL(at).password;
+  const here = ownAddress(at, u);
   c.ok("0007", "agent_playbook_url has the client_id origin, without query, fragment or credentials", here, at);
   c.ok("0007", "a site with a playbook uses private_key_jwt", keyed, "private_key_jwt not listed");
   if (!here) return;
@@ -129,6 +142,7 @@ async function site(c, clientId, options) {
     c.ok("6.1", "site publishes a public ES256 key", publicEs256(jwks?.keys) && noPrivate(jwks?.keys), "no public P-256 key, or a private member");
   }
 
+  events(c, m, u, keyed);
   await playbook(c, m, u, keyed);
 
   const mcp = m.agent_actions_mcp_url;

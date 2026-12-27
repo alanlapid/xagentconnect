@@ -11,9 +11,9 @@ import { createOAuth } from "./oauth.mjs";
 import { createInbox } from "./inbox.mjs";
 import { actionProblems, createActions } from "./actions.mjs";
 import { createLent } from "./lent.mjs";
-import { createBell } from "./bell.mjs";
+import { createEvents, TASK_UPDATED } from "./events.mjs";
 import { known, playbookProblem } from "./playbook.mjs";
-import { DOOR_PATH, doorFor } from "./door.mjs";
+import { CONNECT_PATH, DOOR_PATH, doorFor } from "./door.mjs";
 import { SiteKitError, refuse, unavailable } from "./errors.mjs";
 
 export { ActionRefused } from "./actions.mjs";
@@ -77,7 +77,7 @@ function problems(o) {
 /**
  * options: see "The options" in README.md. Answers:
  *   node(req, res, next)     serves the kit's addresses, for node:http and Express. Without next, true if it answered
- *   connection(account)      { handle, issuer, scopes, connectedAt, suspended } or null
+ *   connection(account)      { handle, issuer, scopes, connectedAt, version, suspended } or null
  *   send, replies            messages to the agent
  *   inform, ask, propose, withdraw, lent, forget   the moves of your playbook. Only with experimental.playbook
  *   disconnect(account)      ends the connection here and at the provider
@@ -91,9 +91,9 @@ export function createSiteKit(options) {
     onError = (e, where) => console.error(`[xagentconnect] ${where}: ${e.message}`) } = options;
   const proofs = options.experimental?.approvalProofs || undefined;
   const receipts = !!options.experimental?.receipts;
-  const clientId = `${origin}/.well-known/agent-client/client.json`, redirectUri = `${origin}/agent/callback`, mcpUrl = origin + mcpPath, pageOrigin = local?.browserOrigin ?? origin;
+  const clientId = `${origin}/.well-known/agent-client/client.json`, redirectUri = `${origin}/agent/callback`, mcpUrl = origin + mcpPath, eventsUrl = `${origin}/agent/events`, pageOrigin = local?.browserOrigin ?? origin;
   const metadata = { client_id: clientId, client_name: name, redirect_uris: [redirectUri], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"],
-    token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}), ...(playbook ? { agent_playbook_url: `${origin}/.well-known/agent-client/playbook.json` } : {}), ...(proofs ? { agent_approval_proof: proofs } : {}), ...(receipts ? { agent_execution_receipts: ["execution-1"] } : {}), ...(options.experimental?.bell ? { agent_bell_url: `${origin}/agent/bell` } : {}) };
+    token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}), ...(playbook ? { agent_playbook_url: `${origin}/.well-known/agent-client/playbook.json` } : {}), ...(proofs ? { agent_approval_proof: proofs } : {}), ...(receipts ? { agent_execution_receipts: ["execution-1"] } : {}), ...(options.experimental?.bell ? { agent_events_url: eventsUrl, agent_events_accepted: [TASK_UPDATED] } : {}) };
   const jwks = { keys: keys.map(publicPart) };
 
   const door = options.experimental?.door ? doorFor({ origin, clientId }) : undefined;
@@ -116,7 +116,7 @@ export function createSiteKit(options) {
   const mcp = createActions({ store, connections, trust, now, clientId, url: mcpUrl, actions, proofs, receipts, signingKey: keys[0], onError, patience: options.patience });
   const lent = createLent({ store, connections, now });
   const inbox = createInbox({ store, connections, oauth, trust, fetch: fetcher, now, wait, actionProblem: mcp.problemOf, playbook, lent });
-  const ringing = options.experimental?.bell ? createBell({ store, connections, trust, now, clientId, url: `${origin}/agent/bell` }) : undefined;
+  const eventOf = options.experimental?.bell ? createEvents({ store, connections, trust, now, clientId }) : undefined;
 
   // --- HTTP ---------------------------------------------------------------------------------------------
   const cookie = local ? "xac-signin" : "__Host-xac-signin";
@@ -201,17 +201,22 @@ export function createSiteKit(options) {
   // For everybody alike: a playbook says what the site may start with any agent (proposal 0007).
   if (playbook) ROUTES["GET /.well-known/agent-client/playbook.json"] = (req, res) => json(res, 200, { ...playbook, client_id: clientId });
   // Public, and the same for everybody: looking for the door tells the site nothing about a person.
-  if (door) ROUTES[`GET ${DOOR_PATH}`] = (req, res) => json(res, 200, door.door);
+  if (door) {
+    ROUTES[`GET ${DOOR_PATH}`] = (req, res) => json(res, 200, door.door);
+    ROUTES[`GET ${CONNECT_PATH}`] = (req, res) => redirect(res, options.connectPage ?? "/agent/connect");
+  }
   if (!actions.length) delete ROUTES[`POST ${mcpPath}`];
-  // Answered before the look: the provider does not wait for your code, and a failure here is yours, not its.
-  if (ringing) ROUTES["POST /agent/bell"] = async (req, res) => {
-    let ring; try { ring = await ringing(req.headers.authorization); } catch (e) { onError(e, "bell"); }
-    if (!ring) return reply(res, 401, "");
-    reply(res, 204, "");
+  // The one address for what a provider tells this site. Answered before the look: the provider does not wait for your
+  // code, and a failure here is yours, not its. The answer to what is not accepted is one for every reason (RFC 8935, 2.3).
+  if (eventOf) ROUTES["POST /agent/events"] = async (req, res) => {
+    const body = (await read(req, 16 * 1024)).toString("utf8");
+    let event; try { event = await eventOf(req.headers["content-type"], body); } catch (e) { onError(e, "events"); }
+    if (!event) return json(res, 400, { err: "invalid_request" });
+    reply(res, 202, "");
     try {
-      const news = await inbox.rung(ring.held, ring.task);
+      const news = await inbox.rung(event.held, event.task);
       if (news) await onUpdate(news);
-    } catch (e) { onError(e, "bell"); }
+    } catch (e) { onError(e, "events"); }
   };
   const paths = new Set(Object.keys(ROUTES).map(k => k.split(" ")[1]));
 
@@ -267,7 +272,7 @@ export function createSiteKit(options) {
     node, providers, disconnect, tick, start, clientId, ...(door ? { poppyExtension: structuredClone(door.extension) } : {}), send: inbox.send, replies: inbox.replies, ...(playbook ? { ...inbox.moves, lent: lent.of, forget: lent.forget } : {}), unsettled: mcp.unsettled, settle: mcp.settle,
     async connection(who) {
       const v = (await connections.ofAccount(who))?.value;
-      return v ? { handle: v.handle, issuer: v.iss, scopes: v.scopes.filter(s => s !== "openid"), connectedAt: v.connectedAt, ...(proofs ? { approvalProof: !!v.approvalKey } : {}), suspended: suspendedNow(v, now()) ?? null } : null;
+      return v ? { handle: v.handle, issuer: v.iss, scopes: v.scopes.filter(s => s !== "openid"), connectedAt: v.connectedAt, version: v.version ?? "0.1", ...(proofs ? { approvalProof: !!v.approvalKey } : {}), suspended: suspendedNow(v, now()) ?? null } : null;
     },
   };
 }

@@ -95,13 +95,29 @@ is then <code>INCOMPLETE</code> at best.</p>
 only that can give a <code>PASS</code>.</strong> The checker becomes a
 small website and prints a link. You follow it for a few minutes: allow
 four connections with your passkey, answer one message and approve one
-action. Two messages arrive: answer the newest, which begins "Please
-reply with this text"; the other, "Length test", needs no answer.
-Meanwhile it checks codes and PKCE, client assertions, ID tokens,
-refresh and its repeats, reconnection, revocation (6), messages and
-replies (7), and the calls your provider signs, including what it does
-when an answer is lost (8). An inbox-only provider is not asked for the
-action.</p>
+action. Four messages arrive: answer the newest, which begins "Please
+reply with this text"; the others, one "Length test" and two "Version
+test", need no answer. Meanwhile it checks codes and PKCE, client
+assertions, ID tokens, refresh and its repeats, reconnection, revocation
+(6), messages and replies (7), and the calls your provider signs,
+including what it does when an answer is lost (8). An inbox-only
+provider is not asked for the action.</p>
+<p><strong>The version.</strong> The connection is made with version
+0.1, or with the draft 0.2 if you add
+<code>--profile-version 0.2</code>; the report says which in
+<code>profileVersion</code>. The version belongs to the connection
+(2.1). In v0.1 a site message never originates a proposal (8.2, rule 7),
+and <code>agent_move</code> of <a
+href="/../proposals/0007-site-playbook.md">proposal 0007</a> is an
+unknown member. So on a connection of 0.1 a message that carries one,
+well formed or not, must be answered like the message before it; a
+provider that marks it, or refuses the malformed one, applies the draft
+where it does not belong, and fails. On a connection of 0.2 with a
+provider that announces playbooks, the two answers of the proposal are
+expected instead. The run sees answers only: that nothing was prepared
+for the owner is for you to look at. What a provider publishes is also
+read for versions that are not written <code>major.minor</code> or are
+listed twice.</p>
 <p>A code is tried with a wrong PKCE verifier as its first use, and then
 without any <code>code_verifier</code>: PKCE is for every client type
 (6.1), and a provider that compares the verifier only when one is sent
@@ -299,7 +315,7 @@ run it:</p>
 <pre tabindex="0" role="region" aria-label="Example: The report (2)"><code>{
   &quot;report&quot;: &quot;xagentconnect-conformance&quot;,
   &quot;reportVersion&quot;: 1,
-  &quot;tool&quot;: { &quot;name&quot;: &quot;xac-check&quot;, &quot;version&quot;: &quot;0.6.0&quot; },
+  &quot;tool&quot;: { &quot;name&quot;: &quot;xac-check&quot;, &quot;version&quot;: &quot;0.7.0&quot; },
   &quot;specification&quot;: &quot;0.1&quot;,
   &quot;kind&quot;: &quot;provider&quot;,
   &quot;target&quot;: &quot;you@your-provider.example&quot;,
@@ -331,7 +347,15 @@ a repeated call was not seen) or <code>rate-limited</code> (the site
 kept answering <code>429</code>).</li>
 <li>Checks <code>0007/…</code> run only for a site that names a playbook
 (a draft for v0.2). They look at the shape of the document, not at every
-rule of the proposal, and not at any move.</li>
+rule of the proposal. The two <code>0007/…</code> checks of a provider
+run only with <code>--profile-version 0.2</code>.</li>
+<li>Checks <code>0009/…</code> and <code>0003/…</code> of a site read
+<code>agent_events_url</code> and <code>agent_events_accepted</code>, if
+it names them. No event is sent.</li>
+<li><code>profileVersion</code>, only with <code>--connect</code>, is
+the version of the connection that was made. <code>specification</code>
+stays <code>0.1</code>: a run with 0.2 also checks what v0.1 asks, plus
+what is named above, and says nothing else about the drafts.</li>
 <li><code>id</code> is the stable name of a check.
 <code>checks.json</code> lists those of a complete provider run;
 <code>name</code> and <code>detail</code> are for people.

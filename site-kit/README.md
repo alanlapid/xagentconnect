@@ -116,7 +116,7 @@ Off unless you pass `experimental: { bell: true }` and `onUpdate`. It is a [prop
 const agents = createSiteKit({ ..., experimental: { bell: true }, onUpdate: ({ account, id, replies, given }) => tellThePage(account) });
 ```
 
-A provider that supports it rings when your message has a reply or the person lent a datum. The kit checks the signature, asks the provider and calls `onUpdate`. Showing it in an open browser page is your side. Keep calling `replies` as before: a ring can be lost, and other providers do not ring. The kit answers the provider before your function runs, so it needs a server that keeps running.
+A provider that supports it rings at `/agent/events` when your message has a reply or the person lent a datum. It works on connections made under version 0.2 ([which one](#which-version)). The kit checks the signature, asks the provider and calls `onUpdate`. Showing it in an open browser page is your side. Keep calling `replies` as before: a ring can be lost, and other providers do not ring. The kit answers the provider before your function runs, so it needs a server that keeps running.
 
 ### A playbook (proposal 0007, a draft)
 
@@ -249,13 +249,17 @@ The kit answers at `/.well-known/agent-client/client.json`, `/agent/jwks.json`, 
 
 **To change the key**: `xac-site-keys add`, deploy, wait at least a day, `use <kid>`, deploy, and `remove` the old one later.
 
+## Which version
+
+The kit speaks `0.1` and `0.2`, takes the highest that the person's provider also announces, and keeps it for that connection: `agents.connection(account).version`. Without one in common the connection does not start. `0.2` is v0.1 plus drafts. The playbook and the bell work only under `0.2`: on a connection made under `0.1`, `inform`, `ask`, `propose` and `withdraw` fail with the code `not_supported` and send nothing, and you can still `send` a message. Someone who connected before has to connect again. Signed approvals and receipts work under both.
+
 ## The agent door (draft)
 
-Off unless you pass `experimental: { door: true }`. It is a [draft](../proposals/draft-agent-door.md), not part of v0.1. It lets a person's agent find out, without opening your pages, that your site takes connections.
+Off unless you pass `experimental: { door: true }`. It is a [proposal for v0.2](../proposals/0012-door-without-button.md), not part of v0.1. It lets a person's agent find out, without opening your pages, that your site takes connections.
 
 ```js
 const agents = createSiteKit({ ..., experimental: { door: true }, connectPage: "/account/agent" }); // your page with the button
-// every door leads to https://your-site/agent/connect; the kit sends people on to connectPage
+// every door leads to https://your-site/.well-known/agent-client/connect; the kit sends people on to connectPage
 ```
 
 The kit then serves `/.well-known/xagentconnect.json`. If you already publish a `poppy.json` of the Personal Agent Protocol, also add `agents.poppyExtension` to its `extensions`. The page at `connectPage` must never take the agent's address from its own URL, and should let a person who is signed out sign in and come back.

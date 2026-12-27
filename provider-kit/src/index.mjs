@@ -8,7 +8,8 @@ import { PAGE_SCRIPT, readCreated, statementChallenge, verifyAssertion } from ".
 import { createPages, STYLE } from "./pages.mjs";
 import { createSites, refuse } from "./sites.mjs";
 import { createConnections } from "./connections.mjs";
-import { createOAuth, VERSIONS } from "./oauth.mjs";
+import { createOAuth } from "./oauth.mjs";
+import { VERSIONS } from "./versions.mjs";
 import { createInbox } from "./inbox.mjs";
 import { createActions } from "./actions.mjs";
 import { createEvents } from "./events.mjs";
@@ -65,7 +66,7 @@ function problems(o) {
     let a, b; try { a = new URL(from); b = new URL(to); } catch { /* reported */ }
     need(a?.protocol === "https:" && b?.protocol === "http:" && /^(127\.0\.0\.1|([a-z0-9-]+\.)*localhost)$/.test(b.hostname), `local.origins: ${from} must be an https origin that points to this machine`);
   }
-  if (o.standing) list.push(...standingProblems(o.standing, VERSIONS));
+  if (o.standing) list.push(...standingProblems(o.standing));
   return list;
 }
 
@@ -191,12 +192,11 @@ export function createProvider(options) {
   const base = { path, store, issuer, name, now, keys, sites, connections, agents, auth, pages, respond, limit, limitVisitor, limits, inboxUrl, resourceMetadata, inboxOnly, local: map, verify, emit, csrf, onError, draft,
     subjectKey: derive("sub"), fetch: fetcher, experimental, replyDays: 14, keepDays: options.keepDays ?? 30, allowTool: options.allowTool ?? (() => true) };
   // Standing permissions (proposal 0002) exist only when they are asked for. Without them nothing below changes.
-  const versions = options.standing ? [...VERSIONS, options.standing.version] : VERSIONS;
   const bell = experimental.bell ? createBell(base) : undefined;
   Object.assign(base, { bell });
-  const standing = options.standing && createStanding({ ...base, deliveryKey: derive("standing replies"), rpId, origin: pageOrigin, versions: [options.standing.version] }, options.standing);
+  const standing = options.standing && createStanding({ ...base, deliveryKey: derive("standing replies"), rpId, origin: pageOrigin }, options.standing);
   const standingPages = standing && createStandingPages({ path, now, pages, respond, standing, connections, csrf, topics: options.standing.topics });
-  Object.assign(base, { versions, standing });
+  Object.assign(base, { standing });
   const moves = experimental.playbook ? createMoves(base) : undefined, asks = moves && createAsks({ ...base, moves });
   const actions = createActions({ ...base, moves, asks });
   const oauth = createOAuth(base), inbox = createInbox({ ...base, ...(moves ? { siteMoves: actions.siteMoves, siteAsked: actions.siteAsked, lentOf: asks.lentOf } : {}) }), revocations = createRevocations({ ...base, approvalsOf: actions.approvalsOf });
@@ -208,7 +208,7 @@ export function createProvider(options) {
     token_endpoint_auth_methods_supported: ["private_key_jwt", "none"], token_endpoint_auth_signing_alg_values_supported: ["ES256"],
     revocation_endpoint_auth_methods_supported: ["private_key_jwt", "none"], revocation_endpoint_auth_signing_alg_values_supported: ["ES256"],
     // OpenID Connect Discovery asks for RS256 in this list. Sites must register ES256 (section 5), so it is never used.
-    id_token_signing_alg_values_supported: ["ES256", "RS256"], agent_profile_versions_supported: versions, ...(standing ? { agent_standing_replies_supported: true } : {}),
+    id_token_signing_alg_values_supported: ["ES256", "RS256"], agent_profile_versions_supported: VERSIONS, ...(standing ? { agent_standing_replies_supported: true } : {}),
     ...(keys.endorsements().length ? { agent_key_endorsements: keys.endorsements() } : {}),
     // Drafts for v0.2: optional members, which a v0.1 site ignores (2.1).
     ...(experimental.approvalProofs ? { agent_approval_proofs_supported: ["webauthn-1"] } : {}), ...(experimental.receipts ? { agent_execution_receipts_supported: ["execution-1"] } : {}), ...(experimental.revocationNotices ? { agent_revocation_notices_supported: true } : {}), ...(moves ? { agent_playbook_versions_supported: [PLAYBOOK] } : {}), ...(bell ? { agent_bell_supported: true } : {}) });

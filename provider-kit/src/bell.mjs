@@ -1,21 +1,23 @@
-// The doorbell (proposal 0009, a draft for v0.2; only with experimental.bell): when a Task of a site has something new
-// to read, the provider says so at once, and the site asks with GetTask as always. A ring carries no content. It is rung
+// The doorbell (proposal 0009, a draft for v0.2; only with experimental.bell, and on connections made under 0.2): when a
+// Task of a site has something new to read, the provider says so at once, and the site asks with GetTask as always. A ring
+// is a Security Event Token at the site's one address for events. It carries no content, only which Task. It is rung
 // only for what the site may read anyway, a reply the owner authorized or a datum the owner lent, never for a refusal.
 // One lost ring loses nothing: the site still polls (7.2).
 import { random, signJwt } from "./jose.mjs";
 import { createQueue } from "./queue.mjs";
+import { EVENT } from "./sites.mjs";
+import { isV02 } from "./versions.mjs";
 
 const SECOND = 1000, WAITS = [5 * SECOND, 30 * SECOND, 300 * SECOND];
 
 export function createBell({ store, issuer, now, keys, sites, connections, fetch, onError }) {
   async function send(job) {
     const c = (await connections.get(job.connection))?.value;
-    if (!connections.live(c) || c.grantId !== job.grantId) return; // the connection ended: nothing to say to anybody
+    if (!connections.live(c) || c.grantId !== job.grantId || !isV02(c)) return; // the connection ended: nothing to say to anybody
     const url = (await sites.site(c.clientId)).bellUrl; if (!url) return;
-    const t = Math.floor(now() / 1000);
-    const token = await signJwt(keys.current(), "agent-bell+jwt", { iss: issuer, aud: c.clientId, sub: c.sub, iat: t, exp: t + 60, jti: random(18), htm: "POST", htu: new URL(url).href, task: job.task });
+    const body = await signJwt(keys.current(), "secevent+jwt", { iss: issuer, aud: c.clientId, sub: c.sub, iat: Math.floor(now() / 1000), jti: random(18), events: { [EVENT.task]: { task: job.task } } });
     let r;
-    try { r = await fetch(url, { method: "POST", headers: { authorization: `Bearer ${token}` }, timeout: 5 * SECOND, limit: 1024 }); }
+    try { r = await fetch(url, { method: "POST", body, headers: { "content-type": "application/secevent+jwt", accept: "application/json" }, timeout: 5 * SECOND, limit: 1024 }); }
     catch (e) { if (e.code === "too_large") return; throw e; } // it answered, with more than anybody asked for
     if (r.status < 200 || r.status > 299) throw new Error(`the site answered ${r.status}`);
   }
@@ -33,7 +35,7 @@ export function createBell({ store, issuer, now, keys, sites, connections, fetch
   async function ring(connection, task) {
     try {
       const c = (await connections.get(connection))?.value;
-      if (!c) return;
+      if (!isV02(c)) return;
       const id = random(18);
       await queue.add(id, { connection, grantId: c.grantId, ownerId: c.ownerId, task, attempt: 1 });
       queue.run(id).catch(e => onError(e, "bell")); // tick() does it if this process stops

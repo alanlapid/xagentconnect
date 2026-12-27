@@ -24,10 +24,10 @@ const schema = name => JSON.parse(readFileSync(new URL(`../../drafts/v0.2/schema
 const fits = (name, value) => assert.deepEqual(validate(schema(name), value), [], name), decoded = jws => { const { header, claims } = decodeJwt(jws); return { header, claims }; };
 const publicPart = ({ kty, crv, x, y, kid }) => ({ kty, crv, x, y, kid, alg: "ES256", use: "sig" });
 
-function world({ experimental = ALL, offers = { agent_approval_proof: "required", agent_execution_receipts: ["execution-1"], agent_revocation_url: `${SITE}/agent/revoked` }, inboxOnly } = {}) {
+function world({ experimental = ALL, offers = { agent_approval_proof: "required", agent_execution_receipts: ["execution-1"], agent_revocation_url: `${SITE}/agent/revoked` }, inboxOnly, version = "0.1" } = {}) {
   let clock = 0; const now = () => Date.now() + clock, account = passkey(), forSite = passkey(), key = newKey(), store = createMemoryStore({ now }), events = [], errors = [], keys = createKeyRing({ keys: [newKey()], endorsements: [] }, { now });
   const agent = { id: "1", ownerId: "a", handle: HANDLE, discoverable: true };
-  const site = { offers, key, tools: [structuredClone(TOOL)], down: false, ledger: createLedger({ clientId: CLIENT, key, now, proofRequired: offers.agent_approval_proof === "required" }), calls: [], notices: [], runs: 0,
+  const site = { offers, key, tools: [structuredClone(TOOL)], down: false, ledger: createLedger({ clientId: CLIENT, key, now, proofRequired: offers.agent_approval_proof === "required" }), calls: [], notices: [], at: [], runs: 0,
     act: async (args, step) => { step.commit(); site.runs++; return { result: { content: [{ type: "text", text: "Sent." }] }, recipients: [{ kind: "email", value: args.to }], reference: "inv-1" }; } };
   const answer = (status, json, text = JSON.stringify(json) ?? "", type = "application/json", headers = {}) => ({ status, headers: new Headers({ "content-type": type, ...headers }), text, json, size: 1 });
   async function net(url, init = {}) {
@@ -36,7 +36,8 @@ function world({ experimental = ALL, offers = { agent_approval_proof: "required"
     if (path.endsWith("client.json")) return answer(200, { client_id: CLIENT, client_name: "Shop", redirect_uris: [`${SITE}/back`], token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${SITE}/jwks.json`, agent_actions_mcp_url: `${SITE}/mcp`, ...site.offers });
     if (path === "/playbook.json") return answer(200, undefined, JSON.stringify({ playbook_version: "1", client_id: CLIENT, sector: "shops", objective: "Paid on time.", moves: [{ move: "propose", category: "invoices", title: "Propose to send an invoice", reason: "You have an invoice", tools: ["send_invoice"] }] }));
     if (path === "/jwks.json") return answer(200, { keys: [publicPart(site.key)] });
-    if (path === "/agent/revoked") {
+    if (["/agent/revoked", "/agent/events"].includes(path)) {
+      site.at.push(path);
       site.notices.push(init.body); if (site.onNotice) { const r = await site.onNotice(init.body); if (r) return answer(r.status, undefined, r.body ?? "", r.type, r.headers); }
       const r = await site.ledger.notice(init.body, async () => keys.jwks()); return answer(r.status, undefined, r.body, r.type, r.headers);
     }
@@ -59,7 +60,7 @@ function world({ experimental = ALL, offers = { agent_approval_proof: "required"
   const signed = (html, by, flags) => ({ ...fields(html), decision: "approve", assertion: by.get(options(html, "passkey"), ISSUER, flags) });
   const made = (html, by = forSite, flags) => ({ ...fields(html), decision: "approve", created: by.create(options(html, "site-passkey"), ISSUER, flags) });
   const tokens = form => (async () => { const t = Math.floor(now() / 1000), client_assertion = await signJwt(createKeyRing({ keys: [site.key] }).current(), "client-authentication+jwt", { iss: CLIENT, sub: CLIENT, aud: ISSUER, jti: randomUUID(), iat: t, exp: t + 60 }); return JSON.parse((await go("/token", { form: { client_id: CLIENT, client_assertion_type: "urn:ietf:params:oauth:client-assertion-type:jwt-bearer", client_assertion, ...form } })).html); })();
-  const open = async () => { const verifier = random(), q = new URLSearchParams({ response_type: "code", client_id: CLIENT, redirect_uri: `${SITE}/back`, scope: "openid agent:inbox agent:act", resource: `${ISSUER}/agents/${HANDLE}/a2a`, login_hint: HANDLE, agent_profile_version: "0.1", state: "s", nonce: "n", code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256" }); return { verifier, page: (await go(`/authorize?${q}`)).html }; };
+  const open = async () => { const verifier = random(), q = new URLSearchParams({ response_type: "code", client_id: CLIENT, redirect_uri: `${SITE}/back`, scope: "openid agent:inbox agent:act", resource: `${ISSUER}/agents/${HANDLE}/a2a`, login_hint: HANDLE, agent_profile_version: version, state: "s", nonce: "n", code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256" }); return { verifier, page: (await go(`/authorize?${q}`)).html }; };
   async function connect() {
     const { verifier, page } = await open(); let r = await go("/connections/consent", { form: signed(page, account) });
     if (/data-site-passkey/.test(r.html)) r = await go("/connections/consent/passkey", { form: made(r.html) });
@@ -83,7 +84,7 @@ test("off by default: the metadata, the ID token, the call and the screens are t
 });
 
 test("0007 with 0001 and 0004: the site's own proposal is signed with the passkey of that site, and the record says who proposed it", async () => {
-  const w = world({ experimental: { ...ALL, playbook: true }, offers: { agent_approval_proof: "required", agent_execution_receipts: ["execution-1"], agent_revocation_url: `${SITE}/agent/revoked`, agent_playbook_url: `${SITE}/playbook.json` } }), { access_token } = await w.connect(), [c] = await w.provider.connections.list("a"), page = `/connections/playbook/${c.id}`;
+  const w = world({ version: "0.2", experimental: { ...ALL, playbook: true }, offers: { agent_approval_proof: "required", agent_execution_receipts: ["execution-1"], agent_revocation_url: `${SITE}/agent/revoked`, agent_playbook_url: `${SITE}/playbook.json` } }), { access_token } = await w.connect(), [c] = await w.provider.connections.list("a"), page = `/connections/playbook/${c.id}`;
   assert.deepEqual(w.provider.metadata().agent_playbook_versions_supported, ["1"]); assert.equal((await w.go(page, { form: w.signed((await w.go(`${page}/review`, { form: { ...w.fields((await w.go(page)).html), m: "propose:invoices" } })).html, w.account) })).status, 303); w.tick(1);
   const send = to => w.provider.fetch(new Request(`${ISSUER}/agents/${HANDLE}/a2a`, { method: "POST", headers: { authorization: `Bearer ${access_token}`, "a2a-version": "1.0", "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "SendMessage",
     params: { message: { messageId: to, role: "ROLE_USER", parts: [{ text: "Shall we send it?" }], metadata: { agent_move: { move: "propose", category: "invoices", operation_id: "op-1", revision: 1, subject: "inv-1", summary: "Shall we send it?", expires_at: "2100-01-01T00:00:00Z", if_ignored: "nothing_changes", options: [{ option_id: "a", tool: "send_invoice", arguments: { to: "eve@example.org" } }, { option_id: "b", tool: "send_invoice", arguments: { to } }] } } } } }) }));
@@ -274,6 +275,31 @@ test("0003: a stop between writing the notice and the end, an erased person, and
   await w.store.create("notice", "kept", { id: "kept", connection: c.id, grantId: held.grantId, clientId: CLIENT, sub: held.sub, ref: held.ref, ownerId: "a", endedAt: w.now(), attempt: 1 }, { at: w.now() + 1 }); const v = await w.store.get("connection", c.id); await w.store.replace("connection", c.id, v.version, { ...v.value, endedAt: w.now() }, { group: "a" }); await w.tick(SECOND); assert.equal(w.site.notices.length, 1); assert.equal(w.site.ledger.connectionOf(ISSUER, claims.sub), undefined);
   const gone = world(); await gone.connect(); gone.site.down = true; await gone.provider.eraseOwner("a"); await new Promise(done => setTimeout(done, 20)); gone.site.down = false; await gone.tick(HOUR); assert.equal(gone.site.notices.length >= 1, true, "the site is still told"); assert.deepEqual(await gone.provider.connections.ended("a"), []); assert.deepEqual(await gone.store.list("revocation", "a"), []);
   const inbox = world({ inboxOnly: true, offers: { agent_revocation_url: `${SITE}/agent/revoked` } }); assert.equal(inbox.provider.metadata().agent_approval_proofs_supported, undefined); await inbox.connect(); await inbox.end(); assert.equal((await inbox.ended()).state, "stopped");
+});
+
+test("0002, 0003 and 0009 share one address: each kind goes there only if the site lists it, and the address 0003 had before still works", async () => {
+  const REVOKED = "urn:agent-handle:event:connection-revoked", STANDING = "urn:agent-handle:event:standing-permission-terminated", TASK = "urn:agent-handle:event:task-updated", one = `${SITE}/agent/events`, old = `${SITE}/agent/revoked`;
+  const urls = async (offers, methods) => { const w = world({ offers: { agent_approval_proof: undefined, ...offers, ...(methods ? { token_endpoint_auth_methods_supported: methods } : {}) } }), { createSites } = await import("../src/sites.mjs");
+    const s = await createSites({ store: createMemoryStore(), now: Date.now, limit: async () => true, onError() {}, issuer: ISSUER, registrableDomain: h => h, blocked: () => false, fetch: async () => ({ status: 200, headers: new Headers({ "content-type": "application/json" }), json: { client_id: CLIENT, redirect_uris: [`${SITE}/back`], id_token_signed_response_alg: "ES256", jwks_uri: `${SITE}/jwks.json`, token_endpoint_auth_methods_supported: ["private_key_jwt"], ...w.site.offers } }) }).site(CLIENT); return [s.revocationUrl, s.bellUrl]; };
+  const none = undefined;
+  for (const [offers, expected] of [
+    [{ agent_events_url: one, agent_events_accepted: [REVOKED, TASK, STANDING] }, [one, one]], [{ agent_events_url: one, agent_events_accepted: [TASK] }, [none, one]], [{ agent_events_url: one, agent_events_accepted: [REVOKED] }, [one, none]],
+    [{ agent_events_url: one }, [none, none]], [{ agent_events_url: one, agent_events_accepted: [] }, [none, none]], [{ agent_events_url: one, agent_events_accepted: ["urn:x", 7, null] }, [none, none]], [{ agent_events_url: one, agent_events_accepted: null }, [none, none]],
+    [{ agent_revocation_url: old }, [old, none]], [{ agent_events_url: one, agent_events_accepted: [REVOKED], agent_revocation_url: old }, [one, none]], [{ agent_events_url: one, agent_events_accepted: [TASK], agent_revocation_url: old }, [old, one]],
+    [{ agent_events_accepted: [REVOKED, TASK] }, [none, none]], [{ agent_bell_url: one }, [none, none]],
+    ...["https://evil.example/x", "http://shop.example/x", "https://me@shop.example/x", `${one}?a=1`, `${one}#`, "/agent/events", 7, null, [one]].map(bad => [{ agent_events_url: bad, agent_events_accepted: [REVOKED, TASK] }, [none, none]]) ]) assert.deepEqual(await urls(offers), expected, JSON.stringify(offers));
+  assert.deepEqual(await urls({ agent_events_url: one, agent_events_accepted: [REVOKED, TASK] }, ["none"]), [none, one], "a site without a key cannot sign the acknowledgement");
+  for (const [version, offers, at] of [["0.1", { agent_events_url: one, agent_events_accepted: [REVOKED], agent_revocation_url: old }, "/agent/events"], ["0.2", { agent_events_url: one, agent_events_accepted: [REVOKED] }, "/agent/events"], ["0.2", { agent_revocation_url: old }, "/agent/revoked"]]) {
+    const w = world({ version, offers }), { claims } = await w.connect(); assert.equal(typeof claims.agent_connection, "string"); await w.end(); assert.deepEqual(w.site.at, [at]); assert.equal((await w.ended()).state, "stopped");
+  }
+  const w = world({ offers: { agent_events_url: one } }), { claims } = await w.connect(); assert.equal(claims.agent_connection, undefined); await w.end(); await w.tick(HOUR); assert.deepEqual(w.site.at, []); assert.equal((await w.ended()).state, "not_told");
+});
+
+test("0001, 0003 and 0004 work the same under 0.1 and under 0.2: they relax no rule of v0.1", async () => {
+  for (const version of ["0.1", "0.2"]) {
+    const w = world({ version }), { claims } = await w.connect(); assert.equal((await w.provider.connections.list("a")).length, 1); assert.ok(claims.agent_approval_key && claims.agent_connection, version);
+    const { id } = await w.approve(), { receipt } = await w.proposal(id); assert.equal(receipt.state, "valid", version); assert.equal(w.site.runs, 1); await w.end(); assert.equal((await w.ended()).state, "already_executed", version);
+  }
 });
 
 test("readAck refuses statuses that contradict each other", async () => {

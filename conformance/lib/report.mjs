@@ -1,5 +1,5 @@
 // The checker's machine-readable report. The format is described in ../README.md and in ../report.schema.json.
-export const REPORT_VERSION = 1, TOOL = { name: "xac-check", version: "0.6.0" };
+export const REPORT_VERSION = 1, TOOL = { name: "xac-check", version: "0.7.0" };
 
 /** A stable name for a check: its section and its words. Numbers of a list ("page 2") are left out. */
 export const resultId = (section, name) => `${section}/${name.toLowerCase().replace(/\b(endorsement|page) \d+/g, "$1").replace(/\([^)]*\)/g, m => /^\((should|ruled)/.test(m) ? "" : m).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 90)}`;
@@ -21,12 +21,12 @@ const STATEMENT = {
 const EXIT = { pass: 0, fail: 1, incomplete: 3, unreachable: 4 };
 export const exitCode = r => EXIT[r.verdict];
 
-/** missing: the parts that did not run. notChecked: what this tool never checks. */
-export function report({ kind, target, provider, results, missing, notChecked, map, startedAt }) {
+/** profileVersion: the version the connection of --connect was asked for with. missing: the parts that did not run. notChecked: what this tool never checks. */
+export function report({ profileVersion, kind, target, provider, results, missing, notChecked, map, startedAt }) {
   const of = s => results.filter(r => r.status === s), failed = of("FAIL");
   const verdict = failed.length ? (failed.every(r => r.error === "unreachable") ? "unreachable" : "fail") : missing.length || !results.length ? "incomplete" : "pass";
   return {
-    report: "xagentconnect-conformance", reportVersion: REPORT_VERSION, tool: TOOL, specification: "0.1",
+    report: "xagentconnect-conformance", reportVersion: REPORT_VERSION, tool: TOOL, specification: "0.1", ...(profileVersion ? { profileVersion } : {}),
     kind, target, ...(provider ? { provider } : {}),
     startedAt: new Date(startedAt).toISOString(), finishedAt: new Date().toISOString(),
     // local: at least one origin was sent to another address with --map, so nothing here is about the public internet

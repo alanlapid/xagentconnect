@@ -20,7 +20,7 @@ const OTHER = { name: "clear_note", title: "Clear the note", description: "Clear
  * c: the checker's context. found: what discovery found. site: this website's origin on the wire; browser: where the person's
  * browser finds it. browserOf(url): where the browser finds an address of the provider. say(line): progress for the terminal.
  */
-export async function runConnection({ c, found, checkMessaging, site, browser, browserOf, port, say, pollEvery = 30_000, patience = 15 * 60_000, onReady }) {
+export async function runConnection({ c, found, checkMessaging, site, browser, browserOf, port, say, pollEvery = 30_000, patience = 15 * 60_000, onReady, profileVersion = "0.1" }) {
   const pair = generateKeyPairSync("ec", { namedCurve: "P-256" }), kid = rand(9);
   const privateJwk = { ...pair.privateKey.export({ format: "jwk" }), kid }, publicJwk = { ...pair.publicKey.export({ format: "jwk" }), kid, alg: "ES256", use: "sig" };
   const { handle, issuer, meta, inbox, rpc } = found, REDIRECT = `${site}/agent/callback`, MCP_URL = `${site}/mcp`;
@@ -142,7 +142,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
 
   const request = (id, change = {}) => {
     const tx = { verifier: rand(), state: rand(), nonce: rand() };
-    const q = { response_type: "code", client_id: id, redirect_uri: REDIRECT, scope: `openid agent:inbox${actions ? " agent:act" : ""}`, resource: inbox, login_hint: handle, agent_profile_version: "0.1", state: tx.state, nonce: tx.nonce,
+    const q = { response_type: "code", client_id: id, redirect_uri: REDIRECT, scope: `openid agent:inbox${actions ? " agent:act" : ""}`, resource: inbox, login_hint: handle, agent_profile_version: profileVersion, state: tx.state, nonce: tx.nonce,
       code_challenge: createHash("sha256").update(tx.verifier).digest("base64url"), code_challenge_method: "S256", ...change };
     const u = new URL(browserOf(meta.authorization_endpoint)); for (const [k, v] of Object.entries(q)) if (v !== undefined) u.searchParams.set(k, v);
     return { ...tx, url: u.href };
@@ -212,6 +212,24 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     return { tx, r: await exchange(tx, CLIENT) };
   }
   const dead = async (token, name, section = "6.5") => { const r = await rpc("GetTask", { id: randomUUID() }, token); c.ok(section, name, r.status === 401, `status ${r.status}; expected 401`); };
+  /**
+   * The version belongs to the grant (2.1). A site that starts something, proposal 0007, is a thing of 0.2: in v0.1 a site
+   * message never originates a proposal (8.2, rule 7), and the member that carries it is one more unknown member. So under
+   * 0.1, or without that proposal, a good and a bad one get what an ordinary message got. Only the answer is seen here.
+   */
+  async function moves(live, plain, ordinary) {
+    const send = move => { const p = plain("Version test. No answer needed."); p.message.metadata = { agent_move: move }; return rpc("SendMessage", p, live.access); };
+    const good = await send({ move: "inform", category: "check", subject: "check" }), bad = await send({ move: "none-of-these" });
+    const known = profileVersion !== "0.1" && [].concat(meta.agent_playbook_versions_supported ?? []).includes("1") && live.scope.includes("agent:act");
+    const got = r => `status ${r.status}, code ${r.json?.error?.code}, metadata ${Object.keys(r.json?.result?.task?.metadata ?? {}).join(" ")}`;
+    if (known) {
+      c.ok("0007", "a message with a well-formed agent_move is answered with agent_move_state received", good.json?.result?.task?.metadata?.agent_move_state === "received", got(good));
+      return c.ok("0007", "a message with a malformed agent_move gets -32602", bad.json?.error?.code === -32602, got(bad));
+    }
+    const shown = t => JSON.stringify([t?.status?.state, Object.keys(t?.metadata ?? {}).sort(), t?.artifacts?.length ?? 0]), same = r => !!r.json?.result?.task && shown(r.json.result.task) === shown(ordinary);
+    c.ok("2.1", "on this connection a message with an agent_move is answered like any other", same(good), got(good));
+    c.ok("2.1", "on this connection a message with a malformed agent_move is answered like any other", same(bad), got(bad));
+  }
   /** Runs a part. One that is skipped or breaks is reported, named as missing, and does not stop the rest. */
   async function part(name, title, fn) {
     try { return await fn(); }
@@ -276,6 +294,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       const plain = text => ({ message: { messageId: randomUUID(), role: "ROLE_USER", parts: [{ text }] }, configuration: { returnImmediately: true } });
       const long = await rpc("SendMessage", plain(`Length test. No answer needed. ${"ñ".repeat(4000)}`.slice(0, 4000)), live.access);
       c.ok("7.1", "a message of 4,000 characters is accepted", !!long.json?.result?.task, `status ${long.status}, code ${long.json?.error?.code}`);
+      await moves(live, plain, long.json?.result?.task);
       sent = await checkMessaging(c, found, live.access, `Please reply with this text: ${word}. It is a step of the xAgentConnect conformance check.`);
       if (!sent) throw new Skipped("the inbox did not take a message");
       sent.word = word;

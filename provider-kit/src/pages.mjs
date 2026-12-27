@@ -1,6 +1,7 @@
 // The owner's pages: consent, messages, replies, approvals, connections. Rendered here, from data the kit trusts.
 // Text from a site is always inert, labelled with the site's host, and never interpreted (sections 7.2, 8.2, 8.4).
 import { MOST } from "./playbook.mjs";
+import { isV02 } from "./versions.mjs";
 
 export const esc = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -72,7 +73,7 @@ ${standing ? `<p><a href="${path}/standing">Standing replies</a></p>` : ""}
 <h2>Actions</h2>${proposals.length ? `<table>${proposals.map(p => `<tr><td><a href="${path}/proposals/${esc(p.id)}">${esc(p.tool)}</a> at ${esc(p.host)}${p.from === "site" ? "<br><small>Proposed by the site, not by you</small>" : ""}</td><td>${esc(p.say)}</td></tr>`).join("")}</table>` : "<p class=\"soft\">None.</p>"}${asks?.length ? `
 <h2>Questions of sites</h2><table>${asks.map(a => `<tr><td><a href="${path}/asks/${esc(a.id)}">From ${esc(a.host)}</a></td><td>${esc(a.say)}</td></tr>`).join("")}</table>` : ""}
 <h2>Messages</h2>${messages.length ? `<table>${messages.map(m => `<tr><td><a href="${path}/messages/${esc(m.id)}">From ${esc(m.host)}</a></td><td>${when(m.at)}</td><td>${m.replies ? "Answered" : m.open ? "" : "Closed"}</td></tr>`).join("")}</table>` : "<p class=\"soft\">None.</p>"}
-<h2>Connected sites</h2>${connections.length ? connections.map(c => `<section>${host(c.host)}<br><small>As ${esc(c.handle)}, since ${when(c.since)}. ${c.act ? "Messages and actions." : "Messages."}</small>${asks && c.act ? `<br><a href="${path}/playbook/${esc(c.id)}">What this site may start</a>` : ""}
+<h2>Connected sites</h2>${connections.length ? connections.map(c => `<section>${host(c.host)}<br><small>As ${esc(c.handle)}, since ${when(c.since)}. ${c.act ? "Messages and actions." : "Messages."}</small>${asks && c.act ? isV02(c) ? `<br><a href="${path}/playbook/${esc(c.id)}">What this site may start</a>` : "<br><small>It cannot start anything. To choose what it may start, connect the site again.</small>" : ""}
 <form method="post" action="${path}/connections/${esc(c.id)}/end">${hidden({ csrf })}<button>End connection</button></form></section>`).join("") : "<p class=\"soft\">None.</p>"}${ended?.length ? `
 <h2>Ended connections</h2>${ended.map(e => `<section>${host(e.host)}<br><small>As ${esc(e.handle)}, ended ${when(e.endedAt)}.</small><p role="status">${esc(e.say)}</p>${e.actions.length ? `<table>${e.actions.map(a => `<tr><td><a href="${path}/proposals/${esc(a.proposalId)}">${esc(a.tool)}</a></td><td>${{ received: "Not settled yet", stopped: "Stopped before it ran", already_executed: "Had already run" }[a.status]}${a.conflict ? ". <b>Its receipt says that it had run</b>" : ""}</td></tr>`).join("")}</table>` : ""}</section>`).join("")}` : ""}`),
 

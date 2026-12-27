@@ -3,9 +3,10 @@
 import { decodeJwt, random, signJwt, verifiedBy } from "./jose.mjs";
 import { publicPart } from "./keys.mjs";
 import { createQueue } from "./queue.mjs";
+import { EVENT } from "./sites.mjs";
 
 const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
-export const REVOKED = "urn:agent-handle:event:connection-revoked";
+export const REVOKED = EVENT.ended;
 const LEAD = MINUTE, KEEP = 30 * DAY, MAX_ACK = 64 * 1024, STATUS = ["received", "stopped", "already_executed"];
 
 /** What the owner reads. "The site says" is as far as it goes: an acknowledgement is a signed statement, not an observation. */

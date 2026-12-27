@@ -10,6 +10,7 @@ import { random, sha256, thumbprint } from "./jose.mjs";
 import { publicKey, startOf, verifyAssertion } from "./passkey.mjs";
 import { refuse } from "./sites.mjs";
 import { createQueue } from "./queue.mjs";
+import { isV02 } from "./versions.mjs";
 import { answerProblem, challengeOf, classification, codeSignals, statementProblem, DETAIL, FLAGS, FRESH, MAX, PATTERNS_VERSION, TYPE } from "./standing-rules.mjs";
 
 const HOUR = 3600_000, DAY = 24 * HOUR, RISKS_A_RUN = 3;
@@ -93,7 +94,7 @@ export function createStanding(x, config) {
   /** The statement for the screen of 5.3, built by the server and kept as pending for this owner and session. */
   async function prepare(owner, connectionId, { answers, seconds, runSeconds, quota }) {
     const c = await mine(owner.id, connectionId);
-    if (!x.versions.includes(c.version)) throw refuse(400, "This connection was made under a version without standing permissions. Connect the site again.");
+    if (!isV02(c)) throw refuse(400, "This connection was made under a version without standing permissions. Connect the site again.");
     if (!await accepting(c)) throw refuse(400, "This site does not take standing replies.");
     const made = [];
     for (const [i, a] of answers.entries()) {
@@ -160,7 +161,7 @@ export function createStanding(x, config) {
 
   /** Steps 1 to 3, the same before the checks and at the commit. Answers the step that holds, or null. */
   async function holding(v, c, taskId, p) {
-    if (!p || v?.permission?.s256 !== p.s256 || !c || v.ownerId !== c.ownerId || !connections.live(c) || !await connections.usable(v.connectionId, c.grantId) || await permissionProblem(v.permission, c)) return { step: 1 };
+    if (!p || v?.permission?.s256 !== p.s256 || !c || !isV02(c) || v.ownerId !== c.ownerId || !connections.live(c) || !await connections.usable(v.connectionId, c.grantId) || await permissionProblem(v.permission, c)) return { step: 1 };
     const held = await store.get("task", taskId), t = held?.value;
     if (!t || !live(v.run) || t.at < v.run.startedAt || t.at >= v.run.endsAt) return { step: 2 };
     if (t.replies.length || t.refusals || v.tasks?.[taskId] || t.until < p.exp * 1000) return { step: 3 };
@@ -326,9 +327,9 @@ export function createStanding(x, config) {
 }
 
 /** What is wrong with the option `standing` of createProvider. */
-export function standingProblems(o, versions) {
+export function standingProblems(o) {
   const list = [], need = (ok, what) => { if (!ok) list.push(`standing.${what}`); };
-  need(typeof o.version === "string" && o.version && !versions.includes(o.version), "version: the identifier of a version of the specification that includes proposal 0002. None is published yet: agree one with the sites");
+  need(o.version === "0.2", "version: \"0.2\", the draft that includes proposal 0002. A connection made under 0.1 never gets a standing reply");
   const topics = Object.entries(o.topics && typeof o.topics === "object" ? o.topics : {});
   need(topics.length && topics.every(([k, v]) => k !== "none" && k !== "other" && typeof v === "string" && v && [...v].length <= MAX.label), "topics: { topic: definition in plain words, 200 characters at most }, without none or other");
   need(typeof o.classify === "function", "classify: an isolated model call without tools, private data or memory, with a closed answer");

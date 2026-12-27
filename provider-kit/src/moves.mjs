@@ -4,6 +4,7 @@ import { sha256 } from "./jose.mjs";
 import { depth, parseStrict, stable } from "./schema.mjs";
 import { isStorable } from "./store.mjs";
 import { refuse } from "./sites.mjs";
+import { isV02 } from "./versions.mjs";
 import { IF_IGNORED, isCategory, isSummary, isTool, keyOf, known, MAX_PLAYBOOK, playbookProblem, isSecretName } from "./playbook.mjs";
 
 const HOUR = 3600_000, DAY = 24 * HOUR;
@@ -57,7 +58,7 @@ export function readMove(message, body, act) {
 
 /**
  * The switches are kept in the record of the connection, so that they end with the grant and a new grant starts with
- * none. Beside them, the places of what waits. A proposal or a question counts only while its place is there, so one
+ * none. They exist only on a connection made under 0.2: v0.1 says that a site message never creates a proposal. Beside them, the places of what waits. A proposal or a question counts only while its place is there, so one
  * atomic write replaces, withdraws or cancels it, whatever arrives at the same time.
  */
 export function createMoves({ path, store, now, sites, fetch, connections, pages, respond, verify, csrf, onError }) {
@@ -65,7 +66,7 @@ export function createMoves({ path, store, now, sites, fetch, connections, pages
   const bookId = clientId => sha256(clientId);
   /** Reads it again, at most every hour for each site. Called daily for every connection with actions, whatever its owner chose. */
   async function refresh(connection, grantId) {
-    const c = await connections.usable(connection, grantId); if (!c) return;
+    const c = await connections.usable(connection, grantId); if (!isV02(c)) return;
     const id = bookId(c.clientId), old = (await store.get("playbook", id))?.value; if (old && now() - old.at < FRESH) return;
     try {
       const { playbookUrl } = await sites.site(c.clientId), at = now(); let doc = null;
@@ -88,10 +89,10 @@ export function createMoves({ path, store, now, sites, fetch, connections, pages
 
   // --- the switches ---------------------------------------------------------------------------------
   /** A switch holds for the very words the owner saw. If the site changes them, it is off until the owner looks again. */
-  const enabled = (c, key, book) => { const on = c.moves?.on[key], held = book?.entries.get(key); return on && held?.hash === on.hash ? { since: on.since, entry: held.entry } : null; };
+  const enabled = (c, key, book) => { const on = isV02(c) && c.moves?.on[key], held = book?.entries.get(key); return on && held?.hash === on.hash ? { since: on.since, entry: held.entry } : null; };
   /** May this item, made under a switch, still be decided? */
   async function stands(c, id, { key, since }) {
-    const on = c?.moves?.on[key]; if (on?.since !== since || !c.moves.open.some(x => x.id === id)) return false;
+    const on = isV02(c) && c.moves?.on[key]; if (!on || on.since !== since || !c.moves.open.some(x => x.id === id)) return false;
     const book = await bookOf(c); return !book || book.entries.get(key)?.hash === on.hash; // out of reach for a while is not a change
   }
   const strikes = m => m.no < LIMITS.refusals ? m : { ...m, on: Object.fromEntries(Object.entries(m.on).filter(([k]) => k.startsWith("inform:"))), open: [], no: 0, paused: true };
@@ -148,6 +149,7 @@ export function createMoves({ path, store, now, sites, fetch, connections, pages
   async function mine(ownerId, id) {
     const c = (await connections.get(id))?.value;
     if (!c || c.ownerId !== ownerId || !c.act || !await connections.usable(id, c.grantId)) throw refuse(404, "There is no such connection with actions.");
+    if (!isV02(c)) throw refuse(400, "This connection was made under an earlier version, where a site cannot start anything. To choose what it may start, connect the site again.");
     return c;
   }
   const PURPOSE = "playbook", binding = (id, c, chosen) => [id, c.grantId, c.clientId, chosen.map(x => [x.key, x.hash])];
@@ -190,7 +192,7 @@ export function createMoves({ path, store, now, sites, fetch, connections, pages
   }
   /** [{ move, category, on }]. The category is a word of the site: for your own screens, not for an agent. */
   async function state(ownerId, id) {
-    const c = (await connections.get(id))?.value; if (c?.ownerId !== ownerId || !connections.live(c)) return [];
+    const c = (await connections.get(id))?.value; if (c?.ownerId !== ownerId || !connections.live(c) || !isV02(c)) return [];
     return shown(c, await bookOf(c)).map(({ entry, on }) => ({ move: entry.move, category: entry.category, on }));
   }
   return { refresh, bookOf, enabled, stands, reserve, release, withdraw, page, review, allow, stop, state };

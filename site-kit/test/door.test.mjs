@@ -20,6 +20,7 @@ test("off by default: no file and no extension", async () => {
   const kit = createSiteKit(config());
   assert.equal((await get(kit, "/.well-known/xagentconnect.json")).status, 404);
   assert.equal("poppyExtension" in kit, false);
+  assert.equal((await get(kit, "/.well-known/agent-client/connect")).status, 404);
 });
 
 test("on: the file and the extension say the same, to anybody", async () => {
@@ -27,12 +28,20 @@ test("on: the file and the extension say the same, to anybody", async () => {
   const r = await get(kit, "/.well-known/xagentconnect.json"), door = JSON.parse(r.text);
   assert.deepEqual([r.status, r.type], [200, "application/json"]);
   assert.deepEqual(door, { version: "1", domain: "shop.example", client_id: "https://shop.example/.well-known/agent-client/client.json",
-    profile_versions: ["0.1"] });
+    profile_versions: ["0.1", "0.2"] });
   const { domain, version, ...shared } = door;
   assert.deepEqual(kit.poppyExtension, { "xagentconnect.com/door": [{ version: "1", ...shared }] });
 });
 
-test("/agent/connect, where every door leads, goes on to the site's own page", async () => {
+test("every door leads to one address under the reserved prefix, and the kit sends the person on", async () => {
+  const at = (more, path = "/.well-known/agent-client/connect") => get(createSiteKit(config({ experimental: { door: true }, ...more })), path);
+  assert.deepEqual([(await at({ connectPage: "/account/agent" })).status, (await at({ connectPage: "/account/agent" })).location], [303, "/account/agent"]);
+  assert.deepEqual([(await at()).status, (await at()).location], [303, "/agent/connect"]);
+  // Nothing of the address goes on: a link cannot carry a handle, or another place, to the page.
+  assert.equal((await at({ connectPage: "/account/agent" }, "/.well-known/agent-client/connect?handle=eve@evil.example&next=//evil.example")).location, "/account/agent");
+});
+
+test("/agent/connect, where a site without a page of its own leads, goes on to the site's own page", async () => {
   const kit = createSiteKit(config({ experimental: { door: true }, connectPage: "/account/agent" }));
   const r = await get(kit, "/agent/connect");
   assert.deepEqual([r.status, r.location], [303, "/account/agent"]);

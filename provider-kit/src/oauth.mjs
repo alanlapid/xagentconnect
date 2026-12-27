@@ -4,9 +4,9 @@ import { random, sha256, signJwt } from "./jose.mjs";
 import { normalizeHandle } from "./handle.mjs";
 import { refuse } from "./sites.mjs";
 import { isStorable } from "./store.mjs";
+import { VERSIONS } from "./versions.mjs";
 
 const MINUTE = 60_000, DAY = 24 * 60 * MINUTE;
-export const VERSIONS = ["0.1"];
 
 export function createOAuth(x) {
   const { store, issuer, now, keys, sites, connections, agents, auth, pages, respond, limit, limitVisitor, inboxUrl, inboxOnly, local, subjectKey, verify, experimental } = x;
@@ -27,7 +27,7 @@ export function createOAuth(x) {
     if (q.get("request") || q.get("request_uri")) return back({ error: q.get("request") ? "request_not_supported" : "request_uri_not_supported" });
     if (q.get("response_type") !== "code") return back({ error: "unsupported_response_type" });
     if (![null, "query"].includes(q.get("response_mode")) || q.get("code_challenge_method") !== "S256" || !/^[A-Za-z0-9_-]{43}$/.test(q.get("code_challenge") ?? "") ||
-      !x.versions.includes(q.get("agent_profile_version")) || !q.get("state") || !q.get("nonce") || !isStorable(JSON.stringify([q.get("state"), q.get("nonce")])) || (q.get("prompt") ?? "").split(" ").includes("create")) return back({ error: "invalid_request" });
+      !VERSIONS.includes(q.get("agent_profile_version")) || !q.get("state") || !q.get("nonce") || !isStorable(JSON.stringify([q.get("state"), q.get("nonce")])) || (q.get("prompt") ?? "").split(" ").includes("create")) return back({ error: "invalid_request" });
     if ((q.get("prompt") ?? "").split(" ").includes("none")) return back({ error: "interaction_required" });
     const asked = (q.get("scope") ?? "").split(" ");
     if (!asked.includes("openid") || !asked.includes("agent:inbox")) return back({ error: "invalid_scope" });

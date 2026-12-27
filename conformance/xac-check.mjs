@@ -17,6 +17,7 @@ const USAGE = `xAgentConnect v0.1 partial conformance check
 
 --connect          makes a real connection: it starts a small website on this machine and prints a link. A person
                    approves with a passkey, answers one message and approves one action. A provider needs it for a pass.
+--profile-version V  the version the connection of --connect is made with: 0.1 (the default) or 0.2, the draft.
 --listen PORT      the port of that website (4180). The provider knows it as https://site.test, sent to this machine.
 --public <origin>  its https origin instead, if your proxy or tunnel leads to that port. For a provider on the internet.
 --json             prints the report as JSON, and nothing else, on standard output.
@@ -35,7 +36,7 @@ The forms "provider <handle>" and "site <client_id URL>" also work; there, 0 mea
 export async function main(argv, { say = line => console.error(line), hooks } = {}) {
   const options = { map: {}, token: process.env.XAC_ACCESS_TOKEN, maxTime: 90_000 }, startedAt = Date.now();
   const short = ["provider", "site"].includes(argv[0]) && argv[1] !== undefined;
-  let kind = short ? argv[0] : undefined, target = short ? argv[1] : undefined, asJson = false, connect = false, port = 4180, file, at, made;
+  let kind = short ? argv[0] : undefined, target = short ? argv[1] : undefined, asJson = false, connect = false, profileVersion, port = 4180, file, at, made;
   const args = short ? argv.slice(2) : argv;
   try {
     for (let i = 0; i < args.length; i++) {
@@ -43,6 +44,7 @@ export async function main(argv, { say = line => console.error(line), hooks } = 
       if (name === "--help" || name === "-h") { console.log(USAGE); return 0; }
       if (name === "--json") asJson = true;
       else if (name === "--connect") connect = true;
+      else if (name === "--profile-version") { profileVersion = value(); if (!["0.1", "0.2"].includes(profileVersion)) throw new Error("--profile-version is 0.1 or 0.2"); }
       else if (name === "--report") file = value();
       else if (name === "--provider" && !short) { kind = "provider"; options.provider = issuerOf(value()); }
       else if (name === "--handle" && !short) target = value();
@@ -58,18 +60,19 @@ export async function main(argv, { say = line => console.error(line), hooks } = 
     }
     if (!kind) { console.log(USAGE); return 2; }
     if (kind === "site") new URL(target); else if (target !== undefined) normalizeHandle(target);
+    if (profileVersion && !connect) throw new Error("--profile-version needs --connect");
     if (connect) {
       if (!options.provider || !target) throw new Error("--connect needs --provider and --handle");
       if (!at && !options.map[options.provider]) throw new Error("a provider on the internet cannot reach this machine. Pass --public with an https origin that leads to the port of --listen, or --map for a provider on this machine");
       options.maxTime = undefined; // a person takes part
-      options.connect = { site: at?.origin ?? "https://site.test", browser: at?.origin ?? `http://localhost:${port}`, port, say, ...hooks,
+      options.connect = { site: at?.origin ?? "https://site.test", browser: at?.origin ?? `http://localhost:${port}`, port, say, profileVersion: profileVersion ?? "0.1", ...hooks,
         browserOf: url => { const u = new URL(url), to = options.map[u.origin]; return to ? to + u.pathname + u.search : url; } };
     }
     made = await (kind === "provider" ? runProvider : runSite)(target, options);
   } catch (e) { console.error(printable(e.message)); return 2; }
 
   const issuer = options.provider ?? made.found?.issuer;
-  const r = report({ kind, target: target ?? new URL(options.provider).host, provider: typeof issuer === "string" && issuer.startsWith("https://") ? printable(issuer) : undefined,
+  const r = report({ profileVersion: connect ? profileVersion ?? "0.1" : undefined, kind, target: target ?? new URL(options.provider).host, provider: typeof issuer === "string" && issuer.startsWith("https://") ? printable(issuer) : undefined,
     results: made.results, missing: made.missing, notChecked: notChecked(kind, made.missing, made.results), map: options.map, startedAt });
   if (file) writeFileSync(file, JSON.stringify(r, null, 2) + "\n");
   if (asJson) console.log(JSON.stringify(r, null, 2));

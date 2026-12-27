@@ -98,7 +98,7 @@ test("the grant belongs to who signed in, never to the hint; every mismatch gets
   const w = world(), error = async (change, who = "a") => { const r = await w.call(w.authorizeUrl(w.tx(), change), { who }); return new URL(r.headers.get("location") ?? "x:none").searchParams.get("error") ?? r.status; };
   assert.equal(await error({}, "b"), "access_denied"); assert.equal(await error({ login_hint: "nobody@agents.test" }), "access_denied"); assert.equal(await error({ resource: `${ISSUER}/agents/bo@agents.test/a2a` }), "access_denied");
   w.agents[0].discoverable = false; assert.equal(await error({}), "access_denied"); w.agents[0].discoverable = true;
-  assert.equal(await error({ agent_profile_version: undefined }), "invalid_request"); assert.equal(await error({ agent_profile_version: "0.2" }), "invalid_request"); assert.equal(await error({ code_challenge_method: "plain" }), "invalid_request");
+  assert.equal(await error({ agent_profile_version: undefined }), "invalid_request"); assert.equal(await error({ agent_profile_version: "0.3" }), "invalid_request"); assert.equal(await error({ code_challenge_method: "plain" }), "invalid_request");
   assert.equal(await error({ prompt: "none" }), "interaction_required"); assert.equal(await error({ scope: "openid" }), "invalid_scope");
   for (const change of [{ redirect_uri: "https://evil.example/back" }, { client_id: "https://shop.example/uploads/client.json" }, { client_id: "http://shop.example/.well-known/agent-client/client.json" }]) {
     const r = await w.call(w.authorizeUrl(w.tx(), change), { who: "a" }); assert.equal(r.status, 400); assert.equal(r.headers.get("location"), null, "nobody is sent there");
