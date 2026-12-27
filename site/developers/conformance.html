@@ -102,6 +102,37 @@ refresh and its repeats, reconnection, revocation (6), messages and
 replies (7), and the calls your provider signs, including what it does
 when an answer is lost (8). An inbox-only provider is not asked for the
 action.</p>
+<p>A code is tried with a wrong PKCE verifier as its first use, and then
+without any <code>code_verifier</code>: PKCE is for every client type
+(6.1), and a provider that compares the verifier only when one is sent
+gives tokens to whoever holds a stolen code. If the provider spent the
+code at the wrong verifier, which it may, the check asks you for one
+more connection, and the request without a verifier is the first use of
+that code. The next code is tried without a client assertion and with
+eight faulty ones, and then redeemed: that it still works shows that
+each refusal was about the assertion and not about a code already spent.
+A provider may spend a code at the first request it refuses. The check
+then asks you for two more connections, one to try a forged assertion on
+a new code and one for the tokens; the other seven faulty assertions are
+<code>SKIP</code> at the code exchange, and are tried on refresh
+requests as before.</p>
+<p>The agent's words belong in the Artifact of a reply and nowhere else
+(7.2): agent text in <code>history</code>, or a text part that also
+carries <code>url</code>, <code>raw</code>, <code>data</code> or
+<code>file</code>, is a <code>FAIL</code>. So is a text in
+<code>status.message</code> that is clearly a reply: one that carries
+the text asked for or the text of a reply, or that comes or changes when
+the owner replies. A text that is in <code>status.message</code> before
+the owner replies and stays as it was may be a fixed notice of the
+provider, which 7.2 does not rule out, or an automatic reply, which it
+does. The run cannot tell which: the check is a warning,
+<code>connection.notice</code> is named as missing and the result is
+<code>INCOMPLETE</code>. Read that text by hand.</p>
+<p>Reply with exactly the text of the page. If another text arrives, the
+run cannot tell a person who typed something else from a provider that
+changed the approved text (7.2): the check is a warning,
+<code>connection.reply</code> is named as missing and the result is
+<code>INCOMPLETE</code>. Repeat the run.</p>
 <p>Where your provider is decides how it reaches that website:</p>
 <div class="scroll" tabindex="0" role="region" aria-label="Table: Provider"><table>
 <thead>
@@ -141,9 +172,56 @@ such a file.</p>
 <pre tabindex="0" role="region" aria-label="Example: Site"><code>node conformance/xac-check.mjs --site https://your-site.example/.well-known/agent-client/client.json</code></pre>
 <p>Checks the client metadata (5) and that the MCP server rejects
 missing, malformed and unsigned tokens.</p>
+<p>A site whose document has no <code>agent_actions_mcp_url</code>
+(inbox only), checked without <code>--connection</code> and
+<code>--call</code>, is checked on its client metadata alone, and can
+get <code>pass</code>: v0.1 asks nothing more of it that a program can
+see from outside. No connection is made in that run, and the statement
+of the result and the list of what was not checked say so. The checker
+reads the document as it is served to the checker. If your site offers
+actions to providers, a result without section 8 says nothing about
+them.</p>
 <p>With a connection it checks call token verification (8.3), the MCP
-rules (8.1) and errors and retries (8.5). The simplest way is to connect
-your site to the local provider, which writes the file (<a
+rules (8.1) and errors and retries (8.5). Each required claim is left
+out once, and so is <code>typ</code> and <code>alg</code>; a token that
+names another <code>alg</code> over a good signature must be refused. A
+token that ended 2 minutes ago or starts in 2 minutes must be refused,
+and so must one that lives 61 seconds. Two more tokens, each living 1
+second, are sent together: one starts in 35 seconds and one ended 35
+seconds ago. Whatever the time on your server, it is not within 30
+seconds of both, so a site that accepts both allows more clock
+difference than 8.3 does; refusing either is enough. Every
+<code>401</code> for a token that was sent must carry
+<code>WWW-Authenticate: Bearer</code> with
+<code>error="invalid_token"</code> (7.4). Each MCP header is sent wrong
+once and left out once.</p>
+<p>A tool schema is read for cycles of <code>$ref</code> and
+<code>$dynamicRef</code> as JSON Schema resolves them: against the
+<code>$id</code> of the resource a reference is in, with the fragment
+percent-decoded, and never inside the data of <code>const</code>,
+<code>default</code>, <code>enum</code> or <code>examples</code>. A
+reference that cannot be read leads nowhere, and is no cycle. A
+reference to a resource that the schema embeds under its
+<code>$id</code> is not external.</p>
+<p>The run sends some 50 requests in a few seconds. If your site answers
+<code>429</code>, the checker waits as <code>Retry-After</code> says (1,
+2 and 4 seconds without it, and never more than 10 seconds) and repeats
+the request with a new call token, three times. A <code>429</code> is
+never a <code>FAIL</code> by itself, with or without
+<code>Retry-After</code>, which 8.5 does not ask of a site: if it goes
+on, the rest of the MCP checks are skipped, <code>missing</code> holds
+<code>rate-limited</code> and the result is <code>INCOMPLETE</code>. One
+case stays a <code>FAIL</code>. When a repeat of a finished call, or of
+its <code>approval_id</code> with other arguments, is still answered
+<code>429</code> after every wait, the checker sends one more
+<code>tools/call</code>, with an <code>approval_id</code> of its own and
+a <code>Mcp-Name</code> that names no tool, so that a conforming site
+runs nothing for it. If that one is answered <code>429</code> too, the
+site limits its calls, and the result is <code>INCOMPLETE</code>. If it
+gets any other answer, the <code>429</code> is what the site says to
+that <code>approval_id</code> alone: not the stored result and not a
+refusal (8.3). The simplest way is to connect your site to the local
+provider, which writes the file (<a
 href="https://xagentconnect.com/examples/demo/README.md">how</a>). Or
 configure your <strong>test deployment</strong> to trust a test key as
 if it were a connected provider:</p>
@@ -151,7 +229,21 @@ if it were a connected provider:</p>
 <p><code>conn.json</code> is
 <code>{"iss": "...", "sub": "...", "privateJwk": {... "kid": "..."}}</code>,
 a P-256 private key in JWK form. Never use a production key or
-connection. <code>--call</code> <strong>runs that action</strong>.</p>
+connection. <code>--call</code> <strong>runs that action</strong>. It
+also sends that call twice with a wrong or missing
+<code>Mcp-Name</code>, each with an <code>approval_id</code> of its own:
+a conforming site answers <code>400</code> and runs nothing, and a site
+that does not compare the header runs the action again.</p>
+<p>The call is then repeated, to see the stored result. A site that
+keeps answering <code>409</code> with <code>approval_in_progress</code>
+for 5 seconds after its first answer gets a warning as before, and the
+result is <code>INCOMPLETE</code> with <code>actions.repeat</code> in
+<code>missing</code>: the stored result was never seen. If the document
+the checker receives has no <code>agent_actions_mcp_url</code> although
+you passed <code>--connection</code> or <code>--call</code>, nothing of
+what you asked for was tested: <code>missing</code> holds
+<code>actions</code> and the result is <code>INCOMPLETE</code>, not
+<code>pass</code>.</p>
 <p><code>vectors/handles.json</code> holds test vectors for handle
 normalization (3.2). Run your own function over them.</p>
 <h2 id="the-result">The result</h2>
@@ -167,7 +259,10 @@ normalization (3.2). Run your own function over them.</p>
 <tr class="odd">
 <td><code>pass</code></td>
 <td>0</td>
-<td>every automated check passed, with a real connection</td>
+<td>every automated check passed. For a provider: with a real
+connection. For a site: with the test connection and the call you gave,
+or, without <code>agent_actions_mcp_url</code>, on its client metadata
+alone. <code>statement</code> says which</td>
 </tr>
 <tr class="even">
 <td><code>fail</code></td>
@@ -204,7 +299,7 @@ run it:</p>
 <pre tabindex="0" role="region" aria-label="Example: The report (2)"><code>{
   &quot;report&quot;: &quot;xagentconnect-conformance&quot;,
   &quot;reportVersion&quot;: 1,
-  &quot;tool&quot;: { &quot;name&quot;: &quot;xac-check&quot;, &quot;version&quot;: &quot;0.2.0&quot; },
+  &quot;tool&quot;: { &quot;name&quot;: &quot;xac-check&quot;, &quot;version&quot;: &quot;0.5.0&quot; },
   &quot;specification&quot;: &quot;0.1&quot;,
   &quot;kind&quot;: &quot;provider&quot;,
   &quot;target&quot;: &quot;you@your-provider.example&quot;,
@@ -229,8 +324,11 @@ report says nothing about the public service.</li>
 <li><code>missing</code> holds <code>published</code>,
 <code>handle</code>, <code>connection</code>, one of its steps
 (<code>connection.codes</code>, <code>connection.tokens</code>,
-<code>connection.reply</code>, <code>connection.reconnect</code>,
-<code>connection.public</code>) or <code>actions</code>.</li>
+<code>connection.reply</code>, <code>connection.notice</code>,
+<code>connection.reconnect</code>, <code>connection.public</code>),
+<code>actions</code>, <code>actions.repeat</code> (the stored result of
+a repeated call was not seen) or <code>rate-limited</code> (the site
+kept answering <code>429</code>).</li>
 <li><code>id</code> is the stable name of a check.
 <code>checks.json</code> lists those of a complete provider run;
 <code>name</code> and <code>detail</code> are for people.
@@ -244,6 +342,11 @@ know.</li>
 <li>Requests to the test site that your provider did not sign are
 refused and not counted. After an answer with the wrong <code>iss</code>
 or <code>state</code> the check stops that step, as a site must.</li>
+<li>The checker does not hide. Its test site, its requests and their
+order can be told apart from those of a real site or provider, although
+the values it invents (handles, tokens, identifiers, methods) are new in
+every run. A system that behaves well only towards the checker still
+passes: the report says what was answered to this run.</li>
 <li>A report is as good as whoever ran it. It is not signed: to rely on
 the result of a third party, run the check yourself.</li>
 </ul>
@@ -395,7 +498,7 @@ people's servers</a></li><li><a href="#provider-checklist">Provider checklist</a
 </main>
 <footer><div class="wrap">
 <p>xAgentConnect: an open specification for the agent web. Text CC BY 4.0, code and examples Apache-2.0.</p>
-<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-24">24 December 2026</time>.</p>
+<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-27">27 December 2026</time>.</p>
 <p class="foot"><a href="/developers/quickstart">Build with your AI</a> <a href="/llms.txt">llms.txt</a> <a href="/ask.txt">ask.txt</a> <a href="/governance">Governance</a> <a href="/trust">Trust</a> <a href="/articles">Articles</a> <a href="https://doi.org/10.5281/zenodo.25609919" rel="noopener noreferrer">Position paper</a> <a href="https://doi.org/10.5281/zenodo.25609142" rel="noopener noreferrer">Design paper</a> <a href="/directory">Providers</a> <a href="/developers/conformance.md">This page in Markdown</a></p>
 <p class="foot legalfoot" lang="en"><a href="/legal">Legal notice</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/cookies">Cookies</a> <a href="/trademarks">Trademarks</a> <a href="/licences">Licences</a> <a href="/report-vulnerability">Report a vulnerability</a></p>
 </div></footer>

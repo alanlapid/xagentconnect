@@ -6011,6 +6011,12 @@ Without `--connect` it needs no person. It checks discovery (4.1, 4.4), metadata
 
 **With `--connect` it makes a real connection, and only that can give a `PASS`.** The checker becomes a small website and prints a link. You follow it for a few minutes: allow four connections with your passkey, answer one message and approve one action. Two messages arrive: answer the newest, which begins "Please reply with this text"; the other, "Length test", needs no answer. Meanwhile it checks codes and PKCE, client assertions, ID tokens, refresh and its repeats, reconnection, revocation (6), messages and replies (7), and the calls your provider signs, including what it does when an answer is lost (8). An inbox-only provider is not asked for the action.
 
+A code is tried with a wrong PKCE verifier as its first use, and then without any `code_verifier`: PKCE is for every client type (6.1), and a provider that compares the verifier only when one is sent gives tokens to whoever holds a stolen code. If the provider spent the code at the wrong verifier, which it may, the check asks you for one more connection, and the request without a verifier is the first use of that code. The next code is tried without a client assertion and with eight faulty ones, and then redeemed: that it still works shows that each refusal was about the assertion and not about a code already spent. A provider may spend a code at the first request it refuses. The check then asks you for two more connections, one to try a forged assertion on a new code and one for the tokens; the other seven faulty assertions are `SKIP` at the code exchange, and are tried on refresh requests as before.
+
+The agent's words belong in the Artifact of a reply and nowhere else (7.2): agent text in `history`, or a text part that also carries `url`, `raw`, `data` or `file`, is a `FAIL`. So is a text in `status.message` that is clearly a reply: one that carries the text asked for or the text of a reply, or that comes or changes when the owner replies. A text that is in `status.message` before the owner replies and stays as it was may be a fixed notice of the provider, which 7.2 does not rule out, or an automatic reply, which it does. The run cannot tell which: the check is a warning, `connection.notice` is named as missing and the result is `INCOMPLETE`. Read that text by hand.
+
+Reply with exactly the text of the page. If another text arrives, the run cannot tell a person who typed something else from a provider that changed the approved text (7.2): the check is a warning, `connection.reply` is named as missing and the result is `INCOMPLETE`. Repeat the run.
+
 Where your provider is decides how it reaches that website:
 
 | Your provider   | Add                                                                                                                                                                                            |
@@ -6030,24 +6036,32 @@ node conformance/xac-check.mjs --site https://your-site.example/.well-known/agen
 
 Checks the client metadata (5) and that the MCP server rejects missing, malformed and unsigned tokens.
 
-With a connection it checks call token verification (8.3), the MCP rules (8.1) and errors and retries (8.5). The simplest way is to connect your site to the local provider, which writes the file ([how](https://xagentconnect.com/examples/demo/README.md)). Or configure your **test deployment** to trust a test key as if it were a connected provider:
+A site whose document has no `agent_actions_mcp_url` (inbox only), checked without `--connection` and `--call`, is checked on its client metadata alone, and can get `pass`: v0.1 asks nothing more of it that a program can see from outside. No connection is made in that run, and the statement of the result and the list of what was not checked say so. The checker reads the document as it is served to the checker. If your site offers actions to providers, a result without section 8 says nothing about them.
+
+With a connection it checks call token verification (8.3), the MCP rules (8.1) and errors and retries (8.5). Each required claim is left out once, and so is `typ` and `alg`; a token that names another `alg` over a good signature must be refused. A token that ended 2 minutes ago or starts in 2 minutes must be refused, and so must one that lives 61 seconds. Two more tokens, each living 1 second, are sent together: one starts in 35 seconds and one ended 35 seconds ago. Whatever the time on your server, it is not within 30 seconds of both, so a site that accepts both allows more clock difference than 8.3 does; refusing either is enough. Every `401` for a token that was sent must carry `WWW-Authenticate: Bearer` with `error="invalid_token"` (7.4). Each MCP header is sent wrong once and left out once.
+
+A tool schema is read for cycles of `$ref` and `$dynamicRef` as JSON Schema resolves them: against the `$id` of the resource a reference is in, with the fragment percent-decoded, and never inside the data of `const`, `default`, `enum` or `examples`. A reference that cannot be read leads nowhere, and is no cycle. A reference to a resource that the schema embeds under its `$id` is not external.
+
+The run sends some 50 requests in a few seconds. If your site answers `429`, the checker waits as `Retry-After` says (1, 2 and 4 seconds without it, and never more than 10 seconds) and repeats the request with a new call token, three times. A `429` is never a `FAIL` by itself, with or without `Retry-After`, which 8.5 does not ask of a site: if it goes on, the rest of the MCP checks are skipped, `missing` holds `rate-limited` and the result is `INCOMPLETE`. One case stays a `FAIL`. When a repeat of a finished call, or of its `approval_id` with other arguments, is still answered `429` after every wait, the checker sends one more `tools/call`, with an `approval_id` of its own and a `Mcp-Name` that names no tool, so that a conforming site runs nothing for it. If that one is answered `429` too, the site limits its calls, and the result is `INCOMPLETE`. If it gets any other answer, the `429` is what the site says to that `approval_id` alone: not the stored result and not a refusal (8.3). The simplest way is to connect your site to the local provider, which writes the file ([how](https://xagentconnect.com/examples/demo/README.md)). Or configure your **test deployment** to trust a test key as if it were a connected provider:
 
 ```
 node conformance/xac-check.mjs --site <client_id> --connection conn.json --call cancel_order --args '{"order_id":"TEST-1"}'
 ```
 
-`conn.json` is `{"iss": "...", "sub": "...", "privateJwk": {... "kid": "..."}}`, a P-256 private key in JWK form. Never use a production key or connection. `--call` **runs that action**.
+`conn.json` is `{"iss": "...", "sub": "...", "privateJwk": {... "kid": "..."}}`, a P-256 private key in JWK form. Never use a production key or connection. `--call` **runs that action**. It also sends that call twice with a wrong or missing `Mcp-Name`, each with an `approval_id` of its own: a conforming site answers `400` and runs nothing, and a site that does not compare the header runs the action again.
+
+The call is then repeated, to see the stored result. A site that keeps answering `409` with `approval_in_progress` for 5 seconds after its first answer gets a warning as before, and the result is `INCOMPLETE` with `actions.repeat` in `missing`: the stored result was never seen. If the document the checker receives has no `agent_actions_mcp_url` although you passed `--connection` or `--call`, nothing of what you asked for was tested: `missing` holds `actions` and the result is `INCOMPLETE`, not `pass`.
 
 `vectors/handles.json` holds test vectors for handle normalization (3.2). Run your own function over them.
 
 ## The result
 
-| Verdict       | Exit status | Meaning                                                                       |
-|---------------|-------------|-------------------------------------------------------------------------------|
-| `pass`        | 0           | every automated check passed, with a real connection                          |
-| `fail`        | 1           | at least one requirement is not met                                           |
-| `incomplete`  | 3           | nothing failed, and a part did not run. `missing` says which                  |
-| `unreachable` | 4           | it could not be reached. This says nothing about conformance: try again later |
+| Verdict       | Exit status | Meaning                                                                                                                                                                                                                     |
+|---------------|-------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `pass`        | 0           | every automated check passed. For a provider: with a real connection. For a site: with the test connection and the call you gave, or, without `agent_actions_mcp_url`, on its client metadata alone. `statement` says which |
+| `fail`        | 1           | at least one requirement is not met                                                                                                                                                                                         |
+| `incomplete`  | 3           | nothing failed, and a part did not run. `missing` says which                                                                                                                                                                |
+| `unreachable` | 4           | it could not be reached. This says nothing about conformance: try again later                                                                                                                                               |
 
 2 is wrong usage, without a report. Each check is `PASS`, `FAIL` (a MUST is not met), `WARN` (a SHOULD, or a rule whose rejection the text does not require explicitly) or `SKIP` (not run, with the reason).
 
@@ -6066,7 +6080,7 @@ node conformance/xac-check.mjs --provider your-provider.example \
 {
   "report": "xagentconnect-conformance",
   "reportVersion": 1,
-  "tool": { "name": "xac-check", "version": "0.2.0" },
+  "tool": { "name": "xac-check", "version": "0.5.0" },
   "specification": "0.1",
   "kind": "provider",
   "target": "you@your-provider.example",
@@ -6086,11 +6100,12 @@ node conformance/xac-check.mjs --provider your-provider.example \
 ```
 
 - **Decide by `verdict`, `environment` and `missing`.** `environment` is `local` as soon as one `--map` was used: such a report says nothing about the public service.
-- `missing` holds `published`, `handle`, `connection`, one of its steps (`connection.codes`, `connection.tokens`, `connection.reply`, `connection.reconnect`, `connection.public`) or `actions`.
+- `missing` holds `published`, `handle`, `connection`, one of its steps (`connection.codes`, `connection.tokens`, `connection.reply`, `connection.notice`, `connection.reconnect`, `connection.public`), `actions`, `actions.repeat` (the stored result of a repeated call was not seen) or `rate-limited` (the site kept answering `429`).
 - `id` is the stable name of a check. `checks.json` lists those of a complete provider run; `name` and `detail` are for people. `"error": "unreachable"` marks a check that the network stopped.
 - `detail` can repeat text of the server that was checked, with control characters escaped. Treat it as untrusted.
 - `report.schema.json` is the JSON Schema. Members may be added within `reportVersion` 1; ignore the ones you do not know.
 - Requests to the test site that your provider did not sign are refused and not counted. After an answer with the wrong `iss` or `state` the check stops that step, as a site must.
+- The checker does not hide. Its test site, its requests and their order can be told apart from those of a real site or provider, although the values it invents (handles, tokens, identifiers, methods) are new in every run. A system that behaves well only towards the checker still passes: the report says what was answered to this run.
 - A report is as good as whoever ran it. It is not signed: to rely on the result of a third party, run the check yourself.
 
 Without `--handle` only the provider's own documents are checked: `target` is then the domain, and `missing` holds `handle`.
@@ -6339,6 +6354,30 @@ The first edition, a draft open for comments. Its changes are dated below and in
 ## Changes of 27 December 2026
 
 - [Proposal 0008](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md): a draft for v0.2, open for comments until 10 January 2027. A site asks for exactly the data one task needs, and the person approves it once. Optional, text only, not implemented. Nothing in v0.1 changes.
+- Checker `0.3.0`, after a first round of attacks on it: implementations that broke a MUST and still passed. Nothing in v0.1 changes, and the examples and both starter kits pass as before. What it now fails:
+  - Provider, WebFinger (4.1): a second agent-card or issuer link, whatever its `href`. The schema counted only links with an `https` address.
+  - Provider, endorsements (8.3): a link whose signing key has left `jwks_uri` is verified with the key that another listed endorsement carries. It was skipped.
+  - Provider, with `--connect` (6.4): a code exchange without a client assertion, for a site that lists `private_key_jwt`. Only refresh requests were tried.
+  - Provider, with `--connect` (7.2): a reply that is not the text of the page stays a warning, because the person may have typed it, and the result is now `incomplete` (`connection.reply`) and no longer `pass`.
+  - Site (8.3): a call token without one of its required claims, one that ended 2 minutes ago or starts in 2 minutes (it was 4 and 5 minutes), and one that lives 61 seconds (it was 10 minutes).
+  - Site (8.1): a request without `Mcp-Method` or `MCP-Protocol-Version`; with `--call`, a `tools/call` whose `Mcp-Name` is wrong or missing; a tool schema with a cycle of `$dynamicRef`, or of `$ref` through an anchor.
+  - A site without `agent_actions_mcp_url` can still get `pass`, on its client metadata alone. The statement no longer says "with a real connection": it says that none was made, and so does the list of what was not checked.
+  - The values the checker invents are new in every run, so that its probes are not known by their words.
+- Checker `0.4.0`, after a second round of attacks. Nothing in v0.1 changes, and the examples and both starter kits pass as before.
+  - Fixed, a check that `0.3.0` had weakened: with `--connect`, the request without a client assertion used the same code as the PKCE check, and came first. A provider that spends a code at a refused request then answered the wrong verifier with `invalid_grant` without comparing anything. The wrong verifier is again the first use of its code.
+  - Provider, with `--connect` (6.1, 6.4): a second code is tried without an assertion and with eight faulty ones, and then redeemed, which shows that the code was good at each refusal. For a provider that spends a code at a refused request, the person is asked for two more connections; seven of the faulty assertions are then tried on refresh requests only, and the report says so.
+  - Provider, with `--connect` (7.2): agent text in `status.message` or `history`, and a text part that also carries `url`, `raw`, `data` or `file`, fail.
+  - Provider (4.3): `authorization_servers` that is a text and not a list fails.
+  - Site (8.3): a call token without `typ`, without `alg`, or with another `alg` over a good signature. Two tokens 70 seconds apart, of which no clock within 30 seconds accepts both: a site that allowed 100 seconds of difference passed before.
+  - Site (7.4, 8.5): a `401` for a token that was sent, without `WWW-Authenticate: Bearer` and `error="invalid_token"`.
+  - Site (8.1): a cycle of `$dynamicRef` or `$ref` written with the schema's own `$id`, with an empty reference, or with a percent-encoded anchor name.
+  - Site: `approval_in_progress` to every repeat of a finished call stays a warning, and the result is now `incomplete` (`actions.repeat`). A run with `--connection` or `--call` whose document has no `agent_actions_mcp_url` is `incomplete` (`actions`), not `pass`.
+  - No longer failed, because v0.1 allows it: a tool schema whose `const`, `default`, `enum` or `examples` hold data that looks like a reference; the same anchor name in two embedded resources; a JSON Pointer inside an embedded resource; a reference to an embedded resource by its `$id`; a reference with a broken percent escape. And a `429` to the many requests of a run: it is waited out and repeated, and if it goes on the result is `incomplete` (`rate-limited`).
+- Checker `0.5.0`, after a third round of attacks. Nothing in v0.1 changes, and the examples and both starter kits pass as before.
+  - Provider, with `--connect` (6.1): a code exchange without any `code_verifier` must be refused. Only a wrong verifier was tried, so a provider that compares the verifier only when one is sent passed. A provider that spends a code at a refused request is asked for one more connection.
+  - No longer failed, because v0.1 allows it. Site (8.5): a `429` without `Retry-After` that goes on, also at the repeat of a finished call; the result is `incomplete` (`rate-limited`). A `429` that only the repeated `approval_id` gets, while another `tools/call` is answered, still fails. Provider (7.2): a text in `status.message` that is there before the owner replies and does not change is a warning, and the result is `incomplete` (`connection.notice`); one that carries the reply, or that comes or changes with it, still fails.
+  - Open: a provider that spends a code at a refused request and verifies only the signature of an assertion at a code exchange still passes. Seven of the eight faulty assertions are not tried on a good code there, and the report names nothing as missing. `conformance/test/attack3-connect.test.mjs` holds the case, and `npm test` runs the other two tests of that file.
+- Checker, WebFinger (4.1): agent-card and issuer links are counted by `rel`. The schemas of v0.1 did not change.
 - New, in the repository: [site starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit), the website side of v0.1 for a Node server. A preview, not yet for production use: tried only against the local providers of this repository, with no independent review. Not on npm.
 
 ## Changes of 26 December 2026
