@@ -2,7 +2,7 @@
 
 **Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1: under v0.1 a site message never creates a proposal. An optional extension offered alongside v0.1. A first implementation of both sides is in this repository, off by default (`experimental.playbook` in the provider starter kit and in the site starter kit); twoyoo, in beta, reads playbooks.
 
-**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). The closing date and the issue are added when it is published.
+**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 10 January 2027.
 
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.
 
