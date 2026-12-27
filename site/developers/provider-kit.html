@@ -345,10 +345,10 @@ with <code>NODE_ENV=production</code></td>
 </tbody>
 </table></div>
 <h2 id="drafts-for-v02">Drafts for v0.2</h2>
-<p>Four optional additions to the protocol, to try and to comment on.
+<p>Five optional additions to the protocol, to try and to comment on.
 They can still change. Each is off until you turn it on, and a site that
 does not know them notices nothing.</p>
-<pre tabindex="0" role="region" aria-label="Example: Drafts for v0.2"><code>createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revocationNotices: true, checkTime: true } });</code></pre>
+<pre tabindex="0" role="region" aria-label="Example: Drafts for v0.2"><code>createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revocationNotices: true, checkTime: true, playbook: true } });</code></pre>
 <div class="scroll" tabindex="0" role="region" aria-label="Table: Drafts for v0.2"><table>
 <thead>
 <tr class="header">
@@ -386,9 +386,18 @@ href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revoca
 of the grant counts (<code>authority_checked_at</code>). The provider's
 word, not evidence. Your <code>store</code> and <code>agents.byId</code>
 must read the current data, not a cache or a lagging replica, or the
-time overstates how fresh the check is. Not yet in the npm package</td>
+time overstates how fresh the check is. From 0.1.0-preview.5</td>
 <td><a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0006-owner-approved-payments.md">0006</a></td>
+</tr>
+<tr class="odd">
+<td><code>playbook</code></td>
+<td>A site may start a few known moves: inform, ask for one datum,
+propose 2 or 3 of its actions, withdraw. The owner turns each one on for
+each site with the passkey, and approves each action and each datum.
+From 0.1.0-preview.5</td>
+<td><a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md">0007</a></td>
 </tr>
 </tbody>
 </table></div>
@@ -407,6 +416,31 @@ connections and what each site said.</li>
 <li><code>onEvent</code> gets two more types, <code>receipt</code> (only
 when one does not match) and <code>revocation</code>, with a
 <code>state</code> and no text of the site.</li>
+<li>With <code>playbook</code>, the owner turns moves on and off under
+<code>/connections/playbook/{connection id}</code>, linked from the list
+of connections, and answers questions under
+<code>/connections/asks/{id}</code>. Your code can call
+<code>provider.playbook.state(ownerId, connectionId)</code> and
+<code>.stop(ownerId, connectionId, { move, category })</code>, or
+without the last argument to stop everything, and
+<code>provider.asks.list(ownerId)</code> and <code>.get</code>. There is
+no call that turns a move on, approves or gives anything.
+<ul>
+<li><code>onEvent</code> gets one more type, <code>ask</code>, with
+<code>askId</code> and <code>status</code>. The <code>ask</code> and
+<code>proposal</code> events, <code>actions.list</code> and the local
+API mark what a site started with <code>from: "site"</code>. No message
+text, argument or datum is in them. <code>playbook.state</code> holds
+categories, which are words of the site: not for an agent.</li>
+<li>A message with a move causes no <code>message</code> event unless it
+is an <code>inform</code> that the owner turned on. It is in the inbox
+all the same.</li>
+<li>Your timer matters: <code>tick()</code> reads the playbooks daily.
+Without it, nothing is prepared after two days.</li>
+<li>Use <code>allowTool</code> to refuse actions, such as payments: the
+kit cannot recognise them, nor advertising, nor a question for a secret
+under a harmless label.</li>
+</ul></li>
 <li>After <code>eraseOwner</code>, a notice that has not been delivered
 is still tried for up to a day, and then deleted.</li>
 </ul>
@@ -609,7 +643,7 @@ domain</a></li></ul></nav></div>
 </main>
 <footer><div class="wrap">
 <p>xAgentConnect: an open specification for the agent web. Text CC BY 4.0, code and examples Apache-2.0.</p>
-<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-26">26 December 2026</time>.</p>
+<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-27">27 December 2026</time>.</p>
 <p class="foot"><a href="/developers/quickstart">Build with your AI</a> <a href="/llms.txt">llms.txt</a> <a href="/ask.txt">ask.txt</a> <a href="/governance">Governance</a> <a href="/trust">Trust</a> <a href="/articles">Articles</a> <a href="https://doi.org/10.5281/zenodo.25609919" rel="noopener noreferrer">Position paper</a> <a href="https://doi.org/10.5281/zenodo.25609142" rel="noopener noreferrer">Design paper</a> <a href="/directory">Providers</a> <a href="/developers/provider-kit.md">This page in Markdown</a></p>
 <p class="foot legalfoot" lang="en"><a href="/legal">Legal notice</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/cookies">Cookies</a> <a href="/trademarks">Trademarks</a> <a href="/licences">Licences</a> <a href="/report-vulnerability">Report a vulnerability</a></p>
 </div></footer>

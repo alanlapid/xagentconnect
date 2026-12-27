@@ -420,6 +420,18 @@ test("email, phone and yes or no: names with a dash, the value in its own JSON t
   for (const v of ["true", 1, 0, null]) assert.ok(valueProblem({ type: "boolean" }, v)); for (const type of ["email", "tel"]) for (const v of [true, 5, null]) assert.ok(valueProblem({ type }, v));
 });
 
+test("a question under the name of a card, a password or a code is never turned on", async () => {
+  const { isSecretName } = await import("../src/playbook.mjs");
+  for (const n of ["cc-number", "cc_csc", "billing-cc-number", "ccnumber", "card-cvv", "current-password", "one-time-code", "transaction-amount"]) assert.ok(isSecretName(n), n);
+  for (const n of ["given-name", "shipping-street-address", "arrival_time", "opinion", "accept-terms"]) assert.ok(!isSecretName(n), n);
+  const book = { ...PLAYBOOK, moves: [{ ...PLAYBOOK.moves[2], datum: { name: "billing-cc-number", label: "The number on the front", type: "integer" } }] };
+  const w = await world({ site: { experimental: { playbook: true }, playbook: book } });
+  try {
+    await w.connect(); const r = await w.review(["ask:delivery"]);
+    assert.equal(r.status, 400); assert.match(r.html, /cannot be turned on/); assert.equal(await w.isOn("a", "ask:delivery"), false);
+  } finally { w.close(); }
+});
+
 test("one question waits at a time, and it ends by itself (case 21)", async () => {
   const w = await open();
   try {

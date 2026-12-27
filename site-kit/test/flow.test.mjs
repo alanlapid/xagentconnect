@@ -143,6 +143,23 @@ test("a person connects their agent, and the checker finds nothing wrong", async
   assert.match(lines.join("\n"), / 0 failed, 0 warnings, 0 skipped/);
 });
 
+test("the checker reads a playbook a site publishes, and fails a broken one", async () => {
+  const id = "https://shop.test/.well-known/agent-client/client.json", at = "https://shop.test/.well-known/agent-client/playbook.json";
+  const book = JSON.parse(readFileSync(new URL("../playbooks/reservations.json", import.meta.url), "utf8"));
+  let served;
+  const server = (await import("node:http")).createServer((req, res) => { const d = req.url.endsWith("playbook.json") ? served : { client_id: id, client_name: "Shop", redirect_uris: ["https://shop.test/agent/callback"], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_methods_supported: ["none"], agent_playbook_url: at }; res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(d)); });
+  await new Promise(done => server.listen(0, "127.0.0.1", done));
+  const run = async () => (await checkSite(id, { map: { "https://shop.test": `http://127.0.0.1:${server.address().port}` } })).filter(x => x.section === "0007");
+  try {
+    served = { ...book, client_id: id };
+    const good = await run(); assert.ok(good.length >= 6, String(good.length));
+    assert.deepEqual(good.filter(x => x.status === "FAIL").map(x => x.name), ["a site with a playbook uses private_key_jwt"]);
+    served = { ...book, client_id: "https://other.test/x", moves: [book.moves[0], book.moves[0]] };
+    const bad = (await run()).filter(x => x.status === "FAIL").map(x => x.name);
+    for (const n of ["playbook client_id equals the client_id", "playbook has each move once for a category"]) assert.ok(bad.includes(n), n);
+  } finally { server.close(); }
+});
+
 test("a message goes out, the owner replies, and the site shows it as text", async () => {
   const { id } = await dev.agents.send(account(), "Hello <b>x</b>");
   let r = await dev.agents.replies(account(), id);

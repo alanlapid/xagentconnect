@@ -4,6 +4,12 @@
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+### Sites can start something (optional, draft)
+
+- Proposal 0007, the playbook of a site: inform, ask for one datum, propose 2 or 3 actions, withdraw. Optional, off until the owner turns each part on. v0.1 is unchanged.
+- Provider and website starter kits implement it. The provider kit refuses to turn on a question named for a card, a password or a code. Provider kit 0.1.0-preview.5.
+- Checker 0.6.0 reads a published playbook.
+
 ### Changes of 27 December 2026
 
 - [Proposal 0008](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md): a draft for v0.2, open for comments until 10 January 2027. A site asks for exactly the data one task needs, and the person approves it once. Optional, text only, not implemented. Nothing in v0.1 changes.

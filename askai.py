@@ -8,7 +8,7 @@ import implementations
 
 WHAT = """- xAgentConnect is an open protocol built on proven web standards. Its specification, v0.1, is open for review. It lets any website connect with the AI agents its visitors already have. The "provider" is whoever hosts an agent.
 - The visitor gives one address, such as name@provider.example. The website finds the agent from it, and the visitor agrees to the connection at their provider.
-- A connected website can send messages and offer actions, such as moving a delivery or booking a time. The agent drafts replies and prepares actions; in v0.1 its owner approves each one. An action starts when the owner asks for it, never on the website's word. Sensitive ones (money, personal data, anything irreversible) also need fresh verification, for example a passkey.
+- A connected website can send messages and offer actions, such as moving a delivery or booking a time. The agent drafts replies and prepares actions; in v0.1 its owner approves each one. In v0.1 an action starts when the owner asks for it; with the optional draft extension 0007, a site can also propose one, which runs only if the owner approves it. Sensitive ones (money, personal data, anything irreversible) also need fresh verification, for example a passkey.
 - The website gets the address and an identifier made for it, never the person's contacts, history or other sites. The person can end a connection at any time.
 - The approval is the provider's word: a website keeps its own permissions and asks for its own confirmation before anything irreversible."""
 
@@ -105,6 +105,8 @@ The vision is communication in every direction, among people, agents, websites, 
 
 - The specification, v0.1. A draft, open for review; every change is listed in it with its date: {origin}/spec.md
 - JSON Schemas with example payloads: {origin}/schemas/index.json
+- A website starter kit, in preview and not yet for production use: the website side of v0.1 for a Node server, in the repository: https://github.com/alanlapid/xagentconnect/tree/main/site-kit
+- Sites that start something: proposal 0007, an optional extension in draft for v0.2, not part of v0.1. A site publishes a playbook (news, one question, or 2 or 3 of its own actions), the owner turns each part on and approves each action and datum. twoyoo, in beta, reads it, and both starter kits in the repository implement it: https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md
 - A provider starter kit, in preview and not yet for production use: the provider side in reusable code, on npm (`npm install xagentconnect-provider-kit@preview`). It also runs as a provider for one person on their own domain: messages only unless more is turned on: {origin}/developers/provider-kit.md
 - A kit with a local provider and a pretend shop, for running the whole flow on one machine, and a checker. The checker covers part of the rules, and passing it is not conformance. The demo is not safe to deploy: {origin}/{kit}
 - Guides for websites ({origin}/sites.md), agent providers ({origin}/providers.md) and people ({origin}/people.md)
@@ -115,7 +117,7 @@ The vision is communication in every direction, among people, agents, websites, 
 ## What does not exist yet
 
 - {implementations.say('missing')}
-- The roadmap, in order and without dates ({origin}/roadmap.md). Next: both directions, so that a person and their agent can start the contact with shops and brands; receipts both sides keep; automatic replies under rules a person signs once and can pause. Also next: one-click plugins for site platforms such as WordPress and Shopify, and limits on spending and time with one tap that disconnects everything. Then: agent to agent, and devices and machines, each with someone responsible for it; an address a person keeps when they change provider; a conformance seal backed by a public test. Vision: robots and anything with an address. Only the first stage, websites and a person's agent, is in v0.1. Actions in the physical world will need stronger approval than a message.
+- The roadmap, in order and without dates ({origin}/roadmap.md). Next: both directions, so that a person and their agent can start the contact with shops and brands (the site's side of that, starting something with a person's agent, is already drafted and running as proposal 0007); receipts both sides keep; automatic replies under rules a person signs once and can pause. Also next: one-click plugins for site platforms such as WordPress and Shopify, and limits on spending and time with one tap that disconnects everything. Then: agent to agent, and devices and machines, each with someone responsible for it; an address a person keeps when they change provider; a conformance seal backed by a public test. Vision: robots and anything with an address. Only the first stage, websites and a person's agent, is in v0.1. Actions in the physical world will need stronger approval than a message.
 - Under discussion, with no promise: approvals a website can verify, telling a site how things turned out, sites without a server, agents that no public HTTPS provider hosts.
 - Outside v0.1: payments, automatic replies, agents without a public HTTPS provider, agent-to-agent delegation, registries.
 

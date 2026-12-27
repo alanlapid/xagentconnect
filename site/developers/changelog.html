@@ -48,22 +48,34 @@
 <details class="kcmenu"><summary><span>Developers</span> Changelog</summary><nav aria-label="Developer pages"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog" aria-current="page">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></details>
 <nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog" aria-current="page">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
 <div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/changelog.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/changelog.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
-<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#changes-of-27-december-2026">Changes of 27 December 2026</a></li><li><a href="#changes-of-26-december-2026">Changes of 26 December 2026</a></li><li><a href="#changes-of-25-december-2026">Changes of 25 December 2026</a></li><li><a href="#changes-of-24-december-2026">Changes of 24 December 2026</a></li><li><a href="#specification">Specification</a></li><li><a href="#schemas-and-tools">Schemas and tools</a></li><li><a href="#implementations">Implementations</a></li></ul></nav></details><section class="hero slim wrap"><h1>Changelog.</h1><p class="lead">What changed in the specification, the schemas and the tools.</p></section><section class="wrap prose"><h2 id="01-open-for-review">0.1: open for review</h2>
+<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#sites-can-start-something-optional-draft">Sites can start
+something (optional, draft)</a></li><li><a href="#changes-of-27-december-2026">Changes of 27 December 2026</a></li><li><a href="#changes-of-26-december-2026">Changes of 26 December 2026</a></li><li><a href="#changes-of-25-december-2026">Changes of 25 December 2026</a></li><li><a href="#changes-of-24-december-2026">Changes of 24 December 2026</a></li><li><a href="#specification">Specification</a></li><li><a href="#schemas-and-tools">Schemas and tools</a></li><li><a href="#implementations">Implementations</a></li></ul></nav></details><section class="hero slim wrap"><h1>Changelog.</h1><p class="lead">What changed in the specification, the schemas and the tools.</p></section><section class="wrap prose"><h2 id="01-open-for-review">0.1: open for review</h2>
 <p>The first edition, a draft open for comments. Its changes are dated
 below and in the specification (2.2). Once it is final, its text and
 schemas stay as they are (2.1).</p>
+<h2 id="sites-can-start-something-optional-draft">Sites can start
+something (optional, draft)</h2>
+<ul>
+<li>Proposal 0007, the playbook of a site: inform, ask for one datum,
+propose 2 or 3 actions, withdraw. Optional, off until the owner turns
+each part on. v0.1 is unchanged.</li>
+<li>Provider and website starter kits implement it. The provider kit
+refuses to turn on a question named for a card, a password or a code.
+Provider kit 0.1.0-preview.5.</li>
+<li>Checker 0.6.0 reads a published playbook.</li>
+</ul>
 <h2 id="changes-of-27-december-2026">Changes of 27 December 2026</h2>
 <ul>
-<li><a
+<li><p><a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md">Proposal
 0008</a>: a draft for v0.2, open for comments until 10 January 2027. A
 site asks for exactly the data one task needs, and the person approves
 it once. Optional, text only, not implemented. Nothing in v0.1
-changes.</li>
-<li>Checker <code>0.3.0</code>, after a first round of attacks on it:
+changes.</p></li>
+<li><p>Checker <code>0.3.0</code>, after a first round of attacks on it:
 implementations that broke a MUST and still passed. Nothing in v0.1
 changes, and the examples and both starter kits pass as before. What it
-now fails:
+now fails:</p>
 <ul>
 <li>Provider, WebFinger (4.1): a second agent-card or issuer link,
 whatever its <code>href</code>. The schema counted only links with an
@@ -93,8 +105,9 @@ the list of what was not checked.</li>
 <li>The values the checker invents are new in every run, so that its
 probes are not known by their words.</li>
 </ul></li>
-<li>Checker <code>0.4.0</code>, after a second round of attacks. Nothing
-in v0.1 changes, and the examples and both starter kits pass as before.
+<li><p>Checker <code>0.4.0</code>, after a second round of attacks.
+Nothing in v0.1 changes, and the examples and both starter kits pass as
+before.</p>
 <ul>
 <li>Fixed, a check that <code>0.3.0</code> had weakened: with
 <code>--connect</code>, the request without a client assertion used the
@@ -140,8 +153,9 @@ reference with a broken percent escape. And a <code>429</code> to the
 many requests of a run: it is waited out and repeated, and if it goes on
 the result is <code>incomplete</code> (<code>rate-limited</code>).</li>
 </ul></li>
-<li>Checker <code>0.5.0</code>, after a third round of attacks. Nothing
-in v0.1 changes, and the examples and both starter kits pass as before.
+<li><p>Checker <code>0.5.0</code>, after a third round of attacks.
+Nothing in v0.1 changes, and the examples and both starter kits pass as
+before.</p>
 <ul>
 <li>Provider, with <code>--connect</code> (6.1): a code exchange without
 any <code>code_verifier</code> must be refused. Only a wrong verifier
@@ -165,13 +179,21 @@ code there, and the report names nothing as missing.
 <code>conformance/test/attack3-connect.test.mjs</code> holds the case,
 and <code>npm test</code> runs the other two tests of that file.</li>
 </ul></li>
-<li>Checker, WebFinger (4.1): agent-card and issuer links are counted by
-<code>rel</code>. The schemas of v0.1 did not change.</li>
-<li>New, in the repository: <a
+<li><p>Checker, WebFinger (4.1): agent-card and issuer links are counted
+by <code>rel</code>. The schemas of v0.1 did not change.</p></li>
+<li><p>New, in the repository: <a
 href="https://github.com/alanlapid/xagentconnect/tree/main/site-kit">site
 starter kit</a>, the website side of v0.1 for a Node server. A preview,
 not yet for production use: tried only against the local providers of
-this repository, with no independent review. Not on npm.</li>
+this repository, with no independent review. Not on npm.</p></li>
+<li><p>New draft for v0.2, optional and off by default: <a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md">Proposal
+0007</a>, the playbook of a site. A site declares what it may start:
+inform, ask for one datum, propose 2 or 3 of its actions, withdraw. The
+owner turns each one on, and approves each action and each datum with
+the passkey. With a template for reservations. In the code of both
+starter kits in the repository with <code>experimental.playbook</code>;
+not yet in the npm package. Nothing in v0.1 changes.</p></li>
 </ul>
 <h2 id="changes-of-26-december-2026">Changes of 26 December 2026</h2>
 <ul>
@@ -386,7 +408,8 @@ href="https://xagentconnect.com/developers/conformance#first-result">result</a>)
 </ul>
 </section>
 <nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/faq"><span>Previous</span>FAQ</a></nav></div>
-<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#changes-of-27-december-2026">Changes of 27 December 2026</a></li><li><a href="#changes-of-26-december-2026">Changes of 26 December 2026</a></li><li><a href="#changes-of-25-december-2026">Changes of 25 December 2026</a></li><li><a href="#changes-of-24-december-2026">Changes of 24 December 2026</a></li><li><a href="#specification">Specification</a></li><li><a href="#schemas-and-tools">Schemas and tools</a></li><li><a href="#implementations">Implementations</a></li></ul></nav></div>
+<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#sites-can-start-something-optional-draft">Sites can start
+something (optional, draft)</a></li><li><a href="#changes-of-27-december-2026">Changes of 27 December 2026</a></li><li><a href="#changes-of-26-december-2026">Changes of 26 December 2026</a></li><li><a href="#changes-of-25-december-2026">Changes of 25 December 2026</a></li><li><a href="#changes-of-24-december-2026">Changes of 24 December 2026</a></li><li><a href="#specification">Specification</a></li><li><a href="#schemas-and-tools">Schemas and tools</a></li><li><a href="#implementations">Implementations</a></li></ul></nav></div>
 </div>
 </main>
 <footer><div class="wrap">

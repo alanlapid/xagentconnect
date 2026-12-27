@@ -82,6 +82,24 @@ function references(root) {
 /** Reads the references of each tool whose schema is within the depth limit; a deeper one is reported for its depth. */
 const referencesOf = tools => tools.filter(t => depth(t?.inputSchema) <= 16).map(t => { try { return references(t.inputSchema); } catch { return { cycle: false, external: false }; } });
 
+/** Proposal 0007, a draft for v0.2: only for a site that publishes a playbook. It covers the document, not the moves. */
+async function playbook(c, m, u, keyed) {
+  const at = m.agent_playbook_url;
+  if (at === undefined) return;
+  const here = URL.canParse(at) && new URL(at).origin === u.origin && new URL(at).protocol === "https:";
+  c.ok("0007", "agent_playbook_url has the client_id origin", here, at);
+  c.ok("0007", "a site with a playbook uses private_key_jwt", keyed, "private_key_jwt not listed");
+  if (!here) return;
+  const doc = await c.document("0007", "playbook (200, no redirect)", at);
+  if (!doc) return;
+  c.ok("0007", "playbook is served as application/json", /^application\/json\b/i.test(doc.headers.get("content-type") ?? ""), doc.headers.get("content-type"));
+  c.ok("0007", "playbook is no larger than 16 KB", doc.size <= 16 * 1024, `${doc.size} bytes`);
+  c.shape("0007", "playbook has the shape of the draft schema", "../drafts/v0.2/schemas/playbook", doc.json);
+  c.ok("0007", "playbook client_id equals the client_id", doc.json?.client_id === m.client_id, `got ${doc.json?.client_id}`);
+  const keys = (Array.isArray(doc.json?.moves) ? doc.json.moves : []).filter(e => ["inform", "ask", "propose"].includes(e?.move)).map(e => `${e.move}:${e.category}`);
+  c.ok("0007", "playbook has each move once for a category", new Set(keys).size === keys.length, keys.join(" "));
+}
+
 export const checkSite = async (clientId, options) => (await runSite(clientId, options)).results;
 export async function runSite(clientId, options = {}) {
   const c = context(options);
@@ -110,6 +128,8 @@ async function site(c, clientId, options) {
     const jwks = m.jwks ?? (m.jwks_uri && (await c.document("5", "site jwks_uri", m.jwks_uri))?.json);
     c.ok("6.1", "site publishes a public ES256 key", publicEs256(jwks?.keys) && noPrivate(jwks?.keys), "no public P-256 key, or a private member");
   }
+
+  await playbook(c, m, u, keyed);
 
   const mcp = m.agent_actions_mcp_url;
   if (mcp === undefined) {

@@ -1,6 +1,6 @@
 # Proposal 0007: the playbook of a site
 
-**Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1: under v0.1 a site message never creates a proposal. A first implementation of both sides is in this repository, off by default (`experimental.playbook` in the provider starter kit and in the site starter kit).
+**Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1: under v0.1 a site message never creates a proposal. An optional extension offered alongside v0.1. A first implementation of both sides is in this repository, off by default (`experimental.playbook` in the provider starter kit and in the site starter kit); twoyoo, in beta, reads playbooks.
 
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). The closing date and the issue are added when it is published.
 
@@ -86,7 +86,7 @@ It is an https address with the origin of `client_id`, without query or fragment
 
 A line has no control characters or line separators. The types of a datum, with the JSON value each one has: `text` (one line, `max_length` 1 to 200, 200 if absent), `integer` (a number; `minimum`, `maximum`), `boolean` (`true` or `false`), `date` (`2027-01-31`), `time` (`20:30`), `email` (one address, at most 254 characters), `tel` (`+` and 7 to 15 digits with the country, without spaces: `+34600000000`) and `choice` (one of `choices`, 2 to 12 texts of at most 60 characters).
 
-- A `name` may have `-`, so that the names of the HTML `autocomplete` attribute can be used where one fits, such as `given-name` or `street-address`. A name gives a datum no meaning that a provider can rely on, and a question under the names of that attribute for passwords, codes or payment data falls under section 7: a provider SHOULD NOT let the owner turn it on. The starter kit does not screen names yet.
+- A `name` may have `-`, so that the names of the HTML `autocomplete` attribute can be used where one fits, such as `given-name` or `street-address`. A name gives a datum no meaning that a provider can rely on, and a question under the names of that attribute for passwords, codes or payment data falls under section 7: a provider SHOULD NOT let the owner turn it on. The provider starter kit refuses to turn such a question on, by name; no list of names catches every one.
 - `email` and `tel` say how a value is written. They do not say that it is the owner's, or that anybody checked it.
 - The fixed words (purpose, benefit, reason) are here and not in each message, so that the owner reads them **before** turning the move on, and the site cannot improve them for the occasion.
 - A provider MUST ignore an entry whose `move` it does not know, and MUST NOT show it. It MUST refuse a document that breaks a rule of this section, or that has a duplicate object key.

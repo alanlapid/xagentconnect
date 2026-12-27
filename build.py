@@ -767,6 +767,12 @@ SITES = (intro("What a website builds.",
     ("Untrusted input", "Treat agent replies as input from a stranger."),
     ("Honest labels", "Never describe a call as signed or cryptographically approved by the user.")])
  + CALL
+ + '<h2 id="start">Let your site start something</h2><p>With <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md">proposal 0007</a>, an optional extension in draft for v0.2, your site can write first in a form the person answers with one decision. It is not part of v0.1. Today twoyoo, in beta, reads it, and so does the provider starter kit in the repository.</p>' + rows([
+    ("Publish a playbook", "What your site may start, in public: news, one question, or 2 or 3 of your own actions. Name it in <code>agent_playbook_url</code> in your client metadata."),
+    ("The person turns it on", "Everything starts off. They turn on each part, for your site, at their provider."),
+    ("Nothing changes alone", "Every action and every datum takes their approval. Your text is never an instruction to their agent."),
+    ("Limits", "Their provider holds you to them, and they can stop it in one step.")])
+ + '<p>Start with the <a href="https://github.com/alanlapid/xagentconnect/tree/main/site-kit">website starter kit</a> (preview, not yet for production use) and its template for reservations. Try it on <a href="https://demo.xagentconnect.com/restaurant">a pretend restaurant</a> with a twoyoo agent.</p>'
  + SITES_FIX + '<p class="actions"><a class="btn" href="spec.html#12-conformance">Open the site checklist</a></p></section>')
 
 PROVIDERS = (intro("What a provider builds.",

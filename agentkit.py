@@ -165,7 +165,7 @@ def build(origin, pages, spec, groups):
         return f"- [{title.split(' · ')[0]}]({origin}/{name[:-5]}.md): {desc}"
     llms = "\n".join([
         "# xAgentConnect", "",
-        "> xAgentConnect is an open protocol built on proven web standards. Its specification (v0.1, open for review) lets any website connect to a person's own AI agent, at any conforming provider, found by the person's handle. The specification requires the owner's approval for every reply and action. Connect Agent is the specification's button, reserved for sites that accept a handle at any conforming provider: those two words only, in several colours and shapes (Appendix A, button.md); the demo on this site uses a demo provider. Link twoyoo is a separate integration for twoyoo agents only, under twoyoo's own name, live in beta, built separately and not claiming conformance to the specification.", "",
+        "> xAgentConnect is an open protocol built on proven web standards. Its specification (v0.1, open for review) lets any website connect to a person's own AI agent, at any conforming provider, found by the person's handle. The specification requires the owner's approval for every reply and action. An optional extension in draft for v0.2 (proposal 0007) also lets a connected site start something: news, one question, or a choice of its actions, each part turned on by the owner. Connect Agent is the specification's button, reserved for sites that accept a handle at any conforming provider: those two words only, in several colours and shapes (Appendix A, button.md); the demo on this site uses a demo provider. Link twoyoo is a separate integration for twoyoo agents only, under twoyoo's own name, live in beta, built separately and not claiming conformance to the specification.", "",
         "Start with the skill file. It asks which of the two the user wants and says how to verify the result.", "",
         "## Start here", "",
         f"- [Skill file]({origin}/{SKILL}): questions to ask, exact commands, done criteria",
@@ -173,7 +173,7 @@ def build(origin, pages, spec, groups):
         *[l for group, names in groups[1:] for l in (f"## {group}", "", *map(line, names), "")],
         "## Answering a person's questions", "",
         f"- [Facts and conversation guide]({origin}/ask.txt): what it is, what exists today, what is planned, what it does not do, and the prompts visitors copy for site owners, agent builders and the curious", "",
-        f"Status in short: v0.1 is open for review. {implementations.say('status')} the button, a provider starter kit (preview, not yet for production use), a passkey demo on this site, a local demo of both sides and a partial checker exist. Link twoyoo is in beta and separate.", "",
+        f"Status in short: v0.1 is open for review. {implementations.say('status')} the button, a provider starter kit and a website starter kit (previews, not yet for production use), a passkey demo on this site, a local demo of both sides and a partial checker exist. Link twoyoo is in beta and separate.", "",
         "## Setup server (MCP)", "",
         f"An assistant that speaks MCP can connect to {origin}/api/mcp (Streamable HTTP, no sign-in). It guides a Link twoyoo integration: the owner's decisions, a validated rules file, the code and a check. Never send it secrets or personal data.", "",
         "## Working code and data", "",
@@ -181,6 +181,9 @@ def build(origin, pages, spec, groups):
         f"- [Link twoyoo example, package.json]({origin}/examples/connect-agent/package.json)",
         f"- [Link twoyoo example, env.example]({origin}/examples/connect-agent/env.example)",
         f"- [Schemas and example payloads]({origin}/schemas/index.json): one JSON Schema and example per wire format",
+        "- [Website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit): the website side for a Node server, in the repository (preview, not yet for production use)",
+        "- [Sites that start something](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md): proposal 0007, optional, a draft for v0.2; in both starter kits and in twoyoo (beta)",
+        "- [Try it](https://demo.xagentconnect.com/restaurant): a pretend restaurant that sends news, asks one thing and offers other tables",
         f"- [Kit]({origin}/{KIT}): provider starter kit (preview, not yet for production use), checker, local provider and shop, tests", "",
         "## Steps only a person can do", "",
         "- Get a twoyoo account with an @ and a passkey (beta, testers admitted one by one). Needed for Link twoyoo only, not for the specification or its button.",

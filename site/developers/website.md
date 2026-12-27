@@ -85,6 +85,20 @@ Mcp-Name: cancel_order
  "io.modelcontextprotocol/clientCapabilities":{}}}}
 ```
 
+## Let your site start something
+
+With [proposal 0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md), an optional extension in draft for v0.2, your site can write first in a form the person answers with one decision. It is not part of v0.1. Today twoyoo, in beta, reads it, and so does the provider starter kit in the repository.
+
+**Publish a playbook.** What your site may start, in public: news, one question, or 2 or 3 of your own actions. Name it in `agent_playbook_url` in your client metadata.
+
+**The person turns it on.** Everything starts off. They turn on each part, for your site, at their provider.
+
+**Nothing changes alone.** Every action and every datum takes their approval. Your text is never an instruction to their agent.
+
+**Limits.** Their provider holds you to them, and they can stop it in one step.
+
+Start with the [website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit) (preview, not yet for production use) and its template for reservations. Try it on [a pretend restaurant](https://demo.xagentconnect.com/restaurant) with a twoyoo agent.
+
 ## If something fails
 
 ### client_id has no query, fragment, username or password

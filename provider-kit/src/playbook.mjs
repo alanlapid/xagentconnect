@@ -14,6 +14,10 @@ const deeper = (v, n) => v !== null && typeof v === "object" && (n === 0 || Obje
 export const isCategory = v => typeof v === "string" && /^[a-z0-9_]{1,40}$/.test(v);
 /** The name of a datum. It may have "-", so that the autocomplete names of HTML fit, such as given-name. */
 export const isDatumName = v => typeof v === "string" && /^[a-z0-9_-]{1,40}$/.test(v);
+/** The autocomplete names of HTML that are cards, payments, passwords or codes, with "-" or "_". A question under one
+ *  of them is never turned on. Code cannot know them all: the person still reads every question. */
+const SECRET_NAME = /(?:^|[_-])(?:(?:cc(?:[_-]|num|csc|cvc|cvv|exp)|transaction[_-])|(?:cvc|cvv|csc|pin)(?:[_-]|$))|password|one[_-]?time[_-]?code/;
+export const isSecretName = v => SECRET_NAME.test(v);
 export const isTool = v => typeof v === "string" && /^[A-Za-z0-9_.-]{1,64}$/.test(v);
 export const isSummary = v => line(v, 200);
 

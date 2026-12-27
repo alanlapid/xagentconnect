@@ -24,6 +24,8 @@ Running code for four proposals and one claim of a fifth. They are optional, can
 
 A ready playbook for reservations: [`site-kit/playbooks/reservations.json`](../../site-kit/playbooks/reservations.json).
 
+The checker reads a published playbook (checks `0007/…`): the document only, not the moves.
+
 `schemas/` holds the shape of each new object.
 
 **Say it accurately.** "Signed with the passkey registered for this connection" is right. The signature does not prove that the owner saw or read the text, and a receipt or an acknowledgement is the site's own statement.

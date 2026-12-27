@@ -32,6 +32,7 @@ export function pack(folder) {
     for (const f of CHECKER) cpSync(join(repo, "conformance", f), join(stage, "conformance", f), { recursive: true });
     for (const [f, changes] of Object.entries(COMMANDS)) adapt(join(stage, f), changes);
     cpSync(join(repo, "schemas"), join(stage, "schemas"), { recursive: true });
+    cpSync(join(repo, "drafts", "v0.2", "schemas", "playbook.schema.json"), join(stage, "drafts", "v0.2", "schemas", "playbook.schema.json")); // the checker reads it for a site with a playbook
     cpSync(join(repo, "LICENSE-APACHE-2.0"), join(stage, "LICENSE"));
     const { private: _, ...manifest } = JSON.parse(readFileSync(join(repo, "provider-kit", "package.json"), "utf8"));
     delete manifest.scripts.test; // the tests need the rest of the repository

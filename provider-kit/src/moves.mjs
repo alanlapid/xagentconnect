@@ -4,7 +4,7 @@ import { sha256 } from "./jose.mjs";
 import { depth, parseStrict, stable } from "./schema.mjs";
 import { isStorable } from "./store.mjs";
 import { refuse } from "./sites.mjs";
-import { IF_IGNORED, isCategory, isSummary, isTool, keyOf, known, MAX_PLAYBOOK, playbookProblem } from "./playbook.mjs";
+import { IF_IGNORED, isCategory, isSummary, isTool, keyOf, known, MAX_PLAYBOOK, playbookProblem, isSecretName } from "./playbook.mjs";
 
 const HOUR = 3600_000, DAY = 24 * HOUR;
 /** The site's member in the metadata of a message, and the provider's in the metadata of the Task and of a lent datum. */
@@ -160,6 +160,7 @@ export function createMoves({ path, store, now, sites, fetch, connections, pages
   async function chosenOf(c, keys) {
     const book = await bookOf(c), chosen = [...new Set(keys)].sort().map(key => ({ key, ...book?.entries.get(key) }));
     if (!chosen.length || chosen.some(x => !x.hash)) throw refuse(400, chosen.length ? "The site changed its playbook. Look at it again." : "Choose at least one.");
+    if (chosen.some(x => x.entry.move === "ask" && isSecretName(x.entry.datum.name))) throw refuse(400, "This question asks for a password, a code or payment data. It cannot be turned on.");
     return chosen;
   }
   async function review(owner, id, form) {
