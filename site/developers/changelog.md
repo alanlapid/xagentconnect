@@ -12,9 +12,23 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - Provider and website starter kits implement it. The provider kit refuses to turn on a question whose datum has one of the HTML autocomplete names for cards, passwords or one-time codes. Provider kit 0.1.0-preview.5.
 - Checker 0.6.0 reads a published playbook.
 
+## Version 0.2, a draft beside v0.1
+
+- Both starter kits announce and speak `0.1` and `0.2`, take the highest version in common, and fix it with the connection. Without one in common no connection starts. v0.1, its text and its schemas are unchanged.
+- **What relaxes a rule of v0.1 works only on a connection made under 0.2**: proposals 0002, 0005, 0007 and 0009. Under 0.1 a site's move is an ordinary message with the ordinary answer, no switch can be turned on, no standing reply is sent and the bell is silent. Before this, the kits applied 0007 on connections of 0.1, against rule 7 of 8.2. **A person who connected before has to connect that site again to use them**; switches of 0007 that were on stop working, and what was pending is cancelled. 0001, 0003 and 0004 relax no rule and work under both.
+- One address for events: `agent_events_url`, with `agent_events_accepted` for the kinds a site takes, for proposals 0002, 0003 and 0009 (0009, section 3). `agent_revocation_url` stays valid for 0003.
+- Provider kit: `standing.version` takes only `"0.2"`.
+- Checker 0.7.0: a provider run fails if a connection of 0.1 applies 0007, or if a version is listed twice or not as `major.minor`. `--profile-version 0.2` connects with the draft. For a site it reads `agent_events_url` and `agent_events_accepted`. A provider run now sends four messages.
+
+## New proposals (drafts for v0.2, open for comments)
+
+- [0010](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0010-field-rules-and-holds.md): a site publishes its rules, holds a part of a connection with a signed reason and an end, never what lets a person leave, and can be answered back. Text only.
+- [0011](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0011-signed-site-messages.md): a site signs the messages it sends, so that what it proposed can be shown later. Text only.
+- [0012](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0012-door-without-button.md): a public file by which a person's agent finds the page with the button. The website kit publishes it, off by default.
+
 ## A site hears at once (optional, draft)
 
-- Proposal 0009, the doorbell: when a reply or a lent datum is ready, the provider rings the site (at once on a server that keeps running), without content, and the site asks with `GetTask`. Nothing rings for a refusal. Off by default, and polling goes on. v0.1 is unchanged. Both starter kits implement it (provider kit 0.1.0-preview.6). The checker does not cover it.
+- Proposal 0009, the doorbell: when a reply or a lent datum is ready, the provider rings the site (at once on a server that keeps running), without content, and the site asks with `GetTask`. Nothing rings for a refusal. Off by default, and polling goes on. v0.1 is unchanged. Both starter kits implement it (provider kit 0.1.0-preview.6).
 
 ## Changes of 27 December 2026
 

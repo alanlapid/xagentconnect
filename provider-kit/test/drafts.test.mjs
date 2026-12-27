@@ -311,7 +311,7 @@ test("readAck refuses statuses that contradict each other", async () => {
 
 test("the examples in the proposals fit the schemas", () => {
   const example = (file, n) => JSON.parse([...readFileSync(new URL(`../../proposals/${file}.md`, import.meta.url), "utf8").matchAll(/```json\n([\s\S]*?)```/g)][n][1]), jwt = (typ, claims) => ({ header: { typ, alg: "ES256", kid: "k" }, claims });
-  fits("revocation-notice", jwt("secevent+jwt", example("0003-revocation-acknowledgement", 0))); fits("revocation-ack", jwt("agent-revocation-ack+jwt", example("0003-revocation-acknowledgement", 1))); fits("execution-receipt", jwt("agent-receipt+jwt", example("0004-execution-receipts", 0)));
+  fits("revocation-notice", jwt("secevent+jwt", example("0003-revocation-acknowledgement", 0))); fits("revocation-ack", jwt("agent-revocation-ack+jwt", example("0003-revocation-acknowledgement", 1))); fits("execution-receipt", jwt("agent-receipt+jwt", example("0004-execution-receipts", 0))); fits("task-updated", jwt("secevent+jwt", example("0009-doorbell", 0)));
   fits("playbook", example("0007-site-playbook", 0)); fits("site-move", example("0007-site-playbook", 1).params.message.metadata.agent_move); fits("lent-datum", example("0007-site-playbook", 2).metadata.agent_lent_datum);
 });
 

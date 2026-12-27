@@ -61,6 +61,7 @@ An assistant that speaks MCP can connect to https://xagentconnect.com/api/mcp (S
 - [Website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit): the website side for a Node server, in the repository (preview, not yet for production use)
 - [Sites that start something](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md): proposal 0007, optional, a draft for v0.2; in both starter kits and in twoyoo (beta)
 - [Hear at once](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md): proposal 0009, optional, a draft for v0.2; the provider rings the site when a reply is ready; in both starter kits
+- [An agent finds your site](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0012-door-without-button.md): proposal 0012, optional, a draft for v0.2; a small public file that leads a person's agent to your page with the button; in the website starter kit
 - [Try it](https://demo.xagentconnect.com/restaurant): a pretend restaurant that sends news, asks one thing and offers other tables, to a twoyoo agent (beta, testers admitted one by one)
 - [Kit](https://xagentconnect.com/xagentconnect-kit.tar.gz): provider starter kit (preview, not yet for production use), checker, local provider and shop, tests
 
@@ -6052,7 +6053,7 @@ Without `--connect` it needs no person. It checks discovery (4.1, 4.4), metadata
 
 **With `--connect` it makes a real connection, and only that can give a `PASS`.** The checker becomes a small website and prints a link. You follow it for a few minutes: allow four connections with your passkey, answer one message and approve one action. Four messages arrive: answer the newest, which begins "Please reply with this text"; the others, one "Length test" and two "Version test", need no answer. Meanwhile it checks codes and PKCE, client assertions, ID tokens, refresh and its repeats, reconnection, revocation (6), messages and replies (7), and the calls your provider signs, including what it does when an answer is lost (8). An inbox-only provider is not asked for the action.
 
-**The version.** The connection is made with version 0.1, or with the draft 0.2 if you add `--profile-version 0.2`; the report says which in `profileVersion`. The version belongs to the connection (2.1). In v0.1 a site message never originates a proposal (8.2, rule 7), and `agent_move` of [proposal 0007](https://xagentconnect.com/../proposals/0007-site-playbook.md) is an unknown member. So on a connection of 0.1 a message that carries one, well formed or not, must be answered like the message before it; a provider that marks it, or refuses the malformed one, applies the draft where it does not belong, and fails. On a connection of 0.2 with a provider that announces playbooks, the two answers of the proposal are expected instead. The run sees answers only: that nothing was prepared for the owner is for you to look at. What a provider publishes is also read for versions that are not written `major.minor` or are listed twice.
+**The version.** The connection is made with version 0.1, or with the draft 0.2 if you add `--profile-version 0.2`; the report says which in `profileVersion`. The version belongs to the connection (2.1). In v0.1 a site message never originates a proposal (8.2, rule 7), and `agent_move` of [proposal 0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md) is an unknown member. So on a connection of 0.1 a message that carries one, well formed or not, must be answered like the message before it; a provider that marks it, or refuses the malformed one, applies the draft where it does not belong, and fails. On a connection of 0.2 with a provider that announces playbooks, the two answers of the proposal are expected instead. The run sees answers only: that nothing was prepared for the owner is for you to look at. What a provider publishes is also read for versions that are not written `major.minor` or are listed twice.
 
 A code is tried with a wrong PKCE verifier as its first use, and then without any `code_verifier`: PKCE is for every client type (6.1), and a provider that compares the verifier only when one is sent gives tokens to whoever holds a stolen code. If the provider spent the code at the wrong verifier, which it may, the check asks you for one more connection, and the request without a verifier is the first use of that code. The next code is tried without a client assertion and with eight faulty ones, and then redeemed: that it still works shows that each refusal was about the assertion and not about a code already spent. A provider may spend a code at the first request it refuses. The check then asks you for two more connections, one to try a forged assertion on a new code and one for the tokens; the other seven faulty assertions are `SKIP` at the code exchange, and are tried on refresh requests as before.
 
@@ -6403,9 +6404,23 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - Provider and website starter kits implement it. The provider kit refuses to turn on a question whose datum has one of the HTML autocomplete names for cards, passwords or one-time codes. Provider kit 0.1.0-preview.5.
 - Checker 0.6.0 reads a published playbook.
 
+## Version 0.2, a draft beside v0.1
+
+- Both starter kits announce and speak `0.1` and `0.2`, take the highest version in common, and fix it with the connection. Without one in common no connection starts. v0.1, its text and its schemas are unchanged.
+- **What relaxes a rule of v0.1 works only on a connection made under 0.2**: proposals 0002, 0005, 0007 and 0009. Under 0.1 a site's move is an ordinary message with the ordinary answer, no switch can be turned on, no standing reply is sent and the bell is silent. Before this, the kits applied 0007 on connections of 0.1, against rule 7 of 8.2. **A person who connected before has to connect that site again to use them**; switches of 0007 that were on stop working, and what was pending is cancelled. 0001, 0003 and 0004 relax no rule and work under both.
+- One address for events: `agent_events_url`, with `agent_events_accepted` for the kinds a site takes, for proposals 0002, 0003 and 0009 (0009, section 3). `agent_revocation_url` stays valid for 0003.
+- Provider kit: `standing.version` takes only `"0.2"`.
+- Checker 0.7.0: a provider run fails if a connection of 0.1 applies 0007, or if a version is listed twice or not as `major.minor`. `--profile-version 0.2` connects with the draft. For a site it reads `agent_events_url` and `agent_events_accepted`. A provider run now sends four messages.
+
+## New proposals (drafts for v0.2, open for comments)
+
+- [0010](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0010-field-rules-and-holds.md): a site publishes its rules, holds a part of a connection with a signed reason and an end, never what lets a person leave, and can be answered back. Text only.
+- [0011](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0011-signed-site-messages.md): a site signs the messages it sends, so that what it proposed can be shown later. Text only.
+- [0012](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0012-door-without-button.md): a public file by which a person's agent finds the page with the button. The website kit publishes it, off by default.
+
 ## A site hears at once (optional, draft)
 
-- Proposal 0009, the doorbell: when a reply or a lent datum is ready, the provider rings the site (at once on a server that keeps running), without content, and the site asks with `GetTask`. Nothing rings for a refusal. Off by default, and polling goes on. v0.1 is unchanged. Both starter kits implement it (provider kit 0.1.0-preview.6). The checker does not cover it.
+- Proposal 0009, the doorbell: when a reply or a lent datum is ready, the provider rings the site (at once on a server that keeps running), without content, and the site asks with `GetTask`. Nothing rings for a refusal. Off by default, and polling goes on. v0.1 is unchanged. Both starter kits implement it (provider kit 0.1.0-preview.6).
 
 ## Changes of 27 December 2026
 

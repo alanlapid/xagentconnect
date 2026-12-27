@@ -1,6 +1,8 @@
 # Drafts for v0.2: the site's side
 
-Running code for four proposals and one claim of a fifth. They are optional, can still change, and are not part of [v0.1](../../spec/xagentconnect-v0.1.md).
+Running code for five proposals and one claim of a sixth. They are optional, can still change, and are not part of [v0.1](../../spec/xagentconnect-v0.1.md).
+
+**Version 0.2 is v0.1 plus these proposals.** There is no text of 0.2 yet. A provider that speaks it announces `agent_profile_versions_supported: ["0.1", "0.2"]`, the site takes the highest version both speak, and the version belongs to the connection (v0.1, 2.1). What relaxes a rule of v0.1 works only on a connection made under 0.2: [0002](../../proposals/0002-standing-permissions.md), [0005](../../proposals/0005-agent-started-proposals.md), 0007 and 0009. A person who connected before has to connect that site again. 0001, 0003 and 0004 relax none, and work on both.
 
 | Proposal | What it adds | Turned on in the starter kit with |
 |---|---|---|
@@ -9,10 +11,11 @@ Running code for four proposals and one claim of a fifth. They are optional, can
 | [0004](../../proposals/0004-execution-receipts.md) | The site signs what it ran and for whom | `experimental.receipts` |
 | [0006](../../proposals/0006-owner-approved-payments.md), section 4 only | The provider states how old its check of the grant is | `experimental.checkTime` |
 | [0007](../../proposals/0007-site-playbook.md) | A site publishes a playbook of what it may start: inform, ask for one datum, propose 2 or 3 of its actions, withdraw. The owner turns each one on, and decides on each | `experimental.playbook` |
+| [0009](../../proposals/0009-doorbell.md) | The provider rings the site when a Task has something new to read. And one address, `agent_events_url`, for the events of 0002, 0003 and 0009 | `experimental.bell` |
 
 `site.mjs` is the site's side of the first four, in one file, to read and to test your provider against. **It is not production-safe**: its state is in memory. Its comments mark each step that needs one database transaction. It starts after the checks of a call token (v0.1, 8.3), which it does not repeat.
 
-**0007 is not in `site.mjs`.** Its site side is, in the repository (not in the kit download), in the [site starter kit](../../site-kit/README.md#a-playbook-proposal-0007-a-draft). On the wire, all optional:
+**0007 and 0009 are not in `site.mjs`.** Their site side is, in the repository (not in the kit download), in the [site starter kit](../../site-kit/README.md#a-playbook-proposal-0007-a-draft). On the wire, all optional:
 
 | Where | Member | Schema |
 |---|---|---|
@@ -24,7 +27,7 @@ Running code for four proposals and one claim of a fifth. They are optional, can
 
 A ready playbook for reservations: [`site-kit/playbooks/reservations.json`](../../site-kit/playbooks/reservations.json).
 
-The checker reads a published playbook (checks `0007/…`): the document only, not the moves.
+The checker reads a published playbook (checks `0007/…`) and the address for events (`0009/…`): the documents only. With `--connect` it also checks that a connection of 0.1 does not apply 0007; `--profile-version 0.2` makes the connection with the draft.
 
 `schemas/` holds the shape of each new object.
 
@@ -34,6 +37,7 @@ The checker reads a published playbook (checks `0007/…`): the document only, n
 
 ```sh
 node --test provider-kit/test/drafts.test.mjs
-node --test site-kit/test/playbook.test.mjs   # 0007
+node --test site-kit/test/playbook.test.mjs   # 0007, 0009 and the two versions
+node --test conformance/test/versions.test.mjs
 PLAYWRIGHT=$(npm root -g)/playwright/index.mjs node provider-kit/test/drafts-browser.mjs   # optional, real Chrome
 ```

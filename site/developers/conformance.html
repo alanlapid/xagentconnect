@@ -108,16 +108,16 @@ provider is not asked for the action.</p>
 <code>profileVersion</code>. The version belongs to the connection
 (2.1). In v0.1 a site message never originates a proposal (8.2, rule 7),
 and <code>agent_move</code> of <a
-href="/../proposals/0007-site-playbook.md">proposal 0007</a> is an
-unknown member. So on a connection of 0.1 a message that carries one,
-well formed or not, must be answered like the message before it; a
-provider that marks it, or refuses the malformed one, applies the draft
-where it does not belong, and fails. On a connection of 0.2 with a
-provider that announces playbooks, the two answers of the proposal are
-expected instead. The run sees answers only: that nothing was prepared
-for the owner is for you to look at. What a provider publishes is also
-read for versions that are not written <code>major.minor</code> or are
-listed twice.</p>
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md">proposal
+0007</a> is an unknown member. So on a connection of 0.1 a message that
+carries one, well formed or not, must be answered like the message
+before it; a provider that marks it, or refuses the malformed one,
+applies the draft where it does not belong, and fails. On a connection
+of 0.2 with a provider that announces playbooks, the two answers of the
+proposal are expected instead. The run sees answers only: that nothing
+was prepared for the owner is for you to look at. What a provider
+publishes is also read for versions that are not written
+<code>major.minor</code> or are listed twice.</p>
 <p>A code is tried with a wrong PKCE verifier as its first use, and then
 without any <code>code_verifier</code>: PKCE is for every client type
 (6.1), and a provider that compares the verifier only when one is sent

@@ -1,6 +1,6 @@
 # Proposal 0002: standing permissions
 
-**Status:** proposal for v0.2, open for comments. Optional, and not part of v0.1. Nothing here permits an automatic reply under v0.1.
+**Status:** proposal for v0.2, open for comments. Optional, and not part of v0.1. Nothing here permits an automatic reply under v0.1. **It works only on a connection made under version 0.2** (v0.1, 2.1); a person who connected before has to connect that site again.
 
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 9 January 2027. Discussion and decision: [issue 5](https://github.com/alanlapid/xagentconnect/issues/5).
 
@@ -42,13 +42,13 @@ Names follow neighbouring work where the meaning is the same: `approver`, `appro
 
 ## 4. Negotiation
 
-All members are new and optional. The connection MUST have been made under a version that includes this proposal.
+All members are new and optional. The connection MUST have been made under version `0.2`. On a connection made under `0.1` a provider MUST NOT offer, use or announce to the site any standing permission, also if one was signed for an earlier connection.
 
 | Where | Member | Meaning |
 |---|---|---|
 | Provider metadata | `agent_standing_replies_supported` | `true` if owners can create standing permissions |
 | Client metadata | `agent_standing_replies` | `"accepted"`; absent means the site does not take standing replies |
-| Client metadata | `agent_events_url` | optional: where the site receives the notice of 8.2. Same origin as `client_id`, no query or fragment |
+| Client metadata | `agent_events_url` | optional: where the site receives the notice of 8.2. Same origin as `client_id`, no query or fragment. It is the one address for events, shared with 0003 and 0009 ([0009, section 3](0009-doorbell.md)). Without `agent_events_accepted` it takes this notice only; with it, this notice only if it is listed |
 
 A provider MUST NOT offer or use a standing permission for a site whose current metadata lacks `"accepted"`. The site does not request a permission and is not told that one exists until it receives a standing reply.
 
@@ -207,7 +207,7 @@ A permission is `active` or `terminated`. `terminated` is final. The `terminatio
 
 **Pull, REQUIRED.** `GetTask` on every task with a standing reply returns `agent_standing_permission` with the current status. Step 3 keeps such a task open at least until the permission expires, so a site that polls as v0.1, 7.2 asks learns of a revocation at its next poll, normally within 72 minutes (one hour plus the 20 % variation), without a new endpoint. If the connection itself has ended, it gets `401`, as in v0.1.
 
-**Push, OPTIONAL.** If the site declares `agent_events_url` and has received a standing reply under the permission, the provider SHOULD also send a Security Event Token ([RFC 8417]) by HTTP `POST` ([RFC 8935]), signed with a key the site would accept for a call token (v0.1, 8.3), with `typ` `secevent+jwt`:
+**Push, OPTIONAL.** If the site declares `agent_events_url`, takes this event there and has received a standing reply under the permission, the provider SHOULD also send a Security Event Token ([RFC 8417]) by HTTP `POST` ([RFC 8935]), signed with a key the site would accept for a call token (v0.1, 8.3), with `typ` `secevent+jwt`:
 
 ```json
 { "iss": "https://provider.example",
@@ -362,7 +362,7 @@ Corrections are welcome, with the section of the standard they refer to. Drafts 
 2. Should software be able to start a run on a schedule the owner signed, or is a tap for each run worth its cost?
 3. Should topics have a shared minimum list, so that sites can know what may be answered, or does that invite probing?
 4. Should the site see the permission's `expires_at` before it ends, or only the status?
-5. Is pull enough, so that `agent_events_url` can wait for a general answer to push (v0.1, 14, question 4)?
+5. Is pull enough, so that this notice can wait? The address for push is settled: one for every event ([0009, section 3](0009-doorbell.md)).
 6. Should `agent_approval` be REQUIRED on every reply in v0.2, so that its absence means nothing?
 7. Does a run make owners more careful or just add a tap? This needs a test with real users before any claim that it is safer.
 8. Test vectors, a run in the provider kit and a second implementation are needed before this enters a version of the specification.

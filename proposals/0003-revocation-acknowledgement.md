@@ -1,6 +1,6 @@
 # Proposal 0003: revocation with acknowledgement
 
-**Status:** proposal for v0.2, open for comments. Optional, and not part of v0.1. A first implementation of both sides is in this repository, off by default (section 11).
+**Status:** proposal for v0.2, open for comments. Optional, and not part of v0.1. It relaxes no rule of v0.1, so it works on connections made under 0.1 and under 0.2. A first implementation of both sides is in this repository, off by default (section 11).
 
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 9 January 2027. Discussion and decision: [issue 6](https://github.com/alanlapid/xagentconnect/issues/6).
 
@@ -40,16 +40,17 @@ All members are new and optional.
 |---|---|---|
 | Provider metadata | `agent_revocation_notices_supported` | `true` if the provider sends notices |
 | Client metadata | `agent_revocation_url` | where the site receives them. Same origin as `client_id`, `https`, no query or fragment. The client MUST have a signing key (v0.1, 5) |
+| Client metadata | `agent_events_url`, with `urn:agent-handle:event:connection-revoked` in `agent_events_accepted` | the same, at the one address for events that 0002 and 0009 share ([0009, section 3](0009-doorbell.md)). It goes before `agent_revocation_url`, which stays valid. New sites SHOULD use this one |
 | ID token of the code exchange | `agent_connection` | an opaque identifier of this grant |
 
-- A provider that supports this MUST include `agent_connection` when the site publishes `agent_revocation_url`. It MUST be new for every grant, unguessable, and different at every site. The site stores it with the connection. It MUST NOT take it from the answer to a refresh.
+- A provider that supports this MUST include `agent_connection` when the site publishes an address for this notice. It MUST be new for every grant, unguessable, and different at every site. The site stores it with the connection. It MUST NOT take it from the answer to a refresh.
 - The identifier is needed because (`iss`, `sub`) stays the same when a person connects again (v0.1, 6.4). Without it, a notice that arrives late would end the new connection.
-- A provider MUST treat an `agent_revocation_url` that breaks the rules above as absent. It is not a reason to refuse the site.
+- A provider MUST treat an address that breaks the rules above as absent. It is not a reason to refuse the site.
 - A connection made without `agent_connection` gets no notice. The provider SHOULD tell the owner that this site cannot confirm.
 
 ## 5. The notice
 
-A Security Event Token ([RFC 8417]) in the body of a `POST` to `agent_revocation_url`, with `Content-Type: application/secevent+jwt`. It is signed with a key the site would accept for a call token (v0.1, 8.3), with `typ` `secevent+jwt`:
+A Security Event Token ([RFC 8417]) in the body of a `POST` to that address, with `Content-Type: application/secevent+jwt`. It is signed with a key the site would accept for a call token (v0.1, 8.3), with `typ` `secevent+jwt`:
 
 ```json
 {
@@ -111,7 +112,7 @@ It answers `200` with `Content-Type: application/agent-revocation-ack+jwt`. The 
 - A final state MUST NOT change in a later answer.
 - A site that cannot answer for the moment sends `503` with `Retry-After` (v0.1, 2.3).
 
-**Why not `202`.** RFC 8935 answers a delivered event with `202` and an empty body, which confirms that the event was received. That is exactly the answer the owner should not mistake for "stopped". So this endpoint uses the token format of RFC 8417 and the errors of RFC 8935, and its own success answer. It is separate from the `agent_events_url` of [proposal 0002](0002-standing-permissions.md), which keeps plain RFC 8935 delivery.
+**Why not `202`.** RFC 8935 answers a delivered event with `202` and an empty body, which confirms that the event was received. That is exactly the answer the owner should not mistake for "stopped". So this endpoint uses the token format of RFC 8417 and the errors of RFC 8935, and its own success answer. The other events at the same address, those of [0002](0002-standing-permissions.md) and [0009](0009-doorbell.md), keep plain RFC 8935 delivery. The event in the token says which answer is due.
 
 ## 7. What the provider does with the answer
 
@@ -189,7 +190,7 @@ Corrections are welcome, with the section of the standard they refer to.
 1. Is a day the right limit? A longer one needs sites to keep their records longer.
 2. Should the owner be able to ask again after the day has passed?
 3. Should `approvals` also be allowed to be empty on purpose, to ask only about the connection?
-4. Should one URL serve this and the events of proposal 0002, at the price of two kinds of success answer?
+4. (Answered: one address serves this and the events of 0002 and 0009, with two kinds of success answer. The address of this proposal stays valid. See [0009, section 3](0009-doorbell.md).)
 5. Should a provider say in public, or in the directory, which sites never confirm?
 
 [RFC 7009]: https://www.rfc-editor.org/rfc/rfc7009

@@ -1,6 +1,6 @@
 # Proposal 0007: the playbook of a site
 
-**Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1: under v0.1 a site message never creates a proposal. An optional extension offered alongside v0.1. A first implementation of both sides is in this repository, off by default (`experimental.playbook` in the provider starter kit and in the site starter kit); twoyoo, in beta, reads playbooks.
+**Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1: under v0.1 a site message never creates a proposal. **It works only on a connection made under version 0.2** (v0.1, 2.1). An optional extension offered alongside v0.1. A first implementation of both sides is in this repository, off by default (`experimental.playbook` in the provider starter kit and in the site starter kit); twoyoo, in beta, reads playbooks.
 
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 10 January 2027.
 
@@ -32,6 +32,13 @@ v0.1 keeps sites from starting anything (v0.1, 8.2 rule 7) for a reason: whoever
 **Not covered, ever, by this proposal:** charging or anything that moves money (v0.1, 8.2 rule 9), negotiating a price, acting under a rule given beforehand ([proposal 0002](0002-standing-permissions.md)), offers and advertising.
 
 ## 3. Turning moves on and off
+
+**Only under 0.2.** The version belongs to the grant (v0.1, 2.1). On a grant made under `0.1`:
+
+- `agent_move` is an unknown member. The provider MUST ignore it, well formed or not, and answer as it answers any other message of that grant: no `agent_move_state`, no `-32602` for its form, and nothing that differs with what the owner chose or whether the provider has this proposal at all.
+- No switch can be turned on, and nothing is prepared, asked or lent. The owner sees an ordinary message.
+- A site MUST NOT send the member. It learns the version from its own grant, not from the answer.
+- A person who connected under `0.1` has to connect that site again. The new grant starts with every switch off. A provider that let switches be turned on for grants of `0.1` MUST stop honouring them and MUST cancel what is pending under them.
 
 - There is one switch for each pair of move and category of the playbook, for one grant. All are off by default. `withdraw` has none: it is always allowed.
 - Turning on takes a fresh passkey assertion bound to the grant and to the exact entries of the playbook that the owner chose, on a screen of the provider that shows those entries, as the site's claims, and the limits.
@@ -143,8 +150,8 @@ All members are new and optional. There is no new endpoint at the provider and n
 | `options[].tool`, `.arguments` | | | yes | | what `tools/call` would carry: a tool name `[A-Za-z0-9_.-]{1,64}` and an object of at most 8 KB and 16 levels, integers within ±(2^53 - 1) |
 
 - One move for each message. The message MUST have a `text` part that makes sense without the move.
-- A site MUST NOT send the member to a provider whose metadata does not list the version. One that does not know it ignores it (v0.1, 2.1) and shows an ordinary message.
-- A provider that supports this MUST refuse with `-32602`, as v0.1, 7.4, a member that breaks the rules of the table, a request with duplicate object keys, and one on a connection without `agent:act`. These checks look only at the request and at what the site knows about its grant. Unknown members are ignored.
+- A site MUST NOT send the member on a grant made under `0.1`, nor to a provider whose metadata does not list the version of the playbook. One that does not know it ignores it (v0.1, 2.1) and shows an ordinary message.
+- On a grant made under `0.2`, a provider that supports this MUST refuse with `-32602`, as v0.1, 7.4, a member that breaks the rules of the table, a request with duplicate object keys, and one on a connection without `agent:act`. These checks look only at the request and at what the site knows about its grant. Unknown members are ignored.
 - In **every other case** the Task MUST carry `"agent_move_state": "received"`, in the answer to `SendMessage` and to every `GetTask`: also when the switch is off, the category is not in the playbook, an option does not fit, the revision is old, a limit was reached, or the owner declined. The answer MUST NOT wait for that decision.
 - A repeated `messageId` is the same message (v0.1, 7.1) and the same move.
 
@@ -268,7 +275,7 @@ The A2A column follows its [page on extensions](https://a2a-protocol.org/dev/top
 
 ## 12. Conformance cases
 
-All of these run in `npm test`, between the two starter kits, both by the same author (`site-kit/test/playbook.test.mjs`). An independent second implementation is still needed. The checker of this repository (0.6.0) reads the published playbook document for its shape, not the moves.
+All of these run in `npm test`, between the two starter kits, both by the same author (`site-kit/test/playbook.test.mjs`). An independent second implementation is still needed. The checker of this repository reads the published playbook document for its shape and, from 0.7.0, whether a provider keeps the two versions apart: on a connection of 0.1 a move, good or bad, gets the answer of any other message.
 
 | # | Case | Expected |
 |---|---|---|
@@ -297,6 +304,9 @@ All of these run in `npm test`, between the two starter kits, both by the same a
 | 23 | The template | fits the schema and runs from end to end |
 | 24 | Playbook changed, wrong, out of reach, gone | switch off; ignored; kept up to 48 hours; all off |
 | 25 | Unknown moves and greedy limits in a playbook | not shown; the provider's limits |
+| 26 | Any of cases 1 to 25 on a grant made under `0.1`: good, malformed or unknown moves | nothing prepared; the answer is that of an ordinary message, without `agent_move_state` and without `-32602` |
+| 27 | Turning on, or approving something prepared earlier, on a grant of `0.1` | refused; what was pending is cancelled and nothing runs |
+| 28 | Connecting again, from `0.1` to `0.2` and back | every switch off each time; under `0.1` nothing lent before can be read |
 
 ## 13. Alternatives considered
 

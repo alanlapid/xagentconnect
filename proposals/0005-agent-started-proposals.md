@@ -1,6 +1,6 @@
 # Proposal 0005: proposals started by an agent
 
-**Status:** proposal for v0.2, open for comments. Optional, and not part of v0.1. Nothing here permits an agent to start a proposal under v0.1. It has no implementation yet (section 11).
+**Status:** proposal for v0.2, open for comments. Optional, and not part of v0.1. Nothing here permits an agent to start a proposal under v0.1. **It works only on a connection made under version 0.2** (v0.1, 2.1). It has no implementation yet (section 11).
 
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 9 January 2027. Discussion and decision: [issue 8](https://github.com/alanlapid/xagentconnect/issues/8).
 
@@ -35,7 +35,7 @@ The rule is there for a reason. An agent reads pages, mail and files that others
 
 ## 4. Turning it on and off
 
-- A start permission names one starting agent and one grant. It is off by default.
+- A start permission names one starting agent and one grant, which MUST have been made under version `0.2`. It is off by default. For a grant of `0.1` the provider MUST NOT offer one, and answers a starting agent as for a site that has none.
 - Turning it on takes a fresh passkey assertion bound to both, on a screen that says in plain words: "This agent will be able to ask you to approve actions at this site. Text it reads elsewhere may influence what it asks for."
 - Turning it off takes no assertion. The provider MUST also offer one control that turns every start permission off. Either takes effect at once and cancels the undecided proposals concerned.
 - Neither the owner's chat with the provider's agent nor any starting agent can turn a start permission on or widen it.
