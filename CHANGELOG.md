@@ -7,6 +7,16 @@ The first edition, a draft open for comments. Its changes are dated below and in
 ### Changes of 27 December 2026
 
 - [Proposal 0008](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md): a draft for v0.2, open for comments until 10 January 2027. A site asks for exactly the data one task needs, and the person approves it once. Optional, text only, not implemented. Nothing in v0.1 changes.
+- Checker `0.3.0`, after a first round of attacks on it: implementations that broke a MUST and still passed. Nothing in v0.1 changes, and the examples and both starter kits pass as before. What it now fails:
+  - Provider, WebFinger (4.1): a second agent-card or issuer link, whatever its `href`. The schema counted only links with an `https` address.
+  - Provider, endorsements (8.3): a link whose signing key has left `jwks_uri` is verified with the key that another listed endorsement carries. It was skipped.
+  - Provider, with `--connect` (6.4): a code exchange without a client assertion, for a site that lists `private_key_jwt`. Only refresh requests were tried.
+  - Provider, with `--connect` (7.2): a reply that is not the text of the page stays a warning, because the person may have typed it, and the result is now `incomplete` (`connection.reply`) and no longer `pass`.
+  - Site (8.3): a call token without one of its required claims, one that ended 2 minutes ago or starts in 2 minutes (it was 4 and 5 minutes), and one that lives 61 seconds (it was 10 minutes).
+  - Site (8.1): a request without `Mcp-Method` or `MCP-Protocol-Version`; with `--call`, a `tools/call` whose `Mcp-Name` is wrong or missing; a tool schema with a cycle of `$dynamicRef`, or of `$ref` through an anchor.
+  - A site without `agent_actions_mcp_url` can still get `pass`, on its client metadata alone. The statement no longer says "with a real connection": it says that none was made, and so does the list of what was not checked.
+  - The values the checker invents are new in every run, so that its probes are not known by their words.
+- Schema `webfinger`: exactly one agent-card link and exactly one issuer, counted by `rel`, as 4.1 says. A response that conformed still validates.
 - New, in the repository: [site starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit), the website side of v0.1 for a Node server. A preview, not yet for production use: tried only against the local providers of this repository, with no independent review. Not on npm.
 
 ### Changes of 26 December 2026
