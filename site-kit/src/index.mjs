@@ -13,6 +13,7 @@ import { actionProblems, createActions } from "./actions.mjs";
 import { createLent } from "./lent.mjs";
 import { createBell } from "./bell.mjs";
 import { known, playbookProblem } from "./playbook.mjs";
+import { DOOR_PATH, doorFor } from "./door.mjs";
 import { SiteKitError, refuse, unavailable } from "./errors.mjs";
 
 export { ActionRefused } from "./actions.mjs";
@@ -26,6 +27,8 @@ const SECURITY = { "cache-control": "no-store", "x-content-type-options": "nosni
 const BUTTON = readFileSync(new URL("../assets/connect-agent.js", import.meta.url), "utf8");
 const LOOPBACK = /^(127\.0\.0\.1|([a-z0-9-]+\.)*localhost)$/;
 const HOUR = 3600_000;
+/** Drafts for v0.2 that are on or off; approvalProofs has values of its own. */
+const SWITCHES = ["playbook", "bell", "door"];
 
 /** Text for HTML. Control, bidirectional and invisible characters are written out, so that a text hides nothing. */
 export const inert = v => String(v).replace(/(?![ \n])[\p{C}\p{Z}\p{Default_Ignorable_Code_Point}]/gu, c => `\\u{${c.codePointAt(0).toString(16)}}`)
@@ -47,11 +50,12 @@ function problems(o) {
   need(o.mcpPath === undefined || (isPath(o.mcpPath) && !o.mcpPath.startsWith("/agent/")), "mcpPath: a path of your site, for example /mcp");
   need(o.fetch === undefined || typeof o.fetch === "function", "fetch: a function with the interface and the rules of safeFetch");
   need(o.after === undefined || isPath(o.after), "after: a path of your site");
-  need(o.experimental === undefined || (o.experimental !== null && typeof o.experimental === "object" && Object.entries(o.experimental).every(([k, v]) => k === "playbook" || k === "bell" ? typeof v === "boolean" : k === "approvalProofs" && [undefined, false, "requested", "required"].includes(v))), "experimental: true or false for playbook and bell, \"requested\" or \"required\" for approvalProofs");
+  need(o.experimental === undefined || (o.experimental !== null && typeof o.experimental === "object" && Object.entries(o.experimental).every(([k, v]) => SWITCHES.includes(k) ? typeof v === "boolean" : k === "approvalProofs" && [undefined, false, "requested", "required"].includes(v))), `experimental: true or false for ${SWITCHES.join(", ")}; "requested" or "required" for approvalProofs`);
   need(!o.experimental?.approvalProofs || o.actions?.length > 0, "approvalProofs: it needs actions");
   // A proof carries the whole definition and the arguments in 32 KB (0001, 6.1).
   if (o.experimental?.approvalProofs && Array.isArray(o.actions)) for (const a of o.actions) need(Buffer.byteLength(JSON.stringify([a?.title, a?.description, a?.inputSchema]) ?? "") <= 20 * 1024, `approvalProofs: ${a?.name}: title, description and inputSchema are too long to be signed (20 KB at most)`);
   need(o.experimental?.playbook === true ? o.playbook !== undefined && o.actions?.length > 0 : o.playbook === undefined, "playbook: it goes with experimental.playbook: true, and it needs actions");
+  need(o.connectPage === undefined || (o.experimental?.door === true && isPath(o.connectPage) && o.connectPage !== "/agent/connect"), "connectPage: with experimental.door: true, the path of your page with the button");
   if (o.playbook !== undefined) {
     const p = playbookProblem({ ...o.playbook, client_id: "" }, ""); need(!p, `playbook: ${p}`);
     if (!p) for (const t of known(o.playbook).flatMap(e => e.tools ?? [])) need(Array.isArray(o.actions) && o.actions.some(a => a?.name === t), `playbook: ${t} is not one of your actions`);
@@ -88,6 +92,8 @@ export function createSiteKit(options) {
   const metadata = { client_id: clientId, client_name: name, redirect_uris: [redirectUri], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"],
     token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}), ...(playbook ? { agent_playbook_url: `${origin}/.well-known/agent-client/playbook.json` } : {}), ...(proofs ? { agent_approval_proof: proofs } : {}), ...(options.experimental?.bell ? { agent_bell_url: `${origin}/agent/bell` } : {}) };
   const jwks = { keys: keys.map(publicPart) };
+
+  const door = options.experimental?.door ? doorFor({ origin, clientId }) : undefined;
 
   // Only for tests on one machine: some https origins live at a port of this one. Every other request keeps all the rules of 10.1.
   const localOf = url => local?.origins?.[new URL(url).origin];
@@ -151,7 +157,7 @@ export function createSiteKit(options) {
     "GET /agent/jwks.json": (req, res) => json(res, 200, jwks),
     "GET /agent/connect-agent.js": (req, res) => reply(res, 200, BUTTON, "text/javascript; charset=utf-8", { "cache-control": "public, max-age=3600" }),
     // The page behind the link for browsers without scripts (Appendix A).
-    "GET /agent/connect": async (req, res) => { await signedIn(req); html(res, 200, "Connect your agent", '<form method="post" action="/agent/connect"><p><label>Your agent’s address <input name="handle" required maxlength="320" placeholder="@name.provider.example" autocapitalize="none" autocomplete="off" spellcheck="false"></label></p><button>Continue</button></form><p>An agent at any provider that speaks xAgentConnect works. Your provider asks you to approve the connection, on its own page.</p>'); },
+    "GET /agent/connect": async (req, res) => { if (options.connectPage) return redirect(res, options.connectPage); await signedIn(req); html(res, 200, "Connect your agent", '<form method="post" action="/agent/connect"><p><label>Your agent’s address <input name="handle" required maxlength="320" placeholder="@name.provider.example" autocapitalize="none" autocomplete="off" spellcheck="false"></label></p><button>Continue</button></form><p>An agent at any provider that speaks xAgentConnect works. Your provider asks you to approve the connection, on its own page.</p>'); },
     "POST /agent/connect": async (req, res) => {
       const f = await form(req), who = await signedIn(req);
       allow(who);
@@ -172,6 +178,8 @@ export function createSiteKit(options) {
   };
   // For everybody alike: a playbook says what the site may start with any agent (proposal 0007).
   if (playbook) ROUTES["GET /.well-known/agent-client/playbook.json"] = (req, res) => json(res, 200, { ...playbook, client_id: clientId });
+  // Public, and the same for everybody: looking for the door tells the site nothing about a person.
+  if (door) ROUTES[`GET ${DOOR_PATH}`] = (req, res) => json(res, 200, door.door);
   if (!actions.length) delete ROUTES[`POST ${mcpPath}`];
   // Answered before the look: the provider does not wait for your code, and a failure here is yours, not its.
   if (ringing) ROUTES["POST /agent/bell"] = async (req, res) => {
@@ -234,7 +242,7 @@ export function createSiteKit(options) {
   }
 
   return {
-    node, disconnect, tick, start, clientId, send: inbox.send, replies: inbox.replies, ...(playbook ? { ...inbox.moves, lent: lent.of, forget: lent.forget } : {}), unsettled: mcp.unsettled, settle: mcp.settle,
+    node, disconnect, tick, start, clientId, ...(door ? { poppyExtension: structuredClone(door.extension) } : {}), send: inbox.send, replies: inbox.replies, ...(playbook ? { ...inbox.moves, lent: lent.of, forget: lent.forget } : {}), unsettled: mcp.unsettled, settle: mcp.settle,
     async connection(who) {
       const v = (await connections.ofAccount(who))?.value;
       return v ? { handle: v.handle, issuer: v.iss, scopes: v.scopes.filter(s => s !== "openid"), connectedAt: v.connectedAt, ...(proofs ? { approvalProof: !!v.approvalKey } : {}), suspended: suspendedNow(v, now()) ?? null } : null;

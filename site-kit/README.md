@@ -225,6 +225,17 @@ The kit answers at `/.well-known/agent-client/client.json`, `/agent/jwks.json`, 
 
 **To change the key**: `xac-site-keys add`, deploy, wait at least a day, `use <kid>`, deploy, and `remove` the old one later.
 
+## The agent door (draft)
+
+Off unless you pass `experimental: { door: true }`. It is a [draft](../proposals/draft-agent-door.md), not part of v0.1. It lets a person's agent find out, without opening your pages, that your site takes connections.
+
+```js
+const agents = createSiteKit({ ..., experimental: { door: true }, connectPage: "/account/agent" }); // your page with the button
+// every door leads to https://your-site/agent/connect; the kit sends people on to connectPage
+```
+
+The kit then serves `/.well-known/xagentconnect.json`. If you already publish a `poppy.json` of the Personal Agent Protocol, also add `agents.poppyExtension` to its `extensions`. The page at `connectPage` must never take the agent's address from its own URL, and should let a person who is signed out sign in and come back.
+
 ## What it does not do
 
 - **People without a handle** (6.6): it offers no list of providers and does not start a sign-up.

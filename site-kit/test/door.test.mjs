@@ -1,0 +1,46 @@
+// The agent door (experimental.door): what a site publishes, and that it is off unless asked for.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { generateKeyPairSync } from "node:crypto";
+import http from "node:http";
+import { createMemoryStore, createSiteKit } from "../src/index.mjs";
+
+const { privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const keys = { keys: [{ ...privateKey.export({ format: "jwk" }), kid: "k1", use: "sig", alg: "ES256" }] };
+const config = more => ({ origin: "https://shop.example", name: "Shop", keys, store: createMemoryStore(), development: true, account: () => null, ...more });
+
+async function get(kit, path) {
+  const server = http.createServer((req, res) => kit.node(req, res, () => { res.writeHead(404); res.end(); }));
+  await new Promise(ok => server.listen(0, "127.0.0.1", ok));
+  try { const r = await fetch(`http://127.0.0.1:${server.address().port}${path}`, { redirect: "manual" }); return { status: r.status, location: r.headers.get("location"), type: r.headers.get("content-type"), text: await r.text() }; }
+  finally { server.close(); }
+}
+
+test("off by default: no file and no extension", async () => {
+  const kit = createSiteKit(config());
+  assert.equal((await get(kit, "/.well-known/xagentconnect.json")).status, 404);
+  assert.equal("poppyExtension" in kit, false);
+});
+
+test("on: the file and the extension say the same, to anybody", async () => {
+  const kit = createSiteKit(config({ experimental: { door: true }, connectPage: "/account/agent" }));
+  const r = await get(kit, "/.well-known/xagentconnect.json"), door = JSON.parse(r.text);
+  assert.deepEqual([r.status, r.type], [200, "application/json"]);
+  assert.deepEqual(door, { version: "1", domain: "shop.example", client_id: "https://shop.example/.well-known/agent-client/client.json",
+    profile_versions: ["0.1"] });
+  const { domain, version, ...shared } = door;
+  assert.deepEqual(kit.poppyExtension, { "xagentconnect.com/door": [{ version: "1", ...shared }] });
+});
+
+test("/agent/connect, where every door leads, goes on to the site's own page", async () => {
+  const kit = createSiteKit(config({ experimental: { door: true }, connectPage: "/account/agent" }));
+  const r = await get(kit, "/agent/connect");
+  assert.deepEqual([r.status, r.location], [303, "/account/agent"]);
+  assert.equal((await get(createSiteKit(config({ experimental: { door: true } })), "/agent/connect")).status, 401);
+});
+
+test("a page address that leaves the site or loops is refused at start", () => {
+  for (const connectPage of ["https://evil.example/", "//evil.example", "/a?handle=x", "/a#b", "/../x", "/agent/connect"])
+    assert.throws(() => createSiteKit(config({ experimental: { door: true }, connectPage })), /connectPage/, connectPage);
+  assert.throws(() => createSiteKit(config({ connectPage: "/a" })), /connectPage/);
+});
