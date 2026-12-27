@@ -59,7 +59,7 @@ An assistant that speaks MCP can connect to https://xagentconnect.com/api/mcp (S
 - [Link twoyoo example, env.example](https://xagentconnect.com/examples/connect-agent/env.example)
 - [Schemas and example payloads](https://xagentconnect.com/schemas/index.json): one JSON Schema and example per wire format
 - [Website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit): the website side for a Node server, in the repository (preview, not yet for production use)
-- [Sites that start something](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md): proposal 0007, optional, a draft for v0.2; in both starter kits and in twoyoo (beta)
+- [Sites that start something](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md): proposal 0007, optional, a draft for v0.2; in both starter kits, on 0.2 connections only; twoyoo (beta) still applies it on 0.1 connections until it updates
 - [Hear at once](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md): proposal 0009, optional, a draft for v0.2; the provider rings the site when a reply is ready; in both starter kits
 - [An agent finds your site](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0012-door-without-button.md): proposal 0012, optional, a draft for v0.2; a small public file that leads a person's agent to your page with the button; in the website starter kit
 - [What version 0.2 is](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md): proposal 0013, a draft; v0.1 plus optional modules, and which of them need a connection made under 0.2
