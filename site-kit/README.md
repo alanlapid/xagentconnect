@@ -106,6 +106,25 @@ const { replies, done, next } = await agents.replies(account, id); // [{ id, tex
 
 A person decides about each reply, so it can take days or never come. Call `replies` whenever you show the page: the kit asks the provider at most every 30 seconds, and less often while nothing changes. Treat the text as input from a stranger: `inert(text)` prepares it for HTML. If `send` fails with the code `unknown`, `busy` or `unavailable`, try later with the same message: `agents.send(account, text, { messageId: error.messageId })`.
 
+### Propose an action (proposal 0007, a draft)
+
+Off unless you pass `experimental: { siteProposals: true }`. It is a [proposal for v0.2](../proposals/0007-site-proposed-actions.md), not part of v0.1, and can still change.
+
+```js
+try {
+  await agents.propose(account, { action: "hold_order", args: { order_id: "A-100" },
+    text: "Your order A-100 has not shipped yet. You can still put it on hold.", expires: Date.now() + 6 * 3600_000 });
+} catch (e) {
+  if (e.code !== "not_supported") throw e;      // this agent's provider does not take them. Nothing was sent
+  await agents.send(account, "Your order A-100 has not shipped yet. Ask your agent to put it on hold if you want.");
+}
+```
+
+- **It asks, and that is all.** If the owner approves it at their provider, your `run` is called as for any other action. If not, you hear nothing. No answer says whether the owner allows proposals from you, saw this one or refused it, so never make a service depend on it.
+- **Only about something the person already has with you**, such as an order or a booking. No advertising and no payments. Three in a row that are refused or left alone turn it off for you.
+- `text` must make sense without the action. `expires`, optional, is a time; a provider keeps a proposal for a day at most.
+- If it fails with `unknown`, `busy` or `unavailable`, repeat the same call with `messageId: error.messageId`.
+
 ### 5. Give it a store
 
 Five functions, described at the top of [`src/store.mjs`](src/store.mjs). `createMemoryStore()` is for development only. All the instances of your site must share one store, because that is what makes a call token and an approval work once. Let the kit test yours:
@@ -153,6 +172,7 @@ Then repeat "From zero to 0 failed" with your origin and one of your actions. `l
 | `after` | where the person lands after connecting, `/` if you do not say |
 | `page(req, res, { status, code, message })` | your own error page |
 | `onConnected({ account, handle, issuer, sub })`, `onError(error, where)` | to know what happens |
+| `experimental` | `{ siteProposals: true }` adds `propose`. Off by default |
 | `fetch` | a replacement for `safeFetch`, if your server reaches the internet through a proxy. **It must keep the same rules**: https only, public addresses only, no redirects, limits |
 
 `inputSchema` takes a small part of JSON Schema: `object`, `array`, `string`, `number`, `integer`, `boolean`, and `properties`, `required`, `items`, `enum`, `const`, `pattern` and the usual limits. Every object needs `additionalProperties: false`. An `integer` goes up to 2^53 - 1: declare longer numbers, such as some order ids, as `string`. The kit does not start with anything else.
@@ -166,7 +186,7 @@ The kit answers at `/.well-known/agent-client/client.json`, `/agent/jwks.json`, 
 - **People without a handle** (6.6): it offers no list of providers and does not start a sign-up.
 - **Signing in with an agent**: it connects an agent to an account that is signed in already.
 - **More than one agent for each account**: a new one replaces the one before.
-- **Proposals for v0.2**, and event streams: it answers every call as JSON.
+- **Proposals for v0.2**, except 0007 if you turn it on, and event streams: it answers every call as JSON.
 - **Very many connections**: `start()` renews 200 an hour, about 33,000 in the 7 days between two renewals. With more, call `agents.tick(limit)` yourself.
 - **Look-ups are limited per process** (10 a minute for each account), not across instances.
 

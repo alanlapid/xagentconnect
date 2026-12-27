@@ -5,7 +5,10 @@ import { refuse, retryAfter, unavailable } from "./errors.mjs";
 
 const DAY = 24 * 3600_000, FLOOR = 30_000, CEILING = 3600_000;
 
-export function createInbox({ store, connections, oauth, fetch, now, wait }) {
+/** Proposal 0007: the action in the metadata of a message, and how a provider says that it understood. */
+const PROPOSED = "agent_proposed_action", TAKEN = "agent_site_proposal";
+
+export function createInbox({ store, connections, oauth, trust, fetch, now, wait, actionProblem }) {
   const again = () => refuse("reconnect", "The connection to your agent has ended. Connect it again.", { status: 409 });
   async function mine(account) {
     const held = await connections.ofAccount(account);
@@ -40,22 +43,39 @@ export function createInbox({ store, connections, oauth, fetch, now, wait }) {
    * Sends one message. It never waits for a reply. If the outcome is unknown it is repeated with the same messageId,
    * which the provider treats as the same message; pass the messageId of the error to try again later.
    */
-  async function send(account, text, { messageId = randomUUID() } = {}) {
+  const send = (account, text, { messageId } = {}) => deliver(account, text, messageId);
+  async function deliver(account, text, messageId = randomUUID(), metadata = undefined) {
     if (typeof text !== "string" || !text.trim() || [...text].length > 4000) throw refuse("bad_message", "A message has between 1 and 4,000 characters.");
-    const held = await mine(account), params = { message: { messageId, role: "ROLE_USER", parts: [{ text }] }, configuration: { returnImmediately: true } };
+    const held = await mine(account), params = { message: { messageId, role: "ROLE_USER", parts: [{ text }], ...(metadata ? { metadata } : {}) }, configuration: { returnImmediately: true } };
     for (let n = 1; ; n++) {
       try {
         const { task } = await call(held, "SendMessage", params);
         if (typeof task?.id !== "string" || !task.id) throw refuse("refused", "The provider's answer cannot be read.", { status: 502 });
         const end = until(task);
         await store.create("task", taskId(held, task.id), { account, done: false, replies: [], every: FLOOR, next: now() + FLOOR }, { expiresAt: end + DAY });
-        return { id: task.id, messageId, until: end };
+        return { id: task.id, messageId, until: end, ...(metadata ? { understood: task.metadata?.[TAKEN] === "received" } : {}) };
       } catch (e) {
         const s = Math.max(e.retryAfter ?? 0, n * (1 - Math.random() / 2));
         if (e.code !== "unknown" || n === 3 || s > 5) { if (e.name === "SiteKitError") e.messageId = messageId; throw e; }
         await wait(s * 1000);
       }
     }
+  }
+
+  /**
+   * Asks the agent's owner to approve one of your actions (proposal 0007, a draft). It goes with a message, and only to a
+   * provider that says it takes them: otherwise nothing is sent, and the error has the code "not_supported".
+   * `understood` says that the provider read it. Whether the owner allows this, saw it or refused, no answer tells you:
+   * if the owner approves, your action runs like any other. Only about something the person already has with you.
+   */
+  async function propose(account, { action, args = {}, text, expires, messageId } = {}) {
+    const problem = actionProblem(action, args); if (problem) throw refuse("bad_proposal", `The proposal does not fit your own actions. ${problem}.`);
+    const end = expires === undefined ? undefined : new Date(expires).getTime();
+    if (end !== undefined && !(end > now() && end < 8.64e15)) throw refuse("bad_proposal", "expires is a time in the future.");
+    const held = await mine(account);
+    if (!held.value.scopes.includes("agent:act")) throw refuse("no_actions", "This connection was made without actions.", { status: 409 });
+    if (!await trust.takesProposals(held.value.iss)) throw refuse("not_supported", "This agent's provider does not take proposed actions. Nothing was sent.", { status: 409 });
+    return deliver(account, text, messageId, { [PROPOSED]: { tool: action, arguments: args, ...(end === undefined ? {} : { expires_at: new Date(end).toISOString() }) } });
   }
 
   /**
@@ -84,5 +104,5 @@ export function createInbox({ store, connections, oauth, fetch, now, wait }) {
     await keep((await store.get("task", key))?.version, value, until(task) + DAY);
     return view(value);
   }
-  return { send, replies };
+  return { send, propose, replies };
 }

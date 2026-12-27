@@ -127,8 +127,16 @@ export function createActions({ store, connections, trust, now, clientId, url, a
     } finally { clearTimeout(timer); }
   }
 
+  /** What is wrong with a call of an action of this site, or null. The provider checks the same. */
+  function problemOf(name, args) {
+    const action = actions.find(a => a.name === name); if (!action) return "There is no such action";
+    // It is sent as JSON, so it must already be what JSON makes of it.
+    let sent; try { if (!deeper(args, 16)) sent = JSON.parse(JSON.stringify(args)); } catch { /* it is not JSON */ }
+    return sent === undefined || stable(sent) !== stable(args) ? "arguments: only plain JSON values" : Buffer.byteLength(JSON.stringify(sent)) > 8192 ? "arguments: too large" : argumentProblem(action.inputSchema, sent);
+  }
+
   return {
-    answer,
+    answer, problemOf,
     /** Actions that began over 10 minutes ago and have no result: your code threw, or the process stopped. Look, then settle(). */
     async unsettled(limit = 100) { return (await store.due("approval", now(), limit)).map(({ id, value: v }) => ({ id, name: v.name, args: v.args, account: v.account, since: v.since })); },
     /** Records what happened. A late repeat of the provider gets this text; nothing runs again. */

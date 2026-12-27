@@ -44,6 +44,8 @@ function problems(o) {
   need(o.mcpPath === undefined || (isPath(o.mcpPath) && !o.mcpPath.startsWith("/agent/")), "mcpPath: a path of your site, for example /mcp");
   need(o.fetch === undefined || typeof o.fetch === "function", "fetch: a function with the interface and the rules of safeFetch");
   need(o.after === undefined || isPath(o.after), "after: a path of your site");
+  need(o.experimental === undefined || (o.experimental !== null && typeof o.experimental === "object" && Object.entries(o.experimental).every(([k, v]) => k === "siteProposals" && typeof v === "boolean")), "experimental: true or false for siteProposals");
+  need(o.experimental?.siteProposals !== true || o.actions?.length > 0, "experimental.siteProposals: it needs actions");
   if (o.actions !== undefined) list.push(...actionProblems(o.actions));
   // Safe unless you say otherwise: a server that forgot to set NODE_ENV is still a real one.
   const trying = o.development === true && process.env.NODE_ENV !== "production", only = "only with development: true, and never in production";
@@ -60,6 +62,7 @@ function problems(o) {
  *   node(req, res, next)     serves the kit's addresses, for node:http and Express. Without next, true if it answered
  *   connection(account)      { handle, issuer, scopes, connectedAt, suspended } or null
  *   send, replies            messages to the agent
+ *   propose                  asks the owner to approve one of your actions. Only with experimental.siteProposals
  *   disconnect(account)      ends the connection here and at the provider
  *   unsettled, settle        actions whose outcome nobody recorded
  *   tick(), start()          keeps idle connections alive
@@ -88,8 +91,9 @@ export function createSiteKit(options) {
 
   const discovery = createDiscovery({ fetch: fetcher }), connections = createConnections({ store, now });
   const oauth = createOAuth({ store, connections, discovery, fetch: fetcher, now, wait, clientId, redirectUri, signingKey: keys[0], wantsActions: actions.length > 0, onError });
-  const inbox = createInbox({ store, connections, oauth, fetch: fetcher, now, wait }), trust = createTrust({ discovery, connections, now });
+  const trust = createTrust({ discovery, connections, now });
   const mcp = createActions({ store, connections, trust, now, clientId, url: mcpUrl, actions, onError, patience: options.patience });
+  const inbox = createInbox({ store, connections, oauth, trust, fetch: fetcher, now, wait, actionProblem: mcp.problemOf });
 
   // --- HTTP ---------------------------------------------------------------------------------------------
   const cookie = local ? "xac-signin" : "__Host-xac-signin";
@@ -203,7 +207,7 @@ export function createSiteKit(options) {
   }
 
   return {
-    node, disconnect, tick, start, clientId, send: inbox.send, replies: inbox.replies, unsettled: mcp.unsettled, settle: mcp.settle,
+    node, disconnect, tick, start, clientId, send: inbox.send, replies: inbox.replies, ...(options.experimental?.siteProposals ? { propose: inbox.propose } : {}), unsettled: mcp.unsettled, settle: mcp.settle,
     async connection(who) {
       const v = (await connections.ofAccount(who))?.value;
       return v ? { handle: v.handle, issuer: v.iss, scopes: v.scopes.filter(s => s !== "openid"), connectedAt: v.connectedAt, suspended: suspendedNow(v, now()) ?? null } : null;

@@ -81,6 +81,18 @@ test("off by default: the metadata, the ID token, the call and the screens are t
   assert.throws(() => world({ experimental: { reciepts: true } }), /experimental: /); assert.throws(() => world({ experimental: { receipts: 1 } }), /experimental: /);
 });
 
+test("0007 with 0001 and 0004: the site's own proposal is signed with the passkey of that site, and the record says who proposed it", async () => {
+  const w = world({ experimental: { ...ALL, siteProposals: true } }), { access_token } = await w.connect(), [c] = await w.provider.connections.list("a"), page = `/connections/site-proposals/${c.id}`;
+  assert.equal(w.provider.metadata().agent_site_proposals_supported, true); assert.equal((await w.go(page, { form: w.signed((await w.go(page)).html, w.account) })).status, 303); w.tick(1);
+  const send = to => w.provider.fetch(new Request(`${ISSUER}/agents/${HANDLE}/a2a`, { method: "POST", headers: { authorization: `Bearer ${access_token}`, "a2a-version": "1.0", "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "SendMessage",
+    params: { message: { messageId: to, role: "ROLE_USER", parts: [{ text: "Shall we send it?" }], metadata: { agent_proposed_action: { tool: "send_invoice", arguments: { to } } } } } }) }));
+  assert.equal((await send("bo@example.org")).status, 200); await new Promise(done => setTimeout(done, 20));
+  const [p] = await w.provider.actions.list("a"), path = `/connections/proposals/${p.id}`; assert.equal(p.from, "site");
+  assert.equal((await w.go(path, { form: w.signed((await w.go(path)).html, w.account) })).status, 403, "the passkey of the account is not enough"); assert.equal(w.site.runs, 0);
+  await w.go(path, { form: w.signed((await w.go(path)).html, w.forSite) }); assert.equal(w.site.runs, 1); assert.match((await w.go(path)).html, /Same action and values as you approved/);
+  const record = await w.provider.actions.record("a", p.id); assert.deepEqual([record.asked.proposed_by, record.asked.instruction, record.approved.evidence, record.receipt.checked], ["site", null, "webauthn-1", "valid"]);
+});
+
 test("0006: the check time goes with the call of an action only, afresh with each request, and the site can bound its age", async () => {
   const off = world({ experimental: {} }); off.site.ledger = createLedger({ clientId: CLIENT, key: off.site.key, now: off.now }); await off.connect(); await off.approve();
   assert.equal("authority_checked_at" in off.site.calls[0].claims, false, "off by default");

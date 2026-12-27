@@ -33,6 +33,8 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - Checker, WebFinger (4.1): agent-card and issuer links are counted by `rel`. The schemas of v0.1 did not change.
 - New, in the repository: [site starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit), the website side of v0.1 for a Node server. A preview, not yet for production use: tried only against the local providers of this repository, with no independent review. Not on npm.
 
+- New draft for v0.2, optional and off by default: [Proposal 0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-proposed-actions.md), actions proposed by a site. The owner allows it for one site, and approves each action with the passkey. In the code of both starter kits in the repository with `experimental.siteProposals`; not yet in the npm package. Nothing in v0.1 changes.
+
 ### Changes of 26 December 2026
 
 - Specification 2.2: the challenge of a fresh user verification expires no later than 5 minutes after it is issued. The starter kit already did this.

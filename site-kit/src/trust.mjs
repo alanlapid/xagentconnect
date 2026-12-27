@@ -13,7 +13,7 @@ export function createTrust({ discovery, connections, now }) {
     const at = now(); // the age counts from before the request
     asked.set(iss, at);
     const meta = await discovery.metadata(iss), jwks = await discovery.document(meta.jwks_uri);
-    const c = { at, keys: providerKeys(jwks.keys), reached: new Map(), endorsements: Array.isArray(meta.agent_key_endorsements) ? meta.agent_key_endorsements : [] };
+    const c = { at, keys: providerKeys(jwks.keys), reached: new Map(), siteProposals: meta.agent_site_proposals_supported === true, endorsements: Array.isArray(meta.agent_key_endorsements) ? meta.agent_key_endorsements : [] };
     cache.set(iss, c);
     return c;
   }
@@ -69,5 +69,7 @@ export function createTrust({ discovery, connections, now }) {
     });
     return keys;
   }
-  return { keysFor };
+  /** Does this provider take actions that a site proposes (proposal 0007)? From its metadata, at most 1 hour old. */
+  const takesProposals = async iss => (await published(iss)).siteProposals;
+  return { keysFor, takesProposals };
 }

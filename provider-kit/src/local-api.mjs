@@ -89,7 +89,7 @@ export function createLocalApi({ provider, store, choose, allow, now = Date.now,
     }
     return out;
   }
-  const actionOf = a => ({ id: a.id, connectionId: a.connectionId, status: a.status, by: a.by ?? null, at: a.at, deadline: a.deadline, url: a.url });
+  const actionOf = a => ({ id: a.id, connectionId: a.connectionId, status: a.status, by: a.by ?? null, ...(a.from ? { from: a.from } : {}), at: a.at, deadline: a.deadline, url: a.url });
   const OVER = s => !["pending", "approved"].includes(s);
 
   async function oneAction(key, id, wait) {

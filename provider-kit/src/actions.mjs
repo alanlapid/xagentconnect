@@ -7,6 +7,7 @@ import { createQueue } from "./queue.mjs";
 import { isEventStream, sseReader, sseResponse } from "./sse.mjs";
 import { refuse } from "./sites.mjs";
 import { publicPart } from "./keys.mjs";
+import { LIMITS } from "./site-proposals.mjs";
 import { MAX_RECEIPT, readReceipt, RECEIPT, RECEIPT_REQUEST } from "./receipts.mjs";
 
 const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
@@ -21,7 +22,7 @@ const inexact = v => typeof v === "number" ? Number.isInteger(v) && !Number.isSa
 /** The same text for the same JSON value, whatever the order of its members. */
 const stable = v => Array.isArray(v) ? `[${v.map(stable)}]` : v !== null && typeof v === "object" ? `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${stable(v[k])}`)}}` : JSON.stringify(v);
 
-const WHY = { tool_changed: "the site changed this action", connection_ended: "the connection ended", late: "the approval ran out", list_failed: "the site’s actions could not be read again" };
+const WHY = { tool_changed: "the site changed this action", connection_ended: "the connection ended", late: "the approval ran out", list_failed: "the site’s actions could not be read again", proposals_off: "this site may no longer propose actions", made_room: "it made room for an action you asked for" };
 export const say = p => p.status === "sent" && p.receipt?.state === "valid" && p.receipt.status === "awaiting_confirmation" ? "Not done yet. The site waits for a confirmation there." : SAY[p.status] + (!p.why ? "." : p.status === "unknown" ? `. It was not sent again, because ${WHY[p.why]}.` : `: ${WHY[p.why]}.`);
 
 /** The JSON-RPC response to request 1, in a JSON body or an event stream. undefined: it did not arrive. */
@@ -50,7 +51,7 @@ export function meaning(r) {
   return status === 429 || status >= 500 ? { again: true } : { final: "refused" };
 }
 
-export function createActions({ path, store, issuer, name, now, keys, sites, connections, fetch, pages, respond, verify, emit, allowTool, onError, experimental }) {
+export function createActions({ path, store, issuer, name, now, keys, sites, connections, fetch, pages, respond, verify, emit, limit, allowTool, onError, experimental, siteProposals }) {
   // --- one signed request (8.1, 8.3) ----------------------------------------------------------------
   const bodyOf = (method, params, meta) => Buffer.from(JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: { ...params, _meta: { [`${META}protocolVersion`]: MCP, [`${META}clientInfo`]: { name, version: "0.1" }, [`${META}clientCapabilities`]: {}, ...meta } } }));
   // Proposal 0006: from when the check of the grant counts. The read below comes after t and before the request, so no token that leaves overstates how fresh it is.
@@ -108,6 +109,7 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
       const held = await store.get("proposal", id); if (!held || held.value.status !== from) return null;
       const next = { ...held.value, ...more, status };
       if (await store.replace("proposal", id, held.version, next, proposalOptions(next))) {
+        if (next.site && from === "pending") await siteProposals?.release(next.connection, next.site.since, id, status);
         if (!["pending", "approved"].includes(status)) await emit({ type: "action", ownerId: next.ownerId, connectionId: next.connection, proposalId: id, status });
         return next;
       }
@@ -126,6 +128,24 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     if (!c || c.ownerId !== ownerId || !await connections.usable(connectionId, c.grantId) || !c.act) throw refuse(404, "There is no such connection with actions.");
     if (typeof instruction !== "string" || !instruction.trim() || instruction.length > 4000) throw refuse(400, "An instruction of the owner is needed, of at most 4,000 characters.");
     if (by !== undefined && (typeof by !== "string" || !/^[\w .-]{1,40}$/.test(by))) throw refuse(400, "by: a name of at most 40 letters, digits, spaces, dots, - and _.");
+    const { found, value } = await fit(c, connectionId, toolName, args);
+    const waiting = await undecided(c, connectionId);
+    if (waiting.length >= 10) {
+      // What a site proposed never keeps the owner from asking for something.
+      const oldest = waiting.findLast(p => p.value.site); if (!oldest) throw refuse(429, "Ten actions for this site are waiting already.");
+      await settle(oldest.id, "pending", "cancelled", { why: "made_room" });
+    }
+    const id = random(18), p = proposalOf(c, connectionId, found, value, { instruction, ...(by ? { by } : {}) }, now() + 7 * DAY);
+    await store.create("proposal", id, p, proposalOptions(p));
+    await emit({ type: "proposal", ownerId, connectionId, proposalId: id });
+    return { id, url: urlOf(id), deadline: deadlineOf(p) };
+  }
+  const undecided = async (c, connectionId) => (await store.list("proposal", c.ownerId, 500)).filter(p => p.value.connection === connectionId && p.value.grantId === c.grantId && p.value.status === "pending" && p.value.until > now());
+  const proposalOf = (c, connectionId, found, args, origin, until) => ({ ownerId: c.ownerId, connection: connectionId, grantId: c.grantId, host: c.host, clientId: c.clientId, tool: found.tool.name, title: found.tool.title, description: found.tool.description, toolHash: found.hash, args, ...origin,
+    status: "pending", at: now(), until, ...(c.proofKey ? { proofKey: c.proofKey, whole: found.whole, sub: c.sub } : {}) });
+
+  /** The tool and the arguments, checked against the list of tools this grant last read (8.2 rule 6). Refuses what does not fit. */
+  async function fit(c, connectionId, toolName, args) {
     const offered = await connections.toolsOf(connectionId, c);
     if (!offered) throw refuse(409, "The site’s list of actions has not arrived yet.");
     const found = offered.find(t => t.tool.name === toolName);
@@ -139,13 +159,48 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
       if (inexact(value) || inexact(found.whole)) throw refuse(400, "A number is too large to be signed exactly.");
       if (Buffer.byteLength(JSON.stringify([found.whole, value])) > MAX_STATEMENT - STATEMENT_ROOM) throw refuse(400, "The action and its arguments are too large to be signed.");
     }
-    const waiting = (await store.list("proposal", ownerId, 500)).filter(p => p.value.connection === connectionId && p.value.grantId === c.grantId && p.value.status === "pending" && p.value.until > now()).length;
-    if (waiting >= 10) throw refuse(429, "Ten actions for this site are waiting already.");
-    const id = random(18), { title, description } = found.tool;
-    const p = { ownerId, connection: connectionId, grantId: c.grantId, host: c.host, clientId: c.clientId, tool: toolName, title, description, toolHash: found.hash, args: value, instruction, ...(by ? { by } : {}), status: "pending", at: now(), until: now() + 7 * DAY, ...(c.proofKey ? { proofKey: c.proofKey, whole: found.whole, sub: c.sub } : {}) };
-    await store.create("proposal", id, p, proposalOptions(p));
-    await emit({ type: "proposal", ownerId, connectionId, proposalId: id });
-    return { id, url: urlOf(id), deadline: deadlineOf(p) };
+    return { found, value };
+  }
+
+  /**
+   * One action that a site proposed with a message (proposal 0007). It was queued before the site was answered, and the
+   * site is told nothing of what is decided here. The outcome is a closed value, which only the owner sees.
+   */
+  async function stepSite(job) {
+    const c = siteProposals && await connections.usable(job.connection, job.grantId); if (!c || await store.get("suggestion", job.task)) return;
+    const over = async (outcome, more) => { await store.create("suggestion", job.task, { ownerId: c.ownerId, outcome, ...more }, { group: c.ownerId, expiresAt: job.at + 30 * DAY }); };
+    if (await store.get("proposal", job.proposal)) return over("prepared", { proposal: job.proposal }); // an earlier try stopped right after it
+    // Allowed when it arrived, not only now: turning it on answers no backlog.
+    const s = c.siteProposals; if (!s?.on || job.at < s.since) return over("off");
+    const until = Math.min(job.at + LIMITS.lifetime, job.expiresAt ?? Infinity); if (until <= now()) return over("late");
+    // Against the copy already held. The site is not asked again: that would tell it that the owner has allowed this.
+    let found, value; try { ({ found, value } = await fit(c, job.connection, job.tool, job.args)); } catch (e) { if (!e.expected) throw e; return over("unfit"); }
+    const id = job.proposal, place = await siteProposals.reserve(job.connection, job.grantId, s.since, { id, until });
+    if (place !== "ok") return over(place);
+    const no = async outcome => { await siteProposals.release(job.connection, s.since, id, "cancelled"); return over(outcome); };
+    for (const [key, max] of [[`site-proposal:${job.connection}`, LIMITS.connectionPerDay], [`site-proposal:${c.domain}:${c.ownerId}`, LIMITS.domainPerDay], [`site-proposal:${c.ownerId}`, LIMITS.ownerPerDay]]) if (!await limit(key, max, DAY)) return no("limit");
+    if ((await undecided(c, job.connection)).length >= 10) return no("limit");
+    // The same action with the same values once a day, however the first one ended.
+    const mark = sha256(stable([job.connection, found.tool.name, value]));
+    if (!await store.create("site-proposal", mark, { task: job.task }, { group: c.ownerId, expiresAt: now() + DAY }) && (await store.get("site-proposal", mark))?.value.task !== job.task) return no("repeated");
+    const p = proposalOf(c, job.connection, found, value, { site: { since: s.since, message: job.task } }, until);
+    if (await store.create("proposal", id, p, proposalOptions(p))) await emit({ type: "proposal", from: "site", ownerId: c.ownerId, connectionId: job.connection, proposalId: id });
+    await over("prepared", { proposal: id });
+    await current(c.ownerId, id); // turned off, or ended, at this very moment: then it does not wait for anybody
+  }
+  /** Called for every proposal of a site, whether or not the owner allows them, so that the site cannot tell the two apart. */
+  async function siteAsks(task, t, { tool, args, expiresAt }) {
+    const id = `site:${task}`;
+    await store.create("job", id, { type: "site", task, connection: t.connection, grantId: t.grantId, at: t.at, proposal: random(18), tool, args, expiresAt }, { at: now() });
+    jobs.run(id).catch(e => onError(e, "site proposal")); // not waited for: tick() does it if this process stops
+  }
+  /** What became of the action of a message: { outcome, proposal } or undefined. */
+  const siteAsked = async task => (await store.get("suggestion", task))?.value;
+  /** Turns the switch off and cancels what waits. */
+  async function stopSite(ownerId, connectionId) {
+    const was = await siteProposals.stop(ownerId, connectionId);
+    for (const { id, value: p } of await store.list("proposal", ownerId, 500)) if (p.site && p.connection === connectionId && p.status === "pending") await current(ownerId, id).catch(e => { if (!e.expected) throw e; });
+    return was;
   }
 
   /** The proposal as it stands: one whose time ran out, or whose connection ended, is settled when it is looked at. */
@@ -153,7 +208,10 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     const held = await store.get("proposal", id); let p = held?.value;
     if (!p || p.ownerId !== ownerId) throw refuse(404, "There is no such action.");
     if (p.status === "pending" && p.until <= now()) p = await settle(id, "pending", "expired") ?? p;
-    if (p.status === "pending" && !await connections.usable(p.connection, p.grantId)) p = await settle(id, "pending", "cancelled", { why: "connection_ended" }) ?? p;
+    if (p.status === "pending") {
+      const c = await connections.usable(p.connection, p.grantId), why = !c ? "connection_ended" : p.site && !siteProposals?.stands(c, p.site.since) ? "proposals_off" : undefined;
+      if (why) p = await settle(id, "pending", "cancelled", { why }) ?? p;
+    }
     // Its call was never queued, or the process that had it is gone: nobody is left to say how it ended.
     if (p.status === "approved" && now() >= p.approvedAt + MAX_CALL + LEASE) p = await settle(id, "approved", p.attempts ? "unknown" : "expired", p.attempts ? {} : { why: "late" }) ?? p;
     return p;
@@ -169,7 +227,7 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
 
   async function page(owner, id) {
     const p = await current(owner.id, id), ask = () => p.proofKey ? verify.statement(owner, "approve", binding(id, p), p.proofKey, ...statement(p)) : verify.options(owner, "approve", binding(id, p));
-    return respond.page(pages.proposal({ id, siteHost: p.host, origin: new URL(p.clientId).origin, tool: p.tool, title: p.title, description: p.description, args: p.args, typed: typedBy(p.instruction), instruction: p.instruction, by: p.by,
+    return respond.page(pages.proposal({ id, siteHost: p.host, origin: new URL(p.clientId).origin, tool: p.tool, title: p.title, description: p.description, args: p.args, typed: p.site ? () => false : typedBy(p.instruction), instruction: p.instruction, by: p.by, site: p.site,
       say: say(p), result: p.result, whole: p.whole, receipt: p.receipt, record: recorded && !!(p.proof || p.receipt?.jws), fields: {}, options: p.status === "pending" ? await ask() : undefined }));
   }
 
@@ -182,6 +240,7 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
       await settle(id, "pending", "rejected"); return there;
     }
     const signed = await verify.check(owner, "approve", binding(id, p), form.get("assertion"), p.proofKey);
+    if (p.site && (await current(owner.id, id)).status !== "pending") return there; // turned off while the passkey was asked
     let more = { approvalId: random(18) };
     if (p.proofKey) { const { authenticatorData, clientDataJSON, signature } = JSON.parse(form.get("assertion")); more = { approvalId: signed.approvalId, deadline: signed.deadline, proof: { type: "webauthn-1", statement: signed.statement, authenticatorData, clientDataJSON, signature } }; }
     // This one write is the approval. Whoever makes it sends the call; a second submission finds another status.
@@ -271,7 +330,7 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     const note = [!p.approvalId ? "Nothing was approved." : p.proof ? "The approval is a signature made with the passkey registered for this connection. It does not prove what the screen showed or that anybody read it." : "The approval is this provider's own statement. It holds no signature of the owner.",
       ...(p.receipt?.jws ? [["valid", "differs"].includes(p.receipt.state) ? "The receipt is the site's own statement. It does not prove that it is true." : "The receipt was not checked, or it does not hold for this action. Do not rely on it."] : [])].join(" ");
     return { note,
-      approval_id: p.approvalId ?? null, provider: issuer, site: p.clientId, status: p.status, asked: { at: t(p.at), instruction: p.instruction, tool: p.tool, arguments: p.args },
+      approval_id: p.approvalId ?? null, provider: issuer, site: p.clientId, status: p.status, asked: { at: t(p.at), instruction: p.instruction ?? null, ...(p.site ? { proposed_by: "site" } : {}), tool: p.tool, arguments: p.args },
       approved: p.approvalId ? { at: t(p.approvedAt), evidence: p.proof ? "webauthn-1" : "provider_statement", ...(p.proof ? { proof: p.proof, key: p.proofKey } : {}) } : null,
       receipt: p.receipt?.jws ? { jws: p.receipt.jws, checked: p.receipt.state, site_key: p.receipt.siteKey ?? null } : null };
   }
@@ -291,13 +350,13 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     catch { return { at: now() + (job.attempt < 7 ? 2 ** job.attempt * SECOND : DAY), attempt: job.attempt + 1 }; }
   }
 
-  const jobs = createQueue({ store, kind: "job", now, onError, step: job => job.type === "call" ? stepCall(job.proposal).then(at => at === undefined ? undefined : { at }) : stepTools(job) });
+  const jobs = createQueue({ store, kind: "job", now, onError, step: job => job.type === "call" ? stepCall(job.proposal).then(at => at === undefined ? undefined : { at }) : job.type === "site" ? stepSite(job) : stepTools(job) });
 
   /** One that is not over is looked at first: its time may have run out, or its connection may have been replaced. */
-  const summary = (id, p) => ({ id, connectionId: p.connection, host: p.host, tool: p.tool, status: p.status, say: say(p), at: p.at, by: p.by, deadline: deadlineOf(p), url: urlOf(id) });
+  const summary = (id, p) => ({ id, connectionId: p.connection, host: p.host, tool: p.tool, status: p.status, say: say(p), at: p.at, by: p.by, ...(p.site ? { from: "site" } : {}), deadline: deadlineOf(p), url: urlOf(id) });
   const list = async ownerId => (await Promise.all((await store.list("proposal", ownerId, 50)).map(async ({ id, value }) => ({ id, value: ["pending", "approved"].includes(value.status) ? await current(ownerId, id).catch(() => value) : value })))).map(({ id, value: p }) => summary(id, p));
   /** One of them, also when it is no longer among the newest 50. */
   const get = async (ownerId, id) => summary(id, await current(ownerId, id));
   const tools = async (ownerId, connectionId) => { const c = (await connections.get(connectionId))?.value; return c?.ownerId === ownerId && connections.live(c) ? (await connections.toolsOf(connectionId, c) ?? []).map(t => t.tool) : []; };
-  return { propose, page, decide, tick: jobs.tick, list, get, tools, record, approvalsOf };
+  return { siteAsks, siteAsked, stopSite, propose, page, decide, tick: jobs.tick, list, get, tools, record, approvalsOf };
 }

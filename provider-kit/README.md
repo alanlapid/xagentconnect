@@ -169,10 +169,10 @@ npx xac-check --provider agents.example --handle you@agents.example \
 
 ## Drafts for v0.2
 
-Four optional additions to the protocol, to try and to comment on. They can still change. Each is off until you turn it on, and a site that does not know them notices nothing.
+Five optional additions to the protocol, to try and to comment on. They can still change. Each is off until you turn it on, and a site that does not know them notices nothing.
 
 ```js
-createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revocationNotices: true, checkTime: true } });
+createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revocationNotices: true, checkTime: true, siteProposals: true } });
 ```
 
 | Option | What the owner gets | Proposal |
@@ -181,12 +181,14 @@ createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revo
 | `receipts` | The site's signed statement of what it ran and for whom, compared with what was approved, on the page of the action | [0004](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0004-execution-receipts.md) |
 | `revocationNotices` | The site is told when a connection ends. The owner sees, for each one, whether the site stopped, what had already run, or that it did not confirm | [0003](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revocation-acknowledgement.md) |
 | `checkTime` | The call of an approved action states from when the provider's check of the grant counts (`authority_checked_at`). The provider's word, not evidence. Your `store` and `agents.byId` must read the current data, not a cache or a lagging replica, or the time overstates how fresh the check is. Not yet in the npm package | [0006](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0006-owner-approved-payments.md) |
+| `siteProposals` | A site may propose one of its actions with a message, on each connection where the owner allows it with the passkey. The approval screen says that the site proposed it, and nothing runs without the owner's passkey. Not yet in the npm package | [0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-proposed-actions.md) |
 
 - The kit keeps the passkeys made for sites. Your sign-in never gets them, and must refuse a passkey it does not know, as it does today.
 - The signature does not prove that the owner saw or read the text. Say "signed with the passkey registered for this connection". A receipt or an acknowledgement is the site's own statement.
 - `provider.actions.record(ownerId, id)` answers both halves of the evidence, and the page of the action offers it as a download, while `approvalProofs` or `receipts` is on. It holds text of the site: for the owner, not for the agent.
 - `provider.connections.ended(ownerId)` lists ended connections and what each site said.
 - `onEvent` gets two more types, `receipt` (only when one does not match) and `revocation`, with a `state` and no text of the site.
+- With `siteProposals`, the owner turns it on and off under `/connections/site-proposals/{connection id}`, linked from the list of connections. Your code can call `provider.siteProposals.isOn(ownerId, connectionId)` and `.stop(...)`; there is no call that turns it on. The `proposal` event, `actions.list` and the local API mark these with `from: "site"`. No message text or arguments are in them; `actions.list` has the name of the action, as for any other. Use `allowTool` to refuse actions, such as payments: the kit cannot recognise them, nor advertising.
 - After `eraseOwner`, a notice that has not been delivered is still tried for up to a day, and then deleted.
 ## A local API
 
