@@ -42,6 +42,57 @@ jobs:
       - name: The build that Vercel runs
         run: node demo-app/build.mjs --root
 
+  # The kits and the checker say "Node 20 or later". The root suite needs a newer one, only to name the tests it leaves out.
+  oldest-node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+      - run: npm ci --prefix provider-kit
+      - run: npm test --prefix provider-kit
+      - run: npm test --prefix site-kit
+      - run: node --test conformance/test/check.test.mjs conformance/test/cli.test.mjs conformance/test/versions.test.mjs conformance/test/draft-vectors.test.mjs conformance/test/compliant-site.test.mjs conformance/test/compliant-connect.test.mjs
+
+  # The one test that needs a real database: without it, it is skipped.
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: test }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --prefix provider-kit
+      - run: npm install --prefix "$RUNNER_TEMP/driver" --no-audit --no-fund --ignore-scripts pg@8
+      - run: node --test --test-name-pattern=Postgres provider-kit/test/parts.test.mjs
+        env:
+          PSQL_TEST: postgres://postgres:test@127.0.0.1:5432/postgres
+          PSQL_DRIVER: ${{ runner.temp }}/driver/node_modules/pg/lib/index.js
+
+  # What is published in site/ is what the sources say.
+  site-is-built:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 build.py
+      - run: git add -A && git diff --cached --exit-code --stat
+
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 5

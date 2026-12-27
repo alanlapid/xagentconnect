@@ -12,17 +12,27 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 ### Version 0.2, a draft beside v0.1
 
-- Both starter kits announce and speak `0.1` and `0.2`, take the highest version in common, and fix it with the connection. Without one in common no connection starts. v0.1, its text and its schemas are unchanged.
+- [Proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md) says what 0.2 is: v0.1 plus optional modules. Both starter kits speak `0.1`, and announce `0.2` too only when a module that needs it is on. They take the highest version in common, fix it with the connection, and the provider confirms it in the ID token (`agent_profile_version`): a website refuses a connection where the two differ. Without one in common no connection starts. v0.1, its text and its schemas are unchanged.
 - **What relaxes a rule of v0.1 works only on a connection made under 0.2**: proposals 0002, 0005, 0007 and 0009. Under 0.1 a site's move is an ordinary message with the ordinary answer, no switch can be turned on, no standing reply is sent and the bell is silent. Before this, the kits applied 0007 on connections of 0.1, against rule 7 of 8.2. **A person who connected before has to connect that site again to use them**; switches of 0007 that were on stop working, and what was pending is cancelled. 0001, 0003 and 0004 relax no rule and work under both.
 - One address for events: `agent_events_url`, with `agent_events_accepted` for the kinds a site takes, for proposals 0002, 0003 and 0009 (0009, section 3). `agent_revocation_url` stays valid for 0003.
 - Provider kit: `standing.version` takes only `"0.2"`.
-- Checker 0.7.0: a provider run fails if a connection of 0.1 applies 0007, or if a version is listed twice or not as `major.minor`. `--profile-version 0.2` connects with the draft. For a site it reads `agent_events_url` and `agent_events_accepted`. A provider run now sends four messages.
+- Checker 0.7.0: a provider run fails if a connection of 0.1 applies 0007, or if a version is not written `major.minor`; one listed twice is a warning. On a connection of 0.2 it asks for the version in the ID token. `--profile-version 0.2` connects with the draft. For a site it reads `agent_events_url` and `agent_events_accepted`. A provider run now sends four messages.
 
 ### New proposals (drafts for v0.2, open for comments)
 
-- [0010](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0010-field-rules-and-holds.md): a site publishes its rules, holds a part of a connection with a signed reason and an end, never what lets a person leave, and can be answered back. Text only.
-- [0011](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0011-signed-site-messages.md): a site signs the messages it sends, so that what it proposed can be shown later. Text only.
-- [0012](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0012-door-without-button.md): a public file by which a person's agent finds the page with the button. The website kit publishes it, off by default.
+- [0010](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0010-field-rules-and-holds.md): a site publishes its rules, holds a part of a connection with a signed reason and an end, never what lets a person leave, and can be answered back. Text, schemas and vectors.
+- [0011](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0011-signed-site-messages.md): a site signs the messages it sends, so that what it proposed can be shown later. Required only where both sides list it. Text, schema and vectors.
+- [0012](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0012-door-without-button.md): a public file by which a person's agent finds the page with the button. The website kit publishes it at `/.well-known/agent-client/door.json`, off by default.
+- 0004, section 6.1: a key that no longer signs is never left among those that do. A site can publish it apart (`agent_retired_keys_url`), for whoever checks an old receipt. The website kit has the option `retiredKeys`, and `xac-claim` reads it.
+- 0005 and 0010 say who signs and who answers, and keep types of their own for what somebody signs for another.
+
+### Found by three reviews, and corrected in both kits
+
+- **Provider kit: an agent id that passes to another person** no longer keeps the identifier, messages or switches of the one before at a site (v0.1, 6.4).
+- Provider kit: an answer of a site with content of a wrong type is final, and the action is not sent again. An operation that the owner decided is not forgotten because the site takes many others back. A malformed site description is a `400`, not a `500`. When an agent is not the visitor's, a page of the provider comes before the site is told. `eraseOwner` also deletes rings that wait. The bell respects `Retry-After`. `agent_events_accepted` must be a list of texts, each once, and the addresses of a site must be in their normal form.
+- Website kit: replies were lost with a store whose versions are not numbers that grow by one. An answer that passes 256 KB because of its receipt keeps the receipt and loses its text. `providers()` asks nobody when a page opens. `onUpdate` runs only for news, one connection cannot ring without limit, and what cannot be checked now is a `503`. A `connectPage` that leads to itself is refused.
+- `xac-claim` shows the dates of a receipt, and warns about those that cannot be right.
+- Tests take free ports. A fixed one, already taken, was why one of them failed now and then.
 
 ### A site hears at once (optional, draft)
 
