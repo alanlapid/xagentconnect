@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { validate } from "./validate.mjs";
 import { sseReader, sseResponse, isEventStream } from "./sse.mjs";
 import { safeFetch } from "./safe-fetch.mjs";
-import { resultId } from "./report.mjs";
+import { resultId, withoutActions } from "./report.mjs";
 
 const schema = name => JSON.parse(readFileSync(new URL(`../../schemas/${name}.schema.json`, import.meta.url), "utf8"));
 const LIMIT = 256 * 1024;
@@ -39,7 +39,8 @@ export const NOT_CHECKED = {
 };
 const WITHOUT_CONNECTION = ["Authorization and tokens: PKCE, client assertions, iss, versions, refresh, reconnection, revocation (6). It needs --connect",
   "Messages, replies and actions over a connection made in this run (7, 8). It needs --connect"];
-export const notChecked = (kind, missing) => [...(kind === "provider" && missing.includes("connection") ? WITHOUT_CONNECTION : []), ...NOT_CHECKED[kind]];
+const WITHOUT_ACTIONS = ["Everything about actions (8): the document this run received has no agent_actions_mcp_url, so no connection was made. If the site offers actions to providers, check it again with the document they get"];
+export const notChecked = (kind, missing, results = []) => [...(kind === "provider" && missing.includes("connection") ? WITHOUT_CONNECTION : []), ...(withoutActions(kind, results) ? WITHOUT_ACTIONS : []), ...NOT_CHECKED[kind]];
 
 const NETWORK = new Set(["timeout", "not_public", "EREFUSED", "ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "EHOSTUNREACH", "ENETUNREACH"]);
 const unreachable = e => NETWORK.has(e.code ?? e.cause?.code) || e.name === "TimeoutError";

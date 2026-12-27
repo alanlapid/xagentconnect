@@ -7,7 +7,7 @@ import { normalizeHandle } from "./lib/handle.mjs";
 import { NOT_CHECKED, notChecked, printable } from "./lib/context.mjs";
 import { checkProvider, issuerOf, runProvider } from "./lib/provider.mjs";
 import { checkSite, runSite } from "./lib/site.mjs";
-import { exitCode, report } from "./lib/report.mjs";
+import { exitCode, report, withoutActions } from "./lib/report.mjs";
 export { normalizeHandle, NOT_CHECKED, checkProvider, checkSite, runProvider, runSite };
 
 const USAGE = `xAgentConnect v0.1 partial conformance check
@@ -70,7 +70,7 @@ export async function main(argv, { say = line => console.error(line), hooks } = 
 
   const issuer = options.provider ?? made.found?.issuer;
   const r = report({ kind, target: target ?? new URL(options.provider).host, provider: typeof issuer === "string" && issuer.startsWith("https://") ? printable(issuer) : undefined,
-    results: made.results, missing: made.missing, notChecked: notChecked(kind, made.missing), map: options.map, startedAt });
+    results: made.results, missing: made.missing, notChecked: notChecked(kind, made.missing, made.results), map: options.map, startedAt });
   if (file) writeFileSync(file, JSON.stringify(r, null, 2) + "\n");
   if (asJson) console.log(JSON.stringify(r, null, 2));
   else {
@@ -79,6 +79,7 @@ export async function main(argv, { say = line => console.error(line), hooks } = 
     console.log(`\nResult: ${r.verdict.toUpperCase()}${r.environment === "local" ? " (local)" : ""}. ${r.statement}`);
     if (r.missing.length) console.log(`Did not run: ${r.missing.join(", ")}.`);
     if (r.missing.includes("connection") && !options.connection && !options.token) console.log("\nNO CONNECTION WAS TESTED. This run covers only what your side publishes.");
+    if (withoutActions(kind, r.results)) console.log("\nNO CONNECTION WAS TESTED. The document has no agent_actions_mcp_url, so this run covers only the client metadata.");
     console.log("\nNOT CHECKED by this run. Review it by hand:");
     for (const n of r.notChecked) console.log(`  - ${n}`);
   }

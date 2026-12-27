@@ -1,11 +1,19 @@
 // The checker's machine-readable report. The format is described in ../README.md and in ../report.schema.json.
-export const REPORT_VERSION = 1, TOOL = { name: "xac-check", version: "0.2.0" };
+export const REPORT_VERSION = 1, TOOL = { name: "xac-check", version: "0.3.0" };
 
 /** A stable name for a check: its section and its words. Numbers of a list ("page 2") are left out. */
 export const resultId = (section, name) => `${section}/${name.toLowerCase().replace(/\b(endorsement|page) \d+/g, "$1").replace(/\([^)]*\)/g, m => /^\((should|ruled)/.test(m) ? "" : m).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 90)}`;
 
+const REST = "What notChecked lists was not tested: review it by hand. This is not a certification or a security audit.";
+/** What a pass rests on. A site is never connected through a provider by this tool, and a site without actions is not connected at all. */
+const PASS = {
+  provider: `Every automated check passed, with a real connection. ${REST}`,
+  site: `Every automated check passed, with the test connection of --connection and one call of the tool of --call. No connection through a provider was made. ${REST}`,
+  metadata: `Every automated check passed. They cover the client metadata only: the document this run received has no agent_actions_mcp_url, so no connection was made and nothing of section 8 was tested. If the site offers actions to providers, this result says nothing about them. ${REST}`,
+};
+/** A site whose document, as this run got it, names no action address (inbox only): nothing of section 8 ran. */
+export const withoutActions = (kind, results) => kind === "site" && results.some(r => r.id === "8/actions" && r.status === "SKIP");
 const STATEMENT = {
-  pass: "Every automated check passed, with a real connection. What notChecked lists was not tested: review it by hand. This is not a certification or a security audit.",
   incomplete: "Nothing failed in what was tested, and part of the check did not run: see missing. This is not a pass.",
   fail: "At least one requirement is not met.",
   unreachable: "The provider or site could not be reached, so little or nothing was tested. This says nothing about conformance.",
@@ -23,7 +31,7 @@ export function report({ kind, target, provider, results, missing, notChecked, m
     startedAt: new Date(startedAt).toISOString(), finishedAt: new Date().toISOString(),
     // local: at least one origin was sent to another address with --map, so nothing here is about the public internet
     environment: Object.keys(map).length ? "local" : "public",
-    verdict, statement: STATEMENT[verdict],
+    verdict, statement: verdict === "pass" ? PASS[kind === "site" ? (withoutActions(kind, results) ? "metadata" : "site") : "provider"] : STATEMENT[verdict],
     counts: { pass: of("PASS").length, fail: failed.length, warn: of("WARN").length, skip: of("SKIP").length },
     missing, results, notChecked,
   };
