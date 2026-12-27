@@ -183,7 +183,7 @@ def build(origin, pages, spec, groups):
         f"- [Schemas and example payloads]({origin}/schemas/index.json): one JSON Schema and example per wire format",
         "- [Website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit): the website side for a Node server, in the repository (preview, not yet for production use)",
         "- [Sites that start something](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md): proposal 0007, optional, a draft for v0.2; in both starter kits and in twoyoo (beta)",
-        "- [Try it](https://demo.xagentconnect.com/restaurant): a pretend restaurant that sends news, asks one thing and offers other tables",
+        "- [Try it](https://demo.xagentconnect.com/restaurant): a pretend restaurant that sends news, asks one thing and offers other tables, to a twoyoo agent (beta, testers admitted one by one)",
         f"- [Kit]({origin}/{KIT}): provider starter kit (preview, not yet for production use), checker, local provider and shop, tests", "",
         "## Steps only a person can do", "",
         "- Get a twoyoo account with an @ and a passkey (beta, testers admitted one by one). Needed for Link twoyoo only, not for the specification or its button.",

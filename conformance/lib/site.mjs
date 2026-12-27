@@ -86,17 +86,17 @@ const referencesOf = tools => tools.filter(t => depth(t?.inputSchema) <= 16).map
 async function playbook(c, m, u, keyed) {
   const at = m.agent_playbook_url;
   if (at === undefined) return;
-  const here = URL.canParse(at) && new URL(at).origin === u.origin && new URL(at).protocol === "https:";
-  c.ok("0007", "agent_playbook_url has the client_id origin", here, at);
+  const here = typeof at === "string" && !/[?#]/.test(at) && URL.canParse(at) && new URL(at).origin === u.origin && u.protocol === "https:" && !new URL(at).username && !new URL(at).password;
+  c.ok("0007", "agent_playbook_url has the client_id origin, without query, fragment or credentials", here, at);
   c.ok("0007", "a site with a playbook uses private_key_jwt", keyed, "private_key_jwt not listed");
   if (!here) return;
   const doc = await c.document("0007", "playbook (200, no redirect)", at);
   if (!doc) return;
   c.ok("0007", "playbook is served as application/json", /^application\/json\b/i.test(doc.headers.get("content-type") ?? ""), doc.headers.get("content-type"));
-  c.ok("0007", "playbook is no larger than 16 KB", doc.size <= 16 * 1024, `${doc.size} bytes`);
+  if (!c.ok("0007", "playbook is no larger than 16 KB", doc.size <= 16 * 1024, `${doc.size} bytes`)) return; // before the shape: its patterns are slow on a very long text
   c.shape("0007", "playbook has the shape of the draft schema", "../drafts/v0.2/schemas/playbook", doc.json);
   c.ok("0007", "playbook client_id equals the client_id", doc.json?.client_id === m.client_id, `got ${doc.json?.client_id}`);
-  const keys = (Array.isArray(doc.json?.moves) ? doc.json.moves : []).filter(e => ["inform", "ask", "propose"].includes(e?.move)).map(e => `${e.move}:${e.category}`);
+  const keys = (Array.isArray(doc.json?.moves) ? doc.json.moves : []).filter(e => ["inform", "ask", "propose"].includes(e?.move) && typeof e.category === "string").map(e => `${e.move}:${e.category}`);
   c.ok("0007", "playbook has each move once for a category", new Set(keys).size === keys.length, keys.join(" "));
 }
 

@@ -58,24 +58,25 @@ something (optional, draft)</h2>
 <ul>
 <li>Proposal 0007, the playbook of a site: inform, ask for one datum,
 propose 2 or 3 actions, withdraw. Optional, off until the owner turns
-each part on. v0.1 is unchanged.</li>
+each part on. With a template for reservations. v0.1 is unchanged.</li>
 <li>Provider and website starter kits implement it. The provider kit
-refuses to turn on a question named for a card, a password or a code.
-Provider kit 0.1.0-preview.5.</li>
+refuses to turn on a question whose datum has one of the HTML
+autocomplete names for cards, passwords or one-time codes. Provider kit
+0.1.0-preview.5.</li>
 <li>Checker 0.6.0 reads a published playbook.</li>
 </ul>
 <h2 id="changes-of-27-december-2026">Changes of 27 December 2026</h2>
 <ul>
-<li><p><a
+<li><a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md">Proposal
 0008</a>: a draft for v0.2, open for comments until 10 January 2027. A
 site asks for exactly the data one task needs, and the person approves
 it once. Optional, text only, not implemented. Nothing in v0.1
-changes.</p></li>
-<li><p>Checker <code>0.3.0</code>, after a first round of attacks on it:
+changes.</li>
+<li>Checker <code>0.3.0</code>, after a first round of attacks on it:
 implementations that broke a MUST and still passed. Nothing in v0.1
 changes, and the examples and both starter kits pass as before. What it
-now fails:</p>
+now fails:
 <ul>
 <li>Provider, WebFinger (4.1): a second agent-card or issuer link,
 whatever its <code>href</code>. The schema counted only links with an
@@ -105,9 +106,8 @@ the list of what was not checked.</li>
 <li>The values the checker invents are new in every run, so that its
 probes are not known by their words.</li>
 </ul></li>
-<li><p>Checker <code>0.4.0</code>, after a second round of attacks.
-Nothing in v0.1 changes, and the examples and both starter kits pass as
-before.</p>
+<li>Checker <code>0.4.0</code>, after a second round of attacks. Nothing
+in v0.1 changes, and the examples and both starter kits pass as before.
 <ul>
 <li>Fixed, a check that <code>0.3.0</code> had weakened: with
 <code>--connect</code>, the request without a client assertion used the
@@ -153,9 +153,8 @@ reference with a broken percent escape. And a <code>429</code> to the
 many requests of a run: it is waited out and repeated, and if it goes on
 the result is <code>incomplete</code> (<code>rate-limited</code>).</li>
 </ul></li>
-<li><p>Checker <code>0.5.0</code>, after a third round of attacks.
-Nothing in v0.1 changes, and the examples and both starter kits pass as
-before.</p>
+<li>Checker <code>0.5.0</code>, after a third round of attacks. Nothing
+in v0.1 changes, and the examples and both starter kits pass as before.
 <ul>
 <li>Provider, with <code>--connect</code> (6.1): a code exchange without
 any <code>code_verifier</code> must be refused. Only a wrong verifier
@@ -179,21 +178,13 @@ code there, and the report names nothing as missing.
 <code>conformance/test/attack3-connect.test.mjs</code> holds the case,
 and <code>npm test</code> runs the other two tests of that file.</li>
 </ul></li>
-<li><p>Checker, WebFinger (4.1): agent-card and issuer links are counted
-by <code>rel</code>. The schemas of v0.1 did not change.</p></li>
-<li><p>New, in the repository: <a
+<li>Checker, WebFinger (4.1): agent-card and issuer links are counted by
+<code>rel</code>. The schemas of v0.1 did not change.</li>
+<li>New, in the repository: <a
 href="https://github.com/alanlapid/xagentconnect/tree/main/site-kit">site
 starter kit</a>, the website side of v0.1 for a Node server. A preview,
 not yet for production use: tried only against the local providers of
-this repository, with no independent review. Not on npm.</p></li>
-<li><p>New draft for v0.2, optional and off by default: <a
-href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md">Proposal
-0007</a>, the playbook of a site. A site declares what it may start:
-inform, ask for one datum, propose 2 or 3 of its actions, withdraw. The
-owner turns each one on, and approves each action and each datum with
-the passkey. With a template for reservations. In the code of both
-starter kits in the repository with <code>experimental.playbook</code>;
-not yet in the npm package. Nothing in v0.1 changes.</p></li>
+this repository, with no independent review. Not on npm.</li>
 </ul>
 <h2 id="changes-of-26-december-2026">Changes of 26 December 2026</h2>
 <ul>
@@ -239,7 +230,7 @@ href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0006-owner-
 0006</a>: an optional claim, <code>authority_checked_at</code>, by which
 a provider states how old its check of the grant is. In the starter
 kit's code in the repository with <code>experimental.checkTime</code>,
-off by default; not yet in the npm package. Nothing in v0.1
+off by default; in the npm package from 0.1.0-preview.5. Nothing in v0.1
 changes.</li>
 <li>Provider starter kit, the self-hosted program. <strong>A new install
 in a container now needs <code>XAC_PRIVATE_PORT=1</code></strong> beside

@@ -6,8 +6,8 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 ### Sites can start something (optional, draft)
 
-- Proposal 0007, the playbook of a site: inform, ask for one datum, propose 2 or 3 actions, withdraw. Optional, off until the owner turns each part on. v0.1 is unchanged.
-- Provider and website starter kits implement it. The provider kit refuses to turn on a question named for a card, a password or a code. Provider kit 0.1.0-preview.5.
+- Proposal 0007, the playbook of a site: inform, ask for one datum, propose 2 or 3 actions, withdraw. Optional, off until the owner turns each part on. With a template for reservations. v0.1 is unchanged.
+- Provider and website starter kits implement it. The provider kit refuses to turn on a question whose datum has one of the HTML autocomplete names for cards, passwords or one-time codes. Provider kit 0.1.0-preview.5.
 - Checker 0.6.0 reads a published playbook.
 
 ### Changes of 27 December 2026
@@ -39,7 +39,6 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - Checker, WebFinger (4.1): agent-card and issuer links are counted by `rel`. The schemas of v0.1 did not change.
 - New, in the repository: [site starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit), the website side of v0.1 for a Node server. A preview, not yet for production use: tried only against the local providers of this repository, with no independent review. Not on npm.
 
-- New draft for v0.2, optional and off by default: [Proposal 0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md), the playbook of a site. A site declares what it may start: inform, ask for one datum, propose 2 or 3 of its actions, withdraw. The owner turns each one on, and approves each action and each datum with the passkey. With a template for reservations. In the code of both starter kits in the repository with `experimental.playbook`; not yet in the npm package. Nothing in v0.1 changes.
 
 ### Changes of 26 December 2026
 
@@ -52,7 +51,7 @@ The first edition, a draft open for comments. Its changes are dated below and in
   - [Proposal 0005](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0005-agent-started-proposals.md): an agent the owner allows may start a proposal from closed values; the owner still approves each call. Text only, not implemented.
   - [Proposal 0006](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0006-owner-approved-payments.md): payments, in design. The owner approves each one, and xAgentConnect never holds money or card data. Payments are text only, not implemented, and stay outside v0.1.
   - Provider starter kit: `experimental` turns on proposals 0001, 0003 and 0004, and the check time of 0006 (below). The site's side is in [drafts/v0.2](https://github.com/alanlapid/xagentconnect/tree/main/drafts/v0.2).
-- [Proposal 0006](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0006-owner-approved-payments.md): an optional claim, `authority_checked_at`, by which a provider states how old its check of the grant is. In the starter kit's code in the repository with `experimental.checkTime`, off by default; not yet in the npm package. Nothing in v0.1 changes.
+- [Proposal 0006](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0006-owner-approved-payments.md): an optional claim, `authority_checked_at`, by which a provider states how old its check of the grant is. In the starter kit's code in the repository with `experimental.checkTime`, off by default; in the npm package from 0.1.0-preview.5. Nothing in v0.1 changes.
 - Provider starter kit, the self-hosted program. **A new install in a container now needs `XAC_PRIVATE_PORT=1`** beside `XAC_LISTEN=0.0.0.0`, and only your proxy may reach the port. A new install also does not start with data that other users can read, plain http to another machine for its webhooks, or settings it cannot understand. An existing install keeps starting with a warning, and from 0.1.0 will be refused too. No install starts with certificate checks turned off, or listening on a public address without `XAC_PRIVATE_PORT=1`. New: `server.mjs check`, which reads only and reports what is exposed, including the port of the local API.
 - Provider starter kit, for multi-agent platforms: a local API with a key for each agent (`xagentconnect-provider-kit/local-api`). It gives out identifiers and closed values, and has no call that approves. `actions.propose` also takes `by`, which the approval screen shows, and answers `deadline`; `actions.get` reads one action.
 - The self-hosted program: more agents (`XAC_MORE_HANDLES`), actions (`XAC_ACTIONS`) and the local API (`XAC_API_PORT`). All are off by default.

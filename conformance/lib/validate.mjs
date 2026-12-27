@@ -1,7 +1,7 @@
 // A validator for the small subset of JSON Schema 2020-12 that ../../schemas uses.
 // It throws on a keyword it does not know, so a schema cannot silently stop being checked.
 const KNOWN = new Set(["$schema", "$id", "title", "$comment", "type", "required", "properties", "const", "enum", "pattern", "items",
-  "contains", "minContains", "maxContains", "minItems", "maxItems", "minimum", "minLength", "maxLength", "allOf", "anyOf", "not"]);
+  "contains", "minContains", "maxContains", "minItems", "maxItems", "minimum", "maximum", "minLength", "maxLength", "allOf", "anyOf", "not"]);
 
 const kind = v => v === null ? "null" : Array.isArray(v) ? "array" : Number.isInteger(v) ? "integer" : typeof v;
 
@@ -21,6 +21,7 @@ export function validate(schema, value, at = "$") {
     if (s.maxLength !== undefined && [...value].length > s.maxLength) bad("too long");
   }
   if (typeof value === "number" && s.minimum !== undefined && value < s.minimum) bad("below minimum");
+  if (typeof value === "number" && s.maximum !== undefined && value > s.maximum) bad("above maximum");
   if (t === "array") {
     if (s.minItems !== undefined && value.length < s.minItems) bad("too few items");
     if (s.maxItems !== undefined && value.length > s.maxItems) bad("too many items");

@@ -119,6 +119,7 @@ node conformance/xac-check.mjs --provider your-provider.example \
 
 - **Decide by `verdict`, `environment` and `missing`.** `environment` is `local` as soon as one `--map` was used: such a report says nothing about the public service.
 - `missing` holds `published`, `handle`, `connection`, one of its steps (`connection.codes`, `connection.tokens`, `connection.reply`, `connection.notice`, `connection.reconnect`, `connection.public`), `actions`, `actions.repeat` (the stored result of a repeated call was not seen) or `rate-limited` (the site kept answering `429`).
+- Checks `0007/…` run only for a site that names a playbook (a draft for v0.2). They look at the shape of the document, not at every rule of the proposal, and not at any move.
 - `id` is the stable name of a check. `checks.json` lists those of a complete provider run; `name` and `detail` are for people. `"error": "unreachable"` marks a check that the network stopped.
 - `detail` can repeat text of the server that was checked, with control characters escaped. Treat it as untrusted.
 - `report.schema.json` is the JSON Schema. Members may be added within `reportVersion` 1; ignore the ones you do not know.

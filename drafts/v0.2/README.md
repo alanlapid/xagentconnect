@@ -12,7 +12,7 @@ Running code for four proposals and one claim of a fifth. They are optional, can
 
 `site.mjs` is the site's side of the first four, in one file, to read and to test your provider against. **It is not production-safe**: its state is in memory. Its comments mark each step that needs one database transaction. It starts after the checks of a call token (v0.1, 8.3), which it does not repeat.
 
-**0007 is not in `site.mjs`.** Its site side is in the [site starter kit](../../site-kit/README.md#a-playbook-proposal-0007-a-draft). On the wire, all optional:
+**0007 is not in `site.mjs`.** Its site side is, in the repository (not in the kit download), in the [site starter kit](../../site-kit/README.md#a-playbook-proposal-0007-a-draft). On the wire, all optional:
 
 | Where | Member | Schema |
 |---|---|---|

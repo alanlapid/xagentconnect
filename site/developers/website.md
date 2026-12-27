@@ -97,7 +97,7 @@ With [proposal 0007](https://github.com/alanlapid/xagentconnect/blob/main/propos
 
 **Limits.** Their provider holds you to them, and they can stop it in one step.
 
-Start with the [website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit) (preview, not yet for production use) and its template for reservations. Try it on [a pretend restaurant](https://demo.xagentconnect.com/restaurant) with a twoyoo agent.
+Start with the [website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit) (preview, not yet for production use) and its template for reservations. Try it on [a pretend restaurant](https://demo.xagentconnect.com/restaurant) with a twoyoo agent (beta, testers admitted one by one).
 
 ## If something fails
 

@@ -329,6 +329,9 @@ report says nothing about the public service.</li>
 <code>actions</code>, <code>actions.repeat</code> (the stored result of
 a repeated call was not seen) or <code>rate-limited</code> (the site
 kept answering <code>429</code>).</li>
+<li>Checks <code>0007/…</code> run only for a site that names a playbook
+(a draft for v0.2). They look at the shape of the document, not at every
+rule of the proposal, and not at any move.</li>
 <li><code>id</code> is the stable name of a check.
 <code>checks.json</code> lists those of a complete provider run;
 <code>name</code> and <code>detail</code> are for people.

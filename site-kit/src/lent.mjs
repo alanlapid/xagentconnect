@@ -4,12 +4,14 @@ import { valueProblem } from "./playbook.mjs";
 
 const CHECK = 12 * 3600_000; // half a day between two looks, so that no more than a day passes between two requests to the provider
 export const LENT = "agent_lent_datum";
+/** A store never returns an expired record, so it outlives its values: tick() has to find it to overwrite them. */
+const GRACE = 30 * 24 * 3600_000;
 
 export function createLent({ store, connections, now }) {
   const live = async (id, grant) => { const c = await connections.get(id); return !!c && c.value.grant === grant && !c.value.suspended; };
   const alive = items => items.filter(x => x.keepUntil > now());
   /** at: when tick() has to look at it. Half a day at most, because the owner may have ended the connection at the provider. */
-  const options = items => ({ at: Math.min(now() + CHECK, ...items.map(x => x.keepUntil)), expiresAt: Math.max(...items.map(x => x.keepUntil)) });
+  const options = items => ({ at: Math.min(now() + CHECK, ...items.map(x => x.keepUntil)), expiresAt: Math.max(...items.map(x => x.keepUntil)) + GRACE });
 
   async function change(id, grant, fn) {
     for (let n = 0; n < 20; n++) {

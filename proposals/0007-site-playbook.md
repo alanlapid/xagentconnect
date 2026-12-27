@@ -77,7 +77,7 @@ It is an https address with the origin of `client_id`, without query or fragment
 | `objective` | REQUIRED, one line, at most 280 characters. **A declaration only.** It gives the site nothing, and nobody checks it |
 | `moves` | REQUIRED, 1 to 20 entries, each pair of `move` and `category` once |
 | `move`, `category`, `title` | REQUIRED in each entry. `category` as `sector`; `title` one line, at most 80 characters |
-| `limits` | OPTIONAL: `pending`, `per_day`, `max_days`, whole numbers from 1. The provider applies the stricter of its own limit and this one (section 9) |
+| `limits` | OPTIONAL: `pending`, `per_day`, `max_days`, whole numbers from 1 to 1000. The provider applies the stricter of its own limit and this one (section 9) |
 | `ask`: `purpose`, `benefit` | REQUIRED, one line each, at most 200 characters: what for, and what the owner gets |
 | `ask`: `datum` | REQUIRED: `name` (`[a-z0-9_-]{1,40}`), `label` (80 characters), `type`, and OPTIONAL `less`, a coarser form of the same with its own `label` and `type` |
 | `ask`: `max_keep_days` | REQUIRED, 1 to 30 |
@@ -268,7 +268,7 @@ The A2A column follows its [page on extensions](https://a2a-protocol.org/dev/top
 
 ## 12. Conformance cases
 
-All of these run in `npm test`, between the two starter kits, both by the same author (`site-kit/test/playbook.test.mjs`). An independent second implementation is still needed. The checker of this repository does not look at any of it.
+All of these run in `npm test`, between the two starter kits, both by the same author (`site-kit/test/playbook.test.mjs`). An independent second implementation is still needed. The checker of this repository (0.6.0) reads the published playbook document for its shape, not the moves.
 
 | # | Case | Expected |
 |---|---|---|
