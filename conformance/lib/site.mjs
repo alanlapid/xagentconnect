@@ -1,26 +1,33 @@
 // Checks of a website: its client metadata, and its MCP server with and without a test connection.
 import { generateKeyPairSync } from "node:crypto";
-import { signJwt, signingKeys, sha256, randomUUID } from "./jwt.mjs";
+import { signJwt, signingKeys, sha256, randomUUID, randomName, randomToken } from "./jwt.mjs";
 import { challenge, noPrivate, publicEs256 } from "./keys.mjs";
 import { context } from "./context.mjs";
 
 /** Levels of nested objects and arrays. */
 const depth = (v, limit = 17) => v === null || typeof v !== "object" ? 0 : limit === 0 ? 1 : 1 + Math.max(0, ...Object.values(v).map(x => depth(x, limit - 1)));
 
-/** Does a local JSON Pointer $ref lead back to a schema that is being expanded? Anchors are not followed. */
+/** Does a local $ref or $dynamicRef lead back to a schema that is being expanded (8.1)? It follows JSON Pointers and the
+ *  names of $anchor and $dynamicAnchor. A $dynamicRef counts for every schema that carries its name. */
 function recursiveRef(root) {
-  const done = new Set(), open = new Set();
-  const target = ref => ref.slice(1).split("/").filter(Boolean).reduce((v, k) => v?.[decodeURIComponent(k).replace(/~1/g, "/").replace(/~0/g, "~")], root);
+  const done = new Set(), open = new Set(), anchors = new Map(), indexed = new Set();
+  const index = node => {
+    if (node === null || typeof node !== "object" || indexed.has(node)) return;
+    indexed.add(node);
+    for (const name of [node.$anchor, node.$dynamicAnchor]) if (typeof name === "string") anchors.set(name, [...(anchors.get(name) ?? []), node]);
+    Object.values(node).forEach(index);
+  };
+  const pointer = ref => ref.slice(1).split("/").filter(Boolean).reduce((v, k) => v?.[decodeURIComponent(k).replace(/~1/g, "/").replace(/~0/g, "~")], root);
+  const targets = ref => typeof ref !== "string" || !ref.startsWith("#") ? [] : /^#(\/|$)/.test(ref) ? [pointer(ref)] : anchors.get(ref.slice(1)) ?? [];
   const walk = node => {
     if (node === null || typeof node !== "object" || done.has(node)) return false;
     if (open.has(node)) return true;
     open.add(node);
-    const ref = typeof node.$ref === "string" && /^#(\/|$)/.test(node.$ref) ? target(node.$ref) : undefined;
-    const found = walk(ref) || Object.values(node).some(walk);
+    const found = [...targets(node.$ref), ...targets(node.$dynamicRef)].some(walk) || Object.values(node).some(walk);
     open.delete(node); done.add(node);
     return found;
   };
-  try { return walk(root); } catch { return true; }
+  try { index(root); return walk(root); } catch { return true; }
 }
 
 export const checkSite = async (clientId, options) => (await runSite(clientId, options)).results;
@@ -64,9 +71,10 @@ async function site(c, clientId, options) {
   if (conn) c.ok("8.3", "the test connection has an ES256 key with a kid", signingKeys([{ ...conn.privateJwk, d: undefined }]).length === 1, "--connection needs privateJwk, a P-256 key with a kid");
   const body = (method, params = {}) => JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: { ...params, _meta: {
     "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "xac-check", version: "0.1" }, "io.modelcontextprotocol/clientCapabilities": {} } } });
-  const post = (raw, method, token, name, headers = {}) => c.request(mcp, { method: "POST", body: raw, headers: {
+  // A header given as undefined is left out of the request.
+  const post = (raw, method, token, name, headers = {}) => c.request(mcp, { method: "POST", body: raw, headers: Object.fromEntries(Object.entries({
     "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2026-07-28", "mcp-method": method,
-    ...(name ? { "mcp-name": name } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers } }, 1);
+    ...(name ? { "mcp-name": name } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers }).filter(([, v]) => v !== undefined)) }, 1);
   const token = (raw, { claims = {}, header = {}, key } = {}) => signJwt(
     { typ: "agent-call+jwt", alg: "ES256", kid: conn.privateJwk.kid, ...header },
     { iss: conn.iss, aud: clientId, sub: conn.sub, iat: now(), exp: now() + 60, jti: randomUUID(), htm: "POST", htu: mcp, body_sha256: sha256(raw), ...claims },
@@ -79,7 +87,7 @@ async function site(c, clientId, options) {
   const list = body("tools/list");
   const bare = await rejected("rejects a request with no token", list, "tools/list");
   if (bare?.status === 401) c.ok("8.5", "that 401 carries WWW-Authenticate", challenge(bare), "header missing");
-  await rejected("rejects a token that is not a JWT", list, "tools/list", "xac-invalid-token");
+  await rejected("rejects a token that is not a JWT", list, "tools/list", randomToken());
   const unsigned = `${Buffer.from('{"typ":"agent-call+jwt","alg":"none"}').toString("base64url")}.${Buffer.from("{}").toString("base64url")}.`;
   await rejected('rejects an unsigned token (alg "none")', list, "tools/list", unsigned);
   if (!conn) { c.lacks("connection"); c.skip("8.3", "call token verification", "pass --connection with a test key that your test deployment trusts"); return; }
@@ -109,30 +117,36 @@ async function site(c, clientId, options) {
   try {
     const ask = body("server/discover"), r = await post(ask, "server/discover", token(ask));
     c.ok("8.1", "server/discover lists MCP 2026-07-28 and the tools capability", r.status === 200 && !!r.json?.result?.supportedVersions?.includes?.("2026-07-28") && !!r.json.result.capabilities?.tools, `status ${r.status}`);
-    const odd = body("xac/none"), none = await post(odd, "xac/none", token(odd));
+    const unknown = `${randomName(6)}/${randomName(4)}`, odd = body(unknown), none = await post(odd, unknown, token(odd));
     c.ok("8.5", "an unknown method is 404 with code -32601", none.status === 404 && none.json?.error?.code === -32601, `status ${none.status}, code ${none.json?.error?.code}`);
     for (const [name, headers] of [["Mcp-Method", { "mcp-method": "tools/call" }], ["MCP-Protocol-Version", { "mcp-protocol-version": "2025-11-25" }]]) {
       const bad = await post(list, "tools/list", token(list), undefined, headers);
       c.ok("8.1", `an ${name} header that contradicts the body is 400 with code -32020`, bad.status === 400 && bad.json?.error?.code === -32020, `status ${bad.status}, code ${bad.json?.error?.code}`);
+      const none = await post(list, "tools/list", token(list), undefined, { [name.toLowerCase()]: undefined });
+      c.ok("8.1", `a request without the ${name} header is 400 with code -32020`, none.status === 400 && none.json?.error?.code === -32020, `status ${none.status}, code ${none.json?.error?.code}`);
     }
   } catch (e) { c.broke("8.1", "MCP 2026-07-28 basics", e); }
 
   const stranger = generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" });
   const cases = [
     ["rejects a signature from an untrusted key", { key: stranger }],
-    ["rejects an unknown kid", { key: stranger, header: { kid: "xac-unknown" } }],
+    ["rejects an unknown kid", { key: stranger, header: { kid: randomToken(9) } }],
     ["rejects a wrong typ", { header: { typ: "JWT" } }],
-    ["rejects a wrong iss", { claims: { iss: "https://xac-other.invalid" } }],
-    ["rejects a wrong sub", { claims: { sub: "xac-other" } }],
-    ["rejects a wrong aud", { claims: { aud: "https://xac-other.invalid/client.json" } }],
-    ["rejects an expired token", { claims: { iat: now() - 300, exp: now() - 240 } }],
-    ["rejects a token issued in the future", { claims: { iat: now() + 300, exp: now() + 360 } }],
+    ["rejects a wrong iss", { claims: { iss: `https://${randomName()}.invalid` } }],
+    ["rejects a wrong sub", { claims: { sub: randomToken(12) } }],
+    ["rejects a wrong aud", { claims: { aud: `https://${randomName()}.invalid/.well-known/agent-client/client.json` } }],
+    // The limit is 30 s of clock difference. A site that accepted the valid token above has a clock within about 30 s of
+    // this machine's, so it has no reason to accept a token that ended 2 minutes ago, or that starts in 2 minutes.
+    ["rejects an expired token", { claims: { iat: now() - 180, exp: now() - 120 } }],
+    ["rejects a token issued in the future", { claims: { iat: now() + 120, exp: now() + 180 } }],
     ["rejects a wrong htm", { claims: { htm: "GET" } }],
     ["rejects a wrong htu", { claims: { htu: `${mcp}/other` } }],
-    ["rejects a body that does not match body_sha256", { claims: { body_sha256: sha256("other") } }],
+    ["rejects a body that does not match body_sha256", { claims: { body_sha256: sha256(randomToken()) } }],
+    // Every claim of the table in 8.3 is required: one that is verified only when it is there is not verified.
+    ...["iss", "sub", "aud", "iat", "exp", "jti", "htm", "htu", "body_sha256"].map(k => [`rejects a token without ${k}`, { claims: { [k]: undefined } }]),
   ];
   for (const [name, change] of cases) await rejected(name, list, "tools/list", token(list, change));
-  await rejected("rejects a lifetime over 60 s", list, "tools/list", token(list, { claims: { exp: now() + 600 } }));
+  await rejected("rejects a lifetime over 60 s", list, "tools/list", token(list, { claims: { exp: now() + 61 } }));
   await rejected("rejects approval_id on a method other than tools/call", list, "tools/list", token(list, { claims: { approval_id: randomUUID() } }));
   const once = token(list);
   try { await post(list, "tools/list", once); } catch {}
@@ -142,6 +156,12 @@ async function site(c, clientId, options) {
   const call = args => body("tools/call", { name: options.call, arguments: args });
   const raw = call(options.args ?? {});
   await rejected("rejects tools/call without approval_id", raw, "tools/call", token(raw), "FAIL", options.call);
+  // 8.1: the site compares Mcp-Name with the signed body before it acts. Each of these has an approval_id of its own, so a
+  // site that runs one by mistake does not confuse the call below.
+  for (const [what, name] of [["tools/call with another tool in Mcp-Name is 400 with code -32020", randomName()], ["tools/call without the Mcp-Name header is 400 with code -32020", undefined]]) {
+    try { const r = await post(raw, "tools/call", token(raw, { claims: { approval_id: randomUUID() } }), name); c.ok("8.1", what, r.status === 400 && r.json?.error?.code === -32020, `status ${r.status}, code ${r.json?.error?.code}`); }
+    catch (e) { c.broke("8.1", what, e); }
+  }
   try {
     const approval = randomUUID();
     const send = b => post(b, "tools/call", token(b, { claims: { approval_id: approval } }), options.call);
@@ -157,7 +177,7 @@ async function site(c, clientId, options) {
     const k = Object.keys(changed)[0];
     if (!k) c.skip("8.3", "same approval_id with other arguments", "--args has no member to change");
     else {
-      changed[k] = typeof changed[k] === "number" ? changed[k] + 1 : typeof changed[k] === "boolean" ? !changed[k] : `${changed[k]}-xac`;
+      changed[k] = typeof changed[k] === "number" ? changed[k] + 1 : typeof changed[k] === "boolean" ? !changed[k] : `${changed[k]}-${randomName(4)}`;
       const r = await send(call(changed));
       // 401, 429 and server errors say nothing about the replay record.
       const refused = r.status === 200 ? !!(r.json?.error || r.json?.result?.isError) : r.status >= 400 && r.status < 500 && r.status !== 401 && r.status !== 429;
