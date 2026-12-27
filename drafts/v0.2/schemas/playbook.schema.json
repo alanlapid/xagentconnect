@@ -132,8 +132,11 @@
                 "enum": [
                   "text",
                   "integer",
+                  "boolean",
                   "date",
                   "time",
+                  "email",
+                  "tel",
                   "choice"
                 ]
               },
@@ -160,7 +163,7 @@
               },
               "name": {
                 "type": "string",
-                "pattern": "^[a-z0-9_]{1,40}$"
+                "pattern": "^[a-z0-9_-]{1,40}$"
               },
               "less": {
                 "type": "object",
@@ -179,8 +182,11 @@
                     "enum": [
                       "text",
                       "integer",
+                      "boolean",
                       "date",
                       "time",
+                      "email",
+                      "tel",
                       "choice"
                     ]
                   },
@@ -213,8 +219,11 @@
                         "enum": [
                           "text",
                           "integer",
+                          "boolean",
                           "date",
-                          "time"
+                          "time",
+                          "email",
+                          "tel"
                         ]
                       }
                     }
@@ -234,8 +243,11 @@
                     "enum": [
                       "text",
                       "integer",
+                      "boolean",
                       "date",
-                      "time"
+                      "time",
+                      "email",
+                      "tel"
                     ]
                   }
                 }

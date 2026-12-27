@@ -48,7 +48,7 @@ export function createAsks({ path, store, issuer, now, connections, moves, pages
   /** What the form says, checked. Nothing is corrected: what is shown next is what will be sent. */
   function read(a, form) {
     const level = form.get("form"), datum = datumOf(a, level); if (!datum) throw refuse(400, "Choose what to give.");
-    const raw = (form.get("value") ?? "").trim(), value = datum.type === "integer" && /^-?\d{1,16}$/.test(raw) ? Number(raw) : raw, problem = valueProblem(datum, value);
+    const raw = (form.get("value") ?? "").trim(), value = datum.type === "integer" && /^-?\d{1,16}$/.test(raw) ? Number(raw) : datum.type === "boolean" && ["true", "false"].includes(raw) ? raw === "true" : raw, problem = valueProblem(datum, value);
     if (problem) throw refuse(400, `That cannot be sent: ${problem}.`);
     return { level, value };
   }

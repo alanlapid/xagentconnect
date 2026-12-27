@@ -79,13 +79,15 @@ It is an https address with the origin of `client_id`, without query or fragment
 | `move`, `category`, `title` | REQUIRED in each entry. `category` as `sector`; `title` one line, at most 80 characters |
 | `limits` | OPTIONAL: `pending`, `per_day`, `max_days`, whole numbers from 1. The provider applies the stricter of its own limit and this one (section 9) |
 | `ask`: `purpose`, `benefit` | REQUIRED, one line each, at most 200 characters: what for, and what the owner gets |
-| `ask`: `datum` | REQUIRED: `name` (as `category`), `label` (80 characters), `type`, and OPTIONAL `less`, a coarser form of the same with its own `label` and `type` |
+| `ask`: `datum` | REQUIRED: `name` (`[a-z0-9_-]{1,40}`), `label` (80 characters), `type`, and OPTIONAL `less`, a coarser form of the same with its own `label` and `type` |
 | `ask`: `max_keep_days` | REQUIRED, 1 to 30 |
 | `propose`: `reason` | REQUIRED, one line, at most 200 characters: why the owner gets it |
 | `propose`: `tools` | REQUIRED, 1 to 10 names of tools of the site. An option may use no other |
 
-A line has no control characters or line separators. The types of a datum, with the JSON value each one has: `text` (one line, `max_length` 1 to 200, 200 if absent), `integer` (a number; `minimum`, `maximum`), `date` (`2027-01-31`), `time` (`20:30`) and `choice` (one of `choices`, 2 to 12 texts of at most 60 characters).
+A line has no control characters or line separators. The types of a datum, with the JSON value each one has: `text` (one line, `max_length` 1 to 200, 200 if absent), `integer` (a number; `minimum`, `maximum`), `boolean` (`true` or `false`), `date` (`2027-01-31`), `time` (`20:30`), `email` (one address, at most 254 characters), `tel` (`+` and 7 to 15 digits with the country, without spaces: `+34600000000`) and `choice` (one of `choices`, 2 to 12 texts of at most 60 characters).
 
+- A `name` may have `-`, so that the names of the HTML `autocomplete` attribute can be used where one fits, such as `given-name` or `street-address`. A name gives a datum no meaning that a provider can rely on, and the names of that attribute for passwords, codes and payment data stay excluded (section 7).
+- `email` and `tel` say how a value is written. They do not say that it is the owner's, or that anybody checked it.
 - The fixed words (purpose, benefit, reason) are here and not in each message, so that the owner reads them **before** turning the move on, and the site cannot improve them for the occasion.
 - A provider MUST ignore an entry whose `move` it does not know, and MUST NOT show it. It MUST refuse a document that breaks a rule of this section, or that has a duplicate object key.
 - The provider reads the playbook on a schedule that does not depend on the owner: about daily for every connection with actions. It MUST NOT read it because of a move, a decision or a page the owner opened. If it cannot be read, the last good copy serves for at most 48 hours; after that nothing new is prepared. `404` or `410`, or a metadata document without the member, mean that there is none, and every switch counts as off.
@@ -290,7 +292,7 @@ All of these run in `npm test`, between the two starter kits, both by the same a
 | 18 | Withdrawn, also before the proposal arrives or with everything off | cancelled, does not come back; same answer |
 | 19 | One switch on; one turned off; `inform` off | only that move; only its items; no notice |
 | 20 | A datum given; value, form or end changed after the review; a provider's wrong Artifact | that value until that time; refused; ignored |
-| 21 | Less given; declined | that form; not asked again for 90 days, also over a new grant |
+| 21 | Less given; declined; a datum of each type, and a value that is not of its type | that form; not asked again for 90 days, also over a new grant; given as that JSON type; refused |
 | 22 | Left at the site, at the provider, or connected again | pending cancelled, lent datum deleted |
 | 23 | The template | fits the schema and runs from end to end |
 | 24 | Playbook changed, wrong, out of reach, gone | switch off; ignored; kept up to 48 hours; all off |
@@ -313,3 +315,13 @@ All of these run in `npm test`, between the two starter kits, both by the same a
 5. Should an approved call carry the `operation_id` and `option_id`? It would help the site, and tell it that its message was read.
 6. Is a passkey for each decision right, or does it train people to verify without reading?
 7. Should categories and data come from a common list for each sector, so that a provider can show them in its own words and language?
+8. Several data in one request. Today it is one datum for each question and one question at a time, which is slow where a booking needs a name, a phone and a time. If a request can carry several, the owner has to be able to give some and not others, and the answer must not become a form again.
+9. Required or optional. Should a site say which data it cannot do without, and what happens without them? It helps the owner decide, and it is also pressure to give.
+10. How far a datum is verified. The owner declares every value here. Should a datum say whether it is declared or verified, and by whom, when and how? A site must not read "verified" in what a provider only passed on.
+11. Updates. Should a site be able to ask again when a datum may have changed, or the owner's provider to send the new value while it is lent? Both tell the site more than the first answer did.
+12. Longer than 30 days. Some uses need it, such as a delivery address for a subscription. Should it be a longer limit, a renewal that the owner approves each time, or nothing?
+
+**For later, outside this proposal:**
+
+- Telling apart "not asked", "no answer" and "expired". Today the site gets the same answer in every case (section 5), so that it learns nothing about the owner. A site that has to act may need to know which one it was. Any change has to say what it reveals.
+- Connecting agents of any protocol, and not only those whose provider follows xAgentConnect.

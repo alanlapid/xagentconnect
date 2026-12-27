@@ -398,6 +398,28 @@ test("the owner can give less, or nothing, and a no is not asked again for 90 da
   } finally { w.close(); }
 });
 
+test("email, phone and yes or no: names with a dash, the value in its own JSON type, and nothing else (case 21)", async () => {
+  const about = [["email", "email", "ana@mail.example"], ["tel", "tel", "+34600000000"], ["postal-code", "boolean", false]];
+  const book = { ...PLAYBOOK, moves: about.map(([name, type]) => ({ ...PLAYBOOK.moves[2], category: type, datum: { name, label: `Your ${type}`, type } })) };
+  assert.deepEqual(validate(draft("playbook"), { ...book, client_id: `${SITE}/.well-known/agent-client/client.json` }), []);
+  const w = await open({ allow: false, site: { playbook: book } });
+  try {
+    await w.allow(about.map(([, type]) => `ask:${type}`));
+    const bad = { email: ["ana", "ana@mail", "ana@mail.example, eve@mail.example", "Ana <ana@mail.example>", "ana@-a.example", `${"a".repeat(65)}@mail.example`, `a@${"b.".repeat(126)}example`], tel: ["600000000", "+34 600 000 000", "+0600000000", "+34600", "+3460000000012345", "112"], boolean: ["", "yes", "1", "null"] };
+    for (const [name, type, value] of about) {
+      const s = await w.shop.ask("me", { category: type, subject: "A-100", summary: "May we know?" }); await settled(); const [a] = await w.asks();
+      for (const v of bad[type]) assert.equal((await w.lend(a.id, v)).status, 400, `${type}: ${v}`);
+      assert.equal((await w.lend(a.id, String(value))).status, 303); w.skip(31_000); assert.equal((await w.shop.replies("me", s.id)).given, true);
+      const lent = w.last.result.artifacts[0].metadata.agent_lent_datum; assert.deepEqual(validate(draft("lent-datum"), lent), []); assert.deepEqual([lent.datum, lent.value], [name, value]);
+      assert.deepEqual((await w.shop.lent("me")).filter(l => l.name === name).map(l => l.value), [value]);
+      const page = (await w.go(`/connections/asks/${a.id}`)).html; assert.ok(page.includes(type === "boolean" ? "<pre>No</pre>" : value));
+    }
+  } finally { w.close(); }
+  const { playbookProblem, valueProblem } = await import("../src/playbook.mjs"), id = "x", named = name => playbookProblem({ ...book, client_id: id, moves: [{ ...book.moves[0], datum: { ...book.moves[0].datum, name } }] }, id);
+  for (const name of ["given-name", "street-address", "arrival_time"]) assert.equal(named(name), null); for (const name of ["Given-name", "given name", "", "a".repeat(41), "a.b"]) assert.match(named(name), /datum.name/);
+  for (const v of ["true", 1, 0, null]) assert.ok(valueProblem({ type: "boolean" }, v)); for (const type of ["email", "tel"]) for (const v of [true, 5, null]) assert.ok(valueProblem({ type }, v));
+});
+
 test("one question waits at a time, and it ends by itself (case 21)", async () => {
   const w = await open();
   try {

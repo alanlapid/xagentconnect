@@ -12,6 +12,8 @@ const whole = (v, from, to) => Number.isSafeInteger(v) && v >= from && v <= to;
 /** Are there more than n levels of objects and arrays? */
 const deeper = (v, n) => v !== null && typeof v === "object" && (n === 0 || Object.values(v).some(x => deeper(x, n - 1)));
 export const isCategory = v => typeof v === "string" && /^[a-z0-9_]{1,40}$/.test(v);
+/** The name of a datum. It may have "-", so that the autocomplete names of HTML fit, such as given-name. */
+export const isDatumName = v => typeof v === "string" && /^[a-z0-9_-]{1,40}$/.test(v);
 export const isTool = v => typeof v === "string" && /^[A-Za-z0-9_.-]{1,64}$/.test(v);
 export const isSummary = v => line(v, 200);
 
@@ -21,15 +23,18 @@ function kindProblem(d) {
   if (d.type === "text") return d.max_length === undefined || whole(d.max_length, 1, 200) ? null : "max_length goes from 1 to 200";
   if (d.type === "integer") return [d.minimum, d.maximum].every(v => v === undefined || Number.isSafeInteger(v)) && !(d.minimum > d.maximum) ? null : "minimum and maximum are whole numbers";
   if (d.type === "choice") return Array.isArray(d.choices) && d.choices.length >= 2 && d.choices.length <= 12 && d.choices.every(v => line(v, 60)) && new Set(d.choices).size === d.choices.length ? null : "choices has 2 to 12 different texts of at most 60 characters";
-  return ["date", "time"].includes(d.type) ? null : "the type of a datum is text, integer, date, time or choice";
+  return ["date", "time", "email", "tel", "boolean"].includes(d.type) ? null : "the type of a datum is text, integer, boolean, date, time, email, tel or choice";
 }
 
 /** What is wrong with a value for this kind of datum, or null. */
 export function valueProblem(d, v) {
   if (d.type === "integer") return whole(v, d.minimum ?? Number.MIN_SAFE_INTEGER, d.maximum ?? Number.MAX_SAFE_INTEGER) ? null : "a whole number within the limits is expected";
+  if (d.type === "boolean") return typeof v === "boolean" ? null : "yes or no is expected";
   if (typeof v !== "string") return "a text is expected";
   if (d.type === "text") return line(v, d.max_length ?? 200) ? null : `one line of at most ${d.max_length ?? 200} characters is expected`;
   if (d.type === "choice") return d.choices.includes(v) ? null : "one of the choices is expected";
+  if (d.type === "email") return v.length <= 254 && /^[\w.!#$%&'*+/=?^`{|}~-]{1,64}@([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/i.test(v) ? null : "an email address such as ana@mail.example is expected";
+  if (d.type === "tel") return /^\+[1-9]\d{6,14}$/.test(v) ? null : "a phone number with + and its country, without spaces, such as +34600000000, is expected";
   if (d.type === "time") return /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? null : "a time such as 20:30 is expected";
   const t = /^\d{4}-\d\d-\d\d$/.test(v) ? new Date(`${v}T00:00:00Z`) : NaN;
   return !Number.isNaN(+t) && t.toISOString().startsWith(v) ? null : "a date such as 2027-01-31 is expected";
@@ -47,7 +52,7 @@ function entryProblem(e) {
   if (e.move === "ask") {
     if (!line(e.purpose, 200) || !line(e.benefit, 200)) return "purpose and benefit are lines of at most 200 characters";
     if (!whole(e.max_keep_days, 1, MOST.keepDays)) return `max_keep_days goes from 1 to ${MOST.keepDays}`;
-    if (!isCategory(e.datum?.name)) return "datum.name has 1 to 40 lower case letters, digits or _";
+    if (!isDatumName(e.datum?.name)) return "datum.name has 1 to 40 lower case letters, digits, _ or -";
     return kindProblem(e.datum) ?? (e.datum.less === undefined ? null : kindProblem(e.datum.less));
   }
   return null;

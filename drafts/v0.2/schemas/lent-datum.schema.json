@@ -22,7 +22,7 @@
     },
     "datum": {
       "type": "string",
-      "pattern": "^[a-z0-9_]{1,40}$"
+      "pattern": "^[a-z0-9_-]{1,40}$"
     },
     "form": {
       "enum": [
@@ -33,7 +33,8 @@
     "value": {
       "type": [
         "string",
-        "integer"
+        "integer",
+        "boolean"
       ]
     },
     "keep_until": {
