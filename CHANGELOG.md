@@ -4,6 +4,10 @@
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+### Changes of 27 December 2026
+
+- New, in the repository: [site starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit), the website side of v0.1 for a Node server. A preview, not yet for production use: tried only against the local providers of this repository, with no independent review. Not on npm.
+
 ### Changes of 26 December 2026
 
 - Specification 2.2: the challenge of a fresh user verification expires no later than 5 minutes after it is issued. The starter kit already did this.
