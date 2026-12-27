@@ -15,14 +15,15 @@ export function allowedClientId(clientId) {
 /** What is wrong with a client metadata document, or null. */
 export function metadataProblem(clientId, r) {
   const u = new URL(clientId), m = r.json;
-  const mine = v => { try { const x = new URL(v); return x.origin === u.origin && !x.hash; } catch { return false; } };
+  const text = v => typeof v === "string", mine = v => { if (!text(v)) return false; try { const x = new URL(v); return x.origin === u.origin && !x.hash; } catch { return false; } };
   if (r.status !== 200) return `it answered ${r.status}, not 200`;
   if (!/^application\/json\b/i.test(r.headers.get("content-type") ?? "")) return "it is not served as application/json";
   if (!m || typeof m !== "object" || Array.isArray(m)) return "it is not a JSON object";
   if (m.client_id !== clientId) return "its client_id is not its own address";
+  if (m.client_name !== undefined && !text(m.client_name)) return "client_name is not a text";
   if (m.id_token_signed_response_alg !== "ES256") return "id_token_signed_response_alg is not ES256";
   const methods = m.token_endpoint_auth_methods_supported;
-  if (!Array.isArray(methods) || !methods.some(x => METHODS.includes(x)) || methods.some(x => /secret/.test(x)) || m.client_secret !== undefined) return "it needs private_key_jwt or none, and no shared secret";
+  if (!Array.isArray(methods) || !methods.every(text) || !methods.some(x => METHODS.includes(x)) || methods.some(x => /secret/.test(x)) || m.client_secret !== undefined) return "it needs private_key_jwt or none, and no shared secret";
   if (!Array.isArray(m.redirect_uris) || !m.redirect_uris.length || !m.redirect_uris.every(mine)) return "a redirect_uri is on another origin";
   if (m.jwks_uri !== undefined && !mine(m.jwks_uri)) return "jwks_uri is on another origin";
   if (m.jwks !== undefined && m.jwks_uri !== undefined) return "it has both jwks and jwks_uri";
@@ -39,12 +40,18 @@ export const EVENT = { ended: "urn:agent-handle:event:connection-revoked", stand
  * what proposal 0002 gave the address first. agent_revocation_url is the address that 0003 had before, for that kind only.
  */
 function eventAddress(client, m, kind) {
-  const url = ownAddress(client, m.agent_events_url) && m.agent_events_url, takes = m.agent_events_accepted === undefined ? [EVENT.standing] : [].concat(m.agent_events_accepted);
+  const url = ownAddress(client, m.agent_events_url), list = m.agent_events_accepted;
+  // Anything but a list of texts, each once, takes nothing (0009, section 3).
+  const takes = list === undefined ? [EVENT.standing] : Array.isArray(list) && list.every(x => typeof x === "string") && new Set(list).size === list.length ? list : [];
   if (url && takes.includes(kind)) return url;
-  return kind === EVENT.ended && ownAddress(client, m.agent_revocation_url) ? m.agent_revocation_url : undefined;
+  return kind === EVENT.ended ? ownAddress(client, m.agent_revocation_url) : undefined;
 }
 
-const ownAddress = (client, v) => { try { return typeof v === "string" && !/[?#]/.test(v) && new URL(v).origin === client.origin && !new URL(v).username && !new URL(v).password; } catch { return false; } };
+/**
+ * An address of the site's own origin as it is written, or undefined. It must be written the way it is read: another
+ * parser, in a fetch of yours, could take "https://shop.example\\@evil.test" for somebody else's host.
+ */
+export const ownAddress = (client, v) => { try { const u = new URL(v); return typeof v === "string" && v === u.href && !/[?#]/.test(v) && u.origin === client.origin && !u.username && !u.password ? u.href : undefined; } catch { /* not an address */ } };
 
 export function createSites({ store, fetch, now, limit, onError, issuer, registrableDomain, blocked }) {
   const recordId = clientId => sha256(clientId);
@@ -52,10 +59,10 @@ export function createSites({ store, fetch, now, limit, onError, issuer, registr
   const shape = (clientId, held) => {
     const u = new URL(clientId), keyed = held.metadata.token_endpoint_auth_methods_supported.includes("private_key_jwt");
     return { clientId, host: u.host, origin: u.origin, domain: domainOf(clientId), held, metadata: held.metadata, keyed,
-      mcpUrl: keyed ? held.metadata.agent_actions_mcp_url : undefined, // actions need private_key_jwt
+      mcpUrl: keyed && held.metadata.agent_actions_mcp_url !== undefined ? new URL(held.metadata.agent_actions_mcp_url).href : undefined, // actions need private_key_jwt
       // Proposals 0001, 0003 and 0004. A value that is not usable counts as absent, so that it cannot break a v0.1 connection.
       approvalProof: keyed && ["requested", "required"].includes(held.metadata.agent_approval_proof), receipts: keyed && [].concat(held.metadata.agent_execution_receipts ?? []).includes("execution-1"),
-      playbookUrl: keyed && ownAddress(u, held.metadata.agent_playbook_url) ? held.metadata.agent_playbook_url : undefined, // proposal 0007
+      playbookUrl: keyed ? ownAddress(u, held.metadata.agent_playbook_url) : undefined, // proposal 0007
       revocationUrl: keyed ? eventAddress(u, held.metadata, EVENT.ended) : undefined, // its answer is signed
       bellUrl: eventAddress(u, held.metadata, EVENT.task) }; // proposal 0009
   };
@@ -104,7 +111,7 @@ export function createSites({ store, fetch, now, limit, onError, issuer, registr
     const stale = () => { if (usable.some(k => k.kid === kid)) return usable; throw refuse(502, "The site’s keys could not be read for the moment.", "invalid_client"); };
     if (!await limit(`jwks:${recordId(s.clientId)}`, 2, 30_000)) return stale(); // also while the site does not answer
     try {
-      const r = await fetch(s.metadata.jwks_uri, { timeout: 5000, limit: 64 * 1024, headers: { accept: "application/json" } });
+      const r = await fetch(new URL(s.metadata.jwks_uri).href, { timeout: 5000, limit: 64 * 1024, headers: { accept: "application/json" } });
       if (r.status !== 200 || !Array.isArray(r.json?.keys)) return stale();
       s.held = { ...s.held, keys: signingKeys(r.json.keys).slice(0, 20), keysAt: now() };
       await save(s.clientId, s.held);

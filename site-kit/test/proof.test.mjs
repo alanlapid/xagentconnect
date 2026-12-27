@@ -3,7 +3,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, randomUUID, sign } from "node:crypto";
-import http from "node:http";
 import { startDev } from "../dev/server.mjs";
 import { createMemoryStore } from "../src/index.mjs";
 import { createActions } from "../src/actions.mjs";
@@ -11,10 +10,9 @@ import { connectionId } from "../src/connections.mjs";
 import { newKey, publicPart, sha256, signJwt } from "../src/jose.mjs";
 import { approvalKeyOf, PROOF } from "../src/proof.mjs";
 import { startDev as startKitProvider, HANDLE } from "../../provider-kit/dev/server.mjs";
-import { browser, passkey, unescape } from "../../provider-kit/test/person.mjs";
+import { browser, freePort, passkey, unescape } from "../../provider-kit/test/person.mjs";
 
 const b64 = v => Buffer.from(v).toString("base64url"), sha = v => createHash("sha256").update(v).digest();
-const freePort = () => new Promise(done => { const s = http.createServer().listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => done(port)); }); });
 const HOLD = { name: "hold_order", description: "Puts an order on hold.", inputSchema: { type: "object", properties: { order_id: { type: "string" } }, required: ["order_id"], additionalProperties: false } };
 
 async function withProvider(experimental, site, body, more = {}) {

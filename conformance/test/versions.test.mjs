@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { Readable } from "node:stream";
 import http from "node:http";
 import { startDev, HANDLE } from "../../provider-kit/dev/server.mjs";
-import { browser, unescape } from "../../provider-kit/test/person.mjs";
+import { browser, freePort, unescape, wayBack } from "../../provider-kit/test/person.mjs";
 import { checkSite, main } from "../xac-check.mjs";
 
 const wait = ms => new Promise(done => setTimeout(done, ms)), PLAYBOOK = { experimental: { playbook: true } };
@@ -16,6 +16,7 @@ async function follow(link, person, dev) {
   for (let n = 0; n < 400; n++) {
     const title = unescape(/<h1>(.*?)<\/h1>/.exec(page.text)?.[1] ?? "");
     if (/finished/.test(title)) return;
+    if (wayBack(page)) { page = await person.go(wayBack(page)); continue; }
     if (/^Connect|^The last connection/.test(title)) { page = await person.submit(await person.submit(page)); continue; }
     if (title === "Reply to the newest message") {
       const word = /<pre>([^<]*)<\/pre>/.exec(page.text)[1], home = await person.go(`${dev.browserOrigin}/connections/`);
@@ -28,7 +29,8 @@ async function follow(link, person, dev) {
   }
   throw new Error("the check did not finish");
 }
-async function run(sitePort, { version, wrap, args = [], ...options } = {}) {
+async function run({ version, wrap, args = [], ...options } = {}) {
+  const sitePort = await freePort();
   const dev = await startDev({ port: 0, sitePort, wrap, ...options }), person = browser(), log = console.log, lines = []; let walk;
   try {
     await person.submit(await person.go(`${dev.browserOrigin}/account/setup`), { change: { code: dev.code } }); console.log = l => lines.push(l);
@@ -46,29 +48,39 @@ const onMoves = change => listener => async (req, res) => {
   if (move) { const end = res.end.bind(res); res.end = body => { if (!res.headersSent) res.removeHeader("content-length"); return end(JSON.stringify(change(JSON.parse(body), move))); }; const head = res.writeHead.bind(res); res.writeHead = (status, headers = {}) => { const h = { ...headers }; delete h["content-length"]; return head(status, h); }; }
   return listener(again, res);
 };
-const GOOD = "2.1/on-this-connection-a-message-with-an-agent-move-is-answered-like-any-other", BAD = "2.1/on-this-connection-a-message-with-a-malformed-agent-move-is-answered-like-any-other", LISTED = "2.1/every-version-listed-is-written-major-minor-and-once";
+const GOOD = "2.1/on-this-connection-a-message-with-an-agent-move-is-answered-like-any-other", BAD = "2.1/on-this-connection-a-message-with-a-malformed-agent-move-is-answered-like-any-other", LISTED = "2.1/every-version-listed-is-written-major-minor", ONCE = "2.1/no-version-is-listed-twice";
 
 test("under 0.1 a provider with the playbook on answers a move like any other message", { timeout: 60_000 }, async () => {
-  const { r, failed, of } = await run(4461, PLAYBOOK); assert.deepEqual(failed, []); assert.equal(r.profileVersion, "0.1"); assert.equal(r.specification, "0.1");
-  assert.deepEqual(of("2.1"), [`PASS ${LISTED}`, `PASS ${GOOD}`, `PASS ${BAD}`]); assert.deepEqual(of("0007"), []);
+  const { r, failed, of } = await run(PLAYBOOK); assert.deepEqual(failed, []); assert.equal(r.profileVersion, "0.1"); assert.equal(r.specification, "0.1");
+  assert.deepEqual(of("2.1"), [`PASS ${ONCE}`, `PASS ${LISTED}`, `PASS ${GOOD}`, `PASS ${BAD}`]); assert.deepEqual(of("0007"), []);
 });
 
 test("a provider that applies 0007 on a connection of 0.1 fails, by what it says to a good move or to a bad one", { timeout: 90_000 }, async () => {
-  const marks = await run(4462, { inboxOnly: true, wrap: onMoves((j, m) => { if (m.move === "inform") j.result.task.metadata.agent_move_state = "received"; return j; }) }); assert.deepEqual([marks.code, marks.failed], [1, [GOOD]]);
-  const refuses = await run(4463, { inboxOnly: true, wrap: onMoves((j, m) => m.move === "inform" ? j : { jsonrpc: "2.0", id: j.id, error: { code: -32602, message: "agent_move" } }) }); assert.deepEqual([refuses.code, refuses.failed], [1, [BAD]]);
+  const marks = await run({ inboxOnly: true, wrap: onMoves((j, m) => { if (m.move === "inform") j.result.task.metadata.agent_move_state = "received"; return j; }) }); assert.deepEqual([marks.code, marks.failed], [1, [GOOD]]);
+  const refuses = await run({ inboxOnly: true, wrap: onMoves((j, m) => m.move === "inform" ? j : { jsonrpc: "2.0", id: j.id, error: { code: -32602, message: "agent_move" } }) }); assert.deepEqual([refuses.code, refuses.failed], [1, [BAD]]);
 });
 
 test("under 0.2 the answers are those of 0007 if the provider announces it, and those of v0.1 if not", { timeout: 90_000 }, async () => {
-  const on = await run(4464, { version: "0.2", ...PLAYBOOK }); assert.deepEqual(on.failed, []); assert.equal(on.r.profileVersion, "0.2"); assert.equal(on.of("0007").length, 2); assert.ok(on.of("0007").every(x => x.startsWith("PASS"))); assert.deepEqual(on.of("2.1"), [`PASS ${LISTED}`]);
-  const off = await run(4465, { version: "0.2" }); assert.deepEqual(off.failed, []); assert.deepEqual(off.of("2.1"), [`PASS ${LISTED}`, `PASS ${GOOD}`, `PASS ${BAD}`]);
-  const silent = await run(4466, { version: "0.2", ...PLAYBOOK, wrap: onMoves(j => { if (j.result) delete j.result.task.metadata.agent_move_state; return j; }) }); assert.deepEqual(silent.failed, ["0007/a-message-with-a-well-formed-agent-move-is-answered-with-agent-move-state-received"]);
+  const on = await run({ version: "0.2", ...PLAYBOOK }); assert.deepEqual(on.failed, []); assert.equal(on.r.profileVersion, "0.2"); assert.equal(on.of("0007").length, 2); assert.ok(on.of("0007").every(x => x.startsWith("PASS"))); assert.deepEqual(on.of("2.1"), [`PASS ${ONCE}`, `PASS ${LISTED}`]);
+  const off = await run({ version: "0.2", experimental: { bell: true } }); assert.deepEqual(off.failed, []); assert.deepEqual(off.of("2.1"), [`PASS ${ONCE}`, `PASS ${LISTED}`, `PASS ${GOOD}`, `PASS ${BAD}`]);
+  const silent = await run({ version: "0.2", ...PLAYBOOK, wrap: onMoves(j => { if (j.result) delete j.result.task.metadata.agent_move_state; return j; }) }); assert.deepEqual(silent.failed, ["0007/a-message-with-a-well-formed-agent-move-is-answered-with-agent-move-state-received"]);
 });
 
 test("a version the provider does not list makes no connection, and versions listed wrong fail", { timeout: 60_000 }, async () => {
   const lists = versions => listener => (req, res) => { const end = res.end.bind(res), head = res.writeHead.bind(res); res.writeHead = (s, h = {}) => { const x = { ...h }; if (req.url.includes("openid-configuration")) delete x["content-length"]; return head(s, x); };
     res.end = body => { if (!req.url.includes("openid-configuration")) return end(body); const j = JSON.parse(body); j.agent_profile_versions_supported = versions; return end(JSON.stringify(j)); }; return listener(req, res); };
-  const old = await run(4467, { version: "0.2", wrap: lists(["0.1"]) }); assert.deepEqual([old.r.verdict, old.r.missing, old.failed], ["incomplete", ["connection"], []]);
-  for (const versions of [["0.1", "0.1"], ["0.1", "0.02"], ["0.1", "latest"], ["0.1", 0.2]]) { const { failed } = await run(4468, { version: "0.2", wrap: lists(versions) }); assert.deepEqual(failed, [LISTED], JSON.stringify(versions)); }
+  const none = await run({ version: "0.2" }); assert.deepEqual([none.r.verdict, none.r.missing, none.failed], ["incomplete", ["connection"], []], "the kit without modules of 0.2 does not list it");
+  const old = await run({ version: "0.2", wrap: lists(["0.1"]) }); assert.deepEqual([old.r.verdict, old.r.missing, old.failed], ["incomplete", ["connection"], []]);
+  for (const versions of [["0.1", "0.02"], ["0.1", "latest"], ["0.1", 0.2]]) { const { failed } = await run({ version: "0.2", wrap: lists(versions) }); assert.deepEqual(failed, [LISTED], JSON.stringify(versions)); }
+  // v0.1 does not say that each is listed once, so twice is worth a word and no more.
+  const twice = await run({ inboxOnly: true, wrap: lists(["0.1", "0.1"]) }); assert.deepEqual([twice.failed, twice.r.results.filter(x => x.status === "WARN").map(x => x.id)], [[], ["2.1/no-version-is-listed-twice"]]);
+});
+
+test("a connection of 0.2 whose ID token does not say so fails (0013, 4)", { timeout: 60_000 }, async () => {
+  const older = listener => (req, res) => { if (req.url.startsWith("/authorize")) req.url = req.url.replace("agent_profile_version=0.2", "agent_profile_version=0.1"); return listener(req, res); };
+  const { r } = await run({ version: "0.2", inboxOnly: true, experimental: { bell: true }, wrap: older }), of = s => r.results.filter(x => x.id === "0013/the-id-token-names-the-version-of-the-connection").map(x => x.status);
+  assert.ok(of().length > 0 && of().every(s => s === "FAIL"), JSON.stringify(of()));
+  const good = await run({ version: "0.2", inboxOnly: true, experimental: { bell: true } }); assert.ok(good.r.results.filter(x => x.section === "0013").every(x => x.status === "PASS") && good.of("0013").length > 0);
 });
 
 test("--profile-version is 0.1 or 0.2, and only with --connect", async () => {
@@ -84,7 +96,7 @@ test("a site that names its address for events is read for where it is and what 
   try {
     assert.deepEqual(await of({}), []); assert.deepEqual(await of({ agent_events_url: `${SITE}/agent/events` }), ["PASS"]); assert.deepEqual(await of({ agent_events_url: `${SITE}/agent/events`, agent_events_accepted: [TASK] }), ["PASS", "PASS", "PASS"]);
     assert.deepEqual(await of({ agent_events_url: `${SITE}/agent/events`, agent_events_accepted: [REVOKED] }), ["PASS", "PASS", "PASS", "FAIL"], "no key to sign the acknowledgement"); assert.deepEqual(await of({ agent_events_url: `${SITE}/e`, agent_events_accepted: ["urn:x"] }), ["PASS", "PASS", "WARN"]);
-    for (const bad of ["https://evil.example/e", `${SITE}/e?x=1`, `${SITE}/e#`, "http://shop.test/e", "https://a@shop.test/e", 7, null]) assert.deepEqual(await of({ agent_events_url: bad }), ["FAIL"], String(bad));
+    for (const bad of ["https://evil.example/e", `${SITE}/e?x=1`, `${SITE}/e#`, "http://shop.test/e", "https://a@shop.test/e", "https://shop.test\\@evil.test/e", `${SITE}/a/../e`, 7, null]) assert.deepEqual(await of({ agent_events_url: bad }), ["FAIL"], String(bad));
     for (const bad of [TASK, [TASK, TASK], [7], [""], null, {}]) assert.deepEqual(await of({ agent_events_url: `${SITE}/e`, agent_events_accepted: bad }), ["PASS", "FAIL"], JSON.stringify(bad));
     assert.deepEqual(await of({ agent_events_accepted: [TASK] }), ["FAIL", "PASS", "PASS"], "a list without an address");
   } finally { server.closeAllConnections(); server.close(); }

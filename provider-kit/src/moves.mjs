@@ -4,7 +4,7 @@ import { sha256 } from "./jose.mjs";
 import { depth, parseStrict, stable } from "./schema.mjs";
 import { isStorable } from "./store.mjs";
 import { refuse } from "./sites.mjs";
-import { isV02 } from "./versions.mjs";
+import { allows } from "./versions.mjs";
 import { IF_IGNORED, isCategory, isSummary, isTool, keyOf, known, MAX_PLAYBOOK, playbookProblem, isSecretName } from "./playbook.mjs";
 
 const HOUR = 3600_000, DAY = 24 * HOUR;
@@ -12,7 +12,7 @@ const HOUR = 3600_000, DAY = 24 * HOUR;
 export const MOVE = "agent_move", STATE = "agent_move_state", LENT = "agent_lent_datum";
 /** The provider's own limits. A playbook can only lower them. */
 export const LIMITS = { pending: { ask: 1, propose: 3 }, informPerDay: 10, connectionPerDay: 5, domainPerDay: 10, ownerPerDay: 20, refusals: 3, noDays: 90 };
-const FRESH = HOUR, OLDEST = 2 * DAY, OPERATIONS = 100;
+const FRESH = HOUR, OLDEST = 2 * DAY, OPERATIONS = 100, DECIDED = 200;
 
 const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v);
 /** Numbers that a JSON parser changes: what the owner sees would not be what the site wrote. */
@@ -66,7 +66,7 @@ export function createMoves({ path, store, now, sites, fetch, connections, pages
   const bookId = clientId => sha256(clientId);
   /** Reads it again, at most every hour for each site. Called daily for every connection with actions, whatever its owner chose. */
   async function refresh(connection, grantId) {
-    const c = await connections.usable(connection, grantId); if (!isV02(c)) return;
+    const c = await connections.usable(connection, grantId); if (!allows(c, "playbook")) return;
     const id = bookId(c.clientId), old = (await store.get("playbook", id))?.value; if (old && now() - old.at < FRESH) return;
     try {
       const { playbookUrl } = await sites.site(c.clientId), at = now(); let doc = null;
@@ -89,16 +89,28 @@ export function createMoves({ path, store, now, sites, fetch, connections, pages
 
   // --- the switches ---------------------------------------------------------------------------------
   /** A switch holds for the very words the owner saw. If the site changes them, it is off until the owner looks again. */
-  const enabled = (c, key, book) => { const on = isV02(c) && c.moves?.on[key], held = book?.entries.get(key); return on && held?.hash === on.hash ? { since: on.since, entry: held.entry } : null; };
+  const enabled = (c, key, book) => { const on = allows(c, "playbook") && c.moves?.on[key], held = book?.entries.get(key); return on && held?.hash === on.hash ? { since: on.since, entry: held.entry } : null; };
   /** May this item, made under a switch, still be decided? */
   async function stands(c, id, { key, since }) {
-    const on = isV02(c) && c.moves?.on[key]; if (!on || on.since !== since || !c.moves.open.some(x => x.id === id)) return false;
+    const on = allows(c, "playbook") && c.moves?.on[key]; if (!on || on.since !== since || !c.moves.open.some(x => x.id === id)) return false;
     const book = await bookOf(c); return !book || book.entries.get(key)?.hash === on.hash; // out of reach for a while is not a change
   }
   const strikes = m => m.no < LIMITS.refusals ? m : { ...m, on: Object.fromEntries(Object.entries(m.on).filter(([k]) => k.startsWith("inform:"))), open: [], no: 0, paused: true };
-  /** Places whose time ran out are free again, and count as "not approved". */
-  const swept = m => { const open = m.open.filter(x => x.until > now()); return strikes({ ...m, open, no: m.no + m.open.length - open.length }); };
   const without = (ops, op) => ops.filter(x => x.op !== op);
+  /** Decided, or out of time: the operation is over, and no later revision of it comes back (section 6). */
+  const closed = (ops, op) => [...without(ops, op), { op, rev: ops.find(x => x.op === op)?.rev || 1, closed: true }];
+  /** Places whose time ran out are free again, and count as "not approved". */
+  const swept = m => { const open = m.open.filter(x => x.until > now()), late = m.open.filter(x => !open.includes(x)); return strikes({ ...m, open, ops: late.reduce((ops, x) => closed(ops, x.op), m.ops), no: m.no + late.length }); };
+  /** The owner decided on it, or it ran out of time: closed, with a revision. One that the site took back has none. */
+  const decided = x => !!x?.closed && x.rev > 0;
+  /**
+   * What is remembered. What a site can add for nothing (an operation it takes back, one there was no room for) has places
+   * of its own, so that it never pushes out one that the owner decided on or that still waits.
+   */
+  const remembered = (ops, open) => {
+    const waits = new Set(open.map(x => x.op)), cheap = new Set(ops.filter(x => !decided(x) && !waits.has(x.op)).slice(0, -OPERATIONS)), old = new Set(ops.filter(decided).slice(0, -DECIDED));
+    return ops.filter(x => !cheap.has(x) && !old.has(x));
+  };
   const short = v => sha256(v).slice(0, 22);
 
   /**
@@ -117,7 +129,7 @@ export function createMoves({ path, store, now, sites, fetch, connections, pages
       answer.replaced = rivals.map(x => x.id);
       const room = own.length < LIMITS.pending[move] && own.filter(x => x.key === key).length < (pending ?? Infinity);
       answer.state = room ? "ok" : "limit";
-      return { ...c, moves: { ...m, open: room ? [...open, { id, key, move, op, about, at, until }] : open, ops: [...without(m.ops, op), { op, rev: revision }].slice(-OPERATIONS) } };
+      return { ...c, moves: { ...m, open: room ? [...open, { id, key, move, op, about, at, until }] : open, ops: remembered([...without(m.ops, op), { op, rev: revision }], room ? [...open, { op }] : open) } };
     });
     return answer;
   }
@@ -127,8 +139,7 @@ export function createMoves({ path, store, now, sites, fetch, connections, pages
       await connections.change(connection, c => {
         const place = c.grantId === grantId && c.moves?.open.find(x => x.id === id); if (!place) return;
         const m = c.moves, over = ["approved", "given"].includes(status), no = ["rejected", "declined", "expired"].includes(status);
-        // Once decided, an operation is over: no later revision of it comes back.
-        const ops = over || no ? m.ops.map(x => x.op === place.op ? { ...x, closed: true } : x) : m.ops;
+        const ops = over || no ? closed(m.ops, place.op) : m.ops;
         return { ...c, moves: strikes({ ...m, ops, open: m.open.filter(x => x.id !== id), no: over ? 0 : m.no + (no ? 1 : 0) }) };
       });
     } catch (e) { onError(e, "playbook"); } // the place frees itself when its time runs out
@@ -140,7 +151,8 @@ export function createMoves({ path, store, now, sites, fetch, connections, pages
       gone = undefined; if (!connections.live(c) || c.grantId !== grantId) return;
       const m = c.moves ?? { on: {}, open: [], ops: [], no: 0 }; // kept also before anything was ever turned on
       gone = m.open.find(x => x.op === op)?.id;
-      return { ...c, moves: { ...m, open: m.open.filter(x => x.op !== op), ops: [...without(m.ops, op), { op, rev: 0, closed: true }].slice(-OPERATIONS) } };
+      const open = m.open.filter(x => x.op !== op), before = m.ops.find(x => x.op === op);
+      return { ...c, moves: { ...m, open, ops: remembered([...without(m.ops, op), decided(before) ? before : { op, rev: 0, closed: true }], open) } };
     });
     return gone;
   }
@@ -149,7 +161,7 @@ export function createMoves({ path, store, now, sites, fetch, connections, pages
   async function mine(ownerId, id) {
     const c = (await connections.get(id))?.value;
     if (!c || c.ownerId !== ownerId || !c.act || !await connections.usable(id, c.grantId)) throw refuse(404, "There is no such connection with actions.");
-    if (!isV02(c)) throw refuse(400, "This connection was made under an earlier version, where a site cannot start anything. To choose what it may start, connect the site again.");
+    if (!allows(c, "playbook")) throw refuse(400, "This connection was made under an earlier version, where a site cannot start anything. To choose what it may start, connect the site again.");
     return c;
   }
   const PURPOSE = "playbook", binding = (id, c, chosen) => [id, c.grantId, c.clientId, chosen.map(x => [x.key, x.hash])];
@@ -192,7 +204,7 @@ export function createMoves({ path, store, now, sites, fetch, connections, pages
   }
   /** [{ move, category, on }]. The category is a word of the site: for your own screens, not for an agent. */
   async function state(ownerId, id) {
-    const c = (await connections.get(id))?.value; if (c?.ownerId !== ownerId || !connections.live(c) || !isV02(c)) return [];
+    const c = (await connections.get(id))?.value; if (c?.ownerId !== ownerId || !connections.live(c) || !allows(c, "playbook")) return [];
     return shown(c, await bookOf(c)).map(({ entry, on }) => ({ move: entry.move, category: entry.category, on }));
   }
   return { refresh, bookOf, enabled, stands, reserve, release, withdraw, page, review, allow, stop, state };

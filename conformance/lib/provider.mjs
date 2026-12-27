@@ -130,7 +130,9 @@ async function checkIssuer(c, issuer, found) {
     c.ok("4.2", "issuer is identical to the discovered issuer", m.issuer === issuer, `got ${m.issuer}`);
     c.shape("4.2", "provider metadata has the required members", "provider-metadata", m);
     const versions = Array.isArray(m.agent_profile_versions_supported) ? m.agent_profile_versions_supported : [];
-    c.ok("2.1", "every version listed is written major.minor, and once", versions.length > 0 && new Set(versions).size === versions.length && versions.every(v => typeof v === "string" && /^(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(v)), JSON.stringify(m.agent_profile_versions_supported));
+    // 2.1 fixes how a version is written. A repeated one is odd, and it changes nothing: no rule forbids it.
+    c.ok("2.1", "no version is listed twice", new Set(versions).size === versions.length, JSON.stringify(m.agent_profile_versions_supported), "WARN");
+    c.ok("2.1", "every version listed is written major.minor", versions.length > 0 && versions.every(v => typeof v === "string" && /^(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(v)), JSON.stringify(m.agent_profile_versions_supported));
     const jwks = m.jwks_uri && await c.document("8.3", "jwks_uri", m.jwks_uri);
     if (jwks) {
       found.keys = jwks.json.keys;

@@ -1,12 +1,14 @@
 // Writing to the agent and reading the replies the owner authorized: A2A 1.0, two operations (section 7).
 import { randomUUID } from "node:crypto";
-import { sha256 } from "./jose.mjs";
+import { random, sha256 } from "./jose.mjs";
 import { refuse, retryAfter, unavailable } from "./errors.mjs";
 import { IF_IGNORED, isSummary, isTool, MOST } from "./playbook.mjs";
 import { LENT } from "./lent.mjs";
-import { isV02 } from "./versions.mjs";
+import { allows } from "./versions.mjs";
 
 const DAY = 24 * 3600_000, FLOOR = 30_000, CEILING = 3600_000, RING = 2000;
+/** What a message without a reply or a lent datum looks like. */
+const NOTHING = sha256(JSON.stringify([[], false]));
 
 /** Proposal 0007: the move in the metadata of a message, and how a provider says that it read it. */
 const MOVE = "agent_move", STATE = "agent_move_state";
@@ -93,7 +95,7 @@ export function createInbox({ store, connections, oauth, trust, fetch, now, wait
     const held = await mine(account), more = move.operation_id ? { operationId: move.operation_id, ...(move.revision ? { revision: move.revision } : {}) } : {};
     if (!held.value.scopes.includes("agent:act")) throw refuse("no_actions", "This connection was made without actions.", { status: 409 });
     // v0.1 says that a site message never creates a proposal, so nothing is even sent on a connection made under it.
-    if (!isV02(held.value)) throw refuse("not_supported", "This connection was made under a version without playbooks. Nothing was sent. The person has to connect their agent again.", { status: 409 });
+    if (!allows(held.value, "playbook")) throw refuse("not_supported", "This connection was made under a version without playbooks. Nothing was sent. The person has to connect their agent again.", { status: 409 });
     if (!await trust.takesMoves(held.value.iss)) throw refuse("not_supported", "This agent's provider does not read playbooks. Nothing was sent.", { status: 409 });
     try { return { ...await deliver(account, text, messageId, { [MOVE]: move }, asked), ...more }; }
     catch (e) { if (e.name === "SiteKitError") Object.assign(e, more); throw e; }
@@ -133,10 +135,13 @@ export function createInbox({ store, connections, oauth, trust, fetch, now, wait
     if (ring && now() - (v.rung ?? -Infinity) < RING) return { ...not, early: RING - (now() - v.rung) };
     const end = () => now() + 32 * DAY;
     // Claimed before asking, so that two pages opened at once ask only once.
-    const claimed = { ...v, next: now() + FLOOR, ...(ring ? { rung: now() } : {}) };
+    const claimed = { ...v, claim: random(12), next: now() + FLOOR, ...(ring ? { rung: now() } : {}) };
     if (!await store.replace("task", key, kept.version, claimed, { expiresAt: end() })) return { view: view(claimed), asked: false, lost: true };
     // Written only over our own claim: a later look, after a ring, knows more than this one.
-    const keep = (value, until = end()) => store.replace("task", key, kept.version + 1, value, { expiresAt: until });
+    // The claim says whose it is, because a store's version says only that something was written (store.mjs).
+    const keep = async (value, until = end()) => {
+      for (let n = 0; n < 5; n++) { const mine = await store.get("task", key); if (mine?.value.claim !== claimed.claim || await store.replace("task", key, mine.version, value, { expiresAt: until })) return; }
+    };
     let task, value;
     try { task = await call(held, "GetTask", { id: String(id) }); }
     catch (e) {
@@ -147,22 +152,26 @@ export function createInbox({ store, connections, oauth, trust, fetch, now, wait
     // What the owner lent has a record of its own, with its end. It is never kept, or answered, as a reply.
     const all = (Array.isArray(task.artifacts) ? task.artifacts : []).slice(0, 50), isLent = a => a?.metadata?.[LENT] !== undefined;
     if (v.asked && lent && !v.given) for (const a of all.filter(isLent)) if (await lent.keep(held, v.asked, a)) claimed.given = true;
-    const found = all.filter(a => !isLent(a)).map(a => ({ id: String(a?.artifactId ?? ""), text: (Array.isArray(a?.parts) ? a.parts : []).map(p => typeof p?.text === "string" ? p.text : "").join("\n"), ai: a?.metadata?.agent_ai_generated === true }));
+    const found = all.filter(a => !isLent(a)).map(a => ({ id: typeof a?.artifactId === "string" ? a.artifactId : "", text: (Array.isArray(a?.parts) ? a.parts : []).map(p => typeof p?.text === "string" ? p.text : "").join("\n"), ai: a?.metadata?.agent_ai_generated === true }));
     const every = found.length !== v.replies.length ? FLOOR : Math.min(v.every * 2, CEILING);
     value = { ...claimed, replies: found, done: task.status?.state === "TASK_STATE_COMPLETED", every, next: now() + Math.max(FLOOR, every * (0.8 + Math.random() * 0.4)) };
+    // What the site's code was last told by a ring, so that a ring without news does not call it (proposal 0009, section 5).
+    const seen = sha256(JSON.stringify([found, !!claimed.given])), news = seen !== (v.told ?? NOTHING);
+    if (ring) value.told = seen;
     await keep(value, until(task) + DAY);
-    return { view: view(value), asked: true };
+    return { view: view(value), asked: true, news };
   }
   /**
    * The provider rang about one Task (proposal 0009). What it says has been checked. Asks once, now, and answers
-   * { account, id, ...replies } or null if that message is not known here. Nothing in a ring is shown or trusted.
+   * { account, id, ...replies }, or null if that message is not known here or nothing changed since the last ring.
+   * Nothing in a ring is shown or trusted.
    */
   async function rung(held, id) {
     const account = held.value.account;
     for (let n = 0; n < 5; n++) {
       let found;
       try { found = await look(account, id, true); } catch (e) { if (e.code === "no_such_task") return null; throw e; }
-      if (found.asked) return { account, id, ...found.view };
+      if (found.asked) return found.news ? { account, id, ...found.view } : null;
       // A ring right after another one, or while a page was asking: looked at again, not dropped.
       if (found.early) await wait(found.early); else if (!found.lost) return null;
     }

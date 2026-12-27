@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Readable } from "node:stream";
 import { startDev, HANDLE } from "../../provider-kit/dev/server.mjs";
-import { browser, unescape } from "../../provider-kit/test/person.mjs";
+import { browser, freePort, unescape, wayBack } from "../../provider-kit/test/person.mjs";
 import { decodeJwt } from "../lib/jwt.mjs";
 import { main } from "../xac-check.mjs";
 
@@ -18,6 +18,7 @@ async function follow(link, person, dev) {
   for (let n = 0; n < 600; n++) {
     const title = unescape(/<h1>(.*?)<\/h1>/.exec(page.text)?.[1] ?? "");
     if (/finished/.test(title)) return;
+    if (wayBack(page)) { page = await person.go(wayBack(page)); continue; }
     if (/^Connect|^The last connection/.test(title)) { page = await person.submit(await person.submit(page)); continue; }
     if (title === "Reply to the newest message") {
       const word = /<pre>([^<]*)<\/pre>/.exec(page.text)[1], home = await person.go(`${dev.browserOrigin}/connections/`);
@@ -31,7 +32,8 @@ async function follow(link, person, dev) {
 }
 
 /** A whole run with --connect against the kit behind `wrap`. */
-async function run(sitePort, wrap) {
+async function run(wrap) {
+  const sitePort = await freePort();
   const dev = await startDev({ port: 0, sitePort, inboxOnly: true, wrap }), person = browser(), log = console.log, lines = []; let walk;
   try {
     await person.submit(await person.go(`${dev.browserOrigin}/account/setup`), { change: { code: dev.code } }); console.log = l => lines.push(l);
@@ -51,7 +53,7 @@ test("6.1: a provider that redeems a code when no code_verifier is sent must fai
   // request carries one, and not asked for when it does not. Whoever holds a stolen code leaves code_verifier out.
   // The checker sends a wrong verifier, and never a request without one: this provider is never asked.
   // A code that the provider never issued is refused as before.
-  const issued = new Set(); let asked = 0; const { code, r, failed } = await run(4397, listener => async (req, res) => {
+  const issued = new Set(); let asked = 0; const { code, r, failed } = await run(listener => async (req, res) => {
     const note = to => { try { const c = new URL(String(to)).searchParams.get("code"); if (c) issued.add(c); } catch { /* not an address */ } };
     const head = res.writeHead.bind(res); res.writeHead = (status, ...rest) => { const h = rest.find(x => x && typeof x === "object"); note(h?.location ?? h?.Location ?? res.getHeader("location")); return head(status, ...rest); };
     if (req.method === "POST" && req.url.startsWith("/token")) {
@@ -73,7 +75,7 @@ test("6.1: a provider that spends a code at a refused request, and verifies only
   // that follow meet a spent code. On the next code it always tries the same one, "signed by another key", which this
   // provider refuses. The other seven are SKIP, nothing is named as missing, and the verdict is "pass".
   const spent = new Set(); let live = 0, onSpent = 0;
-  const { code, r, failed, skipped } = await run(4398, listener => async (req, res) => {
+  const { code, r, failed, skipped } = await run(listener => async (req, res) => {
     if (req.method === "POST" && req.url.startsWith("/token")) {
       const { text, again } = await withBody(req), form = new URLSearchParams(text), presented = form.get("code"), a = form.get("client_assertion"); req = again;
       if (form.get("grant_type") === "authorization_code" && presented) {
@@ -98,7 +100,7 @@ test("7.2 (false positive, by the words of 7.2): a provider whose Task carries a
   // else, and the notice says nothing about what the owner did. 0.4.0 fails it twice: "no reply arrives before the owner
   // sends one" and "the agent's words are nowhere else in the Task".
   const notice = { messageId: "notice", role: "ROLE_AGENT", parts: [{ text: "This inbox accepted the message. Accepting it promises nothing more." }] };
-  let noted = 0; const { r, failed } = await run(4399, listener => (req, res) => {
+  let noted = 0; const { r, failed } = await run(listener => (req, res) => {
     const end = res.end.bind(res);
     res.end = body => { let json; try { json = JSON.parse(body); } catch { return end(body); }
       const task = json?.result?.task ?? json?.result; if (typeof task?.status?.state !== "string") return end(body);

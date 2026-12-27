@@ -18,17 +18,20 @@ async function get(kit, path) {
 
 test("off by default: no file and no extension", async () => {
   const kit = createSiteKit(config());
-  assert.equal((await get(kit, "/.well-known/xagentconnect.json")).status, 404);
+  assert.equal((await get(kit, "/.well-known/agent-client/door.json")).status, 404);
   assert.equal("poppyExtension" in kit, false);
   assert.equal((await get(kit, "/.well-known/agent-client/connect")).status, 404);
 });
 
 test("on: the file and the extension say the same, to anybody", async () => {
   const kit = createSiteKit(config({ experimental: { door: true }, connectPage: "/account/agent" }));
-  const r = await get(kit, "/.well-known/xagentconnect.json"), door = JSON.parse(r.text);
+  const r = await get(kit, "/.well-known/agent-client/door.json"), door = JSON.parse(r.text);
   assert.deepEqual([r.status, r.type], [200, "application/json"]);
   assert.deepEqual(door, { version: "1", domain: "shop.example", client_id: "https://shop.example/.well-known/agent-client/client.json",
-    profile_versions: ["0.1", "0.2"] });
+    profile_versions: ["0.1"] });
+  // 0.2 only with a module that needs it: a provider reads here what the site speaks.
+  const more = JSON.parse((await get(createSiteKit(config({ experimental: { door: true, bell: true }, onUpdate() {} })), "/.well-known/agent-client/door.json")).text); assert.deepEqual(more.profile_versions, ["0.1", "0.2"]);
+  assert.equal((await get(kit, "/.well-known/xagentconnect.json")).status, 404, "the name of the first draft");
   const { domain, version, ...shared } = door;
   assert.deepEqual(kit.poppyExtension, { "xagentconnect.com/door": [{ version: "1", ...shared }] });
 });
@@ -49,7 +52,7 @@ test("/agent/connect, where a site without a page of its own leads, goes on to t
 });
 
 test("a page address that leaves the site or loops is refused at start", () => {
-  for (const connectPage of ["https://evil.example/", "//evil.example", "/a?handle=x", "/a#b", "/../x", "/agent/connect"])
+  for (const connectPage of ["https://evil.example/", "//evil.example", "/a?handle=x", "/a#b", "/../x", "/agent/connect", "/.well-known/agent-client/connect", "/.well-known/x"])
     assert.throws(() => createSiteKit(config({ experimental: { door: true }, connectPage })), /connectPage/, connectPage);
   assert.throws(() => createSiteKit(config({ connectPage: "/a" })), /connectPage/);
 });

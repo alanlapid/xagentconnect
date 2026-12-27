@@ -9,7 +9,8 @@ import { createPages, STYLE } from "./pages.mjs";
 import { createSites, refuse } from "./sites.mjs";
 import { createConnections } from "./connections.mjs";
 import { createOAuth } from "./oauth.mjs";
-import { VERSIONS } from "./versions.mjs";
+import { createSubjects } from "./subjects.mjs";
+import { versionsFor } from "./versions.mjs";
 import { createInbox } from "./inbox.mjs";
 import { createActions } from "./actions.mjs";
 import { createEvents } from "./events.mjs";
@@ -189,8 +190,9 @@ export function createProvider(options) {
   const pages = createPages({ name, stylesheet: options.stylesheet, path, registrableDomain });
   const connections = createConnections({ store, now, agents, emit, ending: { prepare: (...a) => revocations.prepare(...a) } });
   const sites = createSites({ store, fetch: fetcher, now, limit, onError, issuer, registrableDomain, blocked: options.blocked ?? (() => false) });
+  const versions = versionsFor({ ...experimental, standing: !!options.standing }), subjects = createSubjects({ store, subjectKey: derive("sub"), connections });
   const base = { path, store, issuer, name, now, keys, sites, connections, agents, auth, pages, respond, limit, limitVisitor, limits, inboxUrl, resourceMetadata, inboxOnly, local: map, verify, emit, csrf, onError, draft,
-    subjectKey: derive("sub"), fetch: fetcher, experimental, replyDays: 14, keepDays: options.keepDays ?? 30, allowTool: options.allowTool ?? (() => true) };
+    subjects, versions, fetch: fetcher, experimental, replyDays: 14, keepDays: options.keepDays ?? 30, allowTool: options.allowTool ?? (() => true) };
   // Standing permissions (proposal 0002) exist only when they are asked for. Without them nothing below changes.
   const bell = experimental.bell ? createBell(base) : undefined;
   Object.assign(base, { bell });
@@ -203,12 +205,12 @@ export function createProvider(options) {
 
   const metadata = () => ({ issuer, authorization_endpoint: `${issuer}/authorize`, token_endpoint: `${issuer}/token`, revocation_endpoint: `${issuer}/revoke`, jwks_uri: `${issuer}/jwks.json`,
     response_types_supported: ["code"], response_modes_supported: ["query"], grant_types_supported: ["authorization_code", "refresh_token"], subject_types_supported: ["pairwise"],
-    scopes_supported: ["openid", "agent:inbox", ...(inboxOnly ? [] : ["agent:act"])], claims_supported: ["iss", "sub", "aud", "exp", "iat", "nonce", "agent_handle"], code_challenge_methods_supported: ["S256"],
+    scopes_supported: ["openid", "agent:inbox", ...(inboxOnly ? [] : ["agent:act"])], claims_supported: ["iss", "sub", "aud", "exp", "iat", "nonce", "agent_handle", ...(versions.includes("0.2") ? ["agent_profile_version"] : [])], code_challenge_methods_supported: ["S256"],
     client_id_metadata_document_supported: true, authorization_response_iss_parameter_supported: true, request_uri_parameter_supported: false,
     token_endpoint_auth_methods_supported: ["private_key_jwt", "none"], token_endpoint_auth_signing_alg_values_supported: ["ES256"],
     revocation_endpoint_auth_methods_supported: ["private_key_jwt", "none"], revocation_endpoint_auth_signing_alg_values_supported: ["ES256"],
     // OpenID Connect Discovery asks for RS256 in this list. Sites must register ES256 (section 5), so it is never used.
-    id_token_signing_alg_values_supported: ["ES256", "RS256"], agent_profile_versions_supported: VERSIONS, ...(standing ? { agent_standing_replies_supported: true } : {}),
+    id_token_signing_alg_values_supported: ["ES256", "RS256"], agent_profile_versions_supported: versions, ...(standing ? { agent_standing_replies_supported: true } : {}),
     ...(keys.endorsements().length ? { agent_key_endorsements: keys.endorsements() } : {}),
     // Drafts for v0.2: optional members, which a v0.1 site ignores (2.1).
     ...(experimental.approvalProofs ? { agent_approval_proofs_supported: ["webauthn-1"] } : {}), ...(experimental.receipts ? { agent_execution_receipts_supported: ["execution-1"] } : {}), ...(experimental.revocationNotices ? { agent_revocation_notices_supported: true } : {}), ...(moves ? { agent_playbook_versions_supported: [PLAYBOOK] } : {}), ...(bell ? { agent_bell_supported: true } : {}) });
@@ -355,7 +357,11 @@ export function createProvider(options) {
     /** Ends every connection and deletes what the kit holds about a person. */
     async eraseOwner(ownerId) {
       for (const c of await connections.list(ownerId)) await connections.end(c.id, "owner");
-      for (const kind of ["task", "proposal", "suggestion", "site-proposal", "ask", "site-no", "tools", "connection", "event", "revocation", "standing", "standing-record", "standing-job", "instruction", "api-key"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) await store.take(kind, r.id);
+      for (const kind of ["task", "proposal", "suggestion", "site-proposal", "ask", "site-no", "tools", "connection", "event", "revocation", "standing", "standing-record", "standing-job", "bell", "instruction", "api-key"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) {
+        // A mark without a name stays, so that whoever gets this agent id later is not taken for this person (6.4).
+        if (kind === "connection") await subjects.keep(r.value.agentId, r.value.clientId, ownerId);
+        await store.take(kind, r.id);
+      }
     },
   };
 }

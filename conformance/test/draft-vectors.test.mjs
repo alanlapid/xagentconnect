@@ -1,0 +1,123 @@
+// The vectors and schemas of the drafts for v0.2 that no kit implements yet: proposals 0010, 0011 and 0012, and 0004,
+// section 6.1. The small readers here follow the text of each proposal. They exist to check the vectors, not to be used.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { validate } from "../lib/validate.mjs";
+import { decodeJwt, signingKeys, verifiedBy } from "../../provider-kit/src/jose.mjs";
+import { parseStrict } from "../../provider-kit/src/schema.mjs";
+
+const read = p => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8"), vectors = n => JSON.parse(read(`drafts/v0.2/vectors/${n}.json`));
+const schemas = Object.fromEntries(readdirSync(new URL("../../drafts/v0.2/schemas/", import.meta.url)).map(f => [f.replace(".schema.json", ""), JSON.parse(read(`drafts/v0.2/schemas/${f}`))]));
+const fits = (name, v) => validate(schemas[name], v).length === 0, sha = v => createHash("sha256").update(v).digest("base64url");
+const parts = jws => { const { header, claims } = decodeJwt(jws); return { header, claims }; };
+const signedBy = (jws, keys) => { const { header } = decodeJwt(jws); return verifiedBy(jws, signingKeys(keys).filter(k => k.kid === header.kid)); };
+
+/** RFC 8785: the members in the order of their UTF-16 code units, and numbers and texts as ECMAScript writes them. */
+const canonical = v => Array.isArray(v) ? `[${v.map(canonical)}]` : v !== null && typeof v === "object" ? `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${canonical(v[k])}`)}}` : JSON.stringify(v);
+/** RFC 7493, as far as a JSON text can break it. */
+function iJson(text) {
+  const v = parseStrict(text), ok = x => typeof x === "string" ? x.isWellFormed() : typeof x === "number" ? !Number.isInteger(x) || Number.isSafeInteger(x) : x === null || typeof x !== "object" || Object.entries(x).every(([k, y]) => k.isWellFormed() && ok(y));
+  if (!ok(v)) throw new Error("not I-JSON"); return v;
+}
+
+test("0011: each case of the proof of a message, and the example of the text", () => {
+  const v = vectors("message-proof-cases");
+  const failed = c => {
+    let m; try { m = iJson(c.message); } catch { return "i-json"; }
+    let p; try { p = parts(c.proof); } catch { return "type"; }
+    const { header: h, claims: x } = p;
+    if (h.typ !== "agent-message+jwt" || h.alg !== "ES256" || h.crit !== undefined) return "type";
+    if (["iss", "aud", "sub"].some(k => x[k] !== v.connection[k])) return "party";
+    if (x.message_id !== m.messageId) return "message_id";
+    const content = canonical({ parts: m.parts, ...(m.metadata?.agent_move !== undefined ? { agent_move: m.metadata.agent_move } : {}) });
+    if (c.canonical !== undefined) assert.equal(content, c.canonical, c.name);
+    if (x.content_sha256 !== sha(content)) return "content";
+    if (x.iat < c.received_at - 300 || x.iat > c.received_at + 30) return "time";
+    return signedBy(c.proof, v.site_keys) ? null : "signature";
+  };
+  for (const c of v.cases) { const why = failed(c); assert.deepEqual([why === null, why ?? undefined], [c.expected.holds, c.expected.failed_check], `${c.id}: ${c.name}`); if (c.expected.holds) assert.ok(fits("message-proof", parts(c.proof)), c.name); }
+  assert.ok(new Set(v.cases.map(c => c.expected.failed_check)).size === 8, "every check is seen to fail"); assert.ok(v.cases.some(c => /retired/.test(c.name)) && fits("retired-keys", v.retired_keys));
+  assert.equal(sha(v.content.canonical), v.content.sha256);
+  // The example in the text is the first case.
+  const text = read("proposals/0011-signed-site-messages.md"), blocks = [...text.matchAll(/```json\n(.*?)```/gs)].map(m => JSON.parse(m[1]));
+  assert.equal(blocks.find(b => b.content_sha256).content_sha256, v.content.sha256); assert.equal(sha(canonical(blocks.find(b => b.parts))), v.content.sha256);
+});
+
+/** What is wrong with a rules file, or null (0010, 4). */
+function rulesProblem(text, clientId) {
+  let r; try { r = parseStrict(text); } catch { return "json"; }
+  if (!fits("field-rules", r)) return "shape";
+  if (r.client_id !== clientId) return "client_id";
+  const origin = new URL(clientId).origin; if ([r.exit_url, r.appeal_url, ...(r.earlier ?? []).map(e => e.url)].some(u => u !== undefined && new URL(u).origin !== origin)) return "origin";
+  if (new Set(r.rules.map(x => x.id)).size !== r.rules.length) return "ids";
+  if (r.rules.some(x => x.tools.some(t => r.exit_tools.includes(t)))) return "exit";
+  return r.rules.some(x => x.then === "hold") && !r.appeal_url ? "appeal" : null;
+}
+test("0010: the rules file, good and bad", () => {
+  const v = vectors("hold-cases"); assert.equal(rulesProblem(v.rules_file, v.connection.iss), null); assert.equal(sha(v.rules_file), v.rules_s256);
+  for (const b of v.bad_rules_files) assert.notEqual(rulesProblem(b.file, v.connection.iss), null, b.name);
+});
+
+test("0010: each notice is shown, or breaks the field's own rules, or gives no valid reason", () => {
+  const v = vectors("hold-cases"), rules = JSON.parse(v.rules_file);
+  const judge = c => {
+    const NONE = "no_valid_reason", AGAINST = "against_the_rules"; let p; try { p = parts(c.notice); } catch { return NONE; }
+    const { header: h, claims: x } = p, delegated = h.typ === "agent-hold-delegated+jwt";
+    if (h.crit !== undefined || !fits("hold-notice", p) || x.iss !== v.connection.iss || x.aud !== v.connection.aud || (x.sub !== undefined && x.sub !== v.connection.sub) || x.until <= c.now) return NONE;
+    const signer = delegated && rules.signers.find(s => s.id === x.signer); if (delegated && !signer) return NONE;
+    if (!signedBy(c.notice, delegated ? signer.jwks.keys : v.site_keys)) return NONE;
+    if (x.rule.s256 !== v.rules_s256 || x.rule.rules_version !== rules.rules_version) return AGAINST;
+    const rule = rules.rules.find(r => r.id === x.rule.id); if (!rule || rule.then !== "hold" || rule.kind !== x.facts.kind || Date.parse(rules.valid_from) > x.facts.from * 1000) return AGAINST;
+    if (delegated && (!signer.may.includes(rule.id) || x.iat * 1000 > Date.parse(signer.until))) return AGAINST;
+    if (x.scope === "tools" ? rule.per === "provider" || x.tools.some(t => !rule.tools.includes(t) || rules.exit_tools.includes(t)) : rule.per !== "provider") return AGAINST;
+    if (rule.kind === "conduct" && x.decided_by !== "person") return AGAINST;
+    const most = x.scope === "new_connections" ? 14 * 24 : x.decided_by === "person" && x.confirmed ? rule.max_hold_hours : 24;
+    return x.until - x.iat > most * 3600 ? AGAINST : "shown";
+  };
+  for (const c of v.cases) assert.equal(judge(c), c.expected, `${c.id}: ${c.name}`);
+  assert.equal(new Set(v.cases.map(c => c.expected)).size, 3);
+});
+test("0010: a decision counts only from who may decide, with their own key", () => {
+  const v = vectors("hold-cases"), rules = JSON.parse(v.rules_file);
+  for (const c of v.decisions.cases) {
+    const p = parts(c.decision), x = p.claims, keys = x.iss === v.connection.iss ? v.site_keys : x.iss === rules.arbiter.id ? rules.arbiter.jwks.keys : [];
+    assert.equal(fits("hold-decision", p) && x.case_id === v.decisions.of_case && x.aud === v.connection.aud && x.sub === v.connection.sub && signedBy(c.decision, keys), c.expected.holds, c.name);
+  }
+});
+test("0010: the examples of the text fit the schemas and each other", () => {
+  const blocks = [...read("proposals/0010-field-rules-and-holds.md").matchAll(/```json\n(.*?)```/gs)].map(m => JSON.parse(m[1])), rules = blocks.find(b => b.rules), notice = blocks.find(b => b.scope), file = blocks.find(b => b.parties), decision = blocks.find(b => b.outcome);
+  // Values that the text shortens with "..." are filled in; everything else is as it is printed.
+  const full = v => JSON.parse(JSON.stringify(v).replace(/"([A-Za-z0-9]*)\.\.\."/g, (_, s) => `"${s.padEnd(43, "A")}"`)), header = typ => ({ typ, alg: "ES256", kid: "k" });
+  assert.deepEqual(validate(schemas["field-rules"], full(rules)), []); assert.equal(rulesProblem(JSON.stringify(full(rules)), notice.iss), null);
+  assert.deepEqual(validate(schemas["hold-notice"], { header: header("agent-hold+jwt"), claims: full(notice) }), []); assert.deepEqual(validate(schemas["hold-decision"], { header: header("agent-hold-decision+jwt"), claims: decision }), []);
+  const rule = rules.rules.find(r => r.id === notice.rule.id); assert.equal(notice.rule.rules_version, rules.rules_version); assert.ok(Date.parse(rules.valid_from) <= notice.facts.from * 1000, "the rule was in force"); assert.ok(notice.until - notice.iat <= rule.max_hold_hours * 3600); assert.ok(notice.facts.from < notice.facts.to && notice.facts.to <= notice.iat);
+  assert.equal(Date.parse(file.opened_at), notice.iat * 1000); assert.equal(Date.parse(file.hold.until), notice.until * 1000); assert.equal(file.case_id, notice.case_id); assert.deepEqual(file.facts, notice.facts); assert.equal(decision.case_id, notice.case_id); assert.ok(decision.iat > notice.iat && decision.iat < notice.until);
+});
+
+test("0012: what an answer to the door says", () => {
+  const read = ({ host, answer: a }) => {
+    if ([404, 410].includes(a.status) || (a.status >= 300 && a.status < 400) || /^text\/html\b/i.test(a.type)) return "none";
+    if (a.status !== 200 || !/^application\/json\b/i.test(a.type) || Buffer.byteLength(a.body) > 5 * 1024) return "error";
+    let d; try { d = parseStrict(a.body); } catch { return "error"; }
+    if (!fits("door", d) || d.domain !== host) return "error";
+    const u = new URL(d.client_id); return u.href === d.client_id && u.origin === `https://${host}` && u.pathname.startsWith("/.well-known/agent-client/") ? "door" : "error";
+  };
+  for (const c of vectors("door-cases").cases) assert.equal(read(c), c.expected, c.name);
+  for (const m of read0012().matchAll(/```json\n(.*?)```/gs)) { const b = JSON.parse(m[1]); assert.deepEqual(validate(schemas.door, b.extensions ? { ...b.extensions["xagentconnect.com/door"][0], domain: "shop.example" } : b), []); }
+});
+const read0012 = () => read("proposals/0012-door-without-button.md");
+
+test("0004, 6.1 and 0005, 6.1: the examples fit, and nothing private or without who answers does", () => {
+  const of = p => [...read(p).matchAll(/```json\n(.*?)```/gs)].map(m => JSON.parse(m[1])), retired = of("proposals/0004-execution-receipts.md").find(b => b.retired_keys), request = of("proposals/0005-agent-started-proposals.md").find(b => b.responsible);
+  retired.retired_keys[0].key.x = retired.retired_keys[0].key.y = "A".repeat(43); assert.deepEqual(validate(schemas["retired-keys"], retired), []);
+  retired.retired_keys[0].key.d = "x"; assert.equal(fits("retired-keys", retired), false);
+  const header = { typ: "agent-proposal-request+jwt", alg: "ES256", kid: "k" }; assert.deepEqual(validate(schemas["proposal-request"], { header, claims: request }), []);
+  const { responsible, ...without } = request; assert.equal(fits("proposal-request", { header, claims: without }), false); assert.equal(fits("proposal-request", { header: { ...header, typ: "agent-call+jwt" }, claims: request }), false);
+});
+
+test("no vector has a private key, and every schema is one that the checker can read", () => {
+  for (const f of readdirSync(new URL("../../drafts/v0.2/vectors/", import.meta.url)).filter(f => f.endsWith(".json"))) { const seen = JSON.stringify(vectors(f.slice(0, -5)), (k, v) => { assert.ok(!(k === "d" && typeof v === "string" && v.length > 1), f); return v; }); assert.ok(seen); }
+  for (const [name, s] of Object.entries(schemas)) assert.doesNotThrow(() => validate(s, {}), name);
+});

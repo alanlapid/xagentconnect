@@ -1,9 +1,23 @@
 // A stand-in for the person: a browser with cookies and a software passkey. For the tests only.
 import http from "node:http";
-import { createHash, generateKeyPairSync, randomBytes, sign } from "node:crypto";
+import net from "node:net";
+import { createHash, generateKeyPairSync, randomBytes, randomInt, sign } from "node:crypto";
 
 const b64 = v => Buffer.from(v).toString("base64url"), sha = v => createHash("sha256").update(v).digest();
 export const unescape = s => s.replace(/&(amp|lt|gt|quot|#39);/g, (_, e) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" })[e]);
+
+/** A port that nobody listens on now, for a test that must name it before its server starts. Below the ports that systems hand out by themselves (Linux: 32768 and up), so none of those takes it first. */
+export async function freePort() {
+  for (let n = 0; n < 50; n++) {
+    const port = randomInt(12_000, 32_000), s = net.createServer();
+    const free = await new Promise(done => s.once("error", () => done(false)).listen(port, () => done(true)));
+    if (free) { await new Promise(done => s.close(done)); return port; }
+  }
+  throw new Error("no free port");
+}
+
+/** The way back to the site on the page that a provider shows when the agent is not the visitor's (6.3). */
+export const wayBack = page => { const a = /<a href="([^"]*)" rel="noreferrer">Back to the site<\/a>/.exec(page.text)?.[1]; return a && unescape(a); };
 
 export function passkey() {
   const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" }), id = randomBytes(16);

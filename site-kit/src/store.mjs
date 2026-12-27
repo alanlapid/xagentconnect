@@ -7,6 +7,9 @@
 //   take(kind, id)                             reads and deletes: the value, or null. ATOMIC: one caller gets it.
 //   due(kind, before, limit)                   [{ id, value, version }] whose `at` is <= before, oldest first.
 //
+// A version is opaque: the kit only hands back the one that get() or due() gave, and never works out the next one. A
+// number, an ETag or a random text all do. It must be another one after every write.
+//
 // options: { at, expiresAt }, both optional, in milliseconds. replace() sets both again. A value is plain JSON.
 // All instances of your site must share the store: it is what makes a call token and an approval work once (8.3).
 // It holds access and refresh tokens. Protect it like your sessions.
@@ -42,6 +45,9 @@ export async function checkStore(store) {
   ok(r?.value.text === "ñ" && r.value.list?.[0] === null && r.value.list?.[1] === 1.5, "get: the value comes back as it was written");
   ok(await winners(i => store.replace(kind, id, r?.version, { i })) === 1, "replace: exactly one of several simultaneous calls with the same version wins");
   ok(await store.replace(kind, id, r?.version, {}) === false, "replace: an old version is refused");
+  const after = await store.get(kind, id);
+  ok(after && after.version !== undefined && after.version !== r?.version, "replace: the record has another version afterwards");
+  ok((await store.get(kind, id))?.version === after?.version, "get: the version stays while nobody writes");
   ok(await winners(() => store.take(kind, id)) === 1, "take: exactly one of several simultaneous calls gets the value");
   ok(await store.get(kind, id) === null, "take: the record is gone");
   const t = Date.now();

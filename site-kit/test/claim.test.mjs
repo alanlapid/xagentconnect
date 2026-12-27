@@ -5,14 +5,12 @@ import assert from "node:assert/strict";
 import { readClaim } from "../../provider-kit/src/claim.mjs";
 import { readReceipt } from "../../provider-kit/src/receipts.mjs";
 import { generateKeyPairSync } from "node:crypto";
-import http from "node:http";
 import { startDev } from "../dev/server.mjs";
 import { ActionRefused } from "../src/index.mjs";
 import { newKey, publicPart, signJwt, decodeJwt } from "../src/jose.mjs";
 import { startDev as startKitProvider, HANDLE } from "../../provider-kit/dev/server.mjs";
-import { browser, passkey, unescape } from "../../provider-kit/test/person.mjs";
+import { browser, freePort, passkey, unescape } from "../../provider-kit/test/person.mjs";
 
-const freePort = () => new Promise(done => { const s = http.createServer().listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => done(port)); }); });
 const HOLD = { name: "hold_order", description: "Puts an order on hold.", inputSchema: { type: "object", properties: { order_id: { type: "string" } }, required: ["order_id"], additionalProperties: false } };
 
 async function withProvider(experimental, site, body, more = {}) {
@@ -91,6 +89,22 @@ test("both signatures hold: approved with the site's own word for the key, and i
     assert.deepEqual([swapped.approval, swapped.match], ["broken", null]);
     assert.equal(readClaim({ ...record, site: "https://other.example/c" }, { siteKeys }).execution, "broken");
     assert.doesNotMatch(readClaim({ ...record, approval_id: "a\u001b[2J" }, { siteKeys }).lines.join("\n"), /\u001b/);
+  });
+});
+
+test("dates that cannot be right are told, and a key that no longer signs counts only for the time when it did (0004, 6.1)", { timeout: 60_000 }, async () => {
+  await claim(honest, ({ record, siteKeys }) => {
+    const good = readClaim(record, { siteKeys }); assert.deepEqual(good.dates, []); assert.match(good.lines.join("\n"), /Signed at \(the site's clock\): 20/); assert.match(good.lines.join("\n"), /Ran at \(the site's clock\): 20/);
+    const c = decodeJwt(record.receipt.jws).claims, site = newKey(), keys = [publicPart(site)], other = [publicPart(newKey())], signed = change => ({ ...record, receipt: { jws: signJwt(site, "agent-receipt+jwt", change(structuredClone(c))), site_key: publicPart(site) } });
+    const dates = change => readClaim(signed(change), { siteKeys: keys }), YEAR = 365 * 86400;
+    for (const [what, change, says] of [["the future", x => ({ ...x, iat: c.iat + YEAR }), /signed in the future/], ["before the approval", x => ({ ...x, iat: c.iat - YEAR }), /before the owner's signature/], ["ran after it was signed", x => { x.executed.at = c.iat + 3600; return x; }, /does not fit/], ["ran before the approval", x => { x.executed.at = c.iat - YEAR; return x; }, /does not fit/]]) {
+      const r = dates(change); assert.equal(r.execution, "done", what); assert.match(r.dates.join("\n"), says, what); assert.ok(r.dates.every(d => r.lines.includes(d)), what);
+    }
+    const file = signed(x => x), read = (from, until, more = {}) => readClaim(file, { siteKeys: other, retiredKeys: [{ key: publicPart(site), from, until, ...more }] });
+    assert.equal(readClaim(file, { siteKeys: other }).execution, "unconfirmed", "a key that nobody publishes");
+    assert.deepEqual([read(c.iat - 10, c.iat + 10).execution, read(c.iat - 10, c.iat + 10).match], ["done", true]); assert.match(read(c.iat - 10, c.iat + 10).lines.join("\n"), /retired since/);
+    for (const r of [read(c.iat + 1, c.iat + 10), read(c.iat - 10, c.iat - 1), read(undefined, undefined), read(c.iat - 10, c.iat + 10, { key: null })]) assert.deepEqual([r.execution, r.match], ["unconfirmed", null]);
+    assert.match(read(c.iat + 1, c.iat + 10).lines.join("\n"), /outside the time/); for (const odd of [null, {}, [null], ["x"]]) assert.equal(readClaim(file, { siteKeys: other, retiredKeys: odd }).execution, "unconfirmed");
   });
 });
 

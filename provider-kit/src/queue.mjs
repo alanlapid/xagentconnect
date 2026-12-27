@@ -1,4 +1,6 @@
 // Work that outlives a request, one record for each piece: calls being repeated, tool lists, events for your product.
+import { random } from "./jose.mjs";
+
 const SECOND = 1000, LEASE = 180 * SECOND;
 
 /**
@@ -10,10 +12,13 @@ export function createQueue({ store, kind, now, step, onError, group = () => und
   async function run(id) {
     const held = await store.get(kind, id); if (!held) return false;
     const options = { group: group(held.value) };
-    if (!await store.replace(kind, id, held.version, held.value, { ...options, at: now() + LEASE })) return false;
-    const next = await step(held.value);
+    // The lease says whose it is. A version of the store says only that something was written (store.mjs).
+    const lease = random(12), { lease: _, ...value } = held.value;
+    if (!await store.replace(kind, id, held.version, { ...value, lease }, { ...options, at: now() + LEASE })) return false;
+    const next = await step(value), mine = await store.get(kind, id);
+    if (mine?.value.lease !== lease) return true; // it took too long, and somebody else has it now
     if (next === undefined) await store.take(kind, id);
-    else { const { at, ...change } = next; await store.replace(kind, id, held.version + 1, { ...held.value, ...change }, { ...options, at }); }
+    else { const { at, ...change } = next; await store.replace(kind, id, mine.version, { ...value, ...change }, { ...options, at }); }
     return true;
   }
   const add = (id, value, at = now()) => store.create(kind, id, value, { group: group(value), at });

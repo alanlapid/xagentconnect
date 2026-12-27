@@ -83,7 +83,7 @@ function held(w) {
 
 test("off by default: nothing of it is announced, served or accepted", async () => {
   const w = world({ off: true }), meta = w.provider.metadata();
-  assert.deepEqual(meta.agent_profile_versions_supported, ["0.1", "0.2"]); assert.equal(meta.agent_standing_replies_supported, undefined); assert.equal(w.provider.standing, undefined);
+  assert.deepEqual(meta.agent_profile_versions_supported, ["0.1"]); assert.equal(meta.agent_standing_replies_supported, undefined); assert.equal(w.provider.standing, undefined);
   const t = await w.connect("0.1"); assert.equal((await w.call(w.at(t), { who: "a" })).status, 404); assert.doesNotMatch(await w.look("/connections/"), /Standing/);
   const id = await w.ask(t); assert.deepEqual(Object.keys((await w.get(t, id)).metadata), ["agent_reply_until"]);
   assert.equal((await w.store.list("standing", "a")).length, 0); assert.equal((await w.store.list("standing-job", "a")).length, 0);

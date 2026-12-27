@@ -26,9 +26,10 @@ export function createInstructions({ store, now = Date.now, notify = async () =>
     async look(ownerId, id) { const v = (await store.get(kind, id))?.value; return v?.ownerId === ownerId ? { connectionId: v.connectionId, free: free(v) } : null; },
     /** One caller gets the text. It then calls done(proposalId), or back() so that it can be tried again. Null: somebody has it. */
     async claim(ownerId, id) {
-      const held = await store.get(kind, id), v = held?.value;
-      if (!v || v.ownerId !== ownerId || !free(v) || !await store.replace(kind, id, held.version, { ...v, claimedUntil: now() + CLAIM }, options(v))) return null;
-      const end = value => store.replace(kind, id, held.version + 1, value, options(v));
+      const held = await store.get(kind, id), v = held?.value, claim = random(12);
+      if (!v || v.ownerId !== ownerId || !free(v) || !await store.replace(kind, id, held.version, { ...v, claimedUntil: now() + CLAIM, claim }, options(v))) return null;
+      // Only over this very claim: after it ran out another agent may have the text.
+      const end = async value => { const mine = await store.get(kind, id); return mine?.value.claim === claim && await store.replace(kind, id, mine.version, value, options(v)); };
       return { text: v.text, connectionId: v.connectionId, back: () => end(v), done: proposalId => end({ ownerId, connectionId: v.connectionId, state: "used", at: v.at, proposalId }) };
     },
   };

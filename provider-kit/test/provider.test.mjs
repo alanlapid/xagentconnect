@@ -10,7 +10,7 @@ import { createKeyRing as ringOf } from "../src/keys.mjs";
 import { meaning, waitAfter } from "../src/actions.mjs";
 import { typedBy, linksTo, visible } from "../src/pages.mjs";
 import { metadataProblem, allowedClientId } from "../src/sites.mjs";
-import { passkey, unescape } from "./person.mjs";
+import { passkey, unescape, wayBack } from "./person.mjs";
 
 const ISSUER = "https://agents.test", MINUTE = 60_000;
 const TOOL = { name: "save_note", title: "Save", description: "Saves a note.", inputSchema: { type: "object", properties: { text: { type: "string" }, loud: { type: "boolean" } }, required: ["text"] } };
@@ -96,8 +96,11 @@ test("consent needs this owner's verified passkey, in this session, once, and fr
 
 test("the grant belongs to who signed in, never to the hint; every mismatch gets the same answer", async () => {
   const w = world(), error = async (change, who = "a") => { const r = await w.call(w.authorizeUrl(w.tx(), change), { who }); return new URL(r.headers.get("location") ?? "x:none").searchParams.get("error") ?? r.status; };
-  assert.equal(await error({}, "b"), "access_denied"); assert.equal(await error({ login_hint: "nobody@agents.test" }), "access_denied"); assert.equal(await error({ resource: `${ISSUER}/agents/bo@agents.test/a2a` }), "access_denied");
-  w.agents[0].discoverable = false; assert.equal(await error({}), "access_denied"); w.agents[0].discoverable = true;
+  // A mismatch is told on a page: the site learns it when the person goes back, and not at once (D2 of the README's known limits).
+  const mismatch = async (change, who = "a") => { const r = await w.call(w.authorizeUrl(w.tx(), change), { who }), text = await r.text(); assert.equal(r.status, 200); assert.equal(r.headers.get("location"), null);
+    assert.match(text, /This agent cannot be connected from your account/); assert.doesNotMatch(text, /@agents\.test/, "it names no agent"); const u = new URL(wayBack({ text })); assert.equal(u.searchParams.get("code"), null); assert.ok(u.searchParams.get("state")); pages.add(text.replace(/state=[^&"]+/, "")); return u.searchParams.get("error"); }, pages = new Set();
+  assert.equal(await mismatch({}, "b"), "access_denied"); assert.equal(await mismatch({ login_hint: "nobody@agents.test" }), "access_denied"); assert.equal(await mismatch({ resource: `${ISSUER}/agents/bo@agents.test/a2a` }), "access_denied");
+  w.agents[0].discoverable = false; assert.equal(await mismatch({}), "access_denied"); w.agents[0].discoverable = true; assert.equal(pages.size, 1, "one page for every mismatch");
   assert.equal(await error({ agent_profile_version: undefined }), "invalid_request"); assert.equal(await error({ agent_profile_version: "0.3" }), "invalid_request"); assert.equal(await error({ code_challenge_method: "plain" }), "invalid_request");
   assert.equal(await error({ prompt: "none" }), "interaction_required"); assert.equal(await error({ scope: "openid" }), "invalid_scope");
   for (const change of [{ redirect_uri: "https://evil.example/back" }, { client_id: "https://shop.example/uploads/client.json" }, { client_id: "http://shop.example/.well-known/agent-client/client.json" }]) {

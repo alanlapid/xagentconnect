@@ -13,7 +13,7 @@ import { authenticator, field, options } from "../../examples/demo/test/helpers.
 import { checkSite, main } from "../../conformance/xac-check.mjs";
 import { signJwt, sha256 } from "../../conformance/lib/jwt.mjs";
 import { startDev as startKitProvider, HANDLE as KIT_HANDLE } from "../../provider-kit/dev/server.mjs";
-import { browser } from "../../provider-kit/test/person.mjs";
+import { browser, freePort } from "../../provider-kit/test/person.mjs";
 
 const SITE = "https://your-site.example", HOLD = { order_id: "A-101" };
 const dir = mkdtempSync(join(tmpdir(), "xac-site-")), SAVED = join(dir, "conn.json"), saved = () => JSON.parse(readFileSync(SAVED, "utf8"));
@@ -318,9 +318,9 @@ test("the same agent linked to another account leaves the first one", async () =
 });
 
 test("the provider starter kit: connect, write, and an approved action", { timeout: 60_000 }, async () => {
-  const freePort = await new Promise(done => { const s = http.createServer().listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => done(port)); }); });
-  const provider = await startKitProvider({ port: 0, shopPort: freePort }), me = browser();
-  const site = await startDev({ origin: "https://shop.test", port: freePort, providers: { "https://provider.test": provider.browserOrigin } });
+  const shopPort = await freePort();
+  const provider = await startKitProvider({ port: 0, shopPort }), me = browser();
+  const site = await startDev({ origin: "https://shop.test", port: shopPort, providers: { "https://provider.test": provider.browserOrigin } });
   try {
     await me.submit(await me.go(`${provider.browserOrigin}/account/setup`), { change: { code: provider.code } });
     await me.go(`${site.browserOrigin}/`);
@@ -358,6 +358,8 @@ test("a person without an agent chooses a provider and comes back connected", as
   assert.equal((await post("/agent/connect", { provider: "https://evil.example" })).status, 400, "not of the list");
   clock += 61_000; fault = watch;
   try {
+    assert.deepEqual(await dev.agents.providers(), [], "nobody has looked again, and a visit does not");
+    await dev.agents.tick();
     assert.deepEqual(await dev.agents.providers(), [{ name: "Demo agents", issuer: "https://provider.test" }]);
     assert.match((await home()).text, /<data value="https:\/\/provider\.test">Demo agents<\/data>/);
     const started = await choose(), q = new URL(started.headers.location).searchParams;

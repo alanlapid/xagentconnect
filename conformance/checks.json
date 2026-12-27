@@ -1,7 +1,8 @@
 {
   "reportVersion": 1,
   "provider": [
-    "2.1/every-version-listed-is-written-major-minor-and-once",
+    "2.1/every-version-listed-is-written-major-minor",
+    "2.1/no-version-is-listed-twice",
     "2.1/on-this-connection-a-message-with-a-malformed-agent-move-is-answered-like-any-other",
     "2.1/on-this-connection-a-message-with-an-agent-move-is-answered-like-any-other",
     "4.1/access-control-allow-origin-is-sent",

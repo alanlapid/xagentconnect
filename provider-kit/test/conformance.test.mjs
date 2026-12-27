@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { startDev, HANDLE } from "../dev/server.mjs";
 import { main } from "../../conformance/xac-check.mjs";
 import { validate } from "../../conformance/lib/validate.mjs";
-import { browser, unescape } from "./person.mjs";
+import { browser, freePort, unescape, wayBack } from "./person.mjs";
 import { createSite, SITE } from "../../examples/demo/site.mjs";
 import { createTransport } from "../../examples/demo/transport.mjs";
 
@@ -20,6 +20,7 @@ async function follow(link, person, dev) {
   for (let n = 0; n < 400; n++) {
     const title = unescape(/<h1>(.*?)<\/h1>/.exec(page.text)?.[1] ?? "");
     if (/finished/.test(title)) return;
+    if (wayBack(page)) { page = await person.go(wayBack(page)); continue; }
     if (/^Connect|^The last connection/.test(title)) {
       page = await person.submit(page);
       assert.match(page.text, /Connect this site to your agent\?/, page.text.slice(-400));
@@ -47,7 +48,7 @@ async function follow(link, person, dev) {
 }
 
 for (const inboxOnly of [false, true]) test(`the kit passes the whole check with a real connection${inboxOnly ? ", inbox only" : ""}`, { timeout: 60_000 }, async () => {
-  const dir = mkdtempSync(join(tmpdir(), "xac-kit-")), file = join(dir, "report.json"), sitePort = 4290 + Number(inboxOnly);
+  const dir = mkdtempSync(join(tmpdir(), "xac-kit-")), file = join(dir, "report.json"), sitePort = await freePort();
   const dev = await startDev({ port: 0, sitePort, inboxOnly }), person = browser(), log = console.log, lines = []; follow.asked = false;
   let walk;
   try {
@@ -69,7 +70,8 @@ for (const inboxOnly of [false, true]) test(`the kit passes the whole check with
 });
 
 /** A run against a provider with faults, and the ids of what failed. */
-async function broken(sitePort, wrap, skip) {
+async function broken(wrap, skip) {
+  const sitePort = await freePort();
   const dev = await startDev({ port: 0, sitePort, inboxOnly: true, wrap }), person = browser(), log = console.log, lines = []; let walk;
   const skipAll = async link => { await person.go(link); for (let n = 0; n < 100; n++) { try { const p = await person.go(`${new URL(link).origin}/`); if (/finished/.test(p.text)) return; if (p.forms.some(f => f.action.endsWith("/skip"))) await person.submit(p, { form: "/skip" }); } catch { return; } await wait(30); } };
   try {
@@ -81,13 +83,13 @@ async function broken(sitePort, wrap, skip) {
 }
 
 test("a provider with faults fails, and each fault is named", { timeout: 60_000 }, async () => {
-  const { code, r, failed } = await broken(4292, listener => (req, res) => { if (req.url.startsWith("/revoke")) { req.resume(); return res.writeHead(200).end(); } return listener(req, res); }); // says yes and does nothing
+  const { code, r, failed } = await broken(listener => (req, res) => { if (req.url.startsWith("/revoke")) { req.resume(); return res.writeHead(200).end(); } return listener(req, res); }); // says yes and does nothing
   assert.deepEqual([code, r.verdict], [1, "fail"]);
   assert.deepEqual(failed.sort(), ["6.5/a-revoked-refresh-token-is-refused-with-invalid-grant", "6.5/revoking-the-refresh-token-stops-the-access-token-at-once"]);
 });
 
-for (const [fault, sitePort, edit] of [["iss", 4294, u => u.searchParams.delete("iss")], ["state", 4295, u => u.searchParams.set("state", "another")]]) test(`an answer with the wrong ${fault} fails, and its code is never used`, { timeout: 60_000 }, async () => {
-  let exchanged = 0, back = false; const { code, r, failed } = await broken(sitePort, listener => (req, res) => {
+for (const [fault, edit] of [["iss", u => u.searchParams.delete("iss")], ["state", u => u.searchParams.set("state", "another")]]) test(`an answer with the wrong ${fault} fails, and its code is never used`, { timeout: 60_000 }, async () => {
+  let exchanged = 0, back = false; const { code, r, failed } = await broken(listener => (req, res) => {
     if (back && req.url.startsWith("/token")) exchanged++; // before that, the check tries the address without a connection
     const head = res.writeHead;
     res.writeHead = (status, headers) => { if (headers?.location?.includes("/agent/callback")) { back = true; const u = new URL(headers.location); edit(u); headers = { ...headers, location: u.href }; } return head.call(res, status, headers); };
@@ -98,7 +100,7 @@ for (const [fault, sitePort, edit] of [["iss", 4294, u => u.searchParams.delete(
 });
 
 test("steps that nobody does are missing, and that is never a pass", { timeout: 60_000 }, async () => {
-  const { code, r, failed } = await broken(4293, x => x, true); assert.deepEqual([code, r.verdict, failed], [3, "incomplete", []]); assert.ok(r.missing.includes("connection")); assert.match(r.statement, /not a pass/);
+  const { code, r, failed } = await broken(x => x, true); assert.deepEqual([code, r.verdict, failed], [3, "incomplete", []]); assert.ok(r.missing.includes("connection")); assert.match(r.statement, /not a pass/);
 });
 
 test("the shop of the demo, written apart from the kit, connects, writes, reads a reply and gets an approved action", { timeout: 60_000 }, async () => {

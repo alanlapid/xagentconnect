@@ -56,6 +56,9 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
     if (!Number.isFinite(c.exp) || !Number.isFinite(c.iat) || c.exp <= s - SKEW || c.iat > s + SKEW) throw new Error("the ID token is not valid now");
     if (c.nonce !== tx.nonce) throw new Error("the ID token belongs to another sign-in");
     if (!text(c.sub) || c.sub.length > 255) throw new Error("the ID token has no usable sub");
+    // The version travels through the person's browser. Under 0.2 the provider signs the one it recorded (proposal 0013,
+    // section 4), so that nobody on the way leaves the two sides with different ones. v0.1 has no such claim.
+    if ((c.agent_profile_version ?? "0.1") !== tx.version) throw new Error("the provider made the connection under another version");
     // A new agent has no typed handle to compare with: its own address must lead back to the chosen provider (6.6).
     if (tx.create) return { claims: c, keys, agent: await created(tx, c.agent_handle) };
     if (c.agent_handle !== tx.handle) throw new Error("another agent answered than the one that was typed");

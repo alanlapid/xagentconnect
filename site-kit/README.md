@@ -73,7 +73,7 @@ const agents = createSiteKit({
     },
   }],
 });
-agents.start();                            // keeps idle connections alive
+agents.start();                            // keeps idle connections alive, and looks at your `providers`
 
 http.createServer(async (req, res) => {
   if (await agents.node(req, res)) return; // before anything that reads the body
@@ -93,7 +93,7 @@ In Express: `app.use(agents.node)`, before any body parser.
 
 The button says only **Connect Agent**. Do not add a logo, a provider's name or other words ([Appendix A](../spec/xagentconnect-v0.1.md)). Once `agents.connection(account)` answers a connection, show its handle, and a form that posts to `/agent/disconnect`.
 
-**People without an agent** (specification 6.6, optional). Name the providers you offer with `providers: [{ name, issuer }]`, and put `await agents.providers()` inside the button as `<data value="issuer">Name</data>`. It answers only those of your list that say they can create an agent now. The panel shows the address field first, preselects nobody, and the person returns connected. Offer more than one when you know more than one.
+**People without an agent** (specification 6.6, optional). Name the providers you offer with `providers: [{ name, issuer }]`, and put `await agents.providers()` inside the button as `<data value="issuer">Name</data>`. It answers only those of your list that said they can create an agent when the kit last looked. The kit looks when you call `start()`, once an hour after that, and in `tick()`; never because somebody opens a page, so no provider learns of a visit. Before the first look the list is empty. The panel shows the address field first, preselects nobody, and the person returns connected. Offer more than one when you know more than one.
 
 The person comes back from another site, so your session cookie must be `SameSite=Lax`. With `Strict`, `account(req)` finds nobody on the way back and the kit refuses the connection.
 
@@ -116,7 +116,7 @@ Off unless you pass `experimental: { bell: true }` and `onUpdate`. It is a [prop
 const agents = createSiteKit({ ..., experimental: { bell: true }, onUpdate: ({ account, id, replies, given }) => tellThePage(account) });
 ```
 
-A provider that supports it rings at `/agent/events` when your message has a reply or the person lent a datum. It works on connections made under version 0.2 ([which one](#which-version)). The kit checks the signature, asks the provider and calls `onUpdate`. Showing it in an open browser page is your side. Keep calling `replies` as before: a ring can be lost, and other providers do not ring. The kit answers the provider before your function runs, so it needs a server that keeps running.
+A provider that supports it rings at `/agent/events` when your message has a reply or the person lent a datum. It works on connections made under version 0.2 ([which one](#which-version)). The kit checks the signature, asks the provider and calls `onUpdate` if there is something new, once. It takes 60 rings a minute for each connection, in each process, and tells a provider that sends more to wait; it says the same if your store cannot be reached. Showing it in an open browser page is your side. Keep calling `replies` as before: a ring can be lost, and other providers do not ring. The kit answers the provider before your function runs, so it needs a server that keeps running.
 
 ### A playbook (proposal 0007, a draft)
 
@@ -180,6 +180,8 @@ import { checkStore } from "xagentconnect-site-kit/store";
 console.log(await checkStore(yourStore)); // [] means that nothing wrong was found
 ```
 
+A version is opaque: a number, an ETag or a random text all do, as long as it is another one after every write.
+
 The functions mean the same as in the [provider starter kit](../provider-kit/), so its `createPostgresStore` and its two tables should fit. The tests here cover its memory store, not a real Postgres.
 
 **The store holds access and refresh tokens.** Protect it like your sessions. To encrypt them, wrap the five functions.
@@ -214,7 +216,7 @@ run: async (args, { ran, evidence }) => {
 }
 ```
 
-Call it once. Without `ran` an action that ran gets no receipt, and the provider tells the owner that none came. A refusal (`ActionRefused`, or arguments that do not fit) is signed as `not_done`; if `ran` was called before the refusal, nothing is signed. Keep the public part of a retired key published for as long as its receipts are kept, or nobody else can check them. A status of `"awaiting_confirmation"` can be given in `ran`. A receipt is your own statement: it does not prove that it is true.
+Call it once. Without `ran` an action that ran gets no receipt, and the provider tells the owner that none came. A refusal (`ActionRefused`, or arguments that do not fit) is signed as `not_done`; if `ran` was called before the refusal, nothing is signed. When you [change the key](#the-options), list the old one in `retiredKeys`, or nobody else can check the receipts it signed. An answer longer than 256 KB with its receipt loses its text, not the receipt. A status of `"awaiting_confirmation"` can be given in `ran`. A receipt is your own statement: it does not prove that it is true.
 
 ## What stays your job
 
@@ -240,6 +242,7 @@ Call it once. Without `ran` an action that ran gets no receipt, and the provider
 | `providers` | `{ name, issuer }` of the providers you offer to people without an agent. None if you do not say |
 | `page(req, res, { status, code, message })` | your own error page |
 | `onConnected({ account, handle, issuer, sub })`, `onError(error, where)` | to know what happens |
+| `retiredKeys` | `[{ key, from, until }]`: the **public** parts of keys you do not sign with any more, and from when to when you did, in seconds. The kit publishes them apart from the keys that sign ([0004, section 6.1](../proposals/0004-execution-receipts.md)), for whoever checks an old receipt. Never list a key that may have been stolen |
 | `experimental`, `playbook` | `{ playbook: true }` with your playbook adds `inform`, `ask`, `propose`, `withdraw`, `lent` and `forget`. Off by default |
 | `fetch` | a replacement for `safeFetch`, if your server reaches the internet through a proxy. **It must keep the same rules**: https only, public addresses only, no redirects, limits |
 
@@ -247,11 +250,11 @@ Call it once. Without `ran` an action that ran gets no receipt, and the provider
 
 The kit answers at `/.well-known/agent-client/client.json`, `/agent/jwks.json`, `/agent/connect`, `/agent/callback`, `/agent/disconnect`, `/agent/connect-agent.js` and `mcpPath`. Nobody else may be able to put files under `/.well-known/`.
 
-**To change the key**: `xac-site-keys add`, deploy, wait at least a day, `use <kid>`, deploy, and `remove` the old one later.
+**To change the key**: `xac-site-keys add`, deploy, wait at least a day, `use <kid>`, deploy, and `remove` the old one a day later, so that nobody can sign with it any more. If you sign receipts, copy its public part into `retiredKeys` first: `kty`, `crv`, `x`, `y`, `kid`, `use` and `alg`, without `d`.
 
 ## Which version
 
-The kit speaks `0.1` and `0.2`, takes the highest that the person's provider also announces, and keeps it for that connection: `agents.connection(account).version`. Without one in common the connection does not start. `0.2` is v0.1 plus drafts. The playbook and the bell work only under `0.2`: on a connection made under `0.1`, `inform`, `ask`, `propose` and `withdraw` fail with the code `not_supported` and send nothing, and you can still `send` a message. Someone who connected before has to connect again. Signed approvals and receipts work under both.
+The kit speaks `0.1`, and also `0.2` once you turn on something that needs it: the playbook or the bell. It takes the highest that the person's provider also announces, and keeps it for that connection: `agents.connection(account).version`. Without one in common the connection does not start. `0.2` is v0.1 plus optional modules, still a draft: [proposal 0013](../proposals/0013-version-0.2.md) says which. The provider confirms the version in the signed ID token, and the kit refuses a connection where the two differ. Turn the modules on after your people's providers speak `0.2`: on a connection made under `0.1`, `inform`, `ask`, `propose` and `withdraw` fail with the code `not_supported` and send nothing, and you can still `send` a message. Someone who connected before has to connect again. Signed approvals, receipts and the door work under both.
 
 ## The agent door (draft)
 
@@ -262,13 +265,14 @@ const agents = createSiteKit({ ..., experimental: { door: true }, connectPage: "
 // every door leads to https://your-site/.well-known/agent-client/connect; the kit sends people on to connectPage
 ```
 
-The kit then serves `/.well-known/xagentconnect.json`. If you already publish a `poppy.json` of the Personal Agent Protocol, also add `agents.poppyExtension` to its `extensions`. The page at `connectPage` must never take the agent's address from its own URL, and should let a person who is signed out sign in and come back.
+The kit then serves `/.well-known/agent-client/door.json`. Publish it at the host where your pages are: an agent that is told `shop.example` also tries `www.shop.example`, and follows no redirect. If you already publish a `poppy.json` of the Personal Agent Protocol, also add `agents.poppyExtension` to its `extensions`. The page at `connectPage` must never take the agent's address from its own URL, and should let a person who is signed out sign in and come back.
 
 ## What it does not do
 
 - **Signing in with an agent**: it connects an agent to an account that is signed in already.
 - **More than one agent for each account**: a new one replaces the one before.
-- **Proposals for v0.2**, except 0001, 0004 and 0007 if you turn them on, and event streams: it answers every call as JSON.
+- **Proposals for v0.2**, except 0001, 0004, 0007, 0009 and 0012 if you turn them on.
+- **Event streams**: it answers every call as JSON.
 - **Very many connections**: `start()` renews 200 an hour, about 33,000 in the 7 days between two renewals. With more, call `agents.tick(limit)` yourself.
 - **Look-ups are limited per process** (10 a minute for each account), not across instances.
 

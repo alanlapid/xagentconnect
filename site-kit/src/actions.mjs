@@ -7,7 +7,7 @@ import { SKEW } from "./oauth.mjs";
 import { PROOF, verifyApprovalProof } from "./proof.mjs";
 import { RECEIPT, RECEIPT_REQUEST, receiptClaims } from "./receipt.mjs";
 
-const MCP = "2026-07-28", META = "io.modelcontextprotocol/", HOUR = 3600_000, MAX = 256 * 1024 - 1024;
+const MCP = "2026-07-28", META = "io.modelcontextprotocol/", HOUR = 3600_000, MAX = 256 * 1024;
 const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v);
 /** The same text for the same value, whatever the order of the members. */
 const stable = v => Array.isArray(v) ? `[${v.map(stable)}]` : isObject(v) ? `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${stable(v[k])}`)}}` : JSON.stringify(v) ?? "null";
@@ -62,6 +62,9 @@ export function createActions({ store, connections, trust, now, clientId, url, a
   }
 
   const say = (text, isError) => ({ content: [{ type: "text", text }], ...(isError ? { isError: true } : {}) });
+  const size = v => Buffer.byteLength(JSON.stringify(v));
+  /** A shorter text for one that does not fit. It says what is certain: whether the action ran. */
+  const tooLong = isError => isError ? "The action was not run. The reason was too long to send." : "Done. The answer was too long to send.";
   /** Writes the outcome, unless there is one. Answers the outcome that counts. */
   async function settleRecord(key, result) {
     for (let n = 0; n < 20; n++) {
@@ -89,12 +92,13 @@ export function createActions({ store, connections, trust, now, clientId, url, a
     try {
       const said = await action.run(args, context);
       const text = typeof said === "string" ? said : "Done.";
-      return sealed(say(Buffer.byteLength(JSON.stringify(text)) > MAX ? "Done. The answer was too long to send." : text), facts.length ? () => { if (facts.length > 1) throw new Error("ran(): call it once, with every recipient"); return { status: "done", ...facts[0] }; } : null);
+      return sealed(say(size(text) > MAX ? tooLong(false) : text), facts.length ? () => { if (facts.length > 1) throw new Error("ran(): call it once, with every recipient"); return { status: "done", ...facts[0] }; } : null);
     } catch (e) {
       if (!(e instanceof ActionRefused)) throw e;
+      const why = size(e.message) > MAX ? tooLong(true) : e.message;
       // "Refused" and "this took effect" cannot both be signed: then nothing is.
-      if (asked && facts.length) { note(new Error("ran() was called and the action was then refused"), `receipt of ${name}`); return say(e.message, true); }
-      return sealed(say(e.message, true), () => ({ status: "not_done", arguments: before, recipients: [] }));
+      if (asked && facts.length) { note(new Error("ran() was called and the action was then refused"), `receipt of ${name}`); return say(why, true); }
+      return sealed(say(why, true), () => ({ status: "not_done", arguments: before, recipients: [] }));
     }
 
     /** The answer with the site's signed receipt, if one was asked for and the fact can be signed. Never changes the outcome. */
@@ -132,7 +136,12 @@ export function createActions({ store, connections, trust, now, clientId, url, a
 
     // One execution for each (iss, sub, approval_id): whoever creates the record runs the action (8.3).
     const { held, claims } = who, name = m.params.name, args = m.params.arguments ?? {};
-    const wanted = !!receipts && meta[RECEIPT_REQUEST] === "execution-1", outcome = r => { if (wanted || !r._meta) return reply(r); const { _meta, ...rest } = r; return reply(rest); };
+    const wanted = !!receipts && meta[RECEIPT_REQUEST] === "execution-1", outcome = r => {
+      const { _meta, ...rest } = r, whole = reply(wanted ? r : rest);
+      // The provider reads 256 KB of the whole answer, receipt included, and takes a longer one for no answer (8.4). What
+      // gives way is the text: a receipt never changes what the owner is told about the call (0004, section 5).
+      return size(whole.value) <= MAX ? whole : reply({ ...(wanted ? r : rest), ...say(tooLong(!!r.isError), r.isError) });
+    };
     if (deeper(args, 16)) return reply(say("The action was not run. arguments: too many levels.", true)); // no definition here allows it
     // Before anything runs or is answered from the record (0001, section 7). No fallback to the call token alone.
     let approval = "provider_statement", evidence = { evidence: "provider_statement" };
@@ -183,6 +192,6 @@ export function createActions({ store, connections, trust, now, clientId, url, a
     /** Actions that began over 10 minutes ago and have no result: your code threw, or the process stopped. Look, then settle(). */
     async unsettled(limit = 100) { return (await store.due("approval", now(), limit)).map(({ id, value: v }) => ({ id, name: v.name, args: v.args, account: v.account, since: v.since })); },
     /** Records what happened. A late repeat of the provider gets this text; nothing runs again. */
-    async settle(id, text, { isError = false } = {}) { return !!await settleRecord(id, say(String(text), isError)); },
+    async settle(id, text, { isError = false } = {}) { if (size(String(text)) > MAX / 2) throw new Error("settle: the text is too long for an answer (128 KB at most)"); return !!await settleRecord(id, say(String(text), isError)); },
   };
 }

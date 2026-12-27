@@ -3,7 +3,6 @@ import { exposureProblems } from "../standalone/safety.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
-import net from "node:net";
 import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -16,11 +15,10 @@ import { createInstructions } from "../src/instructions.mjs";
 import { createMemoryStore } from "../src/index.mjs";
 import { createSite, SITE } from "../../examples/demo/site.mjs";
 import { createTransport } from "../../examples/demo/transport.mjs";
-import { browser } from "./person.mjs";
+import { browser, freePort } from "./person.mjs";
 
 const wait = ms => new Promise(done => setTimeout(done, ms)), HOUR = 3600_000, DAY = 24 * HOUR;
 const until = async (what, fn) => { for (let n = 0; n < 200; n++) { const v = await fn(); if (v) return v; await wait(30); } assert.fail(`never: ${what}`); };
-const freePort = () => new Promise(done => { const s = net.createServer().listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => done(port)); }); });
 
 /** The development provider with two handles, the demo shop connected to the first, and a way to call the API. */
 async function world(options = {}, { connect = ["you@provider.test"] } = {}) {

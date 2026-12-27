@@ -162,7 +162,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
   async function mustReturn(name, change, wanted) {
     const tx = request(CLIENT, change);
     try {
-      const q = back(tx, await wait({ title: "A question for your provider", text: "Your provider should send you straight back. If it shows an error instead, return to this page and press the button.", skip: "It did not send me back", onward: tx.url, button: "Try again" }, done => { arrived = done; pressed = () => { arrived = done; return tx.url; }; }));
+      const q = back(tx, await wait({ title: "A question for your provider", text: "Your provider should send you back. If it shows a page that says so, follow its link to this site. If it shows an error without one, return to this page and press the button.", skip: "It did not send me back", onward: tx.url, button: "Try again" }, done => { arrived = done; pressed = () => { arrived = done; return tx.url; }; }));
       c.ok("6.1", name, wanted.includes(q.get("error")) && !q.get("code"), `error ${q.get("error")}; expected ${wanted.join(" or ")}`);
     } catch (e) { if (!(e instanceof Skipped) || e instanceof Unusable) throw e; arrived = undefined; c.ok("6.1", name, false, "the provider did not return to the site"); }
   }
@@ -179,6 +179,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     const now = Date.now() / 1000, x = t.claims;
     c.ok("6.4", "the ID token names this issuer, site and request", x.iss === issuer && [].concat(x.aud).join() === id && x.nonce === tx.nonce && x.exp > now - 30 && x.iat <= now + 30, "iss, aud, nonce, exp or iat");
     c.ok("6.4", "agent_handle is the normalized handle", x.agent_handle === handle, `got ${x.agent_handle}`);
+    if (profileVersion !== "0.1") c.ok("0013", "the ID token names the version of the connection", x.agent_profile_version === profileVersion, `got ${x.agent_profile_version}`);
     if (first) sub = x.sub; else c.ok("6.4", "sub is the same for the same site and owner", x.sub === sub, "it changed");
     return { access: r.json.access_token, refresh: r.json.refresh_token, scope: String(r.json.scope ?? "").split(" ") };
   }

@@ -4,14 +4,27 @@
 import { decodeJwt, sha256, verifiedBy } from "./jose.mjs";
 import { connectionId, suspendedNow } from "./connections.mjs";
 import { SKEW } from "./oauth.mjs";
-import { isV02 } from "./versions.mjs";
+import { unavailable } from "./errors.mjs";
+import { allows } from "./versions.mjs";
 
 export const TASK_UPDATED = "urn:agent-handle:event:task-updated";
 /** The oldest token that is read, in seconds: the time of proposal 0003, section 5. */
 const OLDEST = 90;
 
+/** Rings of one connection that are taken in a minute, in this process. A reply or a lent datum is one ring. */
+const MOST = 60;
+
 export function createEvents({ store, connections, trust, now, clientId }) {
-  /** Whose event is this, and about which Task? { held, task }, or null for every reason alike. */
+  const rings = new Map();
+  function count(id) {
+    const t = now(); if (rings.size > 10_000) for (const [k, v] of rings) if (v.until <= t) rings.delete(k);
+    const v = rings.get(id); if (!v || v.until <= t) return void rings.set(id, { n: 1, until: t + 60_000 });
+    if (++v.n > MOST) throw Object.assign(unavailable("Too many rings from one connection.", 60), { quiet: v.n > MOST + 1 }); // one line in your log for each minute
+  }
+  /**
+   * Whose event is this, and about which Task? { held, task }, or null for every reason alike. Throws if that cannot be
+   * worked out now, or if this connection rings too often: only its own provider, whose signature was checked, learns that.
+   */
   return async function authenticate(type, body) {
     if (!/^application\/secevent\+jwt\s*(;|$)/i.test(type ?? "")) return null;
     const token = body.trim();
@@ -24,7 +37,8 @@ export function createEvents({ store, connections, trust, now, clientId }) {
     if (kinds.length !== 1 || !text(task) || task.length > 200) return null;
     const held = await connections.get(connectionId(c.iss, c.sub));
     // v0.1 fixes how often a site may ask: under it, nothing makes this site ask sooner.
-    if (!held || !isV02(held.value) || suspendedNow(held.value, now()) || !verifiedBy(token, await trust.keysFor(held, h.kid))) return null;
+    if (!held || !allows(held.value, "bell") || suspendedNow(held.value, now()) || !verifiedBy(token, await trust.keysFor(held, h.kid))) return null;
+    count(held.id);
     // Used up only now, so that nobody but the signer can spend a jti.
     if (!await store.create("jti", sha256(JSON.stringify([c.iss, c.jti])), {}, { expiresAt: (c.iat + OLDEST + SKEW + 1) * 1000 })) return null;
     return { held, task };

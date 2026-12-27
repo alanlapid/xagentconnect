@@ -9,6 +9,9 @@
 //   due(kind, before, limit)                  [{ id, value, version }] whose `at` is <= before, oldest first.
 //   count(key, windowMs)                      adds 1 to a counter that starts again after windowMs, and answers it. ATOMIC.
 //
+// A version is opaque: the kit only hands back the one that get(), list() or due() gave, and never works out the next one.
+// A number, an ETag or a random text all do. It must be another one after every write.
+//
 // options: { group, at, expiresAt }, all optional; times in milliseconds. replace() sets all three again.
 // A value is plain JSON. Its texts can hold any character: a store must take U+0000 and lone surrogates without an error,
 // which jsonb of Postgres does not (storable() below replaces them). Ids that stand for secrets (tokens, codes) arrive already hashed.
@@ -116,6 +119,9 @@ export async function checkStore(store) {
   ok(wins(await many(12, i => store.replace(kind, id, r?.version, { i }, { group: id }))) === 1, "replace: exactly one of several simultaneous calls with the same version wins");
   ok(await store.replace(kind, id, r?.version, { late: true }) === false, "replace: an old version is refused");
   ok(typeof (await store.get(kind, id))?.value.i === "number", "replace: the winner's value stays");
+  const after = await store.get(kind, id);
+  ok(after && after.version !== undefined && after.version !== r?.version, "replace: the record has another version afterwards");
+  ok((await store.get(kind, id))?.version === after?.version, "get: the version stays while nobody writes");
   ok(await store.replace(kind, `${id}-none`, 1, {}) === false, "replace: a record that does not exist is not created");
   ok(wins(await many(12, () => store.take(kind, id))) === 1, "take: exactly one of several simultaneous calls gets the value");
   ok(await store.get(kind, id) === null, "take: the record is gone");

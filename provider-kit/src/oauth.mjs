@@ -1,15 +1,13 @@
 // Authorization: consent, codes, tokens, refresh, revocation (section 6).
-import { createHmac } from "node:crypto";
 import { random, sha256, signJwt } from "./jose.mjs";
 import { normalizeHandle } from "./handle.mjs";
 import { refuse } from "./sites.mjs";
 import { isStorable } from "./store.mjs";
-import { VERSIONS } from "./versions.mjs";
 
 const MINUTE = 60_000, DAY = 24 * 60 * MINUTE;
 
 export function createOAuth(x) {
-  const { store, issuer, now, keys, sites, connections, agents, auth, pages, respond, limit, limitVisitor, inboxUrl, inboxOnly, local, subjectKey, verify, experimental } = x;
+  const { store, issuer, now, keys, sites, connections, agents, auth, pages, respond, limit, limitVisitor, inboxUrl, inboxOnly, local, subjects, versions, verify, experimental } = x;
 
   // --- the authorization request, in the owner's browser (6.1, 6.3) --------------------------------
   async function authorize(request, url) {
@@ -22,12 +20,12 @@ export function createOAuth(x) {
     const s = await sites.site(clientId ?? "", { by: owner.id });
     if (!redirectUri || q.getAll("client_id").length > 1 || q.getAll("redirect_uri").length > 1 || !s.metadata.redirect_uris.includes(redirectUri))
       throw refuse(400, "The site asked to return to an address it has not declared."); // never send anyone there
-    const back = params => backTo(redirectUri, q.get("state"), params);
+    const back = params => respond.redirect(backUrl(redirectUri, q.get("state"), params));
     if ([...new Set(q.keys())].some(k => q.getAll(k).length > 1)) return back({ error: "invalid_request" });
     if (q.get("request") || q.get("request_uri")) return back({ error: q.get("request") ? "request_not_supported" : "request_uri_not_supported" });
     if (q.get("response_type") !== "code") return back({ error: "unsupported_response_type" });
     if (![null, "query"].includes(q.get("response_mode")) || q.get("code_challenge_method") !== "S256" || !/^[A-Za-z0-9_-]{43}$/.test(q.get("code_challenge") ?? "") ||
-      !VERSIONS.includes(q.get("agent_profile_version")) || !q.get("state") || !q.get("nonce") || !isStorable(JSON.stringify([q.get("state"), q.get("nonce")])) || (q.get("prompt") ?? "").split(" ").includes("create")) return back({ error: "invalid_request" });
+      !versions.includes(q.get("agent_profile_version")) || !q.get("state") || !q.get("nonce") || !isStorable(JSON.stringify([q.get("state"), q.get("nonce")])) || (q.get("prompt") ?? "").split(" ").includes("create")) return back({ error: "invalid_request" });
     if ((q.get("prompt") ?? "").split(" ").includes("none")) return back({ error: "interaction_required" });
     const asked = (q.get("scope") ?? "").split(" ");
     if (!asked.includes("openid") || !asked.includes("agent:inbox")) return back({ error: "invalid_scope" });
@@ -35,13 +33,15 @@ export function createOAuth(x) {
     // The grant belongs to the account that signed in, never to the hint. One answer for every mismatch.
     let handle; try { handle = normalizeHandle(q.get("login_hint") ?? "").handle; } catch { /* no agent has it */ }
     const agent = handle && await agents.byHandle(handle);
-    if (!agent || agent.ownerId !== owner.id || agent.discoverable === false || q.get("resource") !== inboxUrl(agent.handle)) return back({ error: "access_denied" });
+    if (!agent || agent.ownerId !== owner.id || agent.discoverable === false || q.get("resource") !== inboxUrl(agent.handle))
+      // On a page, and not at once: a site that got the answer without a press could try addresses until one is the visitor's.
+      return respond.page(pages.notYours({ siteHost: s.host, back: backUrl(redirectUri, q.get("state"), { error: "access_denied" }) }));
 
     const act = !inboxOnly && asked.includes("agent:act") && s.mcpUrl !== undefined;
     const scopes = ["openid", "agent:inbox", ...(act ? ["agent:act"] : [])], id = random();
     const pending = { ownerId: owner.id, session: sha256(owner.session), clientId, redirectUri, agentId: agent.id, handle: agent.handle, scopes, state: q.get("state"), nonce: q.get("nonce"),
       challenge: q.get("code_challenge"), version: q.get("agent_profile_version"), again: url.pathname + url.search };
-    const held = await connections.find(agent.id, clientId);
+    let held = await connections.find(agent.id, clientId); if (held?.value.ownerId !== owner.id) held = null; // of a person before: nothing of it carries over
     // Proposal 0001: the site asks for a passkey of its own. A live connection keeps the one it has.
     const proof = act && experimental.approvalProofs && s.approvalProof ? (keyOf(held?.value) ? "kept" : "new") : undefined;
     await store.create("request", id, { ...pending, ...(proof ? { proof } : {}) }, { expiresAt: now() + 10 * MINUTE });
@@ -52,7 +52,8 @@ export function createOAuth(x) {
   const keyOf = c => connections.live(c) && verify.siteKeyFits(c.proofKey) ? c.proofKey : undefined;
   const binding = (id, p) => [id, p.clientId, p.handle, p.scopes];
   const browserUrl = u => local ? local.browser(u) : u;
-  const backTo = (redirectUri, state, params) => { const u = new URL(browserUrl(redirectUri)); for (const [k, v] of Object.entries({ ...params, iss: issuer, ...(state ? { state } : {}) })) u.searchParams.set(k, v); return respond.redirect(u.href); };
+  const backUrl = (redirectUri, state, params) => { const u = new URL(browserUrl(redirectUri)); for (const [k, v] of Object.entries({ ...params, iss: issuer, ...(state ? { state } : {}) })) u.searchParams.set(k, v); return u.href; };
+  const backTo = (...a) => respond.redirect(backUrl(...a));
 
   async function consent(owner, form) {
     const id = form.get("request") ?? "", held = await store.get("request", id);
@@ -68,7 +69,8 @@ export function createOAuth(x) {
       return respond.page(pages.sitePasskey({ siteHost: host, fields: { request: id }, options: await verify.createOptions(owner, binding(id, p), { of: connections.idOf(p.agentId, p.clientId), name: `${p.handle} · ${host}` }) }), 200, [new URL(browserUrl(p.redirectUri)).origin]);
     }
     if (!await store.take("request", id)) throw refuse(403, "This request was answered already.");
-    return finish(owner, p, p.proof ? keyOf((await connections.find(p.agentId, p.clientId))?.value) : undefined);
+    const kept = p.proof ? (await connections.find(p.agentId, p.clientId))?.value : undefined;
+    return finish(owner, p, kept?.ownerId === owner.id ? keyOf(kept) : undefined);
   }
 
   /** The second step, for a site that asked for a passkey of its own (proposal 0001, section 5). */
@@ -90,13 +92,12 @@ export function createOAuth(x) {
   }
 
   // --- the token endpoint (6.4) --------------------------------------------------------------------
-  const sub = (agentId, clientId) => createHmac("sha256", subjectKey).update(`${agentId}\n${new URL(clientId).host}`).digest("base64url");
-
   async function issue(connection, id, { nonce, more } = {}) {
     const access = random(), refresh = random(), t = Math.floor(now() / 1000);
     await store.create("access", sha256(access), { connection: id, grantId: connection.grantId }, { expiresAt: now() + 60 * MINUTE });
     await store.create("refresh", sha256(refresh), { connection: id, grantId: connection.grantId, clientId: connection.clientId }, { expiresAt: now() + 90 * DAY });
-    const idToken = await signJwt(keys.current(), "JWT", { iss: issuer, sub: connection.sub, aud: connection.clientId, iat: t, exp: t + 600, agent_handle: connection.handle, ...(nonce ? { nonce } : {}), ...more });
+    const idToken = await signJwt(keys.current(), "JWT", { iss: issuer, sub: connection.sub, aud: connection.clientId, iat: t, exp: t + 600, agent_handle: connection.handle, ...(nonce ? { nonce } : {}), ...more,
+      ...((connection.version ?? "0.1") === "0.1" ? {} : { agent_profile_version: connection.version }) }); // so that the site knows which one was recorded here (0013, section 4)
     return { refresh, answer: { access_token: access, token_type: "Bearer", expires_in: 3600, refresh_token: refresh, scope: connection.scopes.join(" "), id_token: idToken } };
   }
 
@@ -126,8 +127,10 @@ export function createOAuth(x) {
     if (!agent || agent.handle !== c.handle || agent.ownerId !== c.ownerId) return oauthError("invalid_grant");
     if (form.get("resource") !== null && form.get("resource") !== inboxUrl(c.handle)) return oauthError("invalid_target");
     if (c.act && who.method !== "private_key_jwt") return oauthError("invalid_grant");
+    const sub = await subjects.of(c.agentId, c.clientId, c.ownerId), before = (await connections.get(connectionId))?.value;
+    if (connections.live(before) && before.ownerId !== c.ownerId) await connections.end(connectionId, "handle_changed", before.grantId); // it was another person's
     const connection = await connections.start(connectionId, { agentId: c.agentId, ownerId: c.ownerId, handle: c.handle, clientId: c.clientId, host: who.host, domain: who.domain, scopes: c.scopes, act: c.act,
-      grantId: c.grantId, method: who.method, version: c.version, sub: sub(c.agentId, c.clientId), ...(c.proofKey ? { proofKey: c.proofKey } : {}), ...(c.ref ? { ref: c.ref } : {}) });
+      grantId: c.grantId, method: who.method, version: c.version, sub, ...(c.proofKey ? { proofKey: c.proofKey } : {}), ...(c.ref ? { ref: c.ref } : {}) });
     // A second use at the very same moment may have looked before there was a connection to end.
     if ((await store.get("code", id))?.value.repeated) { await connections.end(connectionId, "code_reused", c.grantId); return oauthError("invalid_grant"); }
     // Only here: a site takes neither from the answer to a refresh.

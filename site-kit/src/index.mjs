@@ -2,7 +2,7 @@
 // Start with README.md. Sections in brackets are those of the specification.
 import { readFileSync } from "node:fs";
 import { createPrivateKey, createPublicKey } from "node:crypto";
-import { publicPart, signingKeys } from "./jose.mjs";
+import { publicPart, sha256, signingKeys } from "./jose.mjs";
 import { safeFetch } from "./safe-fetch.mjs";
 import { createDiscovery } from "./discovery.mjs";
 import { createConnections, suspendedNow } from "./connections.mjs";
@@ -14,6 +14,8 @@ import { createLent } from "./lent.mjs";
 import { createEvents, TASK_UPDATED } from "./events.mjs";
 import { known, playbookProblem } from "./playbook.mjs";
 import { CONNECT_PATH, DOOR_PATH, doorFor } from "./door.mjs";
+import { retiredProblems, RETIRED_PATH, retiredDocument } from "./retired.mjs";
+import { versionsFor } from "./versions.mjs";
 import { SiteKitError, refuse, unavailable } from "./errors.mjs";
 
 export { ActionRefused } from "./actions.mjs";
@@ -57,7 +59,8 @@ function problems(o) {
   // A proof carries the whole definition and the arguments in 32 KB (0001, 6.1).
   if (o.experimental?.approvalProofs && Array.isArray(o.actions)) for (const a of o.actions) need(Buffer.byteLength(JSON.stringify([a?.title, a?.description, a?.inputSchema]) ?? "") <= 20 * 1024, `approvalProofs: ${a?.name}: title, description and inputSchema are too long to be signed (20 KB at most)`);
   need(o.experimental?.playbook === true ? o.playbook !== undefined && o.actions?.length > 0 : o.playbook === undefined, "playbook: it goes with experimental.playbook: true, and it needs actions");
-  need(o.connectPage === undefined || (o.experimental?.door === true && isPath(o.connectPage) && o.connectPage !== "/agent/connect"), "connectPage: with experimental.door: true, the path of your page with the button");
+  list.push(...retiredProblems(o.retiredKeys, keys));
+  need(o.connectPage === undefined || (o.experimental?.door === true && isPath(o.connectPage) && o.connectPage !== "/agent/connect" && !o.connectPage.startsWith("/.well-known/")), "connectPage: with experimental.door: true, the path of your own page with the button, not one of the kit");
   if (o.playbook !== undefined) {
     const p = playbookProblem({ ...o.playbook, client_id: "" }, ""); need(!p, `playbook: ${p}`);
     if (!p) for (const t of known(o.playbook).flatMap(e => e.tools ?? [])) need(Array.isArray(o.actions) && o.actions.some(a => a?.name === t), `playbook: ${t} is not one of your actions`);
@@ -82,7 +85,7 @@ function problems(o) {
  *   inform, ask, propose, withdraw, lent, forget   the moves of your playbook. Only with experimental.playbook
  *   disconnect(account)      ends the connection here and at the provider
  *   unsettled, settle        actions whose outcome nobody recorded
- *   tick(), start()          keeps idle connections alive
+ *   tick(), start()          keeps idle connections alive, and looks which of your `providers` can make an agent
  */
 export function createSiteKit(options) {
   const wrong = problems(options ?? {});
@@ -90,13 +93,13 @@ export function createSiteKit(options) {
   const { origin, name, keys: { keys }, store, account, actions = [], mcpPath = "/mcp", after = "/", local, playbook, now = Date.now, wait = ms => new Promise(done => setTimeout(done, ms)), onConnected, onUpdate, page, providers: offered = [],
     onError = (e, where) => console.error(`[xagentconnect] ${where}: ${e.message}`) } = options;
   const proofs = options.experimental?.approvalProofs || undefined;
-  const receipts = !!options.experimental?.receipts;
+  const receipts = !!options.experimental?.receipts, versions = versionsFor(options.experimental), retired = options.retiredKeys ?? [];
   const clientId = `${origin}/.well-known/agent-client/client.json`, redirectUri = `${origin}/agent/callback`, mcpUrl = origin + mcpPath, eventsUrl = `${origin}/agent/events`, pageOrigin = local?.browserOrigin ?? origin;
   const metadata = { client_id: clientId, client_name: name, redirect_uris: [redirectUri], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"],
-    token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}), ...(playbook ? { agent_playbook_url: `${origin}/.well-known/agent-client/playbook.json` } : {}), ...(proofs ? { agent_approval_proof: proofs } : {}), ...(receipts ? { agent_execution_receipts: ["execution-1"] } : {}), ...(options.experimental?.bell ? { agent_events_url: eventsUrl, agent_events_accepted: [TASK_UPDATED] } : {}) };
+    token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}), ...(playbook ? { agent_playbook_url: `${origin}/.well-known/agent-client/playbook.json` } : {}), ...(proofs ? { agent_approval_proof: proofs } : {}), ...(receipts ? { agent_execution_receipts: ["execution-1"] } : {}), ...(retired.length ? { agent_retired_keys_url: origin + RETIRED_PATH } : {}), ...(options.experimental?.bell ? { agent_events_url: eventsUrl, agent_events_accepted: [TASK_UPDATED] } : {}) };
   const jwks = { keys: keys.map(publicPart) };
 
-  const door = options.experimental?.door ? doorFor({ origin, clientId }) : undefined;
+  const door = options.experimental?.door ? doorFor({ origin, clientId, versions }) : undefined;
 
   // Only for tests on one machine: some https origins live at a port of this one. Every other request keeps all the rules of 10.1.
   const localOf = url => local?.origins?.[new URL(url).origin];
@@ -110,7 +113,7 @@ export function createSiteKit(options) {
     return { status: res.status, headers: res.headers, text, json };
   }
 
-  const discovery = createDiscovery({ fetch: fetcher }), connections = createConnections({ store, now });
+  const discovery = createDiscovery({ fetch: fetcher, versions }), connections = createConnections({ store, now });
   const oauth = createOAuth({ store, connections, discovery, fetch: fetcher, now, wait, clientId, redirectUri, signingKey: keys[0], wantsActions: actions.length > 0, proofs, localOrigins: Object.values(local?.origins ?? {}), onError });
   const trust = createTrust({ discovery, connections, now });
   const mcp = createActions({ store, connections, trust, now, clientId, url: mcpUrl, actions, proofs, receipts, signingKey: keys[0], onError, patience: options.patience });
@@ -150,15 +153,24 @@ export function createSiteKit(options) {
     const v = tries.get(who); if (!v || v.until <= t) tries.set(who, { n: 1, until: t + 60_000 }); else if (++v.n > 10) throw refuse("too_many", "Too many attempts. Wait a minute.", { status: 429, retryAfter: 60 });
   }
 
-  /** Those of your list where a person can make an agent right now (6.6), for <data> tags inside the button. Kept for an hour. */
-  let listed = { until: 0, value: [] };
+  // Those of your list where a person can make an agent (6.6). Who can is looked up in the background, by start() or
+  // tick(), and never because somebody opens a page: that would tell the providers of the visit, before the person chose
+  // one (Appendix A), and let any visitor cause requests. All instances share the copy.
+  const offerId = sha256(JSON.stringify(offered.map(p => p.issuer)));
+  const kept = async () => { const r = await store.get("offered", offerId); return Array.isArray(r?.value.issuers) ? r : null; };
+  /** For <data> tags inside the button. It asks nobody. Empty until the first look, and then the last answer there is. */
   async function providers() {
-    if (listed.until > now()) return listed.value;
-    const found = await Promise.all(offered.map(p => discovery.signUp(p.issuer).then(() => p, () => null)));
-    // one that did not answer is asked again soon
-    listed = { until: now() + (found.every(Boolean) ? HOUR : 60_000), value: found.filter(Boolean).map(({ name, issuer }) => ({ name, issuer })) };
-    return listed.value;
+    const can = offered.length ? (await kept())?.value.issuers ?? [] : [];
+    return offered.filter(p => can.includes(p.issuer)).map(({ name, issuer }) => ({ name, issuer }));
   }
+  let looking;
+  /** Every hour, and every minute while one of them does not answer. One look at a time. */
+  const lookAtProviders = () => looking ??= (async () => {
+    if (!offered.length || (await kept())?.value.until > now()) return;
+    const found = await Promise.all(offered.map(p => discovery.signUp(p.issuer).then(() => p.issuer, () => null)));
+    const value = { until: now() + (found.every(Boolean) ? HOUR : 60_000), issuers: found.filter(Boolean) };
+    for (let n = 0; n < 5; n++) { const held = await store.get("offered", offerId); if (held ? await store.replace("offered", offerId, held.version, value) : await store.create("offered", offerId, value)) return; }
+  })().finally(() => { looking = undefined; });
 
   async function disconnect(who) {
     const held = await connections.ofAccount(who);
@@ -200,6 +212,7 @@ export function createSiteKit(options) {
   };
   // For everybody alike: a playbook says what the site may start with any agent (proposal 0007).
   if (playbook) ROUTES["GET /.well-known/agent-client/playbook.json"] = (req, res) => json(res, 200, { ...playbook, client_id: clientId });
+  if (retired.length) ROUTES[`GET ${RETIRED_PATH}`] = (req, res) => json(res, 200, retiredDocument(clientId, retired));
   // Public, and the same for everybody: looking for the door tells the site nothing about a person.
   if (door) {
     ROUTES[`GET ${DOOR_PATH}`] = (req, res) => json(res, 200, door.door);
@@ -210,7 +223,9 @@ export function createSiteKit(options) {
   // code, and a failure here is yours, not its. The answer to what is not accepted is one for every reason (RFC 8935, 2.3).
   if (eventOf) ROUTES["POST /agent/events"] = async (req, res) => {
     const body = (await read(req, 16 * 1024)).toString("utf8");
-    let event; try { event = await eventOf(req.headers["content-type"], body); } catch (e) { onError(e, "events"); }
+    let event; try { event = await eventOf(req.headers["content-type"], body); }
+    // Something here is out of reach: the event is not at fault, and the provider may come again (2.3).
+    catch (e) { if (!e.quiet) onError(e, "events"); return json(res, 503, { error: "temporarily_unavailable" }, { "retry-after": String(e.retryAfter || 10) }); }
     if (!event) return json(res, 400, { err: "invalid_request" });
     reply(res, 202, "");
     try {
@@ -246,6 +261,7 @@ export function createSiteKit(options) {
   // --- what outlives a request ----------------------------------------------------------------------------
   /** Renews the tokens and the pinned keys of connections nobody used for 7 days (8.3). Answers how many were looked at. */
   async function tick(limit = 200) {
+    try { await lookAtProviders(); } catch (e) { onError(e, "providers"); }
     await lent.tick(limit, oauth.refresh, onError);
     const due = await store.due("connection", now(), limit);
     for (const { id, value } of due) {
@@ -264,8 +280,11 @@ export function createSiteKit(options) {
   function start({ every = HOUR } = {}) {
     let busy = false;
     const timer = setInterval(async () => { if (busy) return; busy = true; try { await tick(); } catch (e) { onError(e, "tick"); } finally { busy = false; } }, every);
-    timer.unref();
-    return () => clearInterval(timer);
+    // The first look is at once, and one that did not answer is not left out for an hour.
+    const look = () => lookAtProviders().catch(e => onError(e, "providers")), looks = offered.length ? setInterval(look, 60_000) : undefined;
+    if (offered.length) look();
+    timer.unref(); looks?.unref();
+    return () => { clearInterval(timer); clearInterval(looks); };
   }
 
   return {

@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Readable } from "node:stream";
 import { startDev, HANDLE } from "../../provider-kit/dev/server.mjs";
-import { browser, unescape } from "../../provider-kit/test/person.mjs";
+import { browser, freePort, unescape, wayBack } from "../../provider-kit/test/person.mjs";
 import { main } from "../xac-check.mjs";
 
 const wait = ms => new Promise(done => setTimeout(done, ms));
@@ -17,6 +17,7 @@ async function follow(link, person, dev, count) {
   for (let n = 0; n < 600; n++) {
     const title = unescape(/<h1>(.*?)<\/h1>/.exec(page.text)?.[1] ?? "");
     if (/finished/.test(title)) return;
+    if (wayBack(page)) { page = await person.go(wayBack(page)); continue; }
     if (/^Connect|^The last connection/.test(title)) { count.push(title); page = await person.submit(await person.submit(page)); continue; }
     if (title === "Reply to the newest message") {
       const word = /<pre>([^<]*)<\/pre>/.exec(page.text)[1], home = await person.go(`${dev.browserOrigin}/connections/`);
@@ -42,10 +43,10 @@ test("6.1: a provider that spends a code at any refused request, and is right ot
     }
     return listener(req, res);
   };
-  const dev = await startDev({ port: 0, sitePort: 4396, inboxOnly: true, wrap }), person = browser(), log = console.log, lines = []; let walk;
+  const sitePort = await freePort(), dev = await startDev({ port: 0, sitePort, inboxOnly: true, wrap }), person = browser(), log = console.log, lines = []; let walk;
   try {
     await person.submit(await person.go(`${dev.browserOrigin}/account/setup`), { change: { code: dev.code } }); console.log = l => lines.push(l);
-    const code = await main(["--provider", "https://provider.test", "--handle", HANDLE, "--map", `https://provider.test=${dev.browserOrigin}`, "--connect", "--listen", "4396", "--json"],
+    const code = await main(["--provider", "https://provider.test", "--handle", HANDLE, "--map", `https://provider.test=${dev.browserOrigin}`, "--connect", "--listen", String(sitePort), "--json"],
       { say: () => {}, hooks: { pollEvery: 100, patience: 20_000, onReady: link => { walk = follow(link, person, dev, titles); walk.catch(() => {}); } } });
     console.log = log; await walk; const r = JSON.parse(lines.join("\n")), of = s => r.results.filter(x => x.status === s);
     assert.ok(refusedAsSpent > 0, "no code was refused as spent, so this test shows nothing");

@@ -24,7 +24,7 @@ const schema = name => JSON.parse(readFileSync(new URL(`../../drafts/v0.2/schema
 const fits = (name, value) => assert.deepEqual(validate(schema(name), value), [], name), decoded = jws => { const { header, claims } = decodeJwt(jws); return { header, claims }; };
 const publicPart = ({ kty, crv, x, y, kid }) => ({ kty, crv, x, y, kid, alg: "ES256", use: "sig" });
 
-function world({ experimental = ALL, offers = { agent_approval_proof: "required", agent_execution_receipts: ["execution-1"], agent_revocation_url: `${SITE}/agent/revoked` }, inboxOnly, version = "0.1" } = {}) {
+function world({ version = "0.1", experimental = version === "0.2" ? { ...ALL, bell: true } : ALL, offers = { agent_approval_proof: "required", agent_execution_receipts: ["execution-1"], agent_revocation_url: `${SITE}/agent/revoked` }, inboxOnly } = {}) {
   let clock = 0; const now = () => Date.now() + clock, account = passkey(), forSite = passkey(), key = newKey(), store = createMemoryStore({ now }), events = [], errors = [], keys = createKeyRing({ keys: [newKey()], endorsements: [] }, { now });
   const agent = { id: "1", ownerId: "a", handle: HANDLE, discoverable: true };
   const site = { offers, key, tools: [structuredClone(TOOL)], down: false, ledger: createLedger({ clientId: CLIENT, key, now, proofRequired: offers.agent_approval_proof === "required" }), calls: [], notices: [], at: [], runs: 0,

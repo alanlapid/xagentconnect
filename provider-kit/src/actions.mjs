@@ -324,7 +324,11 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     const m = meaning(r);
     // A refused repeat says nothing about an earlier request that got no answer: the site may have run that one.
     // `notRun` counts the requests that a 429 answered: those were not run (8.5).
-    if (m.final) return finish(id, m.final === "refused" && p.attempts > (p.notRun ?? 0) ? "unknown" : m.final, m.result ? { result: resultText(m.result), ...receiptOf(m.result, r) } : {});
+    if (m.final) {
+      // Whatever is in the answer, it is an answer: nothing in it may stop the outcome from being kept, or the call would go out again.
+      let more = {}; if (m.result) try { more = { result: resultText(m.result), ...receiptOf(m.result, r) }; } catch (e) { onError(e, "result"); }
+      return finish(id, m.final === "refused" && p.attempts > (p.notRun ?? 0) ? "unknown" : m.final, more);
+    }
     if (r?.status === 429) await settle(id, "approved", "approved", { notRun: (p.notRun ?? 0) + 1 });
     return again(p.attempts + 1 + (p.unread ?? 0), r?.after);
   }
@@ -382,7 +386,7 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     return { cut: sent.length > 50 || all.length === 500, asked: sent.slice(0, 50).map(({ id, value: p }) => ({ id, approvalId: p.approvalId, tool: p.tool, ran: ["valid", "differs"].includes(p.receipt?.state) && p.receipt.status === "done" })) };
   }
   /** Text only. Other kinds of content are named and not fetched. */
-  const resultText = r => (Array.isArray(r.content) ? r.content : []).map(x => x?.type === "text" && typeof x.text === "string" ? x.text : `[${String(x?.type ?? "unknown").slice(0, 40)}]`).join("\n").slice(0, 256 * 1024);
+  const resultText = r => (Array.isArray(r.content) ? r.content : []).map(x => x?.type === "text" && typeof x.text === "string" ? x.text : `[${typeof x?.type === "string" ? x.type.slice(0, 40) : "unknown"}]`).join("\n").slice(0, 256 * 1024);
 
   async function stepTools(job) {
     if (!await connections.usable(job.connection, job.grantId)) return;

@@ -4,7 +4,7 @@ import { refuse } from "./sites.mjs";
 import { storable } from "./store.mjs";
 import { depth } from "./schema.mjs";
 import { readMove, STATE } from "./moves.mjs";
-import { isV02 } from "./versions.mjs";
+import { allows } from "./versions.mjs";
 
 const DAY = 24 * 3600_000, MAX_BODY = 256 * 1024, MAX_TEXT = 20_000;
 const OTHER_A2A = ["SendStreamingMessage", "SubscribeToTask", "ListTasks", "CancelTask", "GetExtendedAgentCard"];
@@ -50,7 +50,7 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
     if ([...text].length > MAX_TEXT) return error(-32602, `A message may have ${MAX_TEXT} characters`);
     // A move of the site's playbook (0007). Without the option, or on a connection of v0.1, the member is unknown and ignored
     // like any other (2.1): right or wrong, whatever the owner allows, it is an ordinary message with the ordinary answer.
-    let what; if (siteMoves && isV02(c)) try { what = readMove(msg, body, c.act); } catch (e) { return error(-32602, e.message); }
+    let what; if (siteMoves && allows(c, "playbook")) try { what = readMove(msg, body, c.act); } catch (e) { return error(-32602, e.message); }
     // The id comes from the messageId, so the same message can only ever be one task, also when it arrives twice at once.
     const id = sha256(`${c.thread}\n${msg.messageId}`), again = await store.get("task", id);
     if (again) return answer({ result: { task: await seen(id, again.value, c) } });
@@ -69,14 +69,13 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
   }
 
   /** What the site sees. It never learns whether the owner read, ignored or refused something (7.2). */
-  const view = (id, t, c) => ({ id, status: { state: open(t) ? "TASK_STATE_WORKING" : "TASK_STATE_COMPLETED" }, metadata: { agent_reply_until: new Date(t.until).toISOString(), ...(t.move && siteMoves && isV02(c) ? { [STATE]: "received" } : {}) },
+  const view = (id, t, c) => ({ id, status: { state: open(t) ? "TASK_STATE_WORKING" : "TASK_STATE_COMPLETED" }, metadata: { agent_reply_until: new Date(t.until).toISOString(), ...(t.move && siteMoves && allows(c, "playbook") ? { [STATE]: "received" } : {}) },
     ...(t.replies.length ? { artifacts: t.replies.map(r => ({ artifactId: r.id, parts: [{ text: r.text }], ...(r.ai ? { metadata: { agent_ai_generated: true } } : {}) })) } : {}) });
 
   /** c: the grant that asks. One of v0.1 gets a Task of v0.1, also for a message of an earlier grant (2.1). */
   const seen = async (id, t, c) => {
-    if (!isV02(c)) return view(id, t, c);
-    const v = standing ? await standing.view(id, t, view(id, t, c)) : view(id, t, c);
-    if (t.move !== "ask" || !lentOf) return v;
+    const v = standing && allows(c, "standing") ? await standing.view(id, t, view(id, t, c)) : view(id, t, c);
+    if (t.move !== "ask" || !lentOf || !allows(c, "playbook")) return v;
     const lent = await lentOf((await siteAsked(id))?.item); // what the owner lent, while it is lent
     return lent.length ? { ...v, artifacts: [...(v.artifacts ?? []), ...lent] } : v;
   };

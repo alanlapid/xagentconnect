@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { evidence, readEvidence, readReport, runChecker } from "../lib/checker.mjs";
 import { main } from "../../conformance/xac-check.mjs";
-import { browser } from "../../provider-kit/test/person.mjs";
+import { browser, freePort } from "../../provider-kit/test/person.mjs";
 import { HANDLE, startDev } from "../../provider-kit/dev/server.mjs";
 import net from "node:net";
 import { install, publicLookup } from "../lib/guard.mjs";
@@ -79,7 +79,7 @@ test("the real checker gives a report that the adapter reads", async () => {
 
 test("a provider made with the starter kit passes the automated part, and only that", async () => {
   // startDev is on this machine, so --map is needed: the report says "local", which the directory refuses. Everything else is as in a real run.
-  const dev = await startDev({ port: 0, sitePort: 4297 }), person = browser(), log = console.log;
+  const dev = await startDev({ port: 0, sitePort: await freePort() }), person = browser(), log = console.log;
   try {
     await person.submit(await person.go(`${dev.browserOrigin}/account/setup`), { change: { code: dev.code } });
     for (const handle of [undefined, HANDLE]) {

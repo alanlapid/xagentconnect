@@ -10,7 +10,7 @@ export const isHttps = v => { try { const u = new URL(v); return typeof v === "s
 const isIssuer = v => isHttps(v) && !v.includes("?");
 const has = (list, ...wanted) => Array.isArray(list) && wanted.every(w => list.includes(w));
 
-export function createDiscovery({ fetch }) {
+export function createDiscovery({ fetch, versions }) {
   /** A JSON object at a URL: 200 only, no redirect. */
   async function document(url) {
     const r = await fetch(url, { headers: { accept: "application/json" } });
@@ -64,7 +64,7 @@ export function createDiscovery({ fetch }) {
 
   /** What the metadata of a provider must say (4.2), and what a site uses of it. */
   function profile(meta) {
-    const version = highestCommon(meta.agent_profile_versions_supported);
+    const version = highestCommon(meta.agent_profile_versions_supported, versions);
     if (!version) throw unfit("it speaks no version of xAgentConnect that this site speaks");
     if (!["authorization_endpoint", "token_endpoint", "revocation_endpoint"].every(k => isHttps(meta[k])) || !has(meta.scopes_supported, "openid", "agent:inbox") ||
         !has(meta.code_challenge_methods_supported, "S256") || meta.client_id_metadata_document_supported !== true || meta.authorization_response_iss_parameter_supported !== true ||

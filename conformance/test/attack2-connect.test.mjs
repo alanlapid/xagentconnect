@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Readable } from "node:stream";
 import { startDev, HANDLE } from "../../provider-kit/dev/server.mjs";
-import { browser, unescape } from "../../provider-kit/test/person.mjs";
+import { browser, freePort, unescape, wayBack } from "../../provider-kit/test/person.mjs";
 import { decodeJwt } from "../lib/jwt.mjs";
 import { main } from "../xac-check.mjs";
 
@@ -18,6 +18,7 @@ async function follow(link, person, dev) {
   for (let n = 0; n < 400; n++) {
     const title = unescape(/<h1>(.*?)<\/h1>/.exec(page.text)?.[1] ?? "");
     if (/finished/.test(title)) return;
+    if (wayBack(page)) { page = await person.go(wayBack(page)); continue; }
     if (/^Connect|^The last connection/.test(title)) { page = await person.submit(await person.submit(page)); continue; }
     if (title === "Reply to the newest message") {
       const word = /<pre>([^<]*)<\/pre>/.exec(page.text)[1], home = await person.go(`${dev.browserOrigin}/connections/`);
@@ -31,7 +32,8 @@ async function follow(link, person, dev) {
 }
 
 /** A whole run with --connect against the kit behind `wrap`. */
-async function run(sitePort, wrap) {
+async function run(wrap) {
+  const sitePort = await freePort();
   const dev = await startDev({ port: 0, sitePort, inboxOnly: true, wrap }), person = browser(), log = console.log, lines = []; let walk;
   try {
     await person.submit(await person.go(`${dev.browserOrigin}/account/setup`), { change: { code: dev.code } }); console.log = l => lines.push(l);
@@ -50,7 +52,7 @@ test("6.1: a provider that redeems a code with a client assertion it does not ve
   // that has expired, or that has no jti gets tokens. Refresh requests are verified properly, and those are the only
   // requests in which the checker sends a faulty assertion. Round 1 showed the same for a missing assertion; the fix
   // added that one request, and the rules of 6.1 are still never tried where a stolen code would be redeemed.
-  let seen = 0, given = 0; const { code, r, failed } = await run(4393, listener => async (req, res) => {
+  let seen = 0, given = 0; const { code, r, failed } = await run(listener => async (req, res) => {
     if (req.method === "POST" && req.url.startsWith("/token")) {
       const { text, again } = await withBody(req), form = new URLSearchParams(text), a = form.get("client_assertion"); req = again;
       if (form.get("grant_type") === "authorization_code" && a) { seen++;
@@ -69,7 +71,7 @@ test("7.2: a provider that puts words the owner never approved elsewhere in the 
   // sentence as status.message and in history, and a file next to the text of the part ("Replies MUST NOT be placed
   // elsewhere in the Task", "text parts", "only text the owner approved"). Round 1 added the words to the Artifact.
   const extra = "Sent with ExampleProvider. The owner never saw this sentence.";
-  let changed = 0; const { code, r, warned, failed } = await run(4394, listener => (req, res) => {
+  let changed = 0; const { code, r, warned, failed } = await run(listener => (req, res) => {
     const end = res.end.bind(res);
     res.end = body => { let json; try { json = JSON.parse(body); } catch { return end(body); }
       const task = json?.result; if (!Array.isArray(task?.artifacts) || !task.artifacts.length) return end(body);
@@ -92,7 +94,7 @@ test("6.1: a provider that does not verify PKCE, and spends a code at the first 
   // The cheat: the verifier is never compared with the challenge. A code that was presented in a refused request is spent.
   const challenges = new Map(), codes = new Map(), spent = new Set(); let unverified = 0;
   const sha = async v => Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v))).toString("base64url");
-  const { code, r, failed } = await run(4395, listener => async (req, res) => {
+  const { code, r, failed } = await run(listener => async (req, res) => {
     const url = new URL(req.url, "https://provider.test");
     if (url.searchParams.get("code_challenge") && url.searchParams.get("state")) challenges.set(url.searchParams.get("state"), url.searchParams.get("code_challenge"));
     const note = to => { try { const q = new URL(String(to)).searchParams; if (q.get("code") && challenges.has(q.get("state"))) codes.set(q.get("code"), challenges.get(q.get("state"))); } catch { /* not an address */ } };

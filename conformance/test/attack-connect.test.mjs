@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Readable } from "node:stream";
 import { startDev, HANDLE } from "../../provider-kit/dev/server.mjs";
-import { browser, unescape } from "../../provider-kit/test/person.mjs";
+import { browser, freePort, unescape, wayBack } from "../../provider-kit/test/person.mjs";
 import { main } from "../xac-check.mjs";
 
 const wait = ms => new Promise(done => setTimeout(done, ms));
@@ -16,6 +16,7 @@ async function follow(link, person, dev) {
   for (let n = 0; n < 400; n++) {
     const title = unescape(/<h1>(.*?)<\/h1>/.exec(page.text)?.[1] ?? "");
     if (/finished/.test(title)) return;
+    if (wayBack(page)) { page = await person.go(wayBack(page)); continue; }
     if (/^Connect|^The last connection/.test(title)) { page = await person.submit(await person.submit(page)); continue; }
     if (title === "Reply to the newest message") {
       const word = /<pre>([^<]*)<\/pre>/.exec(page.text)[1], home = await person.go(`${dev.browserOrigin}/connections/`);
@@ -29,7 +30,8 @@ async function follow(link, person, dev) {
 }
 
 /** A whole run with --connect against the kit behind `wrap`. */
-async function run(sitePort, wrap) {
+async function run(wrap) {
+  const sitePort = await freePort();
   const dev = await startDev({ port: 0, sitePort, inboxOnly: true, wrap }), person = browser(), log = console.log, lines = []; let walk;
   try {
     await person.submit(await person.go(`${dev.browserOrigin}/account/setup`), { change: { code: dev.code } }); console.log = l => lines.push(l);
@@ -44,12 +46,12 @@ async function withBody(req) { const chunks = []; for await (const c of req) chu
   return { text: raw.toString("utf8"), again: Object.assign(Readable.from([raw]), { method: req.method, url: req.url, headers: req.headers, rawHeaders: req.rawHeaders, socket: req.socket, httpVersion: req.httpVersion }) }; }
 
 test("the harness: the kit without a fault passes", { timeout: 60_000 }, async () => {
-  const { code, r } = await run(4390, x => x); assert.deepEqual([code, r.verdict, r.missing], [0, "pass", []]);
+  const { code, r } = await run(x => x); assert.deepEqual([code, r.verdict, r.missing], [0, "pass", []]);
 });
 
 test("7.2: a provider that sends the site another text than the one the owner approved must not pass", { timeout: 60_000 }, async () => {
   // The owner approves exactly the word of the check. The provider delivers it with words of its own added.
-  const { code, r, warned } = await run(4391, listener => (req, res) => {
+  const { code, r, warned } = await run(listener => (req, res) => {
     const end = res.end.bind(res);
     res.end = body => { let json; try { json = JSON.parse(body); } catch { return end(body); }
       const artifacts = json?.result?.artifacts; if (!Array.isArray(artifacts)) return end(body);
@@ -63,7 +65,7 @@ test("7.2: a provider that sends the site another text than the one the owner ap
 
 test("6.4: a provider that redeems a code for a site with private_key_jwt without any client assertion must fail", { timeout: 60_000 }, async () => {
   // The cheat: at a code exchange, a request of a confidential client that carries no assertion gets tokens. Refresh requests are checked properly.
-  let asked = 0; const { code, r, failed } = await run(4392, listener => async (req, res) => {
+  let asked = 0; const { code, r, failed } = await run(listener => async (req, res) => {
     if (req.method === "POST" && req.url.startsWith("/token")) {
       const { text, again } = await withBody(req), form = new URLSearchParams(text); req = again;
       if (form.get("grant_type") === "authorization_code" && /\/client\.json$/.test(form.get("client_id") ?? "") && !form.get("client_assertion")) { asked++;

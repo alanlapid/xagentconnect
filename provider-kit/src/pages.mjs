@@ -1,7 +1,7 @@
 // The owner's pages: consent, messages, replies, approvals, connections. Rendered here, from data the kit trusts.
 // Text from a site is always inert, labelled with the site's host, and never interpreted (sections 7.2, 8.2, 8.4).
 import { MOST } from "./playbook.mjs";
-import { isV02 } from "./versions.mjs";
+import { allows } from "./versions.mjs";
 
 export const esc = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -64,6 +64,10 @@ ${r.recipients.length ? `<table>${r.recipients.map(x => `<tr><th>${inert(x.kind)
 <p>It receives your handle, and can use it to recognise you on other sites. You can end the connection at any time.</p>${proof === "new" ? "<p>This site asks for a passkey of its own, with which you will approve its actions. You make it in the next step.</p>" : proof === "kept" ? "<p>You keep approving its actions with the passkey you made for this site.</p>" : ""}${replaces ? "<p>This replaces your current connection with this site.</p>" : ""}
 ${decision({ action: `${path}/consent`, fields, options, yes: "Connect with passkey", no: "Do not connect" })}`, true),
 
+    /** One page for every reason, so that it does not say whether the address exists. */
+    notYours: ({ siteHost, back }) => layout("This agent cannot be connected from your account", `<section><p>${host(siteHost)}</p><p>It asked to connect an agent that is not one of yours, or that cannot be connected now. Nothing was connected, and the site has been told nothing.</p></section>
+<p>If you typed the address yourself, go back and check it. If the agent belongs to another account of yours, sign in to that one first.</p><p><a href="${esc(back)}" rel="noreferrer">Back to the site</a></p>`),
+
     sitePasskey: ({ siteHost, fields, options }) => layout("Make a passkey for this site", `<section><p>${host(siteHost)}</p><p>You will use it here to approve this site’s actions. The site gets its public half, and can check each approval against it.</p>
 <p class="soft">It does not sign you in, here or there. If you lose it, end the connection and connect again.</p></section>
 <form method="post" action="${path}/consent/passkey">${hidden({ ...fields, created: "", decision: "" })}<button type="button" class="main" data-site-passkey="${esc(JSON.stringify(options))}">Make the passkey</button><button name="answer" value="refuse">Do not connect</button><p role="alert" data-say></p></form>`, true),
@@ -73,7 +77,7 @@ ${standing ? `<p><a href="${path}/standing">Standing replies</a></p>` : ""}
 <h2>Actions</h2>${proposals.length ? `<table>${proposals.map(p => `<tr><td><a href="${path}/proposals/${esc(p.id)}">${esc(p.tool)}</a> at ${esc(p.host)}${p.from === "site" ? "<br><small>Proposed by the site, not by you</small>" : ""}</td><td>${esc(p.say)}</td></tr>`).join("")}</table>` : "<p class=\"soft\">None.</p>"}${asks?.length ? `
 <h2>Questions of sites</h2><table>${asks.map(a => `<tr><td><a href="${path}/asks/${esc(a.id)}">From ${esc(a.host)}</a></td><td>${esc(a.say)}</td></tr>`).join("")}</table>` : ""}
 <h2>Messages</h2>${messages.length ? `<table>${messages.map(m => `<tr><td><a href="${path}/messages/${esc(m.id)}">From ${esc(m.host)}</a></td><td>${when(m.at)}</td><td>${m.replies ? "Answered" : m.open ? "" : "Closed"}</td></tr>`).join("")}</table>` : "<p class=\"soft\">None.</p>"}
-<h2>Connected sites</h2>${connections.length ? connections.map(c => `<section>${host(c.host)}<br><small>As ${esc(c.handle)}, since ${when(c.since)}. ${c.act ? "Messages and actions." : "Messages."}</small>${asks && c.act ? isV02(c) ? `<br><a href="${path}/playbook/${esc(c.id)}">What this site may start</a>` : "<br><small>It cannot start anything. To choose what it may start, connect the site again.</small>" : ""}
+<h2>Connected sites</h2>${connections.length ? connections.map(c => `<section>${host(c.host)}<br><small>As ${esc(c.handle)}, since ${when(c.since)}. ${c.act ? "Messages and actions." : "Messages."}</small>${asks && c.act ? allows(c, "playbook") ? `<br><a href="${path}/playbook/${esc(c.id)}">What this site may start</a>` : "<br><small>It cannot start anything. To choose what it may start, connect the site again.</small>" : ""}
 <form method="post" action="${path}/connections/${esc(c.id)}/end">${hidden({ csrf })}<button>End connection</button></form></section>`).join("") : "<p class=\"soft\">None.</p>"}${ended?.length ? `
 <h2>Ended connections</h2>${ended.map(e => `<section>${host(e.host)}<br><small>As ${esc(e.handle)}, ended ${when(e.endedAt)}.</small><p role="status">${esc(e.say)}</p>${e.actions.length ? `<table>${e.actions.map(a => `<tr><td><a href="${path}/proposals/${esc(a.proposalId)}">${esc(a.tool)}</a></td><td>${{ received: "Not settled yet", stopped: "Stopped before it ran", already_executed: "Had already run" }[a.status]}${a.conflict ? ". <b>Its receipt says that it had run</b>" : ""}</td></tr>`).join("")}</table>` : ""}</section>`).join("")}` : ""}`),
 

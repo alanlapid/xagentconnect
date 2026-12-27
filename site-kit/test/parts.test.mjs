@@ -15,7 +15,7 @@ import { createTrust } from "../src/trust.mjs";
 import { decodeJwt, newKey, publicPart, signJwt, signingKeys, verifiedBy } from "../src/jose.mjs";
 import { argumentProblem, schemaProblem } from "../src/schema.mjs";
 import { retryAfter } from "../src/errors.mjs";
-import { VERSIONS, highestCommon, isV02 } from "../src/versions.mjs";
+import { allows, highestCommon, versionsFor } from "../src/versions.mjs";
 import { createMemoryStore as providerStore } from "../../provider-kit/src/store.mjs";
 import { validate } from "../../conformance/lib/validate.mjs";
 import { checkSite } from "../../conformance/xac-check.mjs";
@@ -44,7 +44,7 @@ const HOST = "https://p.example", good = () => ({
   meta: { ...wire("provider-metadata"), issuer: HOST, authorization_endpoint: `${HOST}/authorize`, token_endpoint: `${HOST}/token`, revocation_endpoint: `${HOST}/revoke`, jwks_uri: `${HOST}/jwks` },
   card: { ...wire("agent-card"), supportedInterfaces: [{ url: `${HOST}/a2a/a`, protocolBinding: "JSONRPC", protocolVersion: "1.0", tenant: "t" }] },
   resource: { resource: `${HOST}/a2a/a`, authorization_servers: [HOST] } });
-const serve = (w, special = {}) => { const asked = []; return { asked, ...createDiscovery({ fetch: async url => {
+const serve = (w, special = {}) => { const asked = []; return { asked, ...createDiscovery({ versions: ["0.1", "0.2"], fetch: async url => {
   asked.push(url); const u = new URL(url);
   if (special[url]) return special[url];
   const json = { "/.well-known/webfinger": w.finger, "/.well-known/openid-configuration": w.meta, "/card": w.card, "/.well-known/oauth-protected-resource/a2a/a": w.resource }[u.pathname];
@@ -69,10 +69,12 @@ test("discovery refuses everything that does not fit (4)", async () => {
 });
 
 test("the highest version both speak, number by number; none in common is no version (2.1)", () => {
-  assert.deepEqual(VERSIONS, ["0.1", "0.2"]);
-  for (const [offered, version] of [[["0.1"], "0.1"], [["0.2"], "0.2"], [["0.1", "0.2"], "0.2"], [["0.2", "0.1", "0.3"], "0.2"], [["0.3"], undefined], [[], undefined], [undefined, undefined], ["0.2", undefined], [[0.2], undefined], [["0.20"], undefined], [{ 0: "0.2" }, undefined]]) assert.equal(highestCommon(offered), version, JSON.stringify(offered));
+  const VERSIONS = ["0.1", "0.2"];
+  for (const [on, versions] of [[undefined, ["0.1"]], [{}, ["0.1"]], [{ receipts: true, door: true, approvalProofs: "required" }, ["0.1"]], [{ playbook: true }, VERSIONS], [{ bell: true }, VERSIONS]]) assert.deepEqual(versionsFor(on), versions);
+  for (const [offered, version] of [[["0.1"], "0.1"], [["0.2"], "0.2"], [["0.1", "0.2"], "0.2"], [["0.2", "0.1", "0.3"], "0.2"], [["0.3"], undefined], [[], undefined], [undefined, undefined], ["0.2", undefined], [[0.2], undefined], [["0.20"], undefined], [{ 0: "0.2" }, undefined]]) assert.equal(highestCommon(offered, VERSIONS), version, JSON.stringify(offered));
   assert.equal(highestCommon(["0.9", "0.10"], ["0.10", "0.9"]), "0.10"); assert.equal(highestCommon(["0.9", "1.0"], ["1.0", "0.9"]), "1.0");
-  for (const c of [undefined, null, {}, { version: "0.1" }, { version: 0.2 }, { version: "0.3" }]) assert.equal(isV02(c), false); assert.equal(isV02({ version: "0.2" }), true);
+  for (const c of [undefined, null, {}, { version: "0.1" }, { version: 0.2 }, { version: "0.3" }]) for (const module of ["playbook", "bell"]) { assert.equal(allows(c, module), false); assert.equal(allows({ version: "0.2" }, module), true); }
+  assert.equal(highestCommon(["0.1", "0.2"], ["0.1"]), "0.1"); assert.equal(highestCommon(["0.2"], ["0.1"]), undefined);
 });
 
 test("WebFinger redirects: the same host over https, 3 at most (4.1)", async () => {
@@ -158,7 +160,7 @@ test("in production the cookie is Secure and __Host-, look-ups are limited, and 
 });
 
 test("a handle whose host is not a public address is never contacted", async () => {
-  const d = createDiscovery({ fetch: (url, o) => safeFetch(url, { ...o, lookup: async () => [{ address: "127.0.0.1", family: 4 }], request: () => assert.fail("no request may leave") }) });
+  const d = createDiscovery({ versions: ["0.1", "0.2"], fetch: (url, o) => safeFetch(url, { ...o, lookup: async () => [{ address: "127.0.0.1", family: 4 }], request: () => assert.fail("no request may leave") }) });
   await assert.rejects(d.discover("a@inside.example"), e => e.code === "not_found" && e.cause.code === "not_public");
 });
 
