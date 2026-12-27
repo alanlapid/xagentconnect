@@ -51,13 +51,14 @@ export function createShop() {
       if (path !== "/" || req.method !== "GET") return send(404, "Not found");
       const c = await agents.connection(s.account), csrf = `<input type="hidden" name="csrf" value="${s.csrf}">`;
       const replies = m => agents.replies(s.account, m.id).catch(e => ({ replies: [{ text: `(${e.message})` }] }));
+      const offers = (await agents.providers()).map(p => `<data value="${inert(p.issuer)}">${inert(p.name)}</data>`).join("");
       const messages = c && !c.suspended ? await Promise.all(mine.messages.map(async m => `<p>You wrote:</p><pre>${inert(m.text)}</pre>${(await replies(m)).replies.map(r => `<p>The agent's reply${r.ai ? ", written by AI" : ""}:</p><pre>${inert(r.text)}</pre>`).join("") || "<p>No reply yet.</p>"}`)) : [];
       return send(200, `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Example shop</title>
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:44rem;margin:2rem auto;padding:0 1rem}pre{white-space:pre-wrap;background:#f4f4f4;padding:.5rem}td{padding:.3rem .8rem .3rem 0}</style>
 <script src="/agent/connect-agent.js" defer></script>
 <h1>Example shop</h1><p>For trying the site starter kit on this machine. The orders are invented.</p>
 ${c ? `<p>Your agent: <b>@${inert(c.handle)}</b>${c.suspended ? " (the connection ended, connect it again)" : ""}</p><form method="post" action="/agent/disconnect"><button>Disconnect</button></form>` : ""}
-${!c || c.suspended ? `<p><connect-agent action="/agent/connect"></connect-agent></p><noscript><a href="/agent/connect">Connect Agent</a></noscript>` : ""}
+${!c || c.suspended ? `<p><connect-agent action="/agent/connect">${offers}</connect-agent></p><noscript><a href="/agent/connect">Connect Agent</a></noscript>` : ""}
 <h2>Your orders</h2><table>${mine.orders.map(o => `<tr><td>${o.id}</td><td>${o.item}</td><td>${o.state}</td><td>${o.asked ? `<form method="post" action="/confirm">${csrf}<input type="hidden" name="order" value="${o.id}">Your agent's provider sent a request to cancel this. <button name="answer" value="yes">Cancel the order</button> <button name="answer" value="no">Keep it</button></form>` : ""}</td></tr>`).join("")}</table>
 ${c && !c.suspended ? `<h2>Write to your agent</h2><form method="post" action="/message">${csrf}<textarea name="text" required maxlength="4000" rows="3" cols="50">Your order A-100 is ready to ship. Is the address still right?</textarea><br><button>Send</button></form>${messages.join("")}` : ""}</html>`, headers);
     },

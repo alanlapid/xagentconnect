@@ -45,15 +45,9 @@ export function createDiscovery({ fetch }) {
     const issuer = only(links.some(l => l.rel === OWN) ? OWN : OPENID), card = only(CARD);
     if (wf.status !== 200 || wf.json?.subject !== h.resource || !isIssuer(issuer) || !isHttps(card)) throw none();
 
-    const unfit = (why, cause) => refuse("unsupported_provider", `That provider cannot be used here: ${why}.`, { status: 502, cause });
     let meta, agent;
     try { [meta, agent] = await Promise.all([metadata(issuer), document(card)]); } catch (e) { throw unfit("it did not answer as expected", e); }
-    const version = VERSIONS.find(v => has(meta.agent_profile_versions_supported, v));
-    if (!version) throw unfit("it does not speak this version of xAgentConnect");
-    if (!["authorization_endpoint", "token_endpoint", "revocation_endpoint"].every(k => isHttps(meta[k])) || !has(meta.scopes_supported, "openid", "agent:inbox") ||
-        !has(meta.code_challenge_methods_supported, "S256") || meta.client_id_metadata_document_supported !== true || meta.authorization_response_iss_parameter_supported !== true ||
-        !has(meta.token_endpoint_auth_methods_supported, "private_key_jwt") || !has(meta.token_endpoint_auth_signing_alg_values_supported, "ES256") || !has(meta.id_token_signing_alg_values_supported, "ES256"))
-      throw unfit("its metadata lacks something that is required");
+    const offer = profile(meta);
 
     const entry = Array.isArray(agent.supportedInterfaces) ? agent.supportedInterfaces.find(i => i?.protocolBinding === "JSONRPC" && i.protocolVersion === "1.0") : undefined;
     if (!isHttps(entry?.url) || !["string", "undefined"].includes(typeof entry.tenant)) throw unfit("the agent has no usable inbox");
@@ -62,8 +56,28 @@ export function createDiscovery({ fetch }) {
     let resource; try { resource = await document(`${inbox.origin}/.well-known/oauth-protected-resource${path}${inbox.search}`); } catch (e) { throw unfit("the inbox does not say who protects it", e); }
     if (resource.resource !== entry.url || !has(resource.authorization_servers, issuer)) throw unfit("the inbox belongs to another provider");
 
-    return { handle: h.handle, issuer, version, inbox: entry.url, tenant: entry.tenant, offersActions: has(meta.scopes_supported, "agent:act"), offersProofs: has(meta.agent_approval_proofs_supported, "webauthn-1"),
+    return { handle: h.handle, issuer, ...offer, inbox: entry.url, tenant: entry.tenant };
+  }
+
+  const unfit = (why, cause) => refuse("unsupported_provider", `That provider cannot be used here: ${why}.`, { status: 502, cause });
+
+  /** What the metadata of a provider must say (4.2), and what a site uses of it. */
+  function profile(meta) {
+    const version = VERSIONS.find(v => has(meta.agent_profile_versions_supported, v));
+    if (!version) throw unfit("it does not speak this version of xAgentConnect");
+    if (!["authorization_endpoint", "token_endpoint", "revocation_endpoint"].every(k => isHttps(meta[k])) || !has(meta.scopes_supported, "openid", "agent:inbox") ||
+        !has(meta.code_challenge_methods_supported, "S256") || meta.client_id_metadata_document_supported !== true || meta.authorization_response_iss_parameter_supported !== true ||
+        !has(meta.token_endpoint_auth_methods_supported, "private_key_jwt") || !has(meta.token_endpoint_auth_signing_alg_values_supported, "ES256") || !has(meta.id_token_signing_alg_values_supported, "ES256"))
+      throw unfit("its metadata lacks something that is required");
+    return { version, offersActions: has(meta.scopes_supported, "agent:act"), offersProofs: has(meta.agent_approval_proofs_supported, "webauthn-1"),
       endpoints: { authorization: meta.authorization_endpoint, token: meta.token_endpoint, revocation: meta.revocation_endpoint, jwks: meta.jwks_uri } };
   }
-  return { discover, metadata, document };
+
+  /** A provider that the site offers to a person without a handle (6.6): it must list "create". */
+  async function signUp(issuer) {
+    let meta; try { meta = await metadata(issuer); } catch (e) { throw unfit("it did not answer as expected", e); }
+    if (!has(meta.prompt_values_supported, "create")) throw unfit("it does not offer to create an agent here");
+    return { issuer, ...profile(meta) };
+  }
+  return { discover, signUp, metadata, document };
 }

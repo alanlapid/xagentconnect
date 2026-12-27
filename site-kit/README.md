@@ -93,6 +93,8 @@ In Express: `app.use(agents.node)`, before any body parser.
 
 The button says only **Connect Agent**. Do not add a logo, a provider's name or other words ([Appendix A](../spec/xagentconnect-v0.1.md)). Once `agents.connection(account)` answers a connection, show its handle, and a form that posts to `/agent/disconnect`.
 
+**People without an agent** (specification 6.6, optional). Name the providers you offer with `providers: [{ name, issuer }]`, and put `await agents.providers()` inside the button as `<data value="issuer">Name</data>`. It answers only those of your list that say they can create an agent now. The panel shows the address field first, preselects nobody, and the person returns connected. Offer more than one when you know more than one.
+
 The person comes back from another site, so your session cookie must be `SameSite=Lax`. With `Strict`, `account(req)` finds nobody on the way back and the kit refuses the connection.
 
 Browsers must send `Origin` with these forms, so do not serve the pages that hold them with `Referrer-Policy: no-referrer`. If your pages have a Content-Security-Policy with `form-action`, remember that it also covers the redirect to the provider, which can be any https address.
@@ -214,6 +216,7 @@ Then repeat "From zero to 0 failed" with your origin and one of your actions. `l
 | `actions` | `{ name, title, description, inputSchema, run }`. Leave it out to only write messages |
 | `mcpPath` | where providers call, `/mcp` if you do not say |
 | `after` | where the person lands after connecting, `/` if you do not say |
+| `providers` | `{ name, issuer }` of the providers you offer to people without an agent. None if you do not say |
 | `page(req, res, { status, code, message })` | your own error page |
 | `onConnected({ account, handle, issuer, sub })`, `onError(error, where)` | to know what happens |
 | `experimental`, `playbook` | `{ playbook: true }` with your playbook adds `inform`, `ask`, `propose`, `withdraw`, `lent` and `forget`. Off by default |
@@ -238,7 +241,6 @@ The kit then serves `/.well-known/xagentconnect.json`. If you already publish a 
 
 ## What it does not do
 
-- **People without a handle** (6.6): it offers no list of providers and does not start a sign-up.
 - **Signing in with an agent**: it connects an agent to an account that is signed in already.
 - **More than one agent for each account**: a new one replaces the one before.
 - **Proposals for v0.2**, except 0001 and 0007 if you turn them on, and event streams: it answers every call as JSON.

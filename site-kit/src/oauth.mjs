@@ -32,14 +32,15 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
     return confirmed;
   }
 
-  /** Discovery and the request. Answers where to send the browser, and the secret that goes in its cookie. */
-  async function start(typed, account) {
-    const d = await discovery.discover(typed), secret = random(), tx = { ...d, account, state: random(), nonce: random(), verifier: random() };
+  /** Discovery and the request. Answers where to send the browser, and the secret that goes in its cookie.
+      `create`: the issuer of a provider the person chose, to make a new agent there (6.6). */
+  async function start(typed, account, { create } = {}) {
+    const d = create ? { ...await discovery.signUp(create), create: true } : await discovery.discover(typed), secret = random(), tx = { ...d, account, state: random(), nonce: random(), verifier: random() };
     // A site that requires proofs asks no actions of a provider that cannot give them (0001, section 4).
     tx.scopes = ["openid", "agent:inbox", ...(wantsActions && d.offersActions && (proofs !== "required" || d.offersProofs) ? ["agent:act"] : [])];
     await store.create("signin", sha256(secret), tx, { expiresAt: now() + 15 * MINUTE });
     const url = new URL(d.endpoints.authorization);
-    for (const [k, v] of Object.entries({ response_type: "code", client_id: clientId, redirect_uri: redirectUri, scope: tx.scopes.join(" "), resource: d.inbox, login_hint: d.handle, agent_profile_version: d.version,
+    for (const [k, v] of Object.entries({ response_type: "code", client_id: clientId, redirect_uri: redirectUri, scope: tx.scopes.join(" "), ...(create ? { prompt: "create" } : { resource: d.inbox, login_hint: d.handle }), agent_profile_version: d.version,
       state: tx.state, nonce: tx.nonce, code_challenge: createHash("sha256").update(tx.verifier).digest("base64url"), code_challenge_method: "S256" })) url.searchParams.set(k, v);
     return { url: url.href, secret };
   }
@@ -55,8 +56,17 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
     if (!Number.isFinite(c.exp) || !Number.isFinite(c.iat) || c.exp <= s - SKEW || c.iat > s + SKEW) throw new Error("the ID token is not valid now");
     if (c.nonce !== tx.nonce) throw new Error("the ID token belongs to another sign-in");
     if (!text(c.sub) || c.sub.length > 255) throw new Error("the ID token has no usable sub");
+    // A new agent has no typed handle to compare with: its own address must lead back to the chosen provider (6.6).
+    if (tx.create) return { claims: c, keys, agent: await created(tx, c.agent_handle) };
     if (c.agent_handle !== tx.handle) throw new Error("another agent answered than the one that was typed");
-    return { claims: c, keys };
+    return { claims: c, keys, agent: tx };
+  }
+
+  async function created(tx, handle) {
+    if (!text(handle)) throw new Error("the ID token names no agent");
+    const d = await discovery.discover(handle);
+    if (d.issuer !== tx.issuer) throw new Error("the new address belongs to another provider");
+    return d;
   }
 
   /** The way back. secret: from the cookie of this browser. account: who is signed in now. */
@@ -75,7 +85,7 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
     if (!text(code)) throw refuse("bad_answer", "The provider's answer has no code. Start again.");
 
     // A code exchange is never repeated (6.4).
-    let r; try { r = await post(tx.endpoints.token, tx.issuer, { grant_type: "authorization_code", code, redirect_uri: redirectUri, code_verifier: tx.verifier, resource: tx.inbox }); }
+    let r; try { r = await post(tx.endpoints.token, tx.issuer, { grant_type: "authorization_code", code, redirect_uri: redirectUri, code_verifier: tx.verifier, ...(tx.create ? {} : { resource: tx.inbox }) }); }
     catch (e) { throw refuse("provider_error", "The provider did not answer. Start again.", { status: 502, cause: e }); }
     const t = r.json;
     if (r.status !== 200 || !t || typeof t !== "object") throw refuse("provider_error", "The provider refused to complete the connection. Start again.", { status: 502 });
@@ -88,14 +98,15 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
       if (!scopes.includes("agent:inbox")) throw new Error("the inbox was not granted");
     } catch (e) {
       if (text(t.refresh_token)) await revoke(tokens);
-      throw refuse("identity", "The provider's answer does not match the address you typed. Nothing was connected.", { status: 502, cause: e });
+      throw refuse("identity", `The provider's answer does not match ${tx.create ? "the provider you chose" : "the address you typed"}. Nothing was connected.`, { status: 502, cause: e });
     }
     // The key is taken here and nowhere else (0001, section 5). No key, no actions, when the site requires one, when the
     // provider said it gives one (section 4), or when this account had one: a key never just goes away.
     const approvalKey = proofs && scopes.includes("agent:act") ? approvalKeyOf(who.claims, localOrigins) : null;
     const before = proofs ? (await store.get("proofkey", sha256(account)))?.value.thumbprint : undefined;
     if (proofs && !approvalKey && (proofs === "required" || tx.offersProofs || before)) scopes = scopes.filter(x => x !== "agent:act");
-    const value = { ...(approvalKey ? { approvalKey } : {}), ...tokens, sub: who.claims.sub, account, handle: tx.handle, version: tx.version, inbox: tx.inbox, tenant: tx.tenant, scopes, access: t.access_token, pinned: who.keys,
+    const { handle, inbox, tenant } = who.agent;
+    const value = { ...(approvalKey ? { approvalKey } : {}), ...tokens, sub: who.claims.sub, account, handle, version: tx.version, inbox, tenant, scopes, access: t.access_token, pinned: who.keys,
       grant: random(12), connectedAt: now(), refreshedAt: now(), maintainAt: now() + 7 * DAY };
     let other; try { other = await connections.link(value); } catch (e) { await revoke(tokens); throw e; }
     // The new connection stands, and nothing accepts the other one any more: a failure here is not a failure to connect.

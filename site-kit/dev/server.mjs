@@ -8,12 +8,12 @@ import { newKey } from "../src/jose.mjs";
 import { createShop, shopActions } from "./shop.mjs";
 
 /** provider: { "https://provider.test": "http://provider.localhost:4101" }, an origin on the wire and where it is here. */
-export async function startDev({ origin = "https://your-site.example", port = 3000, providers = { "https://provider.test": "http://provider.localhost:4101" }, store, ...more } = {}) {
+export async function startDev({ origin = "https://your-site.example", port = 3000, providers = { "https://provider.test": "http://provider.localhost:4101" }, store, offered, ...more } = {}) {
   let listener; const server = http.createServer((req, res) => listener(req, res));
   await new Promise((done, failed) => server.once("error", failed).listen(port, "127.0.0.1", done));
   const browserOrigin = `http://localhost:${server.address().port}`, shop = createShop();
   const agents = createSiteKit({ origin, name: "Example Shop", keys: { keys: [newKey()] }, store: store ?? createMemoryStore({ now: more.now }), account: shop.account, actions: shopActions({ accounts: shop.accounts, origin }),
-    development: true, local: { browserOrigin, origins: providers }, ...more });
+    providers: offered ?? Object.keys(providers).map(issuer => ({ name: new URL(issuer).host, issuer })), development: true, local: { browserOrigin, origins: providers }, ...more });
   listener = async (req, res) => { try { if (!await agents.node(req, res)) await shop.pages(req, res, agents, browserOrigin); } catch (e) { console.error(e); if (!res.headersSent) res.writeHead(500); res.end(); } };
   const stop = agents.start();
   return { agents, shop, server, origin, browserOrigin, port: server.address().port, close: () => { stop(); server.closeAllConnections(); return new Promise(done => server.close(done)); } };

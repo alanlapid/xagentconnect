@@ -50,6 +50,7 @@ function problems(o) {
   need(o.mcpPath === undefined || (isPath(o.mcpPath) && !o.mcpPath.startsWith("/agent/")), "mcpPath: a path of your site, for example /mcp");
   need(o.fetch === undefined || typeof o.fetch === "function", "fetch: a function with the interface and the rules of safeFetch");
   need(o.after === undefined || isPath(o.after), "after: a path of your site");
+  need(o.providers === undefined || (Array.isArray(o.providers) && o.providers.every(p => typeof p?.name === "string" && p.name.trim() && /^https:\/\/[^?#]+$/.test(p.issuer))), "providers: a list of { name, issuer }, each issuer an https address");
   need(o.experimental === undefined || (o.experimental !== null && typeof o.experimental === "object" && Object.entries(o.experimental).every(([k, v]) => SWITCHES.includes(k) ? typeof v === "boolean" : k === "approvalProofs" && [undefined, false, "requested", "required"].includes(v))), `experimental: true or false for ${SWITCHES.join(", ")}; "requested" or "required" for approvalProofs`);
   need(!o.experimental?.approvalProofs || o.actions?.length > 0, "approvalProofs: it needs actions");
   // A proof carries the whole definition and the arguments in 32 KB (0001, 6.1).
@@ -85,7 +86,7 @@ function problems(o) {
 export function createSiteKit(options) {
   const wrong = problems(options ?? {});
   if (wrong.length) throw new Error(`The site is not configured:\n${wrong.map(w => `  - ${w}`).join("\n")}`);
-  const { origin, name, keys: { keys }, store, account, actions = [], mcpPath = "/mcp", after = "/", local, playbook, now = Date.now, wait = ms => new Promise(done => setTimeout(done, ms)), onConnected, onUpdate, page,
+  const { origin, name, keys: { keys }, store, account, actions = [], mcpPath = "/mcp", after = "/", local, playbook, now = Date.now, wait = ms => new Promise(done => setTimeout(done, ms)), onConnected, onUpdate, page, providers: offered = [],
     onError = (e, where) => console.error(`[xagentconnect] ${where}: ${e.message}`) } = options;
   const proofs = options.experimental?.approvalProofs || undefined;
   const clientId = `${origin}/.well-known/agent-client/client.json`, redirectUri = `${origin}/agent/callback`, mcpUrl = origin + mcpPath, pageOrigin = local?.browserOrigin ?? origin;
@@ -147,6 +148,16 @@ export function createSiteKit(options) {
     const v = tries.get(who); if (!v || v.until <= t) tries.set(who, { n: 1, until: t + 60_000 }); else if (++v.n > 10) throw refuse("too_many", "Too many attempts. Wait a minute.", { status: 429, retryAfter: 60 });
   }
 
+  /** Those of your list where a person can make an agent right now (6.6), for <data> tags inside the button. Kept for an hour. */
+  let listed = { until: 0, value: [] };
+  async function providers() {
+    if (listed.until > now()) return listed.value;
+    const found = await Promise.all(offered.map(p => discovery.signUp(p.issuer).then(() => p, () => null)));
+    // one that did not answer is asked again soon
+    listed = { until: now() + (found.every(Boolean) ? HOUR : 60_000), value: found.filter(Boolean).map(({ name, issuer }) => ({ name, issuer })) };
+    return listed.value;
+  }
+
   async function disconnect(who) {
     const held = await connections.ofAccount(who);
     return { revoked: !held || await oauth.end(held) };
@@ -157,11 +168,20 @@ export function createSiteKit(options) {
     "GET /agent/jwks.json": (req, res) => json(res, 200, jwks),
     "GET /agent/connect-agent.js": (req, res) => reply(res, 200, BUTTON, "text/javascript; charset=utf-8", { "cache-control": "public, max-age=3600" }),
     // The page behind the link for browsers without scripts (Appendix A).
-    "GET /agent/connect": async (req, res) => { if (options.connectPage) return redirect(res, options.connectPage); await signedIn(req); html(res, 200, "Connect your agent", '<form method="post" action="/agent/connect"><p><label>Your agent’s address <input name="handle" required maxlength="320" placeholder="@name.provider.example" autocapitalize="none" autocomplete="off" spellcheck="false"></label></p><button>Continue</button></form><p>An agent at any provider that speaks xAgentConnect works. Your provider asks you to approve the connection, on its own page.</p>'); },
+    "GET /agent/connect": async (req, res) => {
+      if (options.connectPage) return redirect(res, options.connectPage);
+      await signedIn(req);
+      const list = (await providers()).map(p => `<p><button name="provider" value="${inert(p.issuer)}">${inert(p.name)}</button> <small>${inert(new URL(p.issuer).host)}</small></p>`).join("");
+      html(res, 200, "Connect your agent", '<form method="post" action="/agent/connect"><p><label>Your agent’s address <input name="handle" required maxlength="320" placeholder="@name.provider.example" autocapitalize="none" autocomplete="off" spellcheck="false"></label></p><button>Continue</button></form><p>An agent at any provider that speaks xAgentConnect works. Your provider asks you to approve the connection, on its own page.</p>' +
+        (list ? `<h2>No agent yet?</h2><p>Get one at a provider you choose. You can also use any other provider.</p><form method="post" action="/agent/connect">${list}</form>` : ""));
+    },
     "POST /agent/connect": async (req, res) => {
       const f = await form(req), who = await signedIn(req);
       allow(who);
-      const { url, secret } = await oauth.start(f.get("handle") ?? "", who);
+      const chosen = f.get("provider");
+      // only one of your own list: the browser does not get to name an address for this server to call
+      if (chosen !== null && !offered.some(p => p.issuer === chosen)) throw refuse("unknown_provider", "That provider is not offered here. Type your agent’s address instead.");
+      const { url, secret } = await oauth.start(f.get("handle") ?? "", who, { create: chosen ?? undefined });
       redirect(res, browserUrl(url), setCookie(secret, 900));
     },
     "GET /agent/callback": async (req, res, query) => {
@@ -242,7 +262,7 @@ export function createSiteKit(options) {
   }
 
   return {
-    node, disconnect, tick, start, clientId, ...(door ? { poppyExtension: structuredClone(door.extension) } : {}), send: inbox.send, replies: inbox.replies, ...(playbook ? { ...inbox.moves, lent: lent.of, forget: lent.forget } : {}), unsettled: mcp.unsettled, settle: mcp.settle,
+    node, providers, disconnect, tick, start, clientId, ...(door ? { poppyExtension: structuredClone(door.extension) } : {}), send: inbox.send, replies: inbox.replies, ...(playbook ? { ...inbox.moves, lent: lent.of, forget: lent.forget } : {}), unsettled: mcp.unsettled, settle: mcp.settle,
     async connection(who) {
       const v = (await connections.ofAccount(who))?.value;
       return v ? { handle: v.handle, issuer: v.iss, scopes: v.scopes.filter(s => s !== "openid"), connectedAt: v.connectedAt, ...(proofs ? { approvalProof: !!v.approvalKey } : {}), suspended: suspendedNow(v, now()) ?? null } : null;

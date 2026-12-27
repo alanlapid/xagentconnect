@@ -52,7 +52,8 @@ before(async () => {
   const through = await startProxy(demo.ports.provider);
   const store = createMemoryStore({ now });
   dev = await startDev({ origin: SITE, port: 0, store, now, wait: ms => { quiet.push(ms); return new Promise(done => setTimeout(done, Math.min(ms, 5))); }, patience: 150, onError: () => {},
-    providers: { "https://provider.test": `http://127.0.0.1:${through}` } });
+    providers: { "https://provider.test": `http://127.0.0.1:${through}` },
+    offered: [{ name: "Demo agents", issuer: "https://provider.test" }] });
   dev.store = store; S = dev.browserOrigin;
   demo.transport.add(SITE, dev.port, "localhost");
   person = browser(); key = authenticator();
@@ -333,4 +334,47 @@ test("the provider starter kit: connect, write, and an approved action", { timeo
     assert.equal(site.shop.accounts.get(who).orders[1].holds, 1);
     assert.deepEqual(await site.agents.disconnect(who), { revoked: true });
   } finally { await site.close(); await provider.close(); }
+});
+
+// 6.6. The demo provider does not create accounts, so it is made to say it does, and the test turns the request
+// into the ordinary one before the browser takes it there: everything the site sends and checks is its own.
+test("a person without an agent chooses a provider and comes back connected", async () => {
+  clock += 2 * 3600_000; // past the hour the list is kept
+  await dev.agents.disconnect(account());
+  const says = async (req, body, forward) => {
+    const r = await forward();
+    return req.url === "/.well-known/openid-configuration" ? answer(200, { ...JSON.parse(r.body), prompt_values_supported: ["create"] }) : r;
+  };
+  const sent = [], watch = (req, body, forward) => { if (req.url === "/token") sent.push(new URLSearchParams(body)); return says(req, body, forward); };
+  const choose = () => post("/agent/connect", { provider: "https://provider.test" }, { headers: { stay: "1" } });
+  const asUsual = started => {
+    const u = new URL(started.headers.location);
+    u.searchParams.delete("prompt"); u.searchParams.set("login_hint", "alan@provider.test"); u.searchParams.set("resource", inbox);
+    return { headers: { location: u.href } };
+  };
+  const inbox = new URL((await begin()).headers.location).searchParams.get("resource");
+
+  assert.match((await choose()).text, /does not offer to create an agent/, "it does not say create");
+  assert.equal((await post("/agent/connect", { provider: "https://evil.example" })).status, 400, "not of the list");
+  clock += 61_000; fault = watch;
+  try {
+    assert.deepEqual(await dev.agents.providers(), [{ name: "Demo agents", issuer: "https://provider.test" }]);
+    assert.match((await home()).text, /<data value="https:\/\/provider\.test">Demo agents<\/data>/);
+    const started = await choose(), q = new URL(started.headers.location).searchParams;
+    assert.deepEqual([q.get("prompt"), q.get("resource"), q.get("login_hint"), q.get("scope")], ["create", null, null, "openid agent:inbox agent:act"]);
+    const page = await allow(await consent(asUsual(started)));
+    assert.match(page.text, /Your agent: <b>@alan@provider\.test<\/b>/);
+    assert.equal(sent.at(-1).get("resource"), null, "no resource in the exchange");
+
+    // an ID token that names an agent of somebody else's domain connects nothing
+    await dev.agents.disconnect(account());
+    const again = await consent(asUsual(await choose()));
+    fault = async (req, body, forward) => {
+      if (req.url !== "/token") return says(req, body, forward);
+      const r = await forward(), t = JSON.parse(r.body), [h, c] = t.id_token.split(".").slice(0, 2).map(x => JSON.parse(Buffer.from(x, "base64url")));
+      return answer(200, { ...t, id_token: signJwt(h, { ...c, agent_handle: "alan@elsewhere.test" }, saved().privateJwk) });
+    };
+    assert.match((await allow(again)).text, /does not match the provider you chose/);
+    assert.equal(await connection(), null);
+  } finally { fault = undefined; }
 });
