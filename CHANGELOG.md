@@ -6,6 +6,7 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 ### Changes of 27 December 2026
 
+- [Proposal 0008](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md): a draft for v0.2, open for comments until 10 January 2027. A site asks for exactly the data one task needs, and the person approves it once. Optional, text only, not implemented. Nothing in v0.1 changes.
 - New, in the repository: [site starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit), the website side of v0.1 for a Node server. A preview, not yet for production use: tried only against the local providers of this repository, with no independent review. Not on npm.
 
 ### Changes of 26 December 2026
