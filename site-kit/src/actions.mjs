@@ -33,7 +33,8 @@ export function actionProblems(actions) {
 }
 
 export function createActions({ store, connections, trust, now, clientId, url, actions, proofs, onError, patience = 25_000 }) {
-  const tools = actions.map(({ name, title, description, inputSchema }) => ({ name, ...(title ? { title } : {}), description, inputSchema }));
+  // Through JSON, so that what a proof is compared with is what was served.
+  const tools = JSON.parse(JSON.stringify(actions.map(({ name, title, description, inputSchema }) => ({ name, ...(title ? { title } : {}), description, inputSchema }))));
 
   /**
    * Whose call is this? { held, claims }, or null for every reason alike. The cheap checks come first, so that a token

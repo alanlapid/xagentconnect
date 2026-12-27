@@ -1,9 +1,8 @@
 // The OAuth client: starting a connection, coming back from the provider, refreshing and revoking (section 6).
 import { createHash, randomUUID } from "node:crypto";
-import { decodeJwt, providerKeys, random, sha256, signJwt, verifiedBy } from "./jose.mjs";
+import { decodeJwt, providerKeys, random, sha256, signJwt, thumbprint, verifiedBy } from "./jose.mjs";
 import { refuse, retryAfter, unavailable } from "./errors.mjs";
 import { approvalKeyOf } from "./proof.mjs";
-import { connectionId } from "./connections.mjs";
 
 const MINUTE = 60_000, DAY = 24 * 60 * MINUTE;
 export const SKEW = 30;
@@ -91,17 +90,26 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
       if (text(t.refresh_token)) await revoke(tokens);
       throw refuse("identity", "The provider's answer does not match the address you typed. Nothing was connected.", { status: 502, cause: e });
     }
-    // The key is taken here and nowhere else (0001, section 5). Required and missing: the connection cannot act.
+    // The key is taken here and nowhere else (0001, section 5). No key, no actions, when the site requires one, when the
+    // provider said it gives one (section 4), or when this account had one: a key never just goes away.
     const approvalKey = proofs && scopes.includes("agent:act") ? approvalKeyOf(who.claims, localOrigins) : null;
-    if (proofs === "required" && !approvalKey) scopes = scopes.filter(x => x !== "agent:act");
+    const before = proofs ? (await store.get("proofkey", sha256(account)))?.value.thumbprint : undefined;
+    if (proofs && !approvalKey && (proofs === "required" || tx.offersProofs || before)) scopes = scopes.filter(x => x !== "agent:act");
     const value = { ...(approvalKey ? { approvalKey } : {}), ...tokens, sub: who.claims.sub, account, handle: tx.handle, version: tx.version, inbox: tx.inbox, tenant: tx.tenant, scopes, access: t.access_token, pinned: who.keys,
       grant: random(12), connectedAt: now(), refreshedAt: now(), maintainAt: now() + 7 * DAY };
-    // For the site to know: a key that changed is a risk event (section 5). Not stored.
-    const before = (await connections.get(connectionId(value.iss, value.sub)))?.value ?? (await connections.ofAccount(account))?.value;
-    const keyChanged = !!before?.approvalKey && JSON.stringify(before.approvalKey.jwk) !== JSON.stringify(approvalKey?.jwk);
     let other; try { other = await connections.link(value); } catch (e) { await revoke(tokens); throw e; }
     // The new connection stands, and nothing accepts the other one any more: a failure here is not a failure to connect.
     if (other) try { await end(other); } catch (e) { onError(e, "replace"); }
+    // For the site to know: a key that changed is a risk event (section 5). It outlives a disconnection.
+    let keyChanged = false;
+    if (approvalKey) {
+      const mark = thumbprint(approvalKey.jwk), id = sha256(account);
+      keyChanged = !!before && before !== mark;
+      if (!await store.create("proofkey", id, { thumbprint: mark })) {
+        const held = await store.get("proofkey", id);
+        if (held) await store.replace("proofkey", id, held.version, { thumbprint: mark });
+      }
+    }
     return { ...value, keyChanged };
   }
 

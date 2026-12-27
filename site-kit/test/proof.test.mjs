@@ -17,8 +17,8 @@ const b64 = v => Buffer.from(v).toString("base64url"), sha = v => createHash("sh
 const freePort = () => new Promise(done => { const s = http.createServer().listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => done(port)); }); });
 const HOLD = { name: "hold_order", description: "Puts an order on hold.", inputSchema: { type: "object", properties: { order_id: { type: "string" } }, required: ["order_id"], additionalProperties: false } };
 
-async function withProvider(experimental, site, body) {
-  const shopPort = await freePort(), provider = await startKitProvider({ port: 0, shopPort, experimental }), me = browser(), ran = [];
+async function withProvider(experimental, site, body, more = {}) {
+  const shopPort = await freePort(), provider = await startKitProvider({ port: 0, shopPort, experimental, ...more }), me = browser(), ran = [];
   const shop = await startDev({ origin: "https://shop.test", port: shopPort, providers: { "https://provider.test": provider.browserOrigin }, experimental: site,
     actions: [{ ...HOLD, run: async (args, ctx) => { ran.push([args, ctx.approval]); return "Held."; } }] });
   try {
@@ -141,4 +141,14 @@ test("a key that cannot be trusted is not recorded", () => {
   for (const bad of [{ type: "other" }, { origin: "http://provider.test" }, { origin: "https://provider.test/" }, { rp_id: "evil.example" }, { rp_id: "" }, { credential_id: "not base64url!" }, { jwk: { ...good.jwk, d: "x" } }, { jwk: { ...good.jwk, x: "AA" } }, { jwk: { ...good.jwk, y: good.jwk.x } }])
     assert.equal(approvalKeyOf({ agent_approval_key: { ...good, ...bad } }), null, JSON.stringify(bad));
   assert.equal(approvalKeyOf({}), null);
+});
+
+test("requested: a provider that says it gives proofs and gives no key gets no actions", { timeout: 60_000 }, async () => {
+  const says = listener => (req, res) => {
+    if (req.url.includes("openid-configuration")) { const end = res.end.bind(res); res.end = body => { res.removeHeader("content-length"); return end(JSON.stringify({ ...JSON.parse(body), agent_approval_proofs_supported: ["webauthn-1"] })); }; }
+    return listener(req, res);
+  };
+  await withProvider({}, { approvalProofs: "requested" }, async w => {
+    assert.deepEqual((await w.shop.agents.connection(w.who)).scopes, ["agent:inbox"]);
+  }, { wrap: says });
 });

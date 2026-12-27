@@ -48,6 +48,8 @@ function problems(o) {
   need(o.after === undefined || isPath(o.after), "after: a path of your site");
   need(o.experimental === undefined || (o.experimental !== null && typeof o.experimental === "object" && Object.entries(o.experimental).every(([k, v]) => k === "playbook" ? typeof v === "boolean" : k === "approvalProofs" && [undefined, false, "requested", "required"].includes(v))), "experimental: true or false for playbook, \"requested\" or \"required\" for approvalProofs");
   need(!o.experimental?.approvalProofs || o.actions?.length > 0, "approvalProofs: it needs actions");
+  // A proof carries the whole definition and the arguments in 32 KB (0001, 6.1).
+  if (o.experimental?.approvalProofs && Array.isArray(o.actions)) for (const a of o.actions) need(Buffer.byteLength(JSON.stringify([a?.title, a?.description, a?.inputSchema]) ?? "") <= 20 * 1024, `approvalProofs: ${a?.name}: title, description and inputSchema are too long to be signed (20 KB at most)`);
   need(o.experimental?.playbook === true ? o.playbook !== undefined && o.actions?.length > 0 : o.playbook === undefined, "playbook: it goes with experimental.playbook: true, and it needs actions");
   if (o.playbook !== undefined) {
     const p = playbookProblem({ ...o.playbook, client_id: "" }, ""); need(!p, `playbook: ${p}`);
