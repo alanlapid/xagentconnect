@@ -299,3 +299,12 @@ test("0003: with more than 50 actions the notice asks about the latest 50, and t
     assert.match(e.say, /none of the actions it was asked about had run/); assert.equal(/latest 50 actions only/.test(e.say), n === 51);
   }
 });
+
+test("0004: the published receipt cases give the expected results", () => {
+  const v = JSON.parse(readFileSync(new URL("../../drafts/v0.2/vectors/receipt-cases.json", import.meta.url))), k = v.provider_knows;
+  const CHECK = { form: 1, signature: 1, parties: 2, approval: 2, time: 3, request: 4, evidence: 5 };
+  for (const { id, receipt, expected } of v.cases) {
+    const r = readReceipt(receipt, v.site_keys, { clientId: k.iss_expected, issuer: k.aud_expected, sub: k.sub, approvalId: k.approval_id, approvedAt: k.approved_at * 1000, bodies: k.request_bodies.map(b => sha256(b)), tool: k.tool, args: k.arguments, statement: k.statement_b64url, outcome: "sent" }, k.now * 1000);
+    assert.deepEqual(r.state === "invalid" ? { holds: false, failed_check: CHECK[r.why] } : { holds: true, same_tool_and_arguments: r.state === "valid", recipients_not_approved: r.recipients.filter(x => !x.approved).map(x => x.value), agrees_with_answer: !r.conflict }, expected, id);
+  }
+});
