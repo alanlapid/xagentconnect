@@ -2,7 +2,8 @@
 import { verifyEs256, signingKeys, decodeJwt, randomUUID, randomName, randomToken } from "./jwt.mjs";
 import { normalizeHandle } from "./handle.mjs";
 import { challenge, noPrivate, publicEs256 } from "./keys.mjs";
-import { context } from "./context.mjs";
+import { context, schema } from "./context.mjs";
+import { validate } from "./validate.mjs";
 import { runConnection } from "./live.mjs";
 
 /** The domain given with --provider, as an issuer. */
@@ -55,7 +56,14 @@ async function provider(c, input, options, found) {
     }
   } catch (e) { c.broke("4.1", "WebFinger is served", e); return; }
   if (!c.ok("4.1", "WebFinger is served", wf.status === 200 && wf.json, `status ${wf.status}`)) return;
-  c.shape("4.1", "WebFinger names exactly one issuer and one agent card", "webfinger", wf.json);
+  // 4.1: a link counts by its rel, whatever its href. The schema counts only links with an https href, so the
+  // second count is here; schemas/ of v0.1 stays as published.
+  const errors = validate(schema("webfinger"), wf.json);
+  const count = rel => (Array.isArray(wf.json.links) ? wf.json.links.filter(l => l?.rel === rel).length : 0);
+  const own = count("urn:agent-handle:rel:issuer");
+  for (const [rel, n] of [["agent-card", count("urn:agent-handle:rel:agent-card")], ["issuer", own || count("http://openid.net/specs/connect/1.0/issuer")]])
+    if (n > 1) errors.push(`$.links: ${n} ${rel} links, exactly one is allowed`);
+  c.ok("4.1", "WebFinger names exactly one issuer and one agent card", errors.length === 0, errors.slice(0, 4).join("; "));
   c.ok("4.1", "subject equals the requested resource", wf.json.subject === resource, `got ${wf.json.subject}`);
   c.ok("4.1", "Access-Control-Allow-Origin is sent", wf.headers.get("access-control-allow-origin") !== null, "header missing");
   await unknownHandles(c, host, !resource.startsWith("acct:"));

@@ -5,7 +5,7 @@ import { sseReader, sseResponse, isEventStream } from "./sse.mjs";
 import { safeFetch } from "./safe-fetch.mjs";
 import { resultId, withoutActions } from "./report.mjs";
 
-const schema = name => JSON.parse(readFileSync(new URL(`../../schemas/${name}.schema.json`, import.meta.url), "utf8"));
+export const schema = name => JSON.parse(readFileSync(new URL(`../../schemas/${name}.schema.json`, import.meta.url), "utf8"));
 const LIMIT = 256 * 1024;
 // Server-supplied text must not be able to drive the terminal or forge result lines.
 export const printable = v => String(v).slice(0, 400).replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, ch => `\\u{${ch.codePointAt(0).toString(16)}}`);
