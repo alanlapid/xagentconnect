@@ -145,7 +145,11 @@ test("a key that cannot be trusted is not recorded", () => {
 
 test("requested: a provider that says it gives proofs and gives no key gets no actions", { timeout: 60_000 }, async () => {
   const says = listener => (req, res) => {
-    if (req.url.includes("openid-configuration")) { const end = res.end.bind(res); res.end = body => { res.removeHeader("content-length"); return end(JSON.stringify({ ...JSON.parse(body), agent_approval_proofs_supported: ["webauthn-1"] })); }; }
+    if (req.url.includes("openid-configuration")) {
+      const head = res.writeHead.bind(res), end = res.end.bind(res); let status;
+      res.writeHead = code => { status = code; return res; };
+      res.end = body => { head(status, { "content-type": "application/json" }); return end(JSON.stringify({ ...JSON.parse(body), agent_approval_proofs_supported: ["webauthn-1"] })); };
+    }
     return listener(req, res);
   };
   await withProvider({}, { approvalProofs: "requested" }, async w => {

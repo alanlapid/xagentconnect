@@ -151,6 +151,8 @@ createSiteKit({ ..., actions, experimental: { approvalProofs: "required" } });
 | `"requested"` | every action needs a valid proof | actions work as in v0.1 |
 | left out | v0.1 | v0.1 |
 
+A provider that says it gives proofs, or gave a key for this person before, gets no actions on a connection without one.
+
 `run` gets `approval` in its second argument: `"webauthn-1"` if the passkey registered for this connection signed this action, or `"provider_statement"`. `connection(account).approvalProof` says whether a key is recorded. `onConnected` gets `approvalKeyChanged: true` when a new connection brought another key: tell the account holder by a way the provider does not control.
 
 **What it does not prove:** that the person saw what was signed, or that the key is theirs. A provider that is dishonest when the person connects can give a key of its own. Keep your own confirmation for what is irreversible or financial. Say "signed with the passkey registered for this connection", never "signed by the user".
