@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Proposal 0010, section 7.1. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "title": "The decision about a hold: header and claims, signed by the site or by the arbiter that its rules file names",
+  "type": "object",
+  "required": [
+    "header",
+    "claims"
+  ],
+  "properties": {
+    "header": {
+      "type": "object",
+      "required": [
+        "typ",
+        "alg",
+        "kid"
+      ],
+      "properties": {
+        "typ": {
+          "const": "agent-hold-decision+jwt"
+        },
+        "alg": {
+          "const": "ES256"
+        },
+        "kid": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "not": {
+        "required": [
+          "crit"
+        ]
+      }
+    },
+    "claims": {
+      "type": "object",
+      "required": [
+        "iss",
+        "aud",
+        "iat",
+        "jti",
+        "case_id",
+        "outcome",
+        "reason"
+      ],
+      "properties": {
+        "iss": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^https://[^/?#@]+/\\.well-known/agent-client/[^?#]+$"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^https://[^/?#@]+$"
+            }
+          ]
+        },
+        "aud": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^https://"
+        },
+        "sub": {
+          "type": "string",
+          "minLength": 1
+        },
+        "iat": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "jti": {
+          "type": "string",
+          "minLength": 1
+        },
+        "case_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]{16,100}$"
+        },
+        "outcome": {
+          "enum": [
+            "upheld",
+            "lifted"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^\\r\\n]*$"
+        }
+      }
+    }
+  }
+}

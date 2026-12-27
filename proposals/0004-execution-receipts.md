@@ -68,7 +68,7 @@ A JWT signed with one of the site's signing keys (v0.1, 5), with `typ` `agent-re
 - A destination that was handed over is not one that was reached. `done` for a message means that the site sent it, not that it arrived.
 - The site MUST NOT write that the owner approved, saw or signed anything. It does not know that (0001, 3; v0.1, 9).
 
-It travels in `result._meta` under `com.xagentconnect/receipt`, as a compact JWS of at most 64 KB. The site stores it with the result (v0.1, 8.3), so a repeat with the same `approval_id` gets the same receipt. `isError` is true with `not_done`, and false with `done` and `awaiting_confirmation`. An error answer has no receipt.
+It travels in `result._meta` under `com.xagentconnect/receipt`, as a compact JWS of at most 64 KB. It counts towards the 256 KB of the whole answer (v0.1, 8.4). If both do not fit, the site shortens the text of the result and keeps the receipt. The site stores it with the result (v0.1, 8.3), so a repeat with the same `approval_id` gets the same receipt. `isError` is true with `not_done`, and false with `done` and `awaiting_confirmation`. An error answer has no receipt.
 
 ## 5. What the provider checks
 
@@ -97,7 +97,29 @@ All text in a receipt is site text and is rendered inert (v0.1, 8.4). It MUST NO
 
 A provider that keeps receipts SHOULD let the owner download both halves: what was asked, the statement and signature of 0001 with the public key, the receipt, and **the site's public key as it was when checked**, because the site may retire it.
 
-A third party, such as a support desk or a mediator, gets the same file. It **MUST NOT** take the site's key from it: a key that comes with the file proves nothing, because anyone can make both. It fetches the keys from the site. If the site no longer publishes the key, the receipt is unconfirmed, so a site SHOULD keep retired public keys published for as long as its receipts are kept. It says that what ran is what the owner signed only if the receipt has `webauthn-1` and the SHA-256 of that very statement: any other signature in the file may have been made afterwards. The key of the passkey reached the site from the provider, so none of this shows that the key is the owner's. Only what a signature covers is evidence; the other members of the file are whatever its holder wrote. `provider-kit/bin/claim.mjs` is a prototype of such a reader.
+A third party, such as a support desk or a mediator, gets the same file. It **MUST NOT** take the site's key from it: a key that comes with the file proves nothing, because anyone can make both. It fetches the keys from the site. If the site no longer publishes the key, neither among those that sign nor as a retired one (section 6.1), the receipt is unconfirmed. It says that what ran is what the owner signed only if the receipt has `webauthn-1` and the SHA-256 of that very statement: any other signature in the file may have been made afterwards. The key of the passkey reached the site from the provider, so none of this shows that the key is the owner's. Only what a signature covers is evidence; the other members of the file are whatever its holder wrote. The dates in a receipt are what the site wrote: a reader shows them as the site's own clock, and says so if one lies in the future or before the owner's signature. `provider-kit/bin/claim.mjs` is a prototype of such a reader.
+
+### 6.1 Keys that no longer sign
+
+**A retired key MUST NOT stay in the site's JWK Set.** Every key there with `use` `sig` still signs for the site: a provider accepts an assertion, an acknowledgement or a receipt made with it (v0.1, 5). A `kid` "that is not used any more" does not tell it apart, and whoever finds the old private key could act as the site.
+
+A site that wants old receipts to be checkable publishes the public half in a document of its own, and names it in its client metadata:
+
+`"agent_retired_keys_url": "https://shop.example/.well-known/agent-client/retired-keys.json"`
+
+```json
+{
+  "client_id": "https://shop.example/.well-known/agent-client/client.json",
+  "retired_keys": [
+    { "key": { "kty": "EC", "crv": "P-256", "x": "...", "y": "...", "kid": "2026-1", "use": "sig", "alg": "ES256" }, "from": 1782864000, "until": 1798761600 } ]
+}
+```
+
+- The address follows the rules of `agent_events_url` ([proposal 0009](0009-doorbell.md), section 2). The document is `application/json`, at most 64 KB and 50 keys. `client_id` is that of the site. `from` and `until` are times in seconds: when the key signed.
+- **Only who reads a record uses it**, to check something that was signed in the past: a receipt here, a message of [proposal 0011](0011-signed-site-messages.md), a notice of [proposal 0010](0010-field-rules-and-holds.md). A provider MUST NOT accept anything new because of it: not an assertion, a receipt of a call it is making, an acknowledgement or a message.
+- Such a signature counts if its own `iat` is between `from` and `until`. The reader says that the key is retired, and that the site is the source of those times.
+- **A key that was stolen, or may have been, MUST NOT be in it.** Whoever has it can write any `iat`. What it signed can no longer be confirmed.
+- A site SHOULD keep a key there for as long as it keeps what the key signed.
 
 ## 7. What it proves, and what it does not
 
@@ -114,11 +136,11 @@ What it gives is a statement the site cannot later disown while its key stays pu
 
 ## 8. Compatibility, and what v0.2 would change
 
-Nothing in v0.1 changes. A side that does not know the `_meta` members ignores them. If accepted, v0.2 would add the members of section 3, the result member to 8.4, and answer question 5 of v0.1, 14. New identifiers: `agent_execution_receipts`, `agent_execution_receipts_supported`, `com.xagentconnect/receipt-request`, `com.xagentconnect/receipt` and `agent-receipt+jwt`.
+Nothing in v0.1 changes. A side that does not know the `_meta` members ignores them. If accepted, v0.2 would add the members of section 3, the result member to 8.4, and answer question 5 of v0.1, 14. New identifiers: `agent_execution_receipts`, `agent_execution_receipts_supported`, `com.xagentconnect/receipt-request`, `com.xagentconnect/receipt`, `agent-receipt+jwt` and `agent_retired_keys_url`.
 
 ## 9. Conformance cases
 
-All of these run in `npm test`, between the starter kit (`experimental.receipts`) and the site reference in [drafts/v0.2](../drafts/v0.2/README.md), both by the same author. An independent second implementation is still needed.
+All of these run in `npm test`, between the starter kit (`experimental.receipts`) and the site reference in [drafts/v0.2](../drafts/v0.2/README.md) or, from case 9, the website starter kit, all by the same author. An independent second implementation is still needed.
 
 | # | Case | Expected |
 |---|---|---|
@@ -130,6 +152,9 @@ All of these run in `npm test`, between the starter kit (`experimental.receipts`
 | 6 | Site's new key not published yet; site out of reach | not checked yet, then valid |
 | 7 | Site that promises receipts gives none | the owner is told |
 | 8 | Receipt not asked for | none is sent |
+| 9 | A receipt and a text that together pass 256 KB | the receipt arrives, with a shorter text; the call is not repeated |
+| 10 | A record whose receipt was signed by a key that is now retired; the same with an `iat` outside its time; the same key not listed | confirmed, and said to be retired; unconfirmed; unconfirmed |
+| 11 | A receipt dated in the future, or before the owner's signature | the reader says so |
 
 ## 10. Alternatives considered
 

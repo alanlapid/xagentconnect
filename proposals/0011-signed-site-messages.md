@@ -27,10 +27,13 @@ It proves what was signed. It does not prove that the content is true, that the 
 | Where | Member | Meaning |
 |---|---|---|
 | Provider metadata | `agent_message_proofs_supported` | `["message-1"]`: the provider checks and keeps these signatures. Absent means that it does not |
+| Client metadata | `agent_message_proofs` | `["message-1"]`: this site signs its moves. Absent means that it does not promise it |
 | `SendMessage`, `params.message.metadata` | `agent_message_proof` | a compact JWS, at most 4 KB |
 
-- **With a move.** On a connection made under version `0.2`, a site that sends an `agent_move` to a provider that lists `message-1` MUST add the proof, and that provider MUST refuse a move without a valid one (section 5).
-- **Without a move** a site MAY add it, on a connection of either version. A provider that knows it checks it; one that does not ignores it (v0.1, 2.1).
+- **With a move.** The proof is REQUIRED if three things hold: the connection was made under version `0.2`, the provider lists `message-1`, **and the site lists it too**. Then the site MUST add it to every message with an `agent_move`, and the provider MUST refuse a move without a valid one (section 5).
+- **If the site does not list it**, its moves work as [proposal 0007](0007-site-playbook.md) says. The provider keeps and shows them as **without proof**. So a provider can turn this on without breaking the sites that exist, and a site that lists it gets a protection: whoever steals its access token cannot send moves.
+- The provider uses what the site's metadata says when the message arrives, under the rules of v0.1, 5. A site that begins to sign adds the member after its code signs. One that stops takes it away first, and waits until the providers have read it.
+- **Without a move** a site MAY add it, on a connection of either version. A provider that knows it checks it; one that does not ignores it (v0.1, 2.1). Under 0.1 a proof never decides whether a message is taken (section 5).
 - A connection made under `0.1`, or a provider that does not list it, works as before. What a site sent there is **without proof**, and MUST be called that in any dispute.
 - A site needs a signing key: `private_key_jwt` (v0.1, 5), which a site with a playbook already has.
 
@@ -45,7 +48,7 @@ A JWS signed with ES256 and a key of the site's `jwks` or `jwks_uri` (v0.1, 5), 
   "sub": "pairwise-subject",
   "iat": 1798200000,
   "message_id": "0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44",
-  "content_sha256": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU"
+  "content_sha256": "ws-2i_Xgo6tLF1Lr8v029dubQnYJcFCNqnmA_PlHd5M"
 }
 ```
 
@@ -58,16 +61,25 @@ A JWS signed with ES256 and a key of the site's `jwks` or `jwks_uri` (v0.1, 5), 
 
 **The content** is a JSON object with the member `parts`, as in the message, and the member `agent_move`, as in its metadata, if there is one. It is written in the canonical form of [RFC 8785]. Elsewhere this project signs the bytes as they are sent (0001, 0004). That does not work here: the proof travels inside the request, and a provider stores a message as values and not as bytes. To keep the canonical form safe, a message with a proof MUST be I-JSON ([RFC 7493]): no duplicate keys, no lone surrogates, and integers within ±(2^53 - 1).
 
+The hash above is that of this content, which is also the first case of [the vectors](../drafts/v0.2/vectors/README.md):
+
+```json
+{ "parts": [ { "text": "Your table for two is held until Friday, 20:00. Café Ñandú" } ],
+  "agent_move": { "move": "inform", "category": "reservations", "subject": "R-20" } }
+```
+
 Nothing else of the message is covered. In particular, other members of `metadata` are not, and MUST NOT be shown as signed.
 
 ## 5. What the provider does
 
-It checks, in this order: `typ`, `alg` and no `crit`; `iss`, `aud` and `sub` against the connection of the access token; `message_id`; `content_sha256` against the message it received; an `iat` at most 5 minutes old and at most 30 seconds ahead; and the signature, with the keys of the site under the rules of v0.1, 5.
+**First, whether it has the message already.** If a message with that `messageId` came before on this grant and its `parts` and `agent_move` are the same values, it is a repeat (v0.1, 7.1): the provider returns the same Task, and does not look at the age of the proof. So an answer that was lost can be asked for again after an hour. A repeat MAY bring a new proof. If the first message had none, or the site signed again, the provider checks the new one as below and MAY keep it; if it does not hold, that changes nothing in the message it has.
 
-- **If a move comes without a proof or with a wrong one**, the provider answers `-32602` and stores nothing. The site can work all of this out by itself, so the answer says nothing about the owner. It MUST be the same whatever the owner allows, and MUST come before any look at the owner's choices.
-- **If an ordinary message comes with a wrong proof**, it is also `-32602`. A signature that does not hold is not the same as none.
-- If the provider cannot fetch the site's keys, it answers `503` with `Retry-After` (v0.1, 2.3). It MUST NOT accept the message as if it had been checked.
-- A repeated `messageId` is the same message (v0.1, 7.1). A repeat MAY bring a new proof with a new `iat`; its `content_sha256` MUST be that of the first. Another content under the same `messageId` is `-32602`.
+**Then the proof.** It checks, in this order: `typ`, `alg` and no `crit`; `iss`, `aud` and `sub` against the connection of the access token; `message_id`; `content_sha256` against the message it received; an `iat` at most 5 minutes old and at most 30 seconds ahead; and the signature, with the keys of the site under the rules of v0.1, 5.
+
+- **If a move that needs a proof (section 3) comes without one or with a wrong one**, the provider answers `-32602` and stores nothing. The site can work all of this out by itself, so the answer says nothing about the owner. It MUST be the same whatever the owner allows, and MUST come before any look at the owner's choices.
+- **If another message comes with a wrong proof** on a connection of 0.2, it is also `-32602`. A signature that does not hold is not the same as none. On a connection of 0.1 the message is taken, as v0.1, 7.1 asks for a well-formed one, and kept as without proof.
+- If the provider cannot fetch the site's keys, it answers `503` with `Retry-After` (v0.1, 2.3). It MUST NOT accept the message as if it had been checked. On a connection of 0.1 it takes the message and keeps it as without proof.
+- **Another content under the same `messageId`** is `-32602` on a connection of 0.2. On one of 0.1 it is what v0.1, 7.1 says: the same message, with the same Task, and the first content stays.
 - The provider keeps, with the message, the JWS, the public key it was checked with and the time of the check, for as long as it keeps the message or a case freezes it ([proposal 0010](0010-field-rules-and-holds.md)).
 - The proof MUST NOT be given to a model, and MUST NOT be shown to the owner as more than "signed by this site".
 
@@ -81,7 +93,9 @@ It checks, in this order: `typ`, `alg` and no `crit`; `iss`, `aud` and `sub` aga
 | The site sent nothing else | **No** |
 | The owner received, saw or accepted it | **No** |
 
-A site SHOULD keep the public part of a retired key published for 30 days, marked with `"use": "sig"` and a `kid` that it no longer uses to sign, so that a case can still be checked. A key that was stolen MUST be withdrawn at once: a proof with it proves nothing from then on.
+**After the site changed its key.** A retired key MUST NOT stay among the keys that sign, where every provider would still accept it. The site publishes its public half apart, under `agent_retired_keys_url` ([proposal 0004](0004-execution-receipts.md), section 6.1), for 30 days at least, so that a case can still be checked. Only a reader of old messages uses it. A key that was stolen MUST be withdrawn at once and MUST NOT be listed there: a proof with it proves nothing from then on.
+
+**Who signs, and who answers.** `iss` is who answers for the message: the site. The `kid` says which of its keys signed. A company that writes for the site and signs with a key of the site signs as the site, and the proof does not show that there was another. If a later version lets somebody sign under a name of their own, that proof will have another `typ`, so that nobody takes it for this one.
 
 ## 7. Security considerations
 
@@ -99,28 +113,31 @@ A site SHOULD keep the public part of a retired key published for 30 days, marke
 
 ## 8. Compatibility, and what v0.2 would change
 
-Nothing in v0.1 changes. If accepted, v0.2 would add the member of the provider metadata to v0.1, 4.2, the proof to 7.1, `-32602` for a wrong one to 7.4, and `agent-message+jwt` to 13. It would make the proof REQUIRED for a move where both sides speak it.
+Nothing in v0.1 changes. If accepted, v0.2 would add the member of the provider metadata to v0.1, 4.2, the proof to 7.1, `-32602` for a wrong one to 7.4, and `agent-message+jwt` to 13. It would add `agent_message_proofs` to 5, and make the proof REQUIRED for a move where both sides list it.
 
 ## 9. Conformance cases
 
-None of them runs anywhere yet.
+None of them runs anywhere yet. The [schema](../drafts/v0.2/schemas/message-proof.schema.json) of the proof and [vectors](../drafts/v0.2/vectors/README.md) for cases 1, 3 to 6, 10 and 11 are checked in `npm test`.
 
 | # | Case | Expected |
 |---|---|---|
-| 1 | A move with a good proof, on 0.2 | accepted, `agent_move_state` `received` |
-| 2 | A move without a proof, on 0.2, provider lists `message-1` | `-32602`, nothing stored; the same with the switch on and off |
+| 1 | A move with a good proof, on 0.2, both list `message-1` | accepted, `agent_move_state` `received` |
+| 2 | A move without a proof, on 0.2, both list `message-1` | `-32602`, nothing stored; the same with the switch on and off |
 | 3 | One changed character in `parts`; one changed value in `agent_move` | `-32602` |
 | 4 | Another `aud`, `sub`, `iss` or `message_id` | `-32602` |
 | 5 | Signed by a key that the site does not publish; by the provider's own key; `alg` `none`; with `crit` | `-32602` |
 | 6 | `typ` of a client assertion, a receipt or a call token | `-32602`; and an `agent-message+jwt` is refused wherever those are expected |
 | 7 | `iat` 6 minutes old, or 1 minute ahead | `-32602` |
-| 8 | The same message again with a new proof | the same Task |
-| 9 | The same `messageId` with other content and a good proof of it | `-32602`; the first message stays as it was |
+| 8 | The same message again, with a new proof; with the first proof, an hour later | the same Task, both times |
+| 9 | The same `messageId` with other content and a good proof of it | on 0.2 `-32602`, on 0.1 the first Task; the first message stays as it was |
 | 10 | The same content with its keys in another order and other spaces | accepted: the canonical form is the same |
 | 11 | A duplicate key, a lone surrogate, an integer of 2^53 | `-32602` |
 | 12 | The site's keys out of reach | `503` with `Retry-After`; nothing stored |
 | 13 | A move with a good proof on a connection of 0.1 | an ordinary message, with the ordinary answer: the proof does not turn anything on |
 | 14 | The key was withdrawn as stolen after the message | the message stays; its proof is shown as not usable |
+| 15 | A move without a proof, on 0.2; the provider lists `message-1` and the site does not | accepted, and kept as without proof |
+| 16 | An ordinary message with a wrong proof, on 0.1 | accepted, and kept as without proof |
+| 17 | A new message signed by a key that is only in the site's list of retired keys | `-32602` |
 
 ## 10. Open questions
 

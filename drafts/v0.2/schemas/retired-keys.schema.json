@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Proposal 0004, section 6.1. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "title": "The keys that a site signed with before, and from when to when",
+  "type": "object",
+  "required": [
+    "client_id",
+    "retired_keys"
+  ],
+  "properties": {
+    "client_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^https://[^/?#@]+/\\.well-known/agent-client/[^?#]+$"
+    },
+    "retired_keys": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "from",
+          "until"
+        ],
+        "properties": {
+          "key": {
+            "type": "object",
+            "required": [
+              "kty",
+              "crv",
+              "x",
+              "y",
+              "kid"
+            ],
+            "properties": {
+              "kty": {
+                "const": "EC"
+              },
+              "crv": {
+                "const": "P-256"
+              },
+              "x": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{43}$"
+              },
+              "y": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{43}$"
+              },
+              "kid": {
+                "type": "string",
+                "minLength": 1
+              },
+              "use": {
+                "const": "sig"
+              },
+              "alg": {
+                "const": "ES256"
+              }
+            },
+            "not": {
+              "required": [
+                "d"
+              ]
+            }
+          },
+          "from": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "until": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    }
+  }
+}

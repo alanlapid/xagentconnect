@@ -1,0 +1,79 @@
+# Proposal 0013: what version 0.2 is
+
+**Status:** proposal for v0.2, a draft for comments. Nothing here changes v0.1. Both starter kits implement it.
+
+**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). The closing date and the issue are added when it is published.
+
+**Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.
+
+Section numbers written as "v0.1, 7.2" are those of [v0.1](../spec/xagentconnect-v0.1.md); the others are of this text. Capitalised key words apply only to implementations that adopt this proposal.
+
+## 1. In one sentence
+
+**Version 0.2 is v0.1, every rule of it, plus optional modules.** Each module is one proposal. A connection made under 0.2 in which no module is used behaves as one of v0.1.
+
+The number exists for one reason: some modules allow what v0.1 forbids. A side that agreed to v0.1 has not agreed to that. So those modules work only on a connection that both sides made under 0.2 (v0.1, 2.1).
+
+## 2. The modules
+
+| Proposal | What it adds | Needs a connection of 0.2? | The rule of v0.1 that it relaxes |
+|---|---|---|---|
+| [0001](0001-verifiable-owner-approval.md) | The owner's passkey signs the call for the site | No | none |
+| [0002](0002-standing-permissions.md) | Standing permissions to reply | **Yes** | 7.2: each reply is authorized by the owner |
+| [0003](0003-revocation-acknowledgement.md) | The site acknowledges the end of a connection | No | none |
+| [0004](0004-execution-receipts.md) | The site signs what it ran | No | none |
+| [0005](0005-agent-started-proposals.md) | An agent of the owner asks for a proposal | **Yes** | 8.2, rule 7: who may originate a proposal |
+| [0007](0007-site-playbook.md) | A site starts something, from its playbook | **Yes** | 8.2, rule 7 |
+| [0009](0009-doorbell.md) | The provider rings the site | **Yes** | 7.2: how often a site may ask |
+| [0010](0010-field-rules-and-holds.md) | Published rules, holds and appeals | No | none |
+| [0011](0011-signed-site-messages.md) | The site signs its messages | For a duty to sign, yes | 7.1: a well-formed message is accepted |
+| [0012](0012-door-without-button.md) | A public file that leads to the button | No | none |
+
+- **0.2 alone obliges to nothing.** Speaking it is not a promise of any module.
+- **Each module is agreed by its own members**, on both sides: what the proposal says about the client metadata and the provider metadata. The version says that a module *may* work. The members say that it *does*. Both are needed.
+- A module that relaxes a rule MUST NOT work on a connection of 0.1, or of a version that the implementation does not know. An implementation asks "may this module work under this version?" for each module, and not "is this the newest version?".
+- A module that relaxes no rule works under 0.1 and 0.2 alike.
+
+## 3. Announcing it
+
+- A side SHOULD announce `0.2` only when a module that needs it is on. The announcement costs something: once both sides announce it, every new connection is made under it, and a draft can still change.
+- A side that announces `0.2` MUST go on announcing `0.1`.
+- The highest version in common is used (v0.1, 2.1), and it belongs to the connection. Turning a module on later does not change the connections that exist: **the person has to connect that site again.**
+- When the text of 0.2 is final and differs from what a side implemented, that side MUST ask for the connections made under the draft to be made again, or go on treating them as the draft it knows.
+
+**The order of a deployment.** A site that turns a module on before its provider speaks 0.2 cannot use it. This order avoids it:
+
+1. the provider: it announces `0.2`, turns the modules on, and reads `agent_events_url` (0009);
+2. the sites;
+3. the people: each connects that site again when they want what is new. Until then everything of v0.1 works as before.
+
+## 4. Both sides must know the same version
+
+The version travels in the address that the person opens (`agent_profile_version`, v0.1, 6.1). Somebody in between can change it, and nothing in v0.1 tells the site. Then the provider would record 0.1 and the site 0.2.
+
+- A provider that made the connection under a version other than `0.1` MUST put `agent_profile_version`, with that version, in the ID token. On a connection of `0.1` it leaves the claim out, as v0.1 does, or gives `"0.1"`.
+- A site MUST compare it with the version it asked for. An ID token without the claim means `0.1`. If they differ, it MUST NOT connect, and it SHOULD revoke the tokens.
+
+The ID token is signed and bound to this request by its `nonce`, so whoever changed the address cannot change it too.
+
+## 5. Names
+
+v0.1 keeps the name of the project out of its identifiers. A few modules use a key under `com.xagentconnect/`, or `xagentconnect.com/door`. That is a written exception: MCP asks that a key in `_meta` begins with a domain name that its author holds, and the Personal Agent Protocol asks the same of an extension. Everything that this project names by itself stays without it: `agent_…` members, `agent-…+jwt` types, `urn:agent-handle:` and addresses under `/.well-known/agent-client/`.
+
+## 6. Known limits
+
+- **A site can see that an approved action changed.** v0.1, 8.1 has the provider read the site's list of actions just before it sends an approved call. A site that offers an action, takes it off the list and is then asked for the list, but gets no call, can work out that the owner approved. It learns nothing if the owner refuses or does not answer. This follows from v0.1, and no module removes it. A provider that also read the list at other times, for no reason that the owner gave, would hide it; whether that is worth the requests is open.
+- **A site can learn whether a visitor owns an address, if the visitor helps.** v0.1, 6.3 has the provider refuse a request that names an agent of somebody else, with `access_denied`. A provider SHOULD show a page of its own first and return only when the visitor chooses to, so that a site cannot try addresses without being seen. It cannot hide the difference from a visitor who goes back.
+- **A provider can ring for nothing.** 0009, section 5 lets a site put a limit on it. A ring costs the site one check of a signature.
+
+## 7. Conformance cases
+
+| # | Case | Expected |
+|---|---|---|
+| 1 | Neither side has a module that needs 0.2 | both announce `0.1`, and the ID token is that of v0.1 |
+| 2 | One side has one | the connection is made under 0.1, and the module does not work |
+| 3 | Both have one | the connection is made under 0.2, and the ID token says so |
+| 4 | `agent_profile_version` changed on the way, down or up | the site refuses the connection and revokes the tokens |
+| 5 | A module that needs 0.2, on a connection of 0.1 or of an unknown version | it does not work |
+
+All of them run in `npm test`, between the two starter kits, both by the same author. The checker looks at case 3 with `--profile-version 0.2`.

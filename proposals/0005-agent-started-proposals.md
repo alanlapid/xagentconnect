@@ -83,6 +83,33 @@ No text from the agent is stored with the proposal or shown to the owner: no rea
 
 A starting agent is not the proposing model of v0.1, 8.2 rule 7, which stays as it is: isolated, with one site's data and no other capability. A tool result MUST NOT start a proposal (v0.1, 8.4), and the provider MUST NOT call a starting agent because of one.
 
+### 6.1 Who signs, and who answers for it
+
+A starting agent has a key or a credential of its own, and is not the owner. So two parties can stand behind one request, and both have to be named:
+
+| | Who | What it means |
+|---|---|---|
+| **Signs** | the starting agent, or a device or a program | "this came from me" |
+| **Answers** | the person or the organisation that let it | "it may ask, within what I allowed" |
+
+- A provider that records a request keeps both, and never writes one in the place of the other. The approval of section 7 is the owner's alone, whoever asked.
+- A provider that takes **signed** requests uses a type of its own, `agent-proposal-request+jwt`. In it `iss` is the party that signs, `responsible` is the party that answers, and both are REQUIRED. `iss` can be the same as `responsible`. The key belongs to `iss`, and the provider learned it when the owner connected the agent, never from the request.
+- It MUST NOT be accepted anywhere else, and no other token is accepted as one: not a call token, a client assertion, or a receipt.
+
+```json
+{
+  "iss": "urn:example:agent:coordinator-7",
+  "responsible": "owner-1",
+  "aud": "https://provider.example",
+  "iat": 1798200000,
+  "exp": 1798200060,
+  "jti": "unique",
+  "request": { "action_ref": "act_7Qm1", "values": { "plan": "monthly", "seats": 3 }, "request_id": "r-0042" }
+}
+```
+
+**A call without an approval of its own will need another type too.** Nothing here allows one. If a later proposal lets somebody act under a mandate, so that the owner signs once and a machine signs each call, the site has to be able to tell that call from one that the owner approved. A new optional member in `agent-call+jwt` (v0.1, 8.3) would not do it: a site that does not know a member ignores it (v0.1, 2.1), and would take the call for an approved one. So such a call MUST have another `typ`, which a site that does not know it refuses.
+
 ## 7. Approval
 
 Everything in v0.1, 8.2 applies. In addition:
@@ -145,7 +172,7 @@ Nothing changes on the wire between provider and site, so sites need no change. 
 - v0.1, 10: add the threats of section 9 and extend "Approval fatigue" and "Prompt injection";
 - v0.1, 12.1: add a line for providers that offer this.
 
-It adds no identifier to section 13.
+It adds one identifier to section 13, `agent-proposal-request+jwt`, for providers that take signed requests.
 
 ## 11. Conformance cases
 
@@ -163,6 +190,8 @@ None of these is implemented. They would be provider tests: most need a test sta
 | 8 | Tool definition changes | entry gone, pending proposal cancelled |
 | 9 | Each limit of section 8, reached; the cap of rule 8 full when the owner types | refused or paused; the owner's proposal is created |
 | 10 | A standing permission exists for the connection | the proposal still waits for approval |
+| 11 | A signed request without `responsible`, with one that did not connect that agent, or signed by a key that is not that of `iss` | refused |
+| 12 | An `agent-proposal-request+jwt` sent to a site as a call token, and a call token sent to the provider as a request | refused |
 
 ## 12. Open questions
 

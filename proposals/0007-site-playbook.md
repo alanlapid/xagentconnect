@@ -162,7 +162,7 @@ A question or a proposal is one **revision** of an **operation**, within one gra
 - A higher revision replaces the pending one. A revision that is not higher than the last one seen is not prepared.
 - **An approval is for one revision and one option.** It never carries over: a confirmation begun on an older revision is void.
 - A newer question, or a newer proposal, about the same `subject` replaces the older one of the same move, whatever its `operation_id`.
-- Once the owner decided or it expired, the operation is over. No later revision is prepared.
+- Once the owner decided or it expired, the operation is over. No later revision is prepared. The provider remembers that for at least 30 days, and nothing else that the site sends, such as many withdrawals, makes it forget sooner.
 - `withdraw` ends the operation with all its revisions, also one that arrives later. It works whether or not anything is on, and cannot undo what the owner already approved.
 - What was replaced or withdrawn is cancelled, says so to the owner, and does not count as refused.
 
@@ -242,7 +242,7 @@ The limits of v0.1, 7.1 on messages apply as well. A proposal of a site MUST NOT
 | A site asks or proposes what the owner would not want | **No** | This is the main new risk. The screen says who asks and shows every value. **A person can still approve without reading** |
 | Three options that are all bad for the owner | **No** | "None" is always there and has no cost at the provider. `site_decides` is the site's own word |
 | Approval fatigue | **Limited** | Few, with an end, no bulk approval, off after three refusals |
-| Site learning what the owner allows, saw or refused | **Limited** | Same answer in every case. An approved call or a lent datum tells what it tells |
+| Site learning what the owner allows, saw or refused | **Limited** | Same answer in every case. An approved call or a lent datum tells what it tells. A site that takes an option off its list after it proposed it can work out that the owner approved, from the look at the list that v0.1, 8.1 asks for just before the call ([proposal 0013](0013-version-0.2.md), section 6) |
 | A site keeps or passes on what was lent | **No** | It is a duty, and a copy cannot be detected. The owner can give less, or nothing |
 | A site asks for a secret under a harmless label | **Partly** | The screen warns. A provider SHOULD refuse sites that do it |
 | A false objective, purpose or reason | **No** | Shown as the site's claim |

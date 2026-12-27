@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Proposal 0005, section 6.1. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "title": "A signed request of a starting agent: header and claims of an agent-proposal-request+jwt",
+  "type": "object",
+  "required": [
+    "header",
+    "claims"
+  ],
+  "properties": {
+    "header": {
+      "type": "object",
+      "required": [
+        "typ",
+        "alg",
+        "kid"
+      ],
+      "properties": {
+        "typ": {
+          "const": "agent-proposal-request+jwt"
+        },
+        "alg": {
+          "const": "ES256"
+        },
+        "kid": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "not": {
+        "required": [
+          "crit"
+        ]
+      }
+    },
+    "claims": {
+      "type": "object",
+      "required": [
+        "iss",
+        "responsible",
+        "aud",
+        "iat",
+        "exp",
+        "jti",
+        "request"
+      ],
+      "properties": {
+        "iss": {
+          "type": "string",
+          "minLength": 1
+        },
+        "responsible": {
+          "type": "string",
+          "minLength": 1
+        },
+        "aud": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^https://"
+        },
+        "iat": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "exp": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "jti": {
+          "type": "string",
+          "minLength": 1
+        },
+        "request": {
+          "type": "object",
+          "required": [
+            "action_ref",
+            "values",
+            "request_id"
+          ],
+          "properties": {
+            "action_ref": {
+              "type": "string",
+              "minLength": 1
+            },
+            "values": {
+              "type": "object"
+            },
+            "request_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}
