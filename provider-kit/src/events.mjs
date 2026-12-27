@@ -29,7 +29,7 @@ export function createEvents({ store, now, issuer, path, limit, onEvent, onError
         if (!await limit(`notice:${event.connectionId}`, 1, QUIET)) { if (!await limit(`notices:${event.connectionId}`, 1, QUIET)) return; event = { ...rest, more: true }; at += QUIET; }
       }
       const id = random(18);
-      await queue.add(id, { attempt: 1, event: { id, at: new Date(now()).toISOString(), url: `${issuer}${path}/${event.messageId ? `messages/${event.messageId}` : event.proposalId ? `proposals/${event.proposalId}` : ""}`, ...event } }, at);
+      await queue.add(id, { attempt: 1, event: { id, at: new Date(now()).toISOString(), url: `${issuer}${path}/${event.messageId ? `messages/${event.messageId}` : event.proposalId ? `proposals/${event.proposalId}` : event.askId ? `asks/${event.askId}` : ""}`, ...event } }, at);
       if (at <= now()) queue.run(id).catch(e => onError(e, "onEvent")); // not waited for: tick() does it if this process stops
     } catch (e) { onError(e, "onEvent"); }
   }

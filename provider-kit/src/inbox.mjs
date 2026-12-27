@@ -3,13 +3,13 @@ import { random, sha256 } from "./jose.mjs";
 import { refuse } from "./sites.mjs";
 import { storable } from "./store.mjs";
 import { depth } from "./schema.mjs";
-import { readProposed, TAKEN } from "./site-proposals.mjs";
+import { readMove, STATE } from "./moves.mjs";
 
 const DAY = 24 * 3600_000, MAX_BODY = 256 * 1024, MAX_TEXT = 20_000;
 const OTHER_A2A = ["SendStreamingMessage", "SubscribeToTask", "ListTasks", "CancelTask", "GetExtendedAgentCard"];
 const PUSH = /^(Create|Get|List|Delete)TaskPushNotificationConfigs?$/;
 
-export function createInbox({ path, store, now, connections, pages, respond, limit, limits, replyDays, keepDays, resourceMetadata, verify, emit, draft, csrf, standing, siteAsks, siteAsked }) {
+export function createInbox({ path, store, now, connections, pages, respond, limit, limits, replyDays, keepDays, resourceMetadata, verify, emit, draft, csrf, standing, siteMoves, siteAsked, lentOf }) {
   const taskOptions = t => ({ group: t.ownerId, expiresAt: t.until + keepDays * DAY });
   const open = t => t.until > now();
 
@@ -47,8 +47,8 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
     if (parts.some(x => x.data !== undefined && depth(x.data, 33) > 32)) return error(-32602, "The data of a message may have 32 levels");
     const text = parts.map(x => typeof x.text === "string" ? x.text : JSON.stringify(x.data, null, 2)).join("\n\n");
     if ([...text].length > MAX_TEXT) return error(-32602, `A message may have ${MAX_TEXT} characters`);
-    // An action the site proposes (0007). Without the option the member is unknown, and ignored like any other.
-    let proposed; if (siteAsks) try { proposed = readProposed(msg, body, c.act); } catch (e) { return error(-32602, e.message); }
+    // A move of the site's playbook (0007). Without the option the member is unknown, and ignored like any other.
+    let what; if (siteMoves) try { what = readMove(msg, body, c.act); } catch (e) { return error(-32602, e.message); }
     // The id comes from the messageId, so the same message can only ever be one task, also when it arrives twice at once.
     const id = sha256(`${c.thread}\n${msg.messageId}`), again = await store.get("task", id);
     if (again) return answer({ result: { task: await seen(id, again.value) } });
@@ -56,20 +56,26 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
     // No grant and no registrable domain gets more than half of it (7.1).
     for (const [key, max] of [[`send:${connectionId}`, limits.perConnection], [`send:${c.domain}:${c.ownerId}`, limits.perOwner / 2], [`send:${c.domain}`, limits.perDomain], [`send:${c.ownerId}`, limits.perOwner]])
       if (!await limit(key, max)) return respond.empty(429, { "retry-after": "60" });
-    const t = { connection: connectionId, ownerId: c.ownerId, thread: c.thread, host: c.host, clientId: c.clientId, at: now(), until: now() + replyDays * DAY, text, replies: [], ...(proposed ? { proposed: true } : {}) };
+    const t = { connection: connectionId, ownerId: c.ownerId, thread: c.thread, host: c.host, clientId: c.clientId, at: now(), until: now() + replyDays * DAY, text, replies: [], ...(what ? { move: what.move } : {}) };
     if (!await store.create("task", id, t, taskOptions(t))) return answer({ result: { task: await seen(id, (await store.get("task", id)).value) } });
     // Queued before the site is answered. The decision itself is not waited for.
-    await standing?.received(id, t, text, !!proposed || parts.some(x => x.data !== undefined));
-    if (proposed) await siteAsks(id, { connection: connectionId, grantId, at: t.at }, proposed);
-    await emit({ type: "message", ownerId: c.ownerId, connectionId, messageId: id });
+    await standing?.received(id, t, text, !!what || parts.some(x => x.data !== undefined));
+    // What a site starts disturbs nobody unless the owner turned that move on: siteMoves decides, after the answer.
+    if (what) await siteMoves(id, { connection: connectionId, grantId, at: t.at }, what);
+    else await emit({ type: "message", ownerId: c.ownerId, connectionId, messageId: id });
     return answer({ result: { task: view(id, t) } });
   }
 
   /** What the site sees. It never learns whether the owner read, ignored or refused something (7.2). */
-  const view = (id, t) => ({ id, status: { state: open(t) ? "TASK_STATE_WORKING" : "TASK_STATE_COMPLETED" }, metadata: { agent_reply_until: new Date(t.until).toISOString(), ...(t.proposed && siteAsks ? { [TAKEN]: "received" } : {}) },
+  const view = (id, t) => ({ id, status: { state: open(t) ? "TASK_STATE_WORKING" : "TASK_STATE_COMPLETED" }, metadata: { agent_reply_until: new Date(t.until).toISOString(), ...(t.move && siteMoves ? { [STATE]: "received" } : {}) },
     ...(t.replies.length ? { artifacts: t.replies.map(r => ({ artifactId: r.id, parts: [{ text: r.text }], ...(r.ai ? { metadata: { agent_ai_generated: true } } : {}) })) } : {}) });
 
-  const seen = async (id, t) => standing ? standing.view(id, t, view(id, t)) : view(id, t);
+  const seen = async (id, t) => {
+    const v = standing ? await standing.view(id, t, view(id, t)) : view(id, t);
+    if (t.move !== "ask" || !lentOf) return v;
+    const lent = await lentOf((await siteAsked(id))?.item); // what the owner lent, while it is lent
+    return lent.length ? { ...v, artifacts: [...(v.artifacts ?? []), ...lent] } : v;
+  };
 
   // --- the owner's side ------------------------------------------------------------------------------
   async function mine(owner, id) {
@@ -79,7 +85,7 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
     return { t, version: held.version, c, open: open(t) && connections.live(c) && c.thread === t.thread };
   }
   const answered = async (id, t) => { const s = await standing?.replyOf(id, t); return s ? [s, ...t.replies] : t.replies; };
-  const page = async (owner, id) => { const { t, open } = await mine(owner, id); return respond.page(pages.message({ id, siteHost: t.host, at: t.at, text: t.text, replies: await answered(id, t), open, draft: t.draft, csrf: csrf(owner), asked: t.proposed && siteAsked ? await siteAsked(id) ?? {} : undefined, connection: t.connection, canDraft: open && !!draft && !t.draft })); };
+  const page = async (owner, id) => { const { t, open } = await mine(owner, id); return respond.page(pages.message({ id, siteHost: t.host, at: t.at, text: t.text, replies: await answered(id, t), open, draft: t.draft, csrf: csrf(owner), asked: t.move && siteAsked ? { move: t.move, ...await siteAsked(id) } : undefined, connection: t.connection, canDraft: open && !!draft && !t.draft })); };
   const cleanReply = text => { const v = storable(String(text ?? "").replace(/\r\n?/g, "\n")); if (!v.trim() || [...v].length > 10_000) throw refuse(400, "A reply needs some text, and at most 10,000 characters."); return v; };
   /** Written with AI: there is a draft, the form was filled with one, or the text is that of an earlier one. */
   const isAi = (t, form, reply) => !!t.draft || form.get("ai") === "1" || !!t.drafts?.includes(sha256(reply.trim()));

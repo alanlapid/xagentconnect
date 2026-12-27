@@ -33,7 +33,7 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - Checker, WebFinger (4.1): agent-card and issuer links are counted by `rel`. The schemas of v0.1 did not change.
 - New, in the repository: [site starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit), the website side of v0.1 for a Node server. A preview, not yet for production use: tried only against the local providers of this repository, with no independent review. Not on npm.
 
-- New draft for v0.2, optional and off by default: [Proposal 0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-proposed-actions.md), actions proposed by a site. The owner allows it for one site, and approves each action with the passkey. In the code of both starter kits in the repository with `experimental.siteProposals`; not yet in the npm package. Nothing in v0.1 changes.
+- New draft for v0.2, optional and off by default: [Proposal 0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md), the playbook of a site. A site declares what it may start: inform, ask for one datum, propose 2 or 3 of its actions, withdraw. The owner turns each one on, and approves each action and each datum with the passkey. With a template for reservations. In the code of both starter kits in the repository with `experimental.playbook`; not yet in the npm package. Nothing in v0.1 changes.
 
 ### Changes of 26 December 2026
 

@@ -43,6 +43,7 @@ export function createSites({ store, fetch, now, limit, onError, issuer, registr
       mcpUrl: keyed ? held.metadata.agent_actions_mcp_url : undefined, // actions need private_key_jwt
       // Proposals 0001, 0003 and 0004. A value that is not usable counts as absent, so that it cannot break a v0.1 connection.
       approvalProof: keyed && ["requested", "required"].includes(held.metadata.agent_approval_proof), receipts: keyed && [].concat(held.metadata.agent_execution_receipts ?? []).includes("execution-1"),
+      playbookUrl: keyed && ownAddress(u, held.metadata.agent_playbook_url) ? held.metadata.agent_playbook_url : undefined, // proposal 0007
       revocationUrl: keyed && ownAddress(u, held.metadata.agent_revocation_url) ? held.metadata.agent_revocation_url : undefined };
   };
 

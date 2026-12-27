@@ -14,6 +14,8 @@ export const same = (a, b) => {
   if (isObject(a)) { const k = Object.keys(a); return k.length === Object.keys(b).length && k.every(x => Object.hasOwn(b, x) && same(a[x], b[x])); }
   return a === b;
 };
+/** The same text for the same JSON value, whatever the order of its members. */
+export const stable = v => Array.isArray(v) ? `[${v.map(stable)}]` : v !== null && typeof v === "object" ? `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${stable(v[k])}`)}}` : JSON.stringify(v);
 const TYPES = ["null", "boolean", "object", "array", "number", "string", "integer"];
 
 function pointer(root, ref) {

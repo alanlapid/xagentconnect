@@ -10,6 +10,8 @@ import { createTrust } from "./trust.mjs";
 import { createOAuth } from "./oauth.mjs";
 import { createInbox } from "./inbox.mjs";
 import { actionProblems, createActions } from "./actions.mjs";
+import { createLent } from "./lent.mjs";
+import { known, playbookProblem } from "./playbook.mjs";
 import { SiteKitError, refuse, unavailable } from "./errors.mjs";
 
 export { ActionRefused } from "./actions.mjs";
@@ -44,8 +46,12 @@ function problems(o) {
   need(o.mcpPath === undefined || (isPath(o.mcpPath) && !o.mcpPath.startsWith("/agent/")), "mcpPath: a path of your site, for example /mcp");
   need(o.fetch === undefined || typeof o.fetch === "function", "fetch: a function with the interface and the rules of safeFetch");
   need(o.after === undefined || isPath(o.after), "after: a path of your site");
-  need(o.experimental === undefined || (o.experimental !== null && typeof o.experimental === "object" && Object.entries(o.experimental).every(([k, v]) => k === "siteProposals" && typeof v === "boolean")), "experimental: true or false for siteProposals");
-  need(o.experimental?.siteProposals !== true || o.actions?.length > 0, "experimental.siteProposals: it needs actions");
+  need(o.experimental === undefined || (o.experimental !== null && typeof o.experimental === "object" && Object.entries(o.experimental).every(([k, v]) => k === "playbook" && typeof v === "boolean")), "experimental: true or false for playbook");
+  need(o.experimental?.playbook === true ? o.playbook !== undefined && o.actions?.length > 0 : o.playbook === undefined, "playbook: it goes with experimental.playbook: true, and it needs actions");
+  if (o.playbook !== undefined) {
+    const p = playbookProblem({ ...o.playbook, client_id: "" }, ""); need(!p, `playbook: ${p}`);
+    if (!p) for (const t of known(o.playbook).flatMap(e => e.tools ?? [])) need(Array.isArray(o.actions) && o.actions.some(a => a?.name === t), `playbook: ${t} is not one of your actions`);
+  }
   if (o.actions !== undefined) list.push(...actionProblems(o.actions));
   // Safe unless you say otherwise: a server that forgot to set NODE_ENV is still a real one.
   const trying = o.development === true && process.env.NODE_ENV !== "production", only = "only with development: true, and never in production";
@@ -62,7 +68,7 @@ function problems(o) {
  *   node(req, res, next)     serves the kit's addresses, for node:http and Express. Without next, true if it answered
  *   connection(account)      { handle, issuer, scopes, connectedAt, suspended } or null
  *   send, replies            messages to the agent
- *   propose                  asks the owner to approve one of your actions. Only with experimental.siteProposals
+ *   inform, ask, propose, withdraw, lent, forget   the moves of your playbook. Only with experimental.playbook
  *   disconnect(account)      ends the connection here and at the provider
  *   unsettled, settle        actions whose outcome nobody recorded
  *   tick(), start()          keeps idle connections alive
@@ -70,11 +76,11 @@ function problems(o) {
 export function createSiteKit(options) {
   const wrong = problems(options ?? {});
   if (wrong.length) throw new Error(`The site is not configured:\n${wrong.map(w => `  - ${w}`).join("\n")}`);
-  const { origin, name, keys: { keys }, store, account, actions = [], mcpPath = "/mcp", after = "/", local, now = Date.now, wait = ms => new Promise(done => setTimeout(done, ms)), onConnected, page,
+  const { origin, name, keys: { keys }, store, account, actions = [], mcpPath = "/mcp", after = "/", local, playbook, now = Date.now, wait = ms => new Promise(done => setTimeout(done, ms)), onConnected, page,
     onError = (e, where) => console.error(`[xagentconnect] ${where}: ${e.message}`) } = options;
   const clientId = `${origin}/.well-known/agent-client/client.json`, redirectUri = `${origin}/agent/callback`, mcpUrl = origin + mcpPath, pageOrigin = local?.browserOrigin ?? origin;
   const metadata = { client_id: clientId, client_name: name, redirect_uris: [redirectUri], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"],
-    token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}) };
+    token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}), ...(playbook ? { agent_playbook_url: `${origin}/.well-known/agent-client/playbook.json` } : {}) };
   const jwks = { keys: keys.map(publicPart) };
 
   // Only for tests on one machine: some https origins live at a port of this one. Every other request keeps all the rules of 10.1.
@@ -93,7 +99,8 @@ export function createSiteKit(options) {
   const oauth = createOAuth({ store, connections, discovery, fetch: fetcher, now, wait, clientId, redirectUri, signingKey: keys[0], wantsActions: actions.length > 0, onError });
   const trust = createTrust({ discovery, connections, now });
   const mcp = createActions({ store, connections, trust, now, clientId, url: mcpUrl, actions, onError, patience: options.patience });
-  const inbox = createInbox({ store, connections, oauth, trust, fetch: fetcher, now, wait, actionProblem: mcp.problemOf });
+  const lent = createLent({ store, connections, now });
+  const inbox = createInbox({ store, connections, oauth, trust, fetch: fetcher, now, wait, actionProblem: mcp.problemOf, playbook, lent });
 
   // --- HTTP ---------------------------------------------------------------------------------------------
   const cookie = local ? "xac-signin" : "__Host-xac-signin";
@@ -156,6 +163,8 @@ export function createSiteKit(options) {
       json(res, a.status, a.value, a.headers);
     },
   };
+  // For everybody alike: a playbook says what the site may start with any agent (proposal 0007).
+  if (playbook) ROUTES["GET /.well-known/agent-client/playbook.json"] = (req, res) => json(res, 200, { ...playbook, client_id: clientId });
   if (!actions.length) delete ROUTES[`POST ${mcpPath}`];
   const paths = new Set(Object.keys(ROUTES).map(k => k.split(" ")[1]));
 
@@ -185,6 +194,7 @@ export function createSiteKit(options) {
   // --- what outlives a request ----------------------------------------------------------------------------
   /** Renews the tokens and the pinned keys of connections nobody used for 7 days (8.3). Answers how many were looked at. */
   async function tick(limit = 200) {
+    await lent.tick(limit, oauth.refresh, onError);
     const due = await store.due("connection", now(), limit);
     for (const { id, value } of due) {
       try {
@@ -207,7 +217,7 @@ export function createSiteKit(options) {
   }
 
   return {
-    node, disconnect, tick, start, clientId, send: inbox.send, replies: inbox.replies, ...(options.experimental?.siteProposals ? { propose: inbox.propose } : {}), unsettled: mcp.unsettled, settle: mcp.settle,
+    node, disconnect, tick, start, clientId, send: inbox.send, replies: inbox.replies, ...(playbook ? { ...inbox.moves, lent: lent.of, forget: lent.forget } : {}), unsettled: mcp.unsettled, settle: mcp.settle,
     async connection(who) {
       const v = (await connections.ofAccount(who))?.value;
       return v ? { handle: v.handle, issuer: v.iss, scopes: v.scopes.filter(s => s !== "openid"), connectedAt: v.connectedAt, suspended: suspendedNow(v, now()) ?? null } : null;

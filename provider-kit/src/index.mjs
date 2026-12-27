@@ -12,7 +12,9 @@ import { createOAuth, VERSIONS } from "./oauth.mjs";
 import { createInbox } from "./inbox.mjs";
 import { createActions } from "./actions.mjs";
 import { createEvents } from "./events.mjs";
-import { createSiteProposals } from "./site-proposals.mjs";
+import { createMoves } from "./moves.mjs";
+import { createAsks } from "./asks.mjs";
+import { VERSION as PLAYBOOK } from "./playbook.mjs";
 import { createRevocations } from "./revocation.mjs";
 import { createStanding, standingProblems } from "./standing.mjs";
 import { createStandingPages } from "./standing-pages.mjs";
@@ -25,8 +27,8 @@ export { safeFetch, isPublicAddress } from "./safe-fetch.mjs";
 export { normalizeHandle } from "./handle.mjs";
 
 const SECURITY = { "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "same-origin" };
-/** Drafts for v0.2, all off unless you ask for them: proposals 0001, 0004 and 0003, the check time of 0006, and 0007. */
-const EXPERIMENTS = ["approvalProofs", "receipts", "revocationNotices", "checkTime", "siteProposals"];
+/** Drafts for v0.2, all off unless you ask for them: proposals 0001, 0004 and 0003, the check time of 0006, and 0007 (playbook). */
+const EXPERIMENTS = ["approvalProofs", "receipts", "revocationNotices", "checkTime", "playbook"];
 const isFunction = v => typeof v === "function";
 
 // The body of a node:http request, touched only when somebody reads it. Given req itself, Node 26 starts reading it as
@@ -81,7 +83,7 @@ export function createProvider(options) {
   const s = options.store, readable = id => !id.includes("\0");
   const store = { get: async (kind, id) => readable(id) ? s.get(kind, id) : null, take: async (kind, id) => readable(id) ? s.take(kind, id) : null, create: (kind, id, value, o) => s.create(kind, id, storable(value), o), replace: (kind, id, version, value, o) => s.replace(kind, id, version, storable(value), o),
     list: (...a) => s.list(...a), due: (...a) => s.due(...a), count: (...a) => s.count(...a) };
-  const experimental = { ...options.experimental, ...(options.inboxOnly ? { approvalProofs: false, receipts: false, siteProposals: false } : {}) };
+  const experimental = { ...options.experimental, ...(options.inboxOnly ? { approvalProofs: false, receipts: false, playbook: false } : {}) };
   const path = "/connections", host = new URL(issuer).hostname;
   const limits = { perConnection: 20, perDomain: 1200, perOwner: 100, polls: 120, ...options.limits };
   const derive = use => Buffer.from(hkdfSync("sha256", options.pairwiseSecret, "", `xagentconnect ${use}`, 32));
@@ -192,9 +194,9 @@ export function createProvider(options) {
   const standing = options.standing && createStanding({ ...base, deliveryKey: derive("standing replies"), rpId, origin: pageOrigin, versions: [options.standing.version] }, options.standing);
   const standingPages = standing && createStandingPages({ path, now, pages, respond, standing, connections, csrf, topics: options.standing.topics });
   Object.assign(base, { versions, standing });
-  const siteProposals = experimental.siteProposals ? createSiteProposals(base) : undefined;
-  const actions = createActions({ ...base, siteProposals });
-  const oauth = createOAuth(base), inbox = createInbox({ ...base, ...(siteProposals ? { siteAsks: actions.siteAsks, siteAsked: actions.siteAsked } : {}) }), revocations = createRevocations({ ...base, approvalsOf: actions.approvalsOf });
+  const moves = experimental.playbook ? createMoves(base) : undefined, asks = moves && createAsks({ ...base, moves });
+  const actions = createActions({ ...base, moves, asks });
+  const oauth = createOAuth(base), inbox = createInbox({ ...base, ...(moves ? { siteMoves: actions.siteMoves, siteAsked: actions.siteAsked, lentOf: asks.lentOf } : {}) }), revocations = createRevocations({ ...base, approvalsOf: actions.approvalsOf });
 
   const metadata = () => ({ issuer, authorization_endpoint: `${issuer}/authorize`, token_endpoint: `${issuer}/token`, revocation_endpoint: `${issuer}/revoke`, jwks_uri: `${issuer}/jwks.json`,
     response_types_supported: ["code"], response_modes_supported: ["query"], grant_types_supported: ["authorization_code", "refresh_token"], subject_types_supported: ["pairwise"],
@@ -206,7 +208,7 @@ export function createProvider(options) {
     id_token_signing_alg_values_supported: ["ES256", "RS256"], agent_profile_versions_supported: versions, ...(standing ? { agent_standing_replies_supported: true } : {}),
     ...(keys.endorsements().length ? { agent_key_endorsements: keys.endorsements() } : {}),
     // Drafts for v0.2: optional members, which a v0.1 site ignores (2.1).
-    ...(experimental.approvalProofs ? { agent_approval_proofs_supported: ["webauthn-1"] } : {}), ...(experimental.receipts ? { agent_execution_receipts_supported: ["execution-1"] } : {}), ...(experimental.revocationNotices ? { agent_revocation_notices_supported: true } : {}), ...(siteProposals ? { agent_site_proposals_supported: true } : {}) });
+    ...(experimental.approvalProofs ? { agent_approval_proofs_supported: ["webauthn-1"] } : {}), ...(experimental.receipts ? { agent_execution_receipts_supported: ["execution-1"] } : {}), ...(experimental.revocationNotices ? { agent_revocation_notices_supported: true } : {}), ...(moves ? { agent_playbook_versions_supported: [PLAYBOOK] } : {}) });
 
   const card = handle => ({ name: handle, description: "Agent inbox", version: "1", supportedInterfaces: [{ url: inboxUrl(handle), protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
     capabilities: { streaming: false, pushNotifications: false }, securitySchemes: { oauth: { httpAuthSecurityScheme: { scheme: "Bearer" } } }, securityRequirements: [{ schemes: { oauth: { list: [] } } }],
@@ -257,15 +259,22 @@ export function createProvider(options) {
     if (typeof owner.id !== "string" || typeof owner.session !== "string") throw new Error("auth.owner must answer { id, session }");
     const [, kind, id, what] = p.slice(path.length).split("/"), form = post ? new URLSearchParams(await respond.form(request)) : null;
     const own = () => { if (form.get("csrf") !== csrf(owner)) throw refuse(403, "That page was too old. Open it again."); };
-    if (get && !kind) return respond.page(pages.home({ agents: await agents.ofOwner(owner.id), connections: await connections.list(owner.id), messages: await inbox.list(owner.id), proposals: inboxOnly ? [] : await actions.list(owner.id), ended: experimental.revocationNotices ? await revocations.list(owner.id) : undefined, csrf: csrf(owner), standing: !!standing, siteProposals: !!siteProposals }));
+    if (get && !kind) return respond.page(pages.home({ agents: await agents.ofOwner(owner.id), connections: await connections.list(owner.id), messages: await inbox.list(owner.id), proposals: inboxOnly ? [] : await actions.list(owner.id), ended: experimental.revocationNotices ? await revocations.list(owner.id) : undefined, csrf: csrf(owner), standing: !!standing, asks: moves ? await asks.list(owner.id) : undefined }));
     if (post && kind === "consent" && !id) return oauth.consent(owner, form);
     if (post && kind === "consent" && id === "passkey" && !what) return oauth.sitePasskey(owner, form);
     if (get && kind === "proposals" && id && what === "record" && !inboxOnly) return respond.json(await actions.record(owner.id, id), 200, { "content-disposition": 'attachment; filename="action-record.json"' });
     if (kind === "standing" && standing) return standingPages(owner, id, what, form);
-    if (kind === "site-proposals" && id && siteProposals) {
-      if (get && !what) return siteProposals.page(owner, id);
-      if (post && !what) return siteProposals.allow(owner, id, form);
-      if (post && what === "stop") { own(); await actions.stopSite(owner.id, id); return respond.redirect(`${path}/site-proposals/${id}`); }
+    if (kind === "playbook" && id && moves) {
+      if (get && !what) return moves.page(owner, id);
+      if (post && !what) return moves.allow(owner, id, form);
+      if (post && what === "review") { own(); return moves.review(owner, id, form); }
+      if (post && what === "stop") { own(); await actions.stopSite(owner.id, id, form.get("m") ?? undefined); return respond.redirect(`${path}/playbook/${id}`); }
+    }
+    if (kind === "asks" && id && asks) {
+      if (get && !what) return asks.page(owner, id);
+      if (post && !what) return asks.give(owner, id, form);
+      if (post && what === "review") { own(); return asks.review(owner, id, form); }
+      if (post && what === "decline") { own(); return asks.decline(owner, id); }
     }
     if (kind === "messages" && id) {
       if (get && !what) return inbox.page(owner, id);
@@ -338,12 +347,12 @@ export function createProvider(options) {
       record: actions.record },
     /** Only with `standing`. Your own software may end a run or revoke a permission. It cannot create one or start a run (5.4). */
     ...(standing ? { standing: { endRun: standing.endRun, revoke: standing.revoke, records: standing.records } } : {}),
-    /** Only with experimental.siteProposals. Your own software may look, and turn it off. Turning it on takes the owner's passkey, on the kit's page. */
-    ...(siteProposals ? { siteProposals: { isOn: siteProposals.isOn, stop: actions.stopSite } } : {}),
+    /** Only with experimental.playbook. Your own software may look, and turn moves off. Turning one on, and giving a datum, take the owner's passkey on the kit's pages. */
+    ...(moves ? { playbook: { state: moves.state, stop: async (ownerId, id, { move, category } = {}) => actions.stopSite(ownerId, id, move === undefined ? undefined : `${move}:${category}`) }, asks: { list: asks.list, get: asks.get } } : {}),
     /** Ends every connection and deletes what the kit holds about a person. */
     async eraseOwner(ownerId) {
       for (const c of await connections.list(ownerId)) await connections.end(c.id, "owner");
-      for (const kind of ["task", "proposal", "suggestion", "site-proposal", "tools", "connection", "event", "revocation", "standing", "standing-record", "standing-job", "instruction", "api-key"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) await store.take(kind, r.id);
+      for (const kind of ["task", "proposal", "suggestion", "site-proposal", "ask", "site-no", "tools", "connection", "event", "revocation", "standing", "standing-record", "standing-job", "instruction", "api-key"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) await store.take(kind, r.id);
     },
   };
 }

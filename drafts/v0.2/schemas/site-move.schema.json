@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A move of a site, in the metadata of a message",
+  "$comment": "Proposal 0007, section 5: params.message.metadata.agent_move of SendMessage. That the options differ from each other, and the size of arguments, cannot be expressed here. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "type": "object",
+  "required": [
+    "move"
+  ],
+  "properties": {
+    "move": {
+      "enum": [
+        "inform",
+        "ask",
+        "propose",
+        "withdraw"
+      ]
+    },
+    "category": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]{1,40}$"
+    },
+    "operation_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "subject": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]*\\S[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]*$"
+    },
+    "expires_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d{1,9})?(Z|[+-]\\d\\d:\\d\\d)$"
+    },
+    "keep_until": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d{1,9})?(Z|[+-]\\d\\d:\\d\\d)$"
+    },
+    "if_ignored": {
+      "enum": [
+        "nothing_changes",
+        "site_decides"
+      ]
+    },
+    "options": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "option_id",
+          "tool",
+          "arguments"
+        ],
+        "properties": {
+          "option_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,32}$"
+          },
+          "tool": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+          },
+          "arguments": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "anyOf": [
+        {
+          "not": {
+            "required": [
+              "move"
+            ],
+            "properties": {
+              "move": {
+                "const": "inform"
+              }
+            }
+          }
+        },
+        {
+          "required": [
+            "category",
+            "subject"
+          ]
+        }
+      ]
+    },
+    {
+      "anyOf": [
+        {
+          "not": {
+            "required": [
+              "move"
+            ],
+            "properties": {
+              "move": {
+                "const": "ask"
+              }
+            }
+          }
+        },
+        {
+          "required": [
+            "operation_id",
+            "revision",
+            "category",
+            "subject",
+            "summary",
+            "expires_at",
+            "keep_until"
+          ]
+        }
+      ]
+    },
+    {
+      "anyOf": [
+        {
+          "not": {
+            "required": [
+              "move"
+            ],
+            "properties": {
+              "move": {
+                "const": "propose"
+              }
+            }
+          }
+        },
+        {
+          "required": [
+            "operation_id",
+            "revision",
+            "category",
+            "subject",
+            "summary",
+            "expires_at",
+            "if_ignored",
+            "options"
+          ]
+        }
+      ]
+    },
+    {
+      "anyOf": [
+        {
+          "not": {
+            "required": [
+              "move"
+            ],
+            "properties": {
+              "move": {
+                "const": "withdraw"
+              }
+            }
+          }
+        },
+        {
+          "required": [
+            "operation_id"
+          ]
+        }
+      ]
+    }
+  ]
+}

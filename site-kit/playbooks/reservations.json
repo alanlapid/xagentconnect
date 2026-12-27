@@ -1,0 +1,40 @@
+{
+  "playbook_version": "1",
+  "sector": "reservations",
+  "objective": "Keep bookings accurate and fill tables that become free.",
+  "moves": [
+    {
+      "move": "inform",
+      "category": "booking_status",
+      "title": "News about a booking you have: confirmed, changed or cancelled by us",
+      "limits": { "per_day": 3 }
+    },
+    {
+      "move": "ask",
+      "category": "arrival_time",
+      "title": "Ask when you will arrive for a booking you have",
+      "purpose": "To hold your table and prepare it for when you come",
+      "benefit": "We do not give your table away if you come later than booked",
+      "datum": {
+        "name": "arrival_time",
+        "label": "The time you will arrive",
+        "type": "time",
+        "less": {
+          "label": "Only whether you will be on time",
+          "type": "choice",
+          "choices": ["On time", "Up to 15 minutes late", "Later"]
+        }
+      },
+      "max_keep_days": 2,
+      "limits": { "per_day": 1, "max_days": 2 }
+    },
+    {
+      "move": "propose",
+      "category": "slot_released",
+      "title": "Propose other times for a booking you have, when a place becomes free",
+      "reason": "You have a booking with us and a time near it became free",
+      "tools": ["move_booking"],
+      "limits": { "pending": 1, "per_day": 2, "max_days": 7 }
+    }
+  ]
+}

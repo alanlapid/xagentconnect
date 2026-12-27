@@ -11,6 +11,14 @@ export function createConnections({ store, now }) {
   const get = async id => { const r = await store.get("connection", id); return r && { id, ...r }; };
   /** Deletes a record only if nobody changed it since it was read. */
   const expire = (kind, id, version) => store.replace(kind, id, version, {}, { expiresAt: now() - 1 });
+  /** Deletes what the owner lent (proposal 0007): of one grant, or whatever there is. */
+  async function dropLent(id, grant) {
+    for (let n = 0; n < 20; n++) {
+      const held = await store.get("lent", id);
+      if (!held || (grant !== undefined && held.value.grant !== grant) || await expire("lent", id, held.version)) return true;
+    }
+    throw new Error("a record is changing too often");
+  }
   async function put(kind, id, value, o) {
     for (let n = 0; n < 20; n++) {
       const held = await store.get(kind, id);
@@ -24,7 +32,7 @@ export function createConnections({ store, now }) {
     return held && held.value.account === account ? held : null;
   }
   return {
-    get, ofAccount,
+    get, ofAccount, dropLent,
     /** Changes a connection, unless it ended or was made again meanwhile. fn answers the new value, or nothing to leave it. */
     async update(id, grant, fn) {
       for (let n = 0; n < 20; n++) {
@@ -32,14 +40,14 @@ export function createConnections({ store, now }) {
         if (!held || held.value.grant !== grant) return null;
         const value = fn(structuredClone(held.value));
         if (!value) return held;
-        if (await store.replace("connection", id, held.version, value, options(value))) return get(id);
+        if (await store.replace("connection", id, held.version, value, options(value))) { if (value.suspended) await dropLent(id, grant); return get(id); }
       }
       throw new Error("a connection is changing too often");
     },
     /** Links an agent to an account. An earlier link of the same agent ends here. Answers the other agent this account had, if any. */
     async link(value) {
       const id = connectionId(value.iss, value.sub);
-      await put("connection", id, value, options(value));
+      const old = await put("connection", id, value, options(value)); if (old) await dropLent(id, old.grant); // a new grant starts with nothing lent
       // What this write replaced, not what an earlier read saw: of two sign-ins at once, the later one ends the other.
       const before = await put("account", sha256(value.account), { connection: id }), other = before && before.connection !== id ? await get(before.connection) : null;
       return other?.value.account === value.account ? other : null;
@@ -53,6 +61,7 @@ export function createConnections({ store, now }) {
         if (!held || held.value.grant !== value.grant) return null;
         if (await expire("connection", id, held.version)) ended = held.value;
       }
+      await dropLent(id, value.grant);
       const link = await store.get("account", sha256(value.account));
       if (link?.value.connection === id) await expire("account", sha256(value.account), link.version);
       return ended;

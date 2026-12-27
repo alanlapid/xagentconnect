@@ -1,6 +1,7 @@
 // Which keys of a provider may sign for a connection (section 8.3): pinned by thumbprint, followed through endorsements.
 import { decodeJwt, providerKeys, publicPart, signingKeys, thumbprint, verifiedBy } from "./jose.mjs";
 import { unavailable } from "./errors.mjs";
+import { VERSION as PLAYBOOK } from "./playbook.mjs";
 
 const HOUR = 3600_000, marks = keys => keys.map(k => `${thumbprint(k)} ${k.kid}`).sort().join("\n");
 /** No provider is asked for its keys more often than this, whatever calls arrive. */
@@ -13,7 +14,7 @@ export function createTrust({ discovery, connections, now }) {
     const at = now(); // the age counts from before the request
     asked.set(iss, at);
     const meta = await discovery.metadata(iss), jwks = await discovery.document(meta.jwks_uri);
-    const c = { at, keys: providerKeys(jwks.keys), reached: new Map(), siteProposals: meta.agent_site_proposals_supported === true, endorsements: Array.isArray(meta.agent_key_endorsements) ? meta.agent_key_endorsements : [] };
+    const c = { at, keys: providerKeys(jwks.keys), reached: new Map(), playbook: Array.isArray(meta.agent_playbook_versions_supported) && meta.agent_playbook_versions_supported.includes(PLAYBOOK), endorsements: Array.isArray(meta.agent_key_endorsements) ? meta.agent_key_endorsements : [] };
     cache.set(iss, c);
     return c;
   }
@@ -69,7 +70,7 @@ export function createTrust({ discovery, connections, now }) {
     });
     return keys;
   }
-  /** Does this provider take actions that a site proposes (proposal 0007)? From its metadata, at most 1 hour old. */
-  const takesProposals = async iss => (await published(iss)).siteProposals;
-  return { keysFor, takesProposals };
+  /** Does this provider read the moves of a playbook (proposal 0007)? From its metadata, at most 1 hour old. */
+  const takesMoves = async iss => (await published(iss)).playbook;
+  return { keysFor, takesMoves };
 }

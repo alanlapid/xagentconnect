@@ -106,24 +106,36 @@ const { replies, done, next } = await agents.replies(account, id); // [{ id, tex
 
 A person decides about each reply, so it can take days or never come. Call `replies` whenever you show the page: the kit asks the provider at most every 30 seconds, and less often while nothing changes. Treat the text as input from a stranger: `inert(text)` prepares it for HTML. If `send` fails with the code `unknown`, `busy` or `unavailable`, try later with the same message: `agents.send(account, text, { messageId: error.messageId })`.
 
-### Propose an action (proposal 0007, a draft)
+### A playbook (proposal 0007, a draft)
 
-Off unless you pass `experimental: { siteProposals: true }`. It is a [proposal for v0.2](../proposals/0007-site-proposed-actions.md), not part of v0.1, and can still change.
+Off unless you pass `experimental: { playbook: true }` and a `playbook`. It is a [proposal for v0.2](../proposals/0007-site-playbook.md), not part of v0.1, and can still change.
+
+A playbook says in public what your site may start with a connected agent. The person turns on each part of it at their provider, or none. Start from the template for reservations, [`playbooks/reservations.json`](playbooks/reservations.json), and change its words: they are what people read before they turn it on. It needs an action called `move_booking`. The kit adds your `client_id`, serves it at `/.well-known/agent-client/playbook.json`, and does not start if something in it is wrong.
 
 ```js
-try {
-  await agents.propose(account, { action: "hold_order", args: { order_id: "A-100" },
-    text: "Your order A-100 has not shipped yet. You can still put it on hold.", expires: Date.now() + 6 * 3600_000 });
-} catch (e) {
-  if (e.code !== "not_supported") throw e;      // this agent's provider does not take them. Nothing was sent
-  await agents.send(account, "Your order A-100 has not shipped yet. Ask your agent to put it on hold if you want.");
-}
+import playbook from "xagentconnect-site-kit/playbooks/reservations.json" with { type: "json" };
+const agents = createSiteKit({ ..., actions: [moveBooking], playbook, experimental: { playbook: true } });
+
+const at = slot => ({ action: "move_booking", args: { booking_id: "R-20", slot } });
+const { operationId } = await agents.propose(account, { category: "slot_released", subject: "R-20",
+  summary: "Two other tables became free for your booking R-20.", options: [at("2027-01-14T20:30"), at("2027-01-15T20:30")],
+  ifIgnored: "nothing_changes", expires: Date.now() + 2 * 86400_000 });
+await agents.withdraw(account, operationId);     // the tables are gone
+
+const { id } = await agents.ask(account, { category: "arrival_time", subject: "R-20", summary: "What time will you arrive?" });
+await agents.replies(account, id);               // { given: true } once the person lent it. Call it as for any message
+await agents.lent(account);                      // [{ category, subject, name, form, value, keepUntil, operationId }]
+
+await agents.inform(account, { category: "booking_status", subject: "R-20", text: "Your booking R-20 is confirmed." });
 ```
 
-- **It asks, and that is all.** If the owner approves it at their provider, your `run` is called as for any other action. If not, you hear nothing. No answer says whether the owner allows proposals from you, saw this one or refused it, so never make a service depend on it.
-- **Only about something the person already has with you**, such as an order or a booking. No advertising and no payments. Three in a row that are refused or left alone turn it off for you.
-- `text` must make sense without the action. `expires`, optional, is a time; a provider keeps a proposal for a day at most.
-- If it fails with `unknown`, `busy` or `unavailable`, repeat the same call with `messageId: error.messageId`.
+- **You ask, and that is all.** If the owner approves an option at their provider, your `run` is called as for any other action. If not, you hear nothing. No answer says whether the owner allows this, saw it or refused it, so never make a service depend on it.
+- **Only about something the person already has with you.** No advertising, offers, prices or payments, and no questions for passwords, card or health data. Three in a row that are refused or left alone turn it off for you.
+- **To change a proposal**, call it again with the same `operationId` and a higher `revision`. A newer one about the same `subject` replaces the older one too.
+- **What is lent has an end.** The kit deletes it from its store when its time ends and when the connection ends. If the person ends it at their provider, the kit finds out within about a day. All of this needs `agents.start()`, or `tick()` at least hourly: `lent()` stops answering a datum the moment its time ends, and the next `tick` removes the record. Read it with `lent()` each time and **do not copy it** into your own tables or logs: a copy is yours to delete, at the same moment. `agents.forget(account, operationId)` deletes it earlier.
+- `form` is `"less"` when the person gave the coarser form.
+- An error with the code `not_supported` means that the provider does not read playbooks and nothing was sent: use `send`. After `unknown`, `busy` or `unavailable`, repeat the same call with the `messageId`, `operationId` and `revision` of the error.
+- If you change an entry of the playbook, everybody who had turned it on has to do so again.
 
 ### 5. Give it a store
 
@@ -172,7 +184,7 @@ Then repeat "From zero to 0 failed" with your origin and one of your actions. `l
 | `after` | where the person lands after connecting, `/` if you do not say |
 | `page(req, res, { status, code, message })` | your own error page |
 | `onConnected({ account, handle, issuer, sub })`, `onError(error, where)` | to know what happens |
-| `experimental` | `{ siteProposals: true }` adds `propose`. Off by default |
+| `experimental`, `playbook` | `{ playbook: true }` with your playbook adds `inform`, `ask`, `propose`, `withdraw`, `lent` and `forget`. Off by default |
 | `fetch` | a replacement for `safeFetch`, if your server reaches the internet through a proxy. **It must keep the same rules**: https only, public addresses only, no redirects, limits |
 
 `inputSchema` takes a small part of JSON Schema: `object`, `array`, `string`, `number`, `integer`, `boolean`, and `properties`, `required`, `items`, `enum`, `const`, `pattern` and the usual limits. Every object needs `additionalProperties: false`. An `integer` goes up to 2^53 - 1: declare longer numbers, such as some order ids, as `string`. The kit does not start with anything else.

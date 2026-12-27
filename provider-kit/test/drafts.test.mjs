@@ -34,6 +34,7 @@ function world({ experimental = ALL, offers = { agent_approval_proof: "required"
     const path = new URL(url).pathname;
     if (site.down) throw Object.assign(new Error("down"), { code: "ECONNREFUSED" });
     if (path.endsWith("client.json")) return answer(200, { client_id: CLIENT, client_name: "Shop", redirect_uris: [`${SITE}/back`], token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${SITE}/jwks.json`, agent_actions_mcp_url: `${SITE}/mcp`, ...site.offers });
+    if (path === "/playbook.json") return answer(200, undefined, JSON.stringify({ playbook_version: "1", client_id: CLIENT, sector: "shops", objective: "Paid on time.", moves: [{ move: "propose", category: "invoices", title: "Propose to send an invoice", reason: "You have an invoice", tools: ["send_invoice"] }] }));
     if (path === "/jwks.json") return answer(200, { keys: [publicPart(site.key)] });
     if (path === "/agent/revoked") {
       site.notices.push(init.body); if (site.onNotice) { const r = await site.onNotice(init.body); if (r) return answer(r.status, undefined, r.body ?? "", r.type, r.headers); }
@@ -82,14 +83,14 @@ test("off by default: the metadata, the ID token, the call and the screens are t
 });
 
 test("0007 with 0001 and 0004: the site's own proposal is signed with the passkey of that site, and the record says who proposed it", async () => {
-  const w = world({ experimental: { ...ALL, siteProposals: true } }), { access_token } = await w.connect(), [c] = await w.provider.connections.list("a"), page = `/connections/site-proposals/${c.id}`;
-  assert.equal(w.provider.metadata().agent_site_proposals_supported, true); assert.equal((await w.go(page, { form: w.signed((await w.go(page)).html, w.account) })).status, 303); w.tick(1);
+  const w = world({ experimental: { ...ALL, playbook: true }, offers: { agent_approval_proof: "required", agent_execution_receipts: ["execution-1"], agent_revocation_url: `${SITE}/agent/revoked`, agent_playbook_url: `${SITE}/playbook.json` } }), { access_token } = await w.connect(), [c] = await w.provider.connections.list("a"), page = `/connections/playbook/${c.id}`;
+  assert.deepEqual(w.provider.metadata().agent_playbook_versions_supported, ["1"]); assert.equal((await w.go(page, { form: w.signed((await w.go(`${page}/review`, { form: { ...w.fields((await w.go(page)).html), m: "propose:invoices" } })).html, w.account) })).status, 303); w.tick(1);
   const send = to => w.provider.fetch(new Request(`${ISSUER}/agents/${HANDLE}/a2a`, { method: "POST", headers: { authorization: `Bearer ${access_token}`, "a2a-version": "1.0", "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "SendMessage",
-    params: { message: { messageId: to, role: "ROLE_USER", parts: [{ text: "Shall we send it?" }], metadata: { agent_proposed_action: { tool: "send_invoice", arguments: { to } } } } } }) }));
+    params: { message: { messageId: to, role: "ROLE_USER", parts: [{ text: "Shall we send it?" }], metadata: { agent_move: { move: "propose", category: "invoices", operation_id: "op-1", revision: 1, subject: "inv-1", summary: "Shall we send it?", expires_at: "2100-01-01T00:00:00Z", if_ignored: "nothing_changes", options: [{ option_id: "a", tool: "send_invoice", arguments: { to: "eve@example.org" } }, { option_id: "b", tool: "send_invoice", arguments: { to } }] } } } } }) }));
   assert.equal((await send("bo@example.org")).status, 200); await new Promise(done => setTimeout(done, 20));
   const [p] = await w.provider.actions.list("a"), path = `/connections/proposals/${p.id}`; assert.equal(p.from, "site");
   assert.equal((await w.go(path, { form: w.signed((await w.go(path)).html, w.account) })).status, 403, "the passkey of the account is not enough"); assert.equal(w.site.runs, 0);
-  await w.go(path, { form: w.signed((await w.go(path)).html, w.forSite) }); assert.equal(w.site.runs, 1); assert.match((await w.go(path)).html, /Same action and values as you approved/);
+  const { html } = await w.go(path); await w.go(path, { form: w.signed(html.slice(html.indexOf("<h2>Option 2")), w.forSite) }); assert.equal(w.site.runs, 1); assert.deepEqual(w.site.calls[0].params.arguments, { to: "bo@example.org" }, "the last option, which its own button signs"); assert.match((await w.go(path)).html, /Same action and values as you approved/);
   const record = await w.provider.actions.record("a", p.id); assert.deepEqual([record.asked.proposed_by, record.asked.instruction, record.approved.evidence, record.receipt.checked], ["site", null, "webauthn-1", "valid"]);
 });
 
@@ -285,6 +286,7 @@ test("readAck refuses statuses that contradict each other", async () => {
 test("the examples in the proposals fit the schemas", () => {
   const example = (file, n) => JSON.parse([...readFileSync(new URL(`../../proposals/${file}.md`, import.meta.url), "utf8").matchAll(/```json\n([\s\S]*?)```/g)][n][1]), jwt = (typ, claims) => ({ header: { typ, alg: "ES256", kid: "k" }, claims });
   fits("revocation-notice", jwt("secevent+jwt", example("0003-revocation-acknowledgement", 0))); fits("revocation-ack", jwt("agent-revocation-ack+jwt", example("0003-revocation-acknowledgement", 1))); fits("execution-receipt", jwt("agent-receipt+jwt", example("0004-execution-receipts", 0)));
+  fits("playbook", example("0007-site-playbook", 0)); fits("site-move", example("0007-site-playbook", 1).params.message.metadata.agent_move); fits("lent-datum", example("0007-site-playbook", 2).metadata.agent_lent_datum);
 });
 
 test("0004: a receipt nested too deeply does not hold, and the owner's page still opens", async () => {
