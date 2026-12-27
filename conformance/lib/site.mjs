@@ -5,7 +5,8 @@ import { challenge, noPrivate, publicEs256 } from "./keys.mjs";
 import { context } from "./context.mjs";
 
 const sleep = ms => new Promise(done => setTimeout(done, ms));
-/** The site answered 429 to a request again and again: its limit, not a fault. waited: every wait it asked for was kept in full. */
+/** The site answered 429 to a request again and again: its limit, not a fault. waited: every wait was kept in full, the
+ *  ones it asked for with Retry-After, or this run's own (1, 2 and 4 seconds) where it named none. */
 class Limited extends Error { constructor(answer, waited) { super("429"); Object.assign(this, { answer, waited }); } }
 
 /** Levels of nested objects and arrays. */
@@ -159,7 +160,7 @@ async function site(c, clientId, options) {
   try { await server(); }
   catch (e) {
     if (!(e instanceof Limited)) throw e;
-    c.lacks("rate-limited"); c.skip("8.5", "the rest of the checks of the MCP server", "the site answered 429 four times to one request, also after waiting up to 10 s each time. That is allowed, and nothing failed for it: run the check again later, or raise the limit of the test deployment");
+    c.lacks("rate-limited"); c.skip("8.5", "the rest of the checks of the MCP server", "the site answered 429 four times to one request, also after waiting up to 10 s each time. That is allowed with or without Retry-After, and nothing failed for it: run the check again later, or raise the limit of the test deployment");
   } finally {
     if (refusals) c.ok("8.5", 'every 401 for a token that was sent carries WWW-Authenticate: Bearer with error="invalid_token"', !quiet.length, `missing after: ${quiet.slice(0, 5).join("; ")}${quiet.length > 5 ? `; and ${quiet.length - 5} more` : ""}`);
   }
@@ -259,10 +260,17 @@ async function site(c, clientId, options) {
   try {
     const approval = randomUUID();
     const send = b => post(b, "tools/call", () => token(b, { claims: { approval_id: approval } }), options.call);
-    // A repeat of a finished call gets the stored result, and a call with other arguments gets a refusal. A site that
-    // answers 429 to these, also after every wait it asked for, has shown neither. If the run did not wait as long as
-    // the site asked, nothing is known, and nothing fails.
-    const repeat = async b => { try { return await send(b); } catch (e) { if (e instanceof Limited && e.waited) return e.answer; throw e; } };
+    // A repeat of a finished call gets the stored result, and a call with other arguments gets a refusal. A 429 says
+    // that the request was not run, and 8.5 sets no end to a limit and asks for no Retry-After: a site that keeps
+    // answering 429 has shown neither, and broken no rule. If the run did not wait as long as the site asked, nothing is
+    // known. If it did, one more tools/call is sent, with an approval_id of its own and a Mcp-Name that names no tool, so
+    // that a conforming site runs nothing for it. Also 429: the site limits its calls, and the run is incomplete. Any
+    // other answer: the site answers calls, and 429 is what it says to this approval_id alone, in place of the stored
+    // result or of the refusal (8.3). That fails.
+    const limitsCalls = async () => { const r = await c.request(mcp, { method: "POST", body: raw, headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2026-07-28", "mcp-method": "tools/call", "mcp-name": randomName(),
+      authorization: `Bearer ${token(raw, { claims: { approval_id: randomUUID() } })}` } }, 1); return r.status === 429 ? true : (other = r.status, false); };
+    let other;
+    const repeat = async b => { try { return await send(b); } catch (e) { if (e instanceof Limited && e.waited && !await limitsCalls()) return e.answer; throw e; } };
     const first = await send(raw);
     if (!c.ok("8.3", "accepts an approved tools/call", first.status === 200 && first.json?.result, `status ${first.status}`)) return;
     const reason = r => r.json?.error?.data?.reason;
@@ -270,7 +278,7 @@ async function site(c, clientId, options) {
     for (let n = 0; n < 5 && retry.status === 409 && reason(retry) === "approval_in_progress"; n++) { await sleep(1000); retry = await repeat(raw); }
     const stored = retry.status === 200 && JSON.stringify(retry.json?.result) === JSON.stringify(first.json.result);
     const inProgress = retry.status === 409 && reason(retry) === "approval_in_progress";
-    c.ok("8.3", "a retry returns the stored result or an in-progress error", stored, retry.status === 429 ? "status 429 to 4 repeats, after every wait the site asked for: not the stored result" : inProgress ? "the first call ended with a result, and 6 repeats over 5 s were all answered approval_in_progress: the stored result was never seen, so this part counts as not done" : `status ${retry.status}, not the stored result`, inProgress ? "WARN" : "FAIL");
+    c.ok("8.3", "a retry returns the stored result or an in-progress error", stored, retry.status === 429 ? `status 429 to 4 repeats, after every wait, while another tools/call got status ${other}: no limit of requests, and not the stored result` : inProgress ? "the first call ended with a result, and 6 repeats over 5 s were all answered approval_in_progress: the stored result was never seen, so this part counts as not done" : `status ${retry.status}, not the stored result`, inProgress ? "WARN" : "FAIL");
     // "In progress" is right only while the first request runs, and this run cannot wait out a site that says it for good.
     if (!stored && inProgress) c.lacks("actions.repeat");
     const changed = { ...(options.args ?? {}) };
@@ -281,7 +289,7 @@ async function site(c, clientId, options) {
       const r = await repeat(call(changed));
       // 401, 429 and server errors say nothing about the replay record.
       const refused = r.status === 200 ? !!(r.json?.error || r.json?.result?.isError) : r.status >= 400 && r.status < 500 && r.status !== 401 && r.status !== 429;
-      c.ok("8.3", "rejects the same approval_id with other arguments", refused, `status ${r.status}; expected a rejection other than 401 or 429`);
+      c.ok("8.3", "rejects the same approval_id with other arguments", refused, r.status === 429 ? `status 429 to 4 attempts, after every wait, while another tools/call got status ${other}; expected a rejection other than 401 or 429` : `status ${r.status}; expected a rejection other than 401 or 429`);
       c.ok("8.5", "that rejection is 409 with reason approval_conflict", r.status === 409 && reason(r) === "approval_conflict", `status ${r.status}, reason ${reason(r)}`);
     }
   } catch (e) { if (e instanceof Limited) throw e; c.broke("8.3", "tools/call", e); }

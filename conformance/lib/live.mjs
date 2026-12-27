@@ -118,7 +118,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
   // --- the OAuth client -------------------------------------------------------------------------------
   const assertion = (claims = {}, header = {}, k = privateJwk) => { const t = Math.floor(Date.now() / 1000); return signJwt({ typ: "client-authentication+jwt", alg: "ES256", kid, ...header }, { iss: CLIENT, sub: CLIENT, aud: issuer, jti: randomUUID(), iat: t, exp: t + 60, ...claims }, k); };
   const auth = (id, a = id === CLIENT ? assertion() : undefined) => ({ client_id: id, ...(a ? { client_assertion_type: "urn:ietf:params:oauth:client-assertion-type:jwt-bearer", client_assertion: a } : {}) });
-  const post = (url, fields) => c.request(url, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(fields).toString() });
+  const post = (url, fields) => c.request(url, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(Object.entries(fields).filter(([, v]) => v !== undefined)).toString() });
   const exchange = (tx, id, more = {}) => post(meta.token_endpoint, { grant_type: "authorization_code", code: tx.code, redirect_uri: REDIRECT, code_verifier: tx.verifier, resource: inbox, ...auth(id), ...more });
   const refresh = (token, id = CLIENT, a = auth(id)) => post(meta.token_endpoint, { grant_type: "refresh_token", refresh_token: token, resource: inbox, ...a });
   const refusedWith = (r, ...errors) => [400, 401].includes(r.status) && (!errors.length || errors.includes(r.json?.error));
@@ -128,8 +128,17 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     return [["signed by another key", assertion({}, {}, stranger)], ["for another audience", assertion({ aud: meta.token_endpoint })], ["that lives more than 60 seconds", assertion({ exp: now + 600 })], ["that expired", assertion({ iat: now - 300, exp: now - 240 })],
       ["issued in the future", assertion({ iat: now + 300, exp: now + 360 })], ["without jti", assertion({ jti: undefined })], ["for another client", assertion({ sub: PUBLIC })], ["with an unknown kid", assertion({}, { kid: rand(9) })]]; };
   /** Agent text outside the Artifacts: a reply is an Artifact and nothing else (7.2). The site's own messages may be in history. */
-  const elsewhere = task => { const words = m => Array.isArray(m?.parts) && m.parts.length > 0;
-    return [...(words(task?.status?.message) ? ["status.message"] : []), ...(Array.isArray(task?.history) && task.history.some(m => m?.role !== "ROLE_USER" && words(m)) ? ["history"] : [])]; };
+  const words = m => Array.isArray(m?.parts) && m.parts.length > 0;
+  const inHistory = task => Array.isArray(task?.history) && task.history.some(m => m?.role !== "ROLE_USER" && words(m));
+  /** What status.message holds, as one text to compare; undefined if it holds nothing. 7.2 says where replies go, and
+   *  nothing against this optional member of A2A: a notice of the provider that is there before the owner replies and
+   *  stays as it was is no reply. This run cannot tell such a notice from an automatic reply, so it warns. */
+  const noticeOf = task => words(task?.status?.message) ? JSON.stringify(task.status.message.parts) : undefined;
+  /** status.message is clearly a reply: it carries the text asked for or the text of a reply, or it came or changed with the reply. */
+  const replyIn = (task, word, before) => { const n = noticeOf(task); if (n === undefined) return false;
+    const replies = (task.artifacts ?? []).flatMap(a => a?.parts ?? []).map(p => typeof p?.text === "string" ? p.text.trim() : "").filter(Boolean);
+    return n.includes(word) || replies.some(t => n.includes(JSON.stringify(t).slice(1, -1))) || (before !== null && n !== before); };
+  const elsewhere = (task, word, before = null) => [...(replyIn(task, word, before) ? ["status.message"] : []), ...(inHistory(task) ? ["history"] : [])];
 
   const request = (id, change = {}) => {
     const tx = { verifier: rand(), state: rand(), nonce: rand() };
@@ -213,12 +222,25 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     onReady?.(link); say(`Open this link in the browser where you use your agent:\n\n  ${link}\n`);
     let live, sent;
     await part("connection.codes", "authorization codes", async () => {
-      const tx = await connect(1, "Connect your agent", `Press the button, sign in to your provider as the owner of ${handle}, and allow the connection. This first answer is used up on purpose.`, CLIENT);
+      const first = await connect(1, "Connect your agent", `Press the button, sign in to your provider as the owner of ${handle}, and allow the connection. This first answer is used up on purpose.`, CLIENT);
       // The wrong verifier is the first use of this code, so a refusal can only be about PKCE: a provider that spends a code
       // at any refused request would answer invalid_grant to everything that came after another refusal.
-      const wrong = await exchange(tx, CLIENT, { code_verifier: rand() });
+      const wrong = await exchange(first, CLIENT, { code_verifier: rand() });
       c.ok("6.1", "a code is refused with the wrong PKCE verifier", refusedWith(wrong, "invalid_grant"), told(wrong));
-      await exchange(tx, CLIENT); // some providers spend the code at the first try, others here: both are fine
+      // PKCE is for every client type (6.1), so a request that leaves code_verifier out is refused too: a provider that
+      // compares the verifier only when one is sent gives tokens to whoever holds a stolen code. Tokens for it fail
+      // whatever came before. A refusal counts if the code was still good, which the exchange after it shows. If that
+      // exchange is refused, the provider spent the code at the wrong verifier, which it may: the person connects once
+      // more, and the request without a verifier is the first use of the new code.
+      const bare = async tx => { const r = await exchange(tx, CLIENT, { code_verifier: undefined });
+        if (r.json?.refresh_token) await post(meta.revocation_endpoint, { token: r.json.refresh_token, ...auth(CLIENT) }).catch(() => {}); return r; }; // leave nothing behind
+      const unverified = "a code is refused without a PKCE verifier"; let tx = first, none = await bare(tx);
+      const good = await exchange(tx, CLIENT); // some providers spend the code at the first try, others here: both are fine
+      if (refusedWith(none) && !(good.status === 200 && good.json?.access_token)) {
+        tx = await connect(undefined, "Connect again, for one more question", "Your provider used up the last answer when it refused a request of this check, which it may. Allow the connection again. This answer is used up on purpose too.", CLIENT);
+        none = await bare(tx); await exchange(tx, CLIENT);
+      }
+      c.ok("6.1", unverified, refusedWith(none), `${told(none)}: the request had no code_verifier`);
       const again = await exchange(tx, CLIENT);
       c.ok("6.4", "a used code is refused", refusedWith(again, "invalid_grant"), told(again));
       await mustReturn("a request without agent_profile_version is refused with invalid_request", { agent_profile_version: undefined }, ["invalid_request"]);
@@ -266,7 +288,10 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     if (!live || !sent) { c.lacks("connection"); return; }
     await part("connection.reply", "a reply", async () => {
       const read = async () => (await rpc("GetTask", { id: sent.task.id }, live.access)).json?.result; let timer, task = await read();
-      c.ok("7.2", "no reply arrives before the owner sends one", !task?.artifacts?.length && !elsewhere(task).length, task?.artifacts?.length ? "there is an artifact already" : `the agent's words are in ${elsewhere(task).join(" and ")}`);
+      const before = noticeOf(task);
+      c.ok("7.2", "no reply arrives before the owner sends one", !task?.artifacts?.length && !elsewhere(task, sent.word).length, task?.artifacts?.length ? "there is an artifact already" : `the agent's words are in ${elsewhere(task, sent.word).join(" and ")}`);
+      // A text that is there before any reply and is not the text asked for: a notice of the provider, or an automatic reply (7.2 allows none).
+      if (!c.ok("7.2", "status.message holds no words of the provider", before === undefined, "the Task has a text in status.message before the owner replied. A fixed notice of the provider is not ruled out by 7.2, and an automatic reply is. This run cannot tell which, so the reply step counts as not done: read that text by hand", "WARN")) c.lacks("connection.notice");
       try {
         task = await wait({ step: 3, title: "Reply to the newest message", text: "In your agent’s own screens, open the newest message from this site. It begins “Please reply with this text”; the one that begins “Length test” needs no answer. Reply with exactly the text below, and approve it. This page looks for it every 30 seconds.", copy: sent.word },
           done => { const look = async () => { try { const t = await read(); if (t?.artifacts?.length) return done(t); } catch { /* the next look */ } timer = setTimeout(look, pollEvery); }; timer = setTimeout(look, pollEvery); });
@@ -275,7 +300,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       const parts = task.artifacts.flatMap(a => a.parts ?? []);
       // A part is a text, or a file or data: one that has text and also names a file is not a text part.
       c.ok("7.2", "a reply holds text parts only", parts.length > 0 && parts.every(p => typeof p?.text === "string" && !["url", "raw", "data", "file"].some(k => p[k] !== undefined)), "another kind of part, or a text part that also carries url, raw, data or file");
-      c.ok("7.2", "a reply is an Artifact, and the agent's words are nowhere else in the Task", !elsewhere(task).length, `agent text in ${elsewhere(task).join(" and ")}, which the owner did not approve as a reply`);
+      c.ok("7.2", "a reply is an Artifact, and the agent's words are nowhere else in the Task", !elsewhere(task, sent.word, before ?? "").length, `agent text in ${elsewhere(task, sent.word, before ?? "").join(" and ")}, which the owner did not approve as a reply${noticeOf(task) !== undefined && noticeOf(task) !== before ? ": status.message came or changed with the reply" : ""}`);
       c.ok("7.2", "each reply has its own artifactId", new Set(task.artifacts.map(a => a.artifactId)).size === task.artifacts.length, "an artifactId is used twice");
       // The run cannot tell a person who typed another text from a provider that changed the approved one (7.2). So it is
       // a warning, and the reply step is named as missing: no pass says that the approved text arrived when it did not.
