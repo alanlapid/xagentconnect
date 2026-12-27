@@ -1,8 +1,11 @@
-import { createPrivateKey, createPublicKey, sign, verify, createHash, randomUUID } from "node:crypto";
+import { createPrivateKey, createPublicKey, sign, verify, createHash, randomBytes, randomUUID } from "node:crypto";
 
 export const b64 = v => Buffer.from(typeof v === "string" || Buffer.isBuffer(v) ? v : JSON.stringify(v)).toString("base64url");
 export const sha256 = v => createHash("sha256").update(v).digest("base64url");
 export { randomUUID };
+/** Values that must not exist, made new for every request, so that a server cannot know a probe of this tool by its words. */
+export const randomName = (n = 12) => Array.from(randomBytes(n), b => "abcdefghijklmnopqrstuvwxyz"[b % 26]).join("");
+export const randomToken = (n = 32) => randomBytes(n).toString("base64url");
 
 export function signJwt(header, claims, privateJwk) {
   const input = `${b64(header)}.${b64(claims)}`;

@@ -1,5 +1,5 @@
 // Checks of a provider: what it publishes, what it refuses, and its inbox with a token.
-import { verifyEs256, signingKeys, decodeJwt, randomUUID } from "./jwt.mjs";
+import { verifyEs256, signingKeys, decodeJwt, randomUUID, randomName, randomToken } from "./jwt.mjs";
 import { normalizeHandle } from "./handle.mjs";
 import { challenge, noPrivate, publicEs256 } from "./keys.mjs";
 import { context } from "./context.mjs";
@@ -26,7 +26,7 @@ export async function runProvider(input, options = {}) {
 }
 
 async function unknownHandles(c, host, hostForm) {
-  const finger = () => { const name = `xac-none-${randomUUID().slice(0, 8)}`; return `https://${host}/.well-known/webfinger?resource=${encodeURIComponent(hostForm ? `https://${name}.${host}` : `acct:${name}@${host}`)}`; };
+  const finger = () => { const name = randomName(); return `https://${host}/.well-known/webfinger?resource=${encodeURIComponent(hostForm ? `https://${name}.${host}` : `acct:${name}@${host}`)}`; };
   try {
     const [a, b] = await Promise.all([c.request(finger()), c.request(finger())]);
     c.ok("4.4", "unknown handles get an identical 404 (SHOULD)", a.status === 404 && b.status === 404 && a.text === b.text, `status ${a.status} and ${b.status}`, "WARN");
@@ -84,8 +84,8 @@ async function provider(c, input, options, found) {
 
   const rpc = async (method, params, token) => c.request(iface.url, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: iface.tenant ? { tenant: iface.tenant, ...params } : params }),
     headers: { "content-type": "application/json", "a2a-version": "1.0", ...(token ? { authorization: `Bearer ${token}` } : {}) } });
-  for (const [label, token] of [["no token", undefined], ["an invalid token", "xac-invalid-token"]]) {
-    for (const [method, params] of [["SendMessage", message(randomUUID())], ["GetTask", { id: "xac-none" }]]) {
+  for (const [label, token] of [["no token", undefined], ["an invalid token", randomToken()]]) {
+    for (const [method, params] of [["SendMessage", message(randomUUID())], ["GetTask", { id: randomUUID() }]]) {
       try {
         const r = await rpc(method, params, token);
         const refused = r.status === 401 || r.status === 403;
@@ -131,20 +131,24 @@ async function checkIssuer(c, issuer, found) {
     const empty = { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" } };
     for (const [name, member, init, good] of [
       ["authorization endpoint answers", "authorization_endpoint", {}, r => r.status < 500 && ![404, 405].includes(r.status)],
-      ["token endpoint refuses a request with no valid client or code", "token_endpoint", { ...empty, body: "grant_type=authorization_code&code=xac-invalid" }, r => [400, 401].includes(r.status) && typeof r.json?.error === "string"],
-      ["revocation endpoint answers", "revocation_endpoint", { ...empty, body: "token=xac-invalid" }, r => [200, 400, 401].includes(r.status)]]) {
+      ["token endpoint refuses a request with no valid client or code", "token_endpoint", { ...empty, body: `grant_type=authorization_code&code=${randomToken()}` }, r => [400, 401].includes(r.status) && typeof r.json?.error === "string"],
+      ["revocation endpoint answers", "revocation_endpoint", { ...empty, body: `token=${randomToken()}` }, r => [200, 400, 401].includes(r.status)]]) {
       try { const r = await c.request(m[member], init); c.ok("6.1", name, good(r), `status ${r.status}`); }
       catch (e) { c.broke("6.1", name, e); }
     }
     if (m.agent_key_endorsements === undefined) c.skip("8.3", "key endorsements", "none published (required only after a rotation)");
-    else for (const [i, jws] of [].concat(m.agent_key_endorsements).entries()) {
-      try {
+    else {
+      const listed = [].concat(m.agent_key_endorsements), read = listed.map(jws => { try { return decodeJwt(jws); } catch { return undefined; } });
+      // 8.3: a chain is verified link by link, each intermediate key taken from the payload of another link. A key that has
+      // left jwks_uri still verifies endorsements, so the keys that the other listed endorsements carry count as well.
+      const carried = i => read.flatMap((t, n) => n !== i && t?.claims?.iss === m.issuer ? signingKeys([t.claims.jwk]) : []);
+      for (const [i, jws] of listed.entries()) try {
         const t = decodeJwt(jws);
         c.shape("8.3", `key endorsement ${i + 1} is well formed`, "key-endorsement", { header: t.header, payload: t.claims });
         c.ok("8.3", `key endorsement ${i + 1} names this issuer`, t.claims.iss === m.issuer, `got ${t.claims.iss}`);
-        const signer = signingKeys(jwks?.json.keys).find(k => k.kid === t.header.kid);
-        if (signer) c.ok("8.3", `key endorsement ${i + 1} signature`, verifyEs256(jws, signer), "does not verify");
-        else c.skip("8.3", `key endorsement ${i + 1} signature`, "signing key is no longer in the JWKS");
+        const signers = [...signingKeys(jwks?.json.keys), ...carried(i)].filter(k => k.kid === t.header.kid);
+        if (signers.length) c.ok("8.3", `key endorsement ${i + 1} signature`, signers.some(k => verifyEs256(jws, k)), "does not verify with the key that its kid names, in the JWKS or in another endorsement");
+        else c.skip("8.3", `key endorsement ${i + 1} signature`, "its signing key is not in the JWKS, and no other endorsement carries it");
       } catch (e) { c.ok("8.3", `key endorsement ${i + 1} is well formed`, false, e.message); }
     }
   }
@@ -166,7 +170,7 @@ export async function checkMessaging(c, { rpc }, token, text) {
     c.ok("7.1", "a repeated messageId returns the same Task", again.json?.result?.task?.id === task.id, "a different Task");
     const got = await rpc("GetTask", { id: task.id }, token);
     c.shape("7.2", "GetTask returns the Task", "get-task-response", got.json ?? {});
-    const none = await rpc("GetTask", { id: "xac-none" }, token);
+    const none = await rpc("GetTask", { id: randomUUID() }, token);
     c.ok("7.4", "GetTask for an unknown task is TaskNotFoundError", none.json?.error?.code === -32001, `status ${none.status}, code ${none.json?.error?.code}`);
     return { task, message: first };
   } catch (e) { c.broke("7.1", "messaging with a granted token", e); }
