@@ -7,7 +7,7 @@ import { LENT, LIMITS } from "./moves.mjs";
 
 const DAY = 24 * 3600_000;
 const SAY = { pending: "Waiting for you", given: "You gave it", declined: "You did not give it", expired: "Expired", cancelled: "Cancelled" };
-const WHY = { replaced: "the site sent a newer one", withdrawn: "the site took it back", connection_ended: "the connection ended", switched_off: "this is no longer allowed" };
+const WHY = { replaced: "the site sent a newer one", withdrawn: "the site took it back", connection_ended: "the connection ended", switched_off: "this is no longer allowed", said_no: "you said no to the same question" };
 
 export function createAsks({ path, store, issuer, now, connections, moves, pages, respond, verify, csrf, emit }) {
   const options = a => ({ group: a.ownerId, expiresAt: Math.max(a.until, a.given?.keepUntil ?? 0) + 30 * DAY });
@@ -77,6 +77,8 @@ export function createAsks({ path, store, issuer, now, connections, moves, pages
       const no = noId(owner.id, a.domain, a.entry.datum.name), o = { group: owner.id, expiresAt: now() + LIMITS.noDays * DAY };
       await store.create("site-no", no, {}, o); // first: a "no" that is only half written still holds
       await settle(id, "declined");
+      // The same question may wait under another connection of that domain.
+      for (const { id: other, value: b } of await store.list("ask", owner.id, 500)) if (b.status === "pending" && b.domain === a.domain && b.entry.datum.name === a.entry.datum.name) await settle(other, "cancelled", { why: "said_no" });
     }
     return respond.redirect(`${path}/asks/${id}`);
   }
@@ -90,6 +92,6 @@ export function createAsks({ path, store, issuer, now, connections, moves, pages
   /** Identifiers and closed values. No text of the site, except its host, and no datum. */
   const summary = (id, a) => ({ id, connectionId: a.connection, host: a.host, status: a.status, say: say(a), at: a.at, until: a.until, url: `${issuer}${path}/asks/${id}` });
   const get = async (ownerId, id) => summary(id, await current(ownerId, id));
-  const list = async ownerId => Promise.all((await store.list("ask", ownerId, 50)).map(({ id }) => get(ownerId, id)));
+  const list = async ownerId => Promise.all((await store.list("ask", ownerId, 50)).map(async ({ id, value }) => summary(id, await current(ownerId, id).catch(() => value)))); // one that fails must not hide the others, nor the page that ends a connection
   return { settle, current, saidNo, prepare, page, review, give, decline, lentOf, get, list };
 }

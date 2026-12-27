@@ -2,14 +2,14 @@
 // its time ends and when the connection ends: connections.mjs does that at once, and tick() finds what was left behind.
 import { valueProblem } from "./playbook.mjs";
 
-const DAY = 24 * 3600_000;
+const CHECK = 12 * 3600_000; // half a day between two looks, so that no more than a day passes between two requests to the provider
 export const LENT = "agent_lent_datum";
 
 export function createLent({ store, connections, now }) {
   const live = async (id, grant) => { const c = await connections.get(id); return !!c && c.value.grant === grant && !c.value.suspended; };
   const alive = items => items.filter(x => x.keepUntil > now());
-  /** at: when tick() has to look at it. A day at most, because the owner may have ended the connection at the provider. */
-  const options = items => ({ at: Math.min(now() + DAY, ...items.map(x => x.keepUntil)), expiresAt: Math.max(...items.map(x => x.keepUntil)) });
+  /** at: when tick() has to look at it. Half a day at most, because the owner may have ended the connection at the provider. */
+  const options = items => ({ at: Math.min(now() + CHECK, ...items.map(x => x.keepUntil)), expiresAt: Math.max(...items.map(x => x.keepUntil)) });
 
   async function change(id, grant, fn) {
     for (let n = 0; n < 20; n++) {
@@ -42,13 +42,13 @@ export function createLent({ store, connections, now }) {
     const c = await connections.ofAccount(account);
     if (c) await change(c.id, c.value.grant, items => operationId === undefined ? [] : items.filter(x => x.operationId !== operationId));
   }
-  /** Deletes what is over. refresh asks the provider once a day whether the connection still stands. */
+  /** Deletes what is over. refresh asks the provider at least once a day whether the connection still stands. */
   async function tick(limit, refresh, onError) {
     for (const { id, value } of await store.due("lent", now(), limit)) {
       try {
         await change(id, value.grant, items => items);
         let c = await connections.get(id);
-        if (c && c.value.grant === value.grant && !c.value.suspended && now() - c.value.refreshedAt >= DAY) c = await refresh(c);
+        if (c && c.value.grant === value.grant && !c.value.suspended && now() - c.value.refreshedAt >= CHECK) c = await refresh(c);
         if (!c || c.value.grant !== value.grant || c.value.suspended) await connections.dropLent(id, value.grant);
       } catch (e) { onError(e, "tick"); } // the provider is out of reach: what is over is gone already, the rest is looked at again
     }

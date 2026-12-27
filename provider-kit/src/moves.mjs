@@ -136,9 +136,10 @@ export function createMoves({ path, store, now, sites, fetch, connections, pages
   async function withdraw(connection, grantId, operation) {
     const op = short(operation); let gone;
     await connections.change(connection, c => {
-      gone = undefined; if (c.grantId !== grantId || !c.moves) return;
-      gone = c.moves.open.find(x => x.op === op)?.id;
-      return { ...c, moves: { ...c.moves, open: c.moves.open.filter(x => x.op !== op), ops: [...without(c.moves.ops, op), { op, rev: 0, closed: true }].slice(-OPERATIONS) } };
+      gone = undefined; if (!connections.live(c) || c.grantId !== grantId) return;
+      const m = c.moves ?? { on: {}, open: [], ops: [], no: 0 }; // kept also before anything was ever turned on
+      gone = m.open.find(x => x.op === op)?.id;
+      return { ...c, moves: { ...m, open: m.open.filter(x => x.op !== op), ops: [...without(m.ops, op), { op, rev: 0, closed: true }].slice(-OPERATIONS) } };
     });
     return gone;
   }

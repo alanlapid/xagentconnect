@@ -9,6 +9,8 @@ export const IF_IGNORED = ["nothing_changes", "site_decides"];
 const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v);
 const line = (v, max) => typeof v === "string" && !!v.trim() && [...v].length <= max && !/[\p{Cc}\p{Zl}\p{Zp}]/u.test(v) && v.isWellFormed();
 const whole = (v, from, to) => Number.isSafeInteger(v) && v >= from && v <= to;
+/** Are there more than n levels of objects and arrays? */
+const deeper = (v, n) => v !== null && typeof v === "object" && (n === 0 || Object.values(v).some(x => deeper(x, n - 1)));
 export const isCategory = v => typeof v === "string" && /^[a-z0-9_]{1,40}$/.test(v);
 export const isTool = v => typeof v === "string" && /^[A-Za-z0-9_.-]{1,64}$/.test(v);
 export const isSummary = v => line(v, 200);
@@ -54,6 +56,7 @@ function entryProblem(e) {
 /** What is wrong with a playbook, or null. A move that is not known here is no error: it is never offered to anybody. */
 export function playbookProblem(doc, clientId) {
   if (!isObject(doc)) return "a playbook is a JSON object";
+  if (deeper(doc, 16)) return "it has more than 16 levels"; // also in members nobody knows: what walks through it later must not run out of stack
   if (doc.playbook_version !== VERSION) return `playbook_version is "${VERSION}"`;
   if (doc.client_id !== clientId) return "client_id is not the one of this site";
   if (!isCategory(doc.sector)) return "sector has 1 to 40 lower case letters, digits or _";

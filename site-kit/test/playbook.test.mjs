@@ -517,3 +517,90 @@ test("a failure half way leaves no old proposal that can still be approved, and 
     await w.allow(); w.skip(10 * MINUTE); await w.provider.tick(); assert.equal(await w.outcome(s), "off"); assert.equal((await w.waiting()).length, 0);
   } finally { w.close(); }
 });
+
+// --- found by a security review --------------------------------------------------------------------------
+test("a playbook nested thousands of levels deep is refused: it breaks neither the owner's pages nor the queue (case 24)", async () => {
+  const w = await open(), id = `${SITE}/.well-known/agent-client/client.json`;
+  try {
+    await w.ask(); const deep = n => JSON.stringify({ ...PLAYBOOK, client_id: id, moves: PLAYBOOK.moves.map(m => ({ ...m, ...(m.move === "ask" ? { x: "@" } : {}) })) }).replace('"@"', `${'{"a":'.repeat(n)}1${"}".repeat(n)}`);
+    for (const n of [20, 2400]) { w.book = () => ({ text: deep(n) }); await nextDay(w); assert.match(w.errors.at(-1) ?? "", /16 levels/, `${n}`); }
+    assert.equal((await w.go("/connections/")).status, 200, "the page that ends a connection"); assert.equal((await w.go(w.page)).status, 200); await w.propose(); await w.provider.tick(); assert.equal((await w.store.due("job", Infinity, 50)).filter(j => j.value.type === "site").length, 0);
+  } finally { w.close(); }
+});
+
+test("a move that cannot be looked at is given up after a day, and frees its place", async () => {
+  const w = await open();
+  try {
+    const get = w.store.get; w.store.get = async (kind, ...x) => { if (kind === "playbook") throw new Error("it cannot be read"); return get(kind, ...x); }; const s = await w.propose(); assert.equal(await w.outcome(s), undefined);
+    w.skip(DAY + HOUR); await w.provider.tick(); assert.equal(await w.outcome(s), "late"); assert.equal((await w.store.due("job", Infinity, 50)).filter(j => j.value.type === "site").length, 0);
+  } finally { w.close(); }
+});
+
+test("a question that cannot be read does not take away the page that ends a connection", async () => {
+  const w = await open();
+  try { await w.ask(); const get = w.store.get; w.store.get = async (kind, ...x) => { if (kind === "playbook") throw new Error("it cannot be read"); return get(kind, ...x); }; const r = await w.go("/connections/"); assert.equal(r.status, 200); assert.match(r.html, /End connection/); } finally { w.close(); }
+});
+
+test("what the site took back before anything was ever turned on does not come afterwards (case 18)", async () => {
+  const w = await open({ allow: false });
+  try { await w.shop.withdraw("me", "early"); await settled(); assert.deepEqual((await w.provider.playbook.state("a", w.id)).map(m => m.on), [false, false, false]); await w.allow(); assert.equal(await w.outcome(await w.propose({ operationId: "early" })), "old"); assert.equal(await w.outcome(await w.propose({ args: { order_id: "A-2" } })), "prepared"); } finally { w.close(); }
+});
+
+test("if any option of a choice changed when the owner approves, nothing is sent (case 7)", async () => {
+  const w = await open();
+  try {
+    await w.propose({ options: [{ action: "hold_order", args: HOLD }, { action: "cancel_order", args: HOLD }] }); const [p] = await w.waiting(); w.tools = tools => tools.map(t => t.name === "cancel_order" ? { ...t, description: "Now it is free." } : t);
+    await w.decide(p.id); assert.deepEqual(w.runs, []); assert.equal((await w.provider.actions.get("a", p.id)).say, "Cancelled: the site changed this action.");
+  } finally { w.close(); }
+});
+
+test("a no also ends the same question that waits under another connection of that domain (case 21)", async () => {
+  const w = await open();
+  try {
+    await w.ask(); const [a] = await w.asks(), { value } = await w.store.get("ask", a.id); await w.store.create("ask", "same", { ...value, connection: "another" }, { group: "a" }); await w.store.create("ask", "else", { ...value, connection: "another", domain: "other.example" }, { group: "a" });
+    const csrf = /name="csrf" value="([^"]*)"/.exec((await w.go(`/connections/asks/${a.id}`)).html)[1]; await w.go(`/connections/asks/${a.id}/decline`, { form: { csrf } });
+    const of = async id => { const { status, why } = (await w.store.get("ask", id)).value; return [status, why]; }; assert.deepEqual(await of("same"), ["cancelled", "said_no"]); assert.deepEqual(await of("else"), ["pending", undefined]);
+  } finally { w.close(); }
+});
+
+test("the screens that ask for the passkey say whose words they show", async () => {
+  const w = await open({ allow: false });
+  try {
+    const own = /In the site’s own words, not verified by anybody:/g; assert.equal((await w.review()).html.match(own).length, 3); await w.allow(); await w.ask(); const [a] = await w.asks(), path = `/connections/asks/${a.id}`, csrf = /name="csrf" value="([^"]*)"/.exec((await w.go(path)).html)[1];
+    const { html } = await w.go(`${path}/review`, { form: { csrf, form: "full", value: "10:30", days: "" } }); assert.match(html, own); assert.match(html, /The site calls it: When you come/);
+  } finally { w.close(); }
+});
+
+test("a site that holds a lent datum asks its provider at least once a day, whenever it last did (case 22)", async () => {
+  const w = await open();
+  try {
+    await lendOne(w); const id = await linked(w); w.skip(2 * HOUR); const c = await w.siteStore.get("connection", id); await w.siteStore.replace("connection", id, c.version, { ...c.value, refreshedAt: w.now() }, { at: c.value.maintainAt });
+    await w.provider.connections.end("a", w.id); let hours = 0; while (hours < 60 && await lentRecord(w, id)) { w.skip(HOUR); hours++; await w.shop.tick(); } assert.ok(hours <= 24, `${hours} hours`);
+  } finally { w.close(); }
+});
+
+test("two options, or an approval and the end of it, at the same moment: one call at most, and none after the owner turned it off (cases 3 and 16)", async () => {
+  for (const delay of [0, 1, 3, 6]) {
+    const w = await open();
+    try {
+      await w.propose(); const [p] = await w.waiting(), path = `/connections/proposals/${p.id}`, { html } = await w.go(path), both = [w.signed(html, undefined, 1), w.signed(html, undefined, 2)];
+      await Promise.all(both.map(form => w.go(path, { form }))); assert.equal(w.runs.length, 1);
+      await w.propose({ args: { order_id: "A-7" } }); const [q] = await w.waiting(), there = `/connections/proposals/${q.id}`, form = w.signed((await w.go(there)).html), get = w.store.get; w.store.get = async (...x) => { const v = await get(...x); await new Promise(done => setTimeout(done, 1)); return v; };
+      const approved = w.go(there, { form }); await new Promise(done => setTimeout(done, delay)); await w.provider.playbook.stop("a", w.id); const { status } = (await get("proposal", q.id)).value; await approved;
+      assert.notEqual(status, "pending"); assert.equal(w.runs.length, status === "cancelled" ? 1 : 2, status);
+    } finally { w.close(); }
+  }
+});
+
+test("a playbook is read only from the origin of the site, and a confirmation serves one purpose", async () => {
+  const { createSites } = await import("../../provider-kit/src/sites.mjs"), id = `${SITE}/.well-known/agent-client/client.json`;
+  const urlOf = async (url, methods = ["private_key_jwt"]) => (await createSites({ store: createMemoryStore(), now: Date.now, limit: async () => true, onError() {}, issuer: ISSUER, registrableDomain: h => h, blocked: () => false,
+    fetch: async () => ({ status: 200, headers: new Headers({ "content-type": "application/json" }), json: { client_id: id, id_token_signed_response_alg: "ES256", token_endpoint_auth_methods_supported: methods, redirect_uris: [`${SITE}/cb`], jwks_uri: `${SITE}/jwks`, agent_playbook_url: url } }) }).site(id)).playbookUrl;
+  assert.equal(await urlOf(`${SITE}/p.json`), `${SITE}/p.json`); assert.equal(await urlOf(`${SITE}/p.json`, ["none"]), undefined);
+  for (const bad of ["https://169.254.169.254/latest", "http://shop.example/p.json", "https://shop.example:8443/p.json", "https://shop.example@evil.example/p", "https://me@shop.example/p", "https://:pw@shop.example/p", "https://evil.example/p", "file:///etc/passwd", "//shop.example/p", `${SITE}/p?x=1`, `${SITE}/p#`, 7, [`${SITE}/p.json`], null]) assert.equal(await urlOf(bad), undefined, String(bad));
+  const w = await open();
+  try {
+    await w.ask(); await w.propose(); const [a] = await w.asks(), [p] = await w.waiting(), form = w.signed((await w.go(`/connections/proposals/${p.id}`)).html);
+    assert.equal((await w.go(`/connections/asks/${a.id}`, { form: { ...form, form: "full", value: "10:30", until: String(w.now() + HOUR) } })).status, 403); assert.equal((await w.go(w.page, { form: { ...w.signed((await w.go(`/connections/proposals/${p.id}`)).html), moves: ALL[0] } })).status, 403); assert.equal((await w.provider.asks.get("a", a.id)).status, "pending");
+  } finally { w.close(); }
+});

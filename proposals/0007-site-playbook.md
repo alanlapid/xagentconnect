@@ -45,7 +45,7 @@ The site is not told about any of this. It MAY explain to the person that the sw
 
 ## 4. The playbook
 
-A site that uses this publishes one JSON document of at most 16 KB, served as `application/json` on its own origin without authentication, and names its address in its client metadata document (v0.1, 5):
+A site that uses this publishes one JSON document of at most 16 KB and 16 levels, served as `application/json` on its own origin without authentication, and names its address in its client metadata document (v0.1, 5):
 
 `"agent_playbook_url": "https://restaurant.example/.well-known/agent-client/playbook.json"`
 

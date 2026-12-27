@@ -32,7 +32,7 @@ export function metadataProblem(clientId, r) {
   return null;
 }
 
-const ownAddress = (client, v) => { try { return typeof v === "string" && !/[?#]/.test(v) && new URL(v).origin === client.origin && !new URL(v).username; } catch { return false; } };
+const ownAddress = (client, v) => { try { return typeof v === "string" && !/[?#]/.test(v) && new URL(v).origin === client.origin && !new URL(v).username && !new URL(v).password; } catch { return false; } };
 
 export function createSites({ store, fetch, now, limit, onError, issuer, registrableDomain, blocked }) {
   const recordId = clientId => sha256(clientId);

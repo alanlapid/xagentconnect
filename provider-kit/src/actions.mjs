@@ -171,6 +171,8 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     const cancel = async (item, why) => await settle(item, "pending", "cancelled", { why }) ?? await asks.settle(item, "cancelled", { why });
     if (m.move === "withdraw") { const gone = await moves.withdraw(job.connection, job.grantId, m.operation); if (gone) await cancel(gone, "withdrawn"); return over("withdrawn"); }
     if (await store.get(m.move === "ask" ? "ask" : "proposal", id)) return over("prepared", { item: id }); // an earlier try stopped right after it
+    // Whatever kept it from being looked at for a day, it is not tried for ever: what one site sent must not fill the queue of everybody.
+    if (now() - job.at > DAY) { await moves.release(job.connection, job.grantId, id, "cancelled"); return over("late"); }
     // Allowed when it arrived, not only now: turning it on answers no backlog.
     const key = keyOf(m), on = moves.enabled(c, key, await moves.bookOf(c)); if (!on || job.at < on.since) return over("off");
     const { entry, since } = on, most = entry.limits ?? {}, daily = async () => await limit(`site-move:${job.connection}:${key}`, most.per_day ?? Infinity, DAY);
@@ -308,6 +310,8 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
       return again(p.attempts + unread, e.after);
     }
     if (!tools.some(t => t.hash === p.toolHash)) return over(p.attempts ? "unknown" : "cancelled", { why: "tool_changed" });
+    // Of a choice, the other options count too before the first request: the owner chose among them as they were (0007, section 8).
+    if (!p.attempts && p.options?.some(o => !tools.some(t => t.hash === o.toolHash))) return over("cancelled", { why: "tool_changed" });
     const params = { name: p.tool, arguments: p.args }, meta = { ...(p.proof ? { [PROOF]: p.proof } : {}), ...(experimental.receipts ? { [RECEIPT_REQUEST]: "execution-1" } : {}) };
     // Written down before the request leaves: a receipt has to name one of the requests that were sent.
     if (!await settle(id, "approved", "approved", { attempts: p.attempts + 1, ...(experimental.receipts ? { bodies: [...new Set([...(p.bodies ?? []), sha256(bodyOf("tools/call", params, meta))])] } : {}) })) return;
