@@ -1,5 +1,5 @@
 // Actions: reading a site's tools, proposals, the owner's approval, and the signed call with its retries (section 8).
-import { decodeJwt, random, sha256, signJwt } from "./jose.mjs";
+import { decodeJwt, random, sha256, signJwt, thumbprint } from "./jose.mjs";
 import { isStorable } from "./store.mjs";
 import { depth, parseStrict, problemWith, same, stable, usableTools } from "./schema.mjs";
 import { typedBy } from "./pages.mjs";
@@ -351,7 +351,7 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     const c = (await connections.get(p.connection))?.value, jws = p.receipt.jws, tried = (p.receipt.tried ?? 0) + 1, since = p.receipt.since ?? now(); let read, siteKey;
     try {
       const { kid } = decodeJwt(jws).header, keys = await sites.keys(await sites.site(p.clientId), kid); siteKey = publicPart(keys.find(k => k.kid === kid));
-      if (siteKey || now() - since > HOUR) read = readReceipt(jws, keys, { clientId: p.clientId, issuer, sub: p.sub ?? c?.sub, approvalId: p.approvalId, approvedAt: p.approvedAt, bodies: p.bodies ?? [], tool: p.tool, args: p.args, statement: p.proof?.statement, outcome: p.status }, now());
+      if (siteKey || now() - since > HOUR) read = readReceipt(jws, keys, { clientId: p.clientId, issuer, sub: p.sub ?? c?.sub, approvalId: p.approvalId, approvedAt: p.approvedAt, bodies: p.bodies ?? [], tool: p.tool, args: p.args, statement: p.proof?.statement, keyHash: p.proofKey && thumbprint(p.proofKey.jwk), outcome: p.status }, now());
     } catch (e) { if (!e.expected) read = { state: "invalid", why: "form" }; }
     if (!read && now() - since > DAY) read = { state: "invalid", why: "keys" };
     const next = await amend(id, { receipt: { jws, ...(read ? { ...read, siteKey } : { state: "unchecked", tried, since }) } });

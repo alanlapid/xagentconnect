@@ -55,6 +55,7 @@ A JWT signed with one of the site's signing keys (v0.1, 5), with `typ` `agent-re
 | Member | Rule |
 |---|---|
 | `asked` | the `body_sha256` of the request the site acted on, as in its call token. Both sides have those bytes |
+| `approved.key_sha256` | optional, with `webauthn-1`: the RFC 7638 thumbprint of the key the signature was checked with. It lets a third party know that the key in the owner's record is the one the site held. A provider refuses a receipt that names another key |
 | `approved.evidence` | what the site **checked**: `webauthn-1` if every check of 0001, section 7 passed, with the SHA-256 of the statement bytes; otherwise `provider_statement`, which means the call token and nothing more |
 | `executed.status` | `done`; `not_done`, nothing took effect; `awaiting_confirmation`, nothing has happened until the person confirms at the site (v0.1, 9); `unknown`, the site cannot tell |
 | `executed.tool`, `executed.arguments` | the values the action ran with. If the site changed any, the changed ones |
@@ -96,6 +97,8 @@ All text in a receipt is site text and is rendered inert (v0.1, 8.4). It MUST NO
 
 A provider that keeps receipts SHOULD let the owner download both halves: what was asked, the statement and signature of 0001 with the public key, the receipt, and **the site's public key as it was when checked**, because the site may retire it.
 
+A third party, such as a support desk or a mediator, gets the same file. It **MUST NOT** take the site's key from it: a key that comes with the file proves nothing, because anyone can make both. It fetches the keys from the site. If the site no longer publishes the key, the receipt is unconfirmed, so a site SHOULD keep retired public keys published for as long as its receipts are kept. It says that what ran is what the owner signed only if the receipt has `webauthn-1` and the SHA-256 of that very statement: any other signature in the file may have been made afterwards. The key of the passkey reached the site from the provider, so none of this shows that the key is the owner's. Only what a signature covers is evidence; the other members of the file are whatever its holder wrote. `provider-kit/bin/claim.mjs` is a prototype of such a reader.
+
 ## 7. What it proves, and what it does not
 
 A receipt that passes proves that the holder of the site's key made these statements about this call. It does **not** prove:
@@ -105,7 +108,7 @@ A receipt that passes proves that the holder of the site's key made these statem
 - when the action happened, beyond the site's word;
 - anything in a legal sense.
 
-What it gives is a statement the site cannot later disown, with the same `approval_id` on both sides.
+What it gives is a statement the site cannot later disown while its key stays published, with the same `approval_id` on both sides.
 
 **Privacy.** A receipt repeats personal data that the call already held, and can add an address the site looked up, which may be a third person's. The site SHOULD name only recipients the owner would see anyway in the site's own account. Both sides set a retention period, and a receipt is evidence for as long as it is kept.
 

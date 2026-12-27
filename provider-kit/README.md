@@ -195,6 +195,17 @@ createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revo
   - Your timer matters: `tick()` reads the playbooks daily. Without it, nothing is prepared after two days.
   - Use `allowTool` to refuse actions, such as payments: the kit cannot recognise them, nor advertising, nor a question for a secret under a harmless label.
 - After `eraseOwner`, a notice that has not been delivered is still tried for up to a day, and then deleted.
+
+### A claim file
+
+"Download the record" gives one file with both halves of an action. `xac-claim` (`bin/claim.mjs`) reads it for somebody who trusts neither side: it fetches the site's keys from the site, checks both signatures, and says what they show and what they do not.
+
+```sh
+npx xac-claim action-record.json
+```
+
+A prototype. It has no independent timestamp, and a receipt stays the site's own statement.
+
 ## A local API
 
 *From `0.1.0-preview.3`.*

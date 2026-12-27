@@ -195,6 +195,27 @@ local: { browserOrigin: "http://localhost:3000", origins: { "https://provider.te
 
 Then repeat "From zero to 0 failed" with your origin and one of your actions. `local` and the memory store are refused without `development: true`, and always when `NODE_ENV` is `production`.
 
+### A receipt for each action (proposal 0004, a draft)
+
+The site signs what it ran and for whom, and the owner can show it to somebody else. Off unless you turn it on.
+
+```js
+createSiteKit({ ..., actions, experimental: { approvalProofs: "required", receipts: true } });
+```
+
+In `run`, after the effect, say what took effect. Take it from the component that did it, never from the arguments:
+
+```js
+run: async (args, { ran, evidence }) => {
+  const booking = await moveBooking(args);
+  ran({ arguments: { id: booking.id, date: booking.date }, recipients: [{ kind: "email", value: booking.sentTo }], reference: booking.ref });
+  await keep(booking.id, evidence); // the owner's signature and key: your half of the evidence
+  return "Moved.";
+}
+```
+
+Call it once. Without `ran` an action that ran gets no receipt, and the provider tells the owner that none came. A refusal (`ActionRefused`, or arguments that do not fit) is signed as `not_done`; if `ran` was called before the refusal, nothing is signed. Keep the public part of a retired key published for as long as its receipts are kept, or nobody else can check them. A status of `"awaiting_confirmation"` can be given in `ran`. A receipt is your own statement: it does not prove that it is true.
+
 ## What stays your job
 
 - **Authorization.** `run` gets the account the agent is connected to. Check that what it asks for belongs to that account.
@@ -243,7 +264,7 @@ The kit then serves `/.well-known/xagentconnect.json`. If you already publish a 
 
 - **Signing in with an agent**: it connects an agent to an account that is signed in already.
 - **More than one agent for each account**: a new one replaces the one before.
-- **Proposals for v0.2**, except 0001 and 0007 if you turn them on, and event streams: it answers every call as JSON.
+- **Proposals for v0.2**, except 0001, 0004 and 0007 if you turn them on, and event streams: it answers every call as JSON.
 - **Very many connections**: `start()` renews 200 an hour, about 33,000 in the 7 days between two renewals. With more, call `agents.tick(limit)` yourself.
 - **Look-ups are limited per process** (10 a minute for each account), not across instances.
 

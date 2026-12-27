@@ -20,6 +20,7 @@
   "homepage": "https://xagentconnect.com/developers/provider-kit",
   "bin": {
     "xac-keys": "bin/keys.mjs",
+    "xac-claim": "bin/claim.mjs",
     "xac-check": "conformance/xac-check.mjs"
   },
   "exports": {

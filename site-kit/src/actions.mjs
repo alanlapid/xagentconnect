@@ -1,9 +1,11 @@
 // The actions your site offers: an MCP server that runs only what a connected provider signed (sections 8.1, 8.3, 8.5).
-import { decodeJwt, sha256, verifiedBy } from "./jose.mjs";
+import { decodeJwt, sha256, signJwt, thumbprint, verifiedBy } from "./jose.mjs";
+import { randomUUID } from "node:crypto";
 import { connectionId, suspendedNow } from "./connections.mjs";
 import { argumentProblem, schemaProblem } from "./schema.mjs";
 import { SKEW } from "./oauth.mjs";
-import { verifyApprovalProof } from "./proof.mjs";
+import { PROOF, verifyApprovalProof } from "./proof.mjs";
+import { RECEIPT, RECEIPT_REQUEST, receiptClaims } from "./receipt.mjs";
 
 const MCP = "2026-07-28", META = "io.modelcontextprotocol/", HOUR = 3600_000, MAX = 256 * 1024 - 1024;
 const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -32,7 +34,7 @@ export function actionProblems(actions) {
   return list;
 }
 
-export function createActions({ store, connections, trust, now, clientId, url, actions, proofs, onError, patience = 25_000 }) {
+export function createActions({ store, connections, trust, now, clientId, url, actions, proofs, receipts, signingKey, onError, patience = 25_000 }) {
   // Through JSON, so that what a proof is compared with is what was served.
   const tools = JSON.parse(JSON.stringify(actions.map(({ name, title, description, inputSchema }) => ({ name, ...(title ? { title } : {}), description, inputSchema }))));
 
@@ -71,16 +73,41 @@ export function createActions({ store, connections, trust, now, clientId, url, a
     throw new Error("the record of an action is changing too often");
   }
 
-  async function perform(held, claims, name, args, approval) {
+  /** params: those of the signed body. asked: what a receipt says about the request, or null if none was asked for (0004). */
+  async function perform(held, claims, name, args, approval, params, asked) {
     const action = actions.find(a => a.name === name);
     if (!action) return say("There is no such action.", true);
     const problem = Buffer.byteLength(JSON.stringify(args) ?? "") > 8192 ? "arguments: too large" : argumentProblem(action.inputSchema, args);
-    if (problem) return say(`The action was not run. ${problem}.`, true);
+    if (problem) return sealed(say(`The action was not run. ${problem}.`, true), () => ({ status: "not_done", arguments: args, recipients: [] }));
+    const facts = [], before = structuredClone(args); // the action may change what it was given
+    const context = { account: held.value.account, handle: held.value.handle, approvalId: claims.approval_id, approval,
+      // The owner's half, for the site to keep: without it the site has nothing of its own to show in a dispute.
+      ...(approval === "webauthn-1" ? { evidence: { proof: params._meta[PROOF], key: held.value.approvalKey } } : {}),
+      /** What took effect, as the component that did it says (0004, section 4). Without it there is no receipt. */
+      ran: f => { facts.push(f); } };
+    const note = (e, where) => { try { onError(e, where); } catch { /* a log that fails changes no outcome */ } };
     try {
-      const said = await action.run(args, { account: held.value.account, handle: held.value.handle, approvalId: claims.approval_id, approval });
+      const said = await action.run(args, context);
       const text = typeof said === "string" ? said : "Done.";
-      return say(Buffer.byteLength(JSON.stringify(text)) > MAX ? "Done. The answer was too long to send." : text);
-    } catch (e) { if (e instanceof ActionRefused) return say(e.message, true); throw e; }
+      return sealed(say(Buffer.byteLength(JSON.stringify(text)) > MAX ? "Done. The answer was too long to send." : text), facts.length ? () => { if (facts.length > 1) throw new Error("ran(): call it once, with every recipient"); return { status: "done", ...facts[0] }; } : null);
+    } catch (e) {
+      if (!(e instanceof ActionRefused)) throw e;
+      // "Refused" and "this took effect" cannot both be signed: then nothing is.
+      if (asked && facts.length) { note(new Error("ran() was called and the action was then refused"), `receipt of ${name}`); return say(e.message, true); }
+      return sealed(say(e.message, true), () => ({ status: "not_done", arguments: before, recipients: [] }));
+    }
+
+    /** The answer with the site's signed receipt, if one was asked for and the fact can be signed. Never changes the outcome. */
+    function sealed(result, what) {
+      if (!asked || !what) return result;
+      try {
+        const signed = receiptClaims(what(), name, !!result.isError, Math.floor(now() / 1000));
+        const jws = signJwt(signingKey, "agent-receipt+jwt", { iss: clientId, aud: claims.iss, sub: claims.sub, iat: Math.floor(now() / 1000), jti: randomUUID(), approval_id: claims.approval_id, asked: asked.request,
+          approved: asked.approved, ...signed });
+        if (jws.length > 64 * 1024) throw new Error("the receipt is larger than 64 KB");
+        return { ...result, _meta: { [RECEIPT]: jws } };
+      } catch (e) { note(e, `receipt of ${name}`); return result; }
+    }
   }
 
   /** One HTTP request. Answers { status, value, headers }. body: the exact bytes that arrived. */
@@ -105,13 +132,15 @@ export function createActions({ store, connections, trust, now, clientId, url, a
 
     // One execution for each (iss, sub, approval_id): whoever creates the record runs the action (8.3).
     const { held, claims } = who, name = m.params.name, args = m.params.arguments ?? {};
+    const wanted = !!receipts && meta[RECEIPT_REQUEST] === "execution-1", outcome = r => { if (wanted || !r._meta) return reply(r); const { _meta, ...rest } = r; return reply(rest); };
     if (deeper(args, 16)) return reply(say("The action was not run. arguments: too many levels.", true)); // no definition here allows it
     // Before anything runs or is answered from the record (0001, section 7). No fallback to the call token alone.
-    let approval = "provider_statement";
+    let approval = "provider_statement", evidence = { evidence: "provider_statement" };
     if (proofs && (proofs === "required" || held.value.approvalKey)) {
       try {
-        verifyApprovalProof({ key: held.value.approvalKey, issuer: held.value.iss, clientId, sub: held.value.sub, approvalId: claims.approval_id, params: m.params, tool: tools.find(t => t.name === name), now: now() });
+        const statement = verifyApprovalProof({ key: held.value.approvalKey, issuer: held.value.iss, clientId, sub: held.value.sub, approvalId: claims.approval_id, params: m.params, tool: tools.find(t => t.name === name), now: now() });
         approval = "webauthn-1";
+        evidence = { evidence: "webauthn-1", statement_sha256: statement, key_sha256: thumbprint(held.value.approvalKey.jwk) };
       } catch (e) {
         onError(e, `approval proof of ${name}`);
         return refuse(403, 40301, "The owner's approval could not be checked", { reason: "approval_proof" });
@@ -123,14 +152,15 @@ export function createActions({ store, connections, trust, now, clientId, url, a
     if (!first) {
       const before = await store.get("approval", key);
       if (before && before.value.what !== what) return refuse(409, 40901, "This approval_id was used for another call", { reason: "approval_conflict" });
-      return before?.value.result ? reply(before.value.result) : busy();
+      return before?.value.result ? outcome(before.value.result) : busy();
     }
     // Not tied to the connection: if the provider hangs up, the action goes on and its result is kept.
-    const work = perform(held, claims, name, args, approval).then(result => settleRecord(key, result));
+    const work = perform(held, claims, name, args, approval, m.params,
+      wanted ? { request: { body_sha256: claims.body_sha256 }, approved: evidence } : null).then(result => settleRecord(key, result));
     let timer; const late = new Promise(done => { timer = setTimeout(done, patience); });
     try {
       const result = await Promise.race([work, late]);
-      if (result) return reply(result);
+      if (result) return outcome(result);
       work.catch(e => onError(e, `action ${name}`));
       return busy();
     } catch (e) {

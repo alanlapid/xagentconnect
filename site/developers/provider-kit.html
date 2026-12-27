@@ -454,6 +454,15 @@ under a harmless label.</li>
 <li>After <code>eraseOwner</code>, a notice that has not been delivered
 is still tried for up to a day, and then deleted.</li>
 </ul>
+<h3 id="a-claim-file">A claim file</h3>
+<p>"Download the record" gives one file with both halves of an action.
+<code>xac-claim</code> (<code>bin/claim.mjs</code>) reads it for
+somebody who trusts neither side: it fetches the site's keys from the
+site, checks both signatures, and says what they show and what they do
+not.</p>
+<pre tabindex="0" role="region" aria-label="Example: A claim file"><code>npx xac-claim action-record.json</code></pre>
+<p>A prototype. It has no independent timestamp, and a receipt stays the
+site's own statement.</p>
 <h2 id="a-local-api">A local API</h2>
 <p><em>From <code>0.1.0-preview.3</code>.</em></p>
 <p>For an orchestrator that runs apart from the provider, in any

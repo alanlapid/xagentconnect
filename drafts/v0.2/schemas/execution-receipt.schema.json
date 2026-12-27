@@ -85,6 +85,10 @@
             "evidence"
           ],
           "properties": {
+            "key_sha256": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$"
+            },
             "evidence": {
               "enum": [
                 "webauthn-1",
