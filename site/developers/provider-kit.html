@@ -256,10 +256,13 @@ agent for ever: never give it to somebody else. A new person needs a new
 same, the kit protects the first person: for every site the new one is
 somebody new (section 6.4), with none of the messages, switches or
 connections of the one before. For that it keeps, for ever, a mark made
-with the pairwise secret, which names nobody. <code>handle</code> is the
-normalized form, in lower case and without <code>@</code> in front. With
-<code>discoverable: false</code> nobody new can connect; tell the owner
-that existing connections keep working.</p>
+with the pairwise secret, which names nobody. A kit from before the
+marks left none: see <a
+href="#updating-from-a-kit-without-marks">Updating</a>.
+<code>handle</code> is the normalized form, in lower case and without
+<code>@</code> in front. With <code>discoverable: false</code> nobody
+new can connect; tell the owner that existing connections keep
+working.</p>
 <p><strong><code>auth.owner</code></strong> answers who is signed in, or
 null. <code>session</code> is a value that belongs to this one session,
 such as its id. Your session cookie needs <code>Secure</code>,
@@ -350,6 +353,22 @@ with <code>NODE_ENV=production</code></td>
 </tr>
 </tbody>
 </table></div>
+<h3 id="updating-from-a-kit-without-marks">Updating from a kit without
+marks</h3>
+<p>This is for a provider that already had connections when it took the
+version that keeps marks. For those, the mark is written when the site
+renews its token or when the connection ends. One that does neither
+stays without it, and a person who gets that agent id and connects
+through another <code>client_id</code> of the same host would be taken
+for the one before. So call this once, right after the update and before
+you let anybody connect. It can be repeated without harm:</p>
+<pre tabindex="0" role="region" aria-label="Example: Updating from a kit without marks"><code>for (const ownerId of everyOwner) await provider.connections.keepMarks(ownerId);</code></pre>
+<p><strong>What it cannot cover:</strong> connections that ended more
+than 30 days before the call, and people you erased with the earlier
+kit. Nothing is left that says whose they were, so if their agent id
+passes to somebody else, sites take the new person for the one before.
+Only the rule above protects them: never give an <code>id</code> to
+somebody else.</p>
 <h2 id="drafts-for-v02">Drafts for v0.2</h2>
 <p>Optional additions to the protocol, to try and to comment on. They
 can still change. Each is off until you turn it on, and a site that does
