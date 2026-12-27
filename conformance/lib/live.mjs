@@ -123,6 +123,13 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
   const refresh = (token, id = CLIENT, a = auth(id)) => post(meta.token_endpoint, { grant_type: "refresh_token", refresh_token: token, resource: inbox, ...a });
   const refusedWith = (r, ...errors) => [400, 401].includes(r.status) && (!errors.length || errors.includes(r.json?.error));
   const told = r => `status ${r.status}, error ${r.json?.error}`;
+  /** Client assertions that 6.1 refuses, each wrong in one way and made anew, so that none is refused as a repeat. */
+  const faulty = () => { const now = Math.floor(Date.now() / 1000), stranger = { ...generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" }), kid };
+    return [["signed by another key", assertion({}, {}, stranger)], ["for another audience", assertion({ aud: meta.token_endpoint })], ["that lives more than 60 seconds", assertion({ exp: now + 600 })], ["that expired", assertion({ iat: now - 300, exp: now - 240 })],
+      ["issued in the future", assertion({ iat: now + 300, exp: now + 360 })], ["without jti", assertion({ jti: undefined })], ["for another client", assertion({ sub: PUBLIC })], ["with an unknown kid", assertion({}, { kid: rand(9) })]]; };
+  /** Agent text outside the Artifacts: a reply is an Artifact and nothing else (7.2). The site's own messages may be in history. */
+  const elsewhere = task => { const words = m => Array.isArray(m?.parts) && m.parts.length > 0;
+    return [...(words(task?.status?.message) ? ["status.message"] : []), ...(Array.isArray(task?.history) && task.history.some(m => m?.role !== "ROLE_USER" && words(m)) ? ["history"] : [])]; };
 
   const request = (id, change = {}) => {
     const tx = { verifier: rand(), state: rand(), nonce: rand() };
@@ -166,6 +173,35 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     if (first) sub = x.sub; else c.ok("6.4", "sub is the same for the same site and owner", x.sub === sub, "it changed");
     return { access: r.json.access_token, refresh: r.json.refresh_token, scope: String(r.json.scope ?? "").split(" ") };
   }
+  /**
+   * A connection whose code is redeemed, after the requests that must not redeem it (6.1, 6.4).
+   * A refusal says something only about a code that was still good. The first request uses a new code, so its refusal
+   * counts. The others count if the code is redeemed afterwards: it was good all along. A provider may instead spend a code
+   * at the first refused request. Then the person connects again: one more code for one more refusal, one for the tokens.
+   */
+  async function redeemed(step, title, text) {
+    let tx = await connect(step, title, text, CLIENT);
+    const attempt = async (tx, a) => { const r = await post(meta.token_endpoint, { grant_type: "authorization_code", code: tx.code, redirect_uri: REDIRECT, code_verifier: tx.verifier, resource: inbox, ...auth(CLIENT, a) });
+      if (r.json?.refresh_token) await post(meta.revocation_endpoint, { token: r.json.refresh_token, client_id: CLIENT }).catch(() => {}); return r; }; // leave nothing behind
+    // 6.4: this site lists private_key_jwt, so "none" is not accepted from it. Everything else in each request is right.
+    const tries = [["6.4", "a code is not exchanged for a client with private_key_jwt without an assertion", null], ...faulty().map(([name, a]) => ["6.1", `a code is not exchanged with a client assertion ${name}`, a])];
+    const answers = []; for (const [, , a] of tries) answers.push(await attempt(tx, a));
+    const say = i => c.ok(tries[i][0], tries[i][1], refusedWith(answers[i]), told(answers[i]));
+    let r = await exchange(tx, CLIENT); say(0);
+    if (r.status === 200 && r.json?.access_token) { for (let i = 1; i < tries.length; i++) say(i); return { tx, r }; }
+    // The code did not survive. A request that got tokens has failed whatever came before it; a refusal after the first proves nothing.
+    for (let i = 1; i < tries.length; i++) if (!refusedWith(answers[i])) say(i);
+    const again = "Your provider used up the last answer when it refused a request of this check, which it may. Allow the connection again.";
+    if (refusedWith(answers[1])) {
+      tx = await connect(undefined, "Connect once more", again, CLIENT);
+      const forged = await attempt(tx, faulty()[0][1]); c.ok(tries[1][0], tries[1][1], refusedWith(forged), told(forged));
+      r = await exchange(tx, CLIENT);
+    }
+    for (let i = 2; i < tries.length; i++) if (refusedWith(answers[i])) c.skip(tries[i][0], tries[i][1], "this provider spends a code at the first refused request, so one code shows one refusal. This one was tried on refresh requests only");
+    if (r.status === 200 && r.json?.access_token) return { tx, r }; // it does not spend a code for that after all
+    tx = await connect(undefined, "Connect again, for the tokens", again, CLIENT);
+    return { tx, r: await exchange(tx, CLIENT) };
+  }
   const dead = async (token, name, section = "6.5") => { const r = await rpc("GetTask", { id: randomUUID() }, token); c.ok(section, name, r.status === 401, `status ${r.status}; expected 401`); };
   /** Runs a part. One that is skipped or breaks is reported, named as missing, and does not stop the rest. */
   async function part(name, title, fn) {
@@ -178,10 +214,8 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     let live, sent;
     await part("connection.codes", "authorization codes", async () => {
       const tx = await connect(1, "Connect your agent", `Press the button, sign in to your provider as the owner of ${handle}, and allow the connection. This first answer is used up on purpose.`, CLIENT);
-      // 6.4: this site lists private_key_jwt, so "none" is not accepted from it. Everything else in the request is right.
-      const bare = await post(meta.token_endpoint, { grant_type: "authorization_code", code: tx.code, redirect_uri: REDIRECT, code_verifier: tx.verifier, resource: inbox, client_id: CLIENT });
-      c.ok("6.4", "a code is not exchanged for a client with private_key_jwt without an assertion", refusedWith(bare), told(bare));
-      if (bare.json?.refresh_token) await post(meta.revocation_endpoint, { token: bare.json.refresh_token, client_id: CLIENT }).catch(() => {}); // leave nothing behind
+      // The wrong verifier is the first use of this code, so a refusal can only be about PKCE: a provider that spends a code
+      // at any refused request would answer invalid_grant to everything that came after another refusal.
       const wrong = await exchange(tx, CLIENT, { code_verifier: rand() });
       c.ok("6.1", "a code is refused with the wrong PKCE verifier", refusedWith(wrong, "invalid_grant"), told(wrong));
       await exchange(tx, CLIENT); // some providers spend the code at the first try, others here: both are fine
@@ -195,12 +229,11 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     });
 
     await part("connection.tokens", "tokens", async () => {
-      const tx = await connect(2, "Connect again, to stay", "Allow the connection once more. The rest of the check uses this one.", CLIENT);
-      live = await accept(await exchange(tx, CLIENT), tx, CLIENT, true);
-      const now = Math.floor(Date.now() / 1000), once = assertion(), stranger = { ...generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" }), kid };
+      const { tx, r } = await redeemed(2, "Connect again, to stay", "Allow the connection once more. The rest of the check uses this one.");
+      live = await accept(r, tx, CLIENT, true);
+      const once = assertion();
       // The refresh token is good in all of these, so only the assertion can be the reason. The last request proves it.
-      for (const [name, a] of [["for another audience", assertion({ aud: meta.token_endpoint })], ["that lives more than 60 seconds", assertion({ exp: now + 600 })], ["that expired", assertion({ iat: now - 300, exp: now - 240 })], ["issued in the future", assertion({ iat: now + 300, exp: now + 360 })],
-        ["without jti", assertion({ jti: undefined })], ["for another client", assertion({ sub: PUBLIC })], ["signed by another key", assertion({}, {}, stranger)], ["with an unknown kid", assertion({}, { kid: rand(9) })]]) {
+      for (const [name, a] of faulty()) {
         const r = await refresh(live.refresh, CLIENT, auth(CLIENT, a)); c.ok("6.1", `a client assertion ${name} is refused`, refusedWith(r), told(r));
       }
       const none = await refresh(live.refresh, CLIENT, { client_id: CLIENT }); c.ok("6.4", "a client with private_key_jwt is refused without an assertion", refusedWith(none), told(none));
@@ -233,14 +266,16 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     if (!live || !sent) { c.lacks("connection"); return; }
     await part("connection.reply", "a reply", async () => {
       const read = async () => (await rpc("GetTask", { id: sent.task.id }, live.access)).json?.result; let timer, task = await read();
-      c.ok("7.2", "no reply arrives before the owner sends one", !task?.artifacts?.length, "there is an artifact already");
+      c.ok("7.2", "no reply arrives before the owner sends one", !task?.artifacts?.length && !elsewhere(task).length, task?.artifacts?.length ? "there is an artifact already" : `the agent's words are in ${elsewhere(task).join(" and ")}`);
       try {
         task = await wait({ step: 3, title: "Reply to the newest message", text: "In your agent’s own screens, open the newest message from this site. It begins “Please reply with this text”; the one that begins “Length test” needs no answer. Reply with exactly the text below, and approve it. This page looks for it every 30 seconds.", copy: sent.word },
           done => { const look = async () => { try { const t = await read(); if (t?.artifacts?.length) return done(t); } catch { /* the next look */ } timer = setTimeout(look, pollEvery); }; timer = setTimeout(look, pollEvery); });
       } finally { clearTimeout(timer); }
       c.shape("7.2", "the Task with a reply is well formed", "get-task-response", { jsonrpc: "2.0", id: 1, result: task });
       const parts = task.artifacts.flatMap(a => a.parts ?? []);
-      c.ok("7.2", "a reply holds text parts only", parts.length > 0 && parts.every(p => typeof p.text === "string"), "another kind of part");
+      // A part is a text, or a file or data: one that has text and also names a file is not a text part.
+      c.ok("7.2", "a reply holds text parts only", parts.length > 0 && parts.every(p => typeof p?.text === "string" && !["url", "raw", "data", "file"].some(k => p[k] !== undefined)), "another kind of part, or a text part that also carries url, raw, data or file");
+      c.ok("7.2", "a reply is an Artifact, and the agent's words are nowhere else in the Task", !elsewhere(task).length, `agent text in ${elsewhere(task).join(" and ")}, which the owner did not approve as a reply`);
       c.ok("7.2", "each reply has its own artifactId", new Set(task.artifacts.map(a => a.artifactId)).size === task.artifacts.length, "an artifactId is used twice");
       // The run cannot tell a person who typed another text from a provider that changed the approved one (7.2). So it is
       // a warning, and the reply step is named as missing: no pass says that the approved text arrived when it did not.

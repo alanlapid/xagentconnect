@@ -79,7 +79,8 @@ async function provider(c, input, options, found) {
     `${inbox.origin}/.well-known/oauth-protected-resource${inbox.pathname === "/" ? "" : inbox.pathname}`);
   if (prm) {
     c.ok("4.3", "resource equals the inbox URL", prm.json.resource === iface.url, `got ${prm.json.resource}`);
-    c.ok("4.3", "authorization_servers contains the issuer", prm.json.authorization_servers?.includes?.(issuer), "issuer missing");
+    // A list (RFC 9728) that holds the issuer as one of its members: a text holds it only as a part of itself.
+    c.ok("4.3", "authorization_servers contains the issuer", Array.isArray(prm.json.authorization_servers) && prm.json.authorization_servers.includes(issuer), Array.isArray(prm.json.authorization_servers) ? "issuer missing" : "it is not a list");
   }
 
   const rpc = async (method, params, token) => c.request(iface.url, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: iface.tenant ? { tenant: iface.tenant, ...params } : params }),

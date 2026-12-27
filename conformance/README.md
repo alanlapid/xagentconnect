@@ -25,6 +25,10 @@ Without `--connect` it needs no person. It checks discovery (4.1, 4.4), metadata
 
 **With `--connect` it makes a real connection, and only that can give a `PASS`.** The checker becomes a small website and prints a link. You follow it for a few minutes: allow four connections with your passkey, answer one message and approve one action. Two messages arrive: answer the newest, which begins "Please reply with this text"; the other, "Length test", needs no answer. Meanwhile it checks codes and PKCE, client assertions, ID tokens, refresh and its repeats, reconnection, revocation (6), messages and replies (7), and the calls your provider signs, including what it does when an answer is lost (8). An inbox-only provider is not asked for the action.
 
+A code is tried with a wrong PKCE verifier as its first use. The next code is tried without a client assertion and with eight faulty ones, and then redeemed: that it still works shows that each refusal was about the assertion and not about a code already spent. A provider may spend a code at the first request it refuses. The check then asks you for two more connections, one to try a forged assertion on a new code and one for the tokens; the other seven faulty assertions are `SKIP` at the code exchange, and are tried on refresh requests as before.
+
+The agent's words belong in the Artifact of a reply and nowhere else (7.2): agent text in `status.message` or in `history`, or a text part that also carries `url`, `raw`, `data` or `file`, is a `FAIL`.
+
 Reply with exactly the text of the page. If another text arrives, the run cannot tell a person who typed something else from a provider that changed the approved text (7.2): the check is a warning, `connection.reply` is named as missing and the result is `INCOMPLETE`. Repeat the run.
 
 Where your provider is decides how it reaches that website:
@@ -46,15 +50,21 @@ node conformance/xac-check.mjs --site https://your-site.example/.well-known/agen
 
 Checks the client metadata (5) and that the MCP server rejects missing, malformed and unsigned tokens.
 
-A site whose document has no `agent_actions_mcp_url` (inbox only) is checked on its client metadata alone, and can get `pass`: v0.1 asks nothing more of it that a program can see from outside. No connection is made in that run, and the statement of the result and the list of what was not checked say so. The checker reads the document as it is served to the checker. If your site offers actions to providers, a result without section 8 says nothing about them.
+A site whose document has no `agent_actions_mcp_url` (inbox only), checked without `--connection` and `--call`, is checked on its client metadata alone, and can get `pass`: v0.1 asks nothing more of it that a program can see from outside. No connection is made in that run, and the statement of the result and the list of what was not checked say so. The checker reads the document as it is served to the checker. If your site offers actions to providers, a result without section 8 says nothing about them.
 
-With a connection it checks call token verification (8.3), the MCP rules (8.1) and errors and retries (8.5). Each required claim is left out once, a token that ended 2 minutes ago or starts in 2 minutes must be refused, and so must one that lives 61 seconds. Each MCP header is sent wrong once and left out once. The simplest way is to connect your site to the local provider, which writes the file ([how](https://xagentconnect.com/examples/demo/README.md)). Or configure your **test deployment** to trust a test key as if it were a connected provider:
+With a connection it checks call token verification (8.3), the MCP rules (8.1) and errors and retries (8.5). Each required claim is left out once, and so is `typ` and `alg`; a token that names another `alg` over a good signature must be refused. A token that ended 2 minutes ago or starts in 2 minutes must be refused, and so must one that lives 61 seconds. Two more tokens, each living 1 second, are sent together: one starts in 35 seconds and one ended 35 seconds ago. Whatever the time on your server, it is not within 30 seconds of both, so a site that accepts both allows more clock difference than 8.3 does; refusing either is enough. Every `401` for a token that was sent must carry `WWW-Authenticate: Bearer` with `error="invalid_token"` (7.4). Each MCP header is sent wrong once and left out once.
+
+A tool schema is read for cycles of `$ref` and `$dynamicRef` as JSON Schema resolves them: against the `$id` of the resource a reference is in, with the fragment percent-decoded, and never inside the data of `const`, `default`, `enum` or `examples`. A reference that cannot be read leads nowhere, and is no cycle. A reference to a resource that the schema embeds under its `$id` is not external.
+
+The run sends some 50 requests in a few seconds. If your site answers `429`, the checker waits as `Retry-After` says (1, 2 and 4 seconds without it, and never more than 10 seconds) and repeats the request with a new call token, three times. A `429` is never a `FAIL` by itself: if it goes on, the rest of the MCP checks are skipped, `missing` holds `rate-limited` and the result is `INCOMPLETE`. One case stays a `FAIL`: a repeat of a finished call, or of its `approval_id` with other arguments, that is still answered `429` after every wait the site asked for. That is not the stored result and not a refusal (8.3). The simplest way is to connect your site to the local provider, which writes the file ([how](https://xagentconnect.com/examples/demo/README.md)). Or configure your **test deployment** to trust a test key as if it were a connected provider:
 
 ```sh
 node conformance/xac-check.mjs --site <client_id> --connection conn.json --call cancel_order --args '{"order_id":"TEST-1"}'
 ```
 
 `conn.json` is `{"iss": "...", "sub": "...", "privateJwk": {... "kid": "..."}}`, a P-256 private key in JWK form. Never use a production key or connection. `--call` **runs that action**. It also sends that call twice with a wrong or missing `Mcp-Name`, each with an `approval_id` of its own: a conforming site answers `400` and runs nothing, and a site that does not compare the header runs the action again.
+
+The call is then repeated, to see the stored result. A site that keeps answering `409` with `approval_in_progress` for 5 seconds after its first answer gets a warning as before, and the result is `INCOMPLETE` with `actions.repeat` in `missing`: the stored result was never seen. If the document the checker receives has no `agent_actions_mcp_url` although you passed `--connection` or `--call`, nothing of what you asked for was tested: `missing` holds `actions` and the result is `INCOMPLETE`, not `pass`.
 
 `vectors/handles.json` holds test vectors for handle normalization (3.2). Run your own function over them.
 
@@ -84,7 +94,7 @@ node conformance/xac-check.mjs --provider your-provider.example \
 {
   "report": "xagentconnect-conformance",
   "reportVersion": 1,
-  "tool": { "name": "xac-check", "version": "0.3.0" },
+  "tool": { "name": "xac-check", "version": "0.4.0" },
   "specification": "0.1",
   "kind": "provider",
   "target": "you@your-provider.example",
@@ -104,7 +114,7 @@ node conformance/xac-check.mjs --provider your-provider.example \
 ```
 
 - **Decide by `verdict`, `environment` and `missing`.** `environment` is `local` as soon as one `--map` was used: such a report says nothing about the public service.
-- `missing` holds `published`, `handle`, `connection`, one of its steps (`connection.codes`, `connection.tokens`, `connection.reply`, `connection.reconnect`, `connection.public`) or `actions`.
+- `missing` holds `published`, `handle`, `connection`, one of its steps (`connection.codes`, `connection.tokens`, `connection.reply`, `connection.reconnect`, `connection.public`), `actions`, `actions.repeat` (the stored result of a repeated call was not seen) or `rate-limited` (the site kept answering `429`).
 - `id` is the stable name of a check. `checks.json` lists those of a complete provider run; `name` and `detail` are for people. `"error": "unreachable"` marks a check that the network stopped.
 - `detail` can repeat text of the server that was checked, with control characters escaped. Treat it as untrusted.
 - `report.schema.json` is the JSON Schema. Members may be added within `reportVersion` 1; ignore the ones you do not know.

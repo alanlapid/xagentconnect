@@ -4,31 +4,82 @@ import { signJwt, signingKeys, sha256, randomUUID, randomName, randomToken } fro
 import { challenge, noPrivate, publicEs256 } from "./keys.mjs";
 import { context } from "./context.mjs";
 
+const sleep = ms => new Promise(done => setTimeout(done, ms));
+/** The site answered 429 to a request again and again: its limit, not a fault. waited: every wait it asked for was kept in full. */
+class Limited extends Error { constructor(answer, waited) { super("429"); Object.assign(this, { answer, waited }); } }
+
 /** Levels of nested objects and arrays. */
 const depth = (v, limit = 17) => v === null || typeof v !== "object" ? 0 : limit === 0 ? 1 : 1 + Math.max(0, ...Object.values(v).map(x => depth(x, limit - 1)));
 
-/** Does a local $ref or $dynamicRef lead back to a schema that is being expanded (8.1)? It follows JSON Pointers and the
- *  names of $anchor and $dynamicAnchor. A $dynamicRef counts for every schema that carries its name. */
-function recursiveRef(root) {
-  const done = new Set(), open = new Set(), anchors = new Map(), indexed = new Set();
-  const index = node => {
-    if (node === null || typeof node !== "object" || indexed.has(node)) return;
-    indexed.add(node);
-    for (const name of [node.$anchor, node.$dynamicAnchor]) if (typeof name === "string") anchors.set(name, [...(anchors.get(name) ?? []), node]);
-    Object.values(node).forEach(index);
+// Where a schema holds other schemas (JSON Schema 2020-12, and the older names that validators still read). Everything
+// else is data: what const, default, enum or examples hold is never a schema, whatever its members are called.
+const ONE = ["additionalProperties", "items", "contains", "not", "if", "then", "else", "propertyNames", "unevaluatedItems", "unevaluatedProperties", "contentSchema", "additionalItems"];
+const LISTS = ["allOf", "anyOf", "oneOf", "prefixItems", "items"], NAMED = ["properties", "patternProperties", "$defs", "definitions", "dependentSchemas", "dependencies"];
+const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v);
+const subschemas = node => [...ONE.map(k => node[k]), ...LISTS.flatMap(k => Array.isArray(node[k]) ? node[k] : []), ...NAMED.flatMap(k => isObject(node[k]) ? Object.values(node[k]) : [])].filter(isObject);
+const ROOT = "https://schema.invalid/root", STEPS = 50_000;
+
+/** The references of one tool schema (8.1). cycle: a $ref or $dynamicRef leads back to a schema that is being expanded.
+ *  external: one names a document that the schema does not hold.
+ *  A reference is resolved as JSON Schema does: against the $id of the schema resource it is in, so that an embedded
+ *  resource has its own anchors and its own JSON Pointers; with its fragment percent-decoded; and, for a $dynamicRef that
+ *  lands on a $dynamicAnchor, to the outermost resource on the way that has that name. A reference that cannot be read
+ *  (a broken percent escape, a name that nothing carries) leads nowhere, so it is no cycle. */
+function references(root) {
+  const base = new Map(), resources = new Map([[ROOT, root]]), anchors = new Map(), dynamic = new Map(), refs = [];
+  const resolve = (ref, from) => {
+    const cut = ref.indexOf("#"), path = cut < 0 ? ref : ref.slice(0, cut); let uri = from, fragment;
+    if (path !== "") try { const u = new URL(path, from); u.hash = ""; uri = u.href; } catch { return { external: true }; }
+    try { fragment = decodeURIComponent(cut < 0 ? "" : ref.slice(cut + 1)); } catch { return {}; }
+    return resources.has(uri) ? { uri, fragment } : { external: path !== "" };
   };
-  const pointer = ref => ref.slice(1).split("/").filter(Boolean).reduce((v, k) => v?.[decodeURIComponent(k).replace(/~1/g, "/").replace(/~0/g, "~")], root);
-  const targets = ref => typeof ref !== "string" || !ref.startsWith("#") ? [] : /^#(\/|$)/.test(ref) ? [pointer(ref)] : anchors.get(ref.slice(1)) ?? [];
-  const walk = node => {
-    if (node === null || typeof node !== "object" || done.has(node)) return false;
-    if (open.has(node)) return true;
-    open.add(node);
-    const found = [...targets(node.$ref), ...targets(node.$dynamicRef)].some(walk) || Object.values(node).some(walk);
-    open.delete(node); done.add(node);
-    return found;
+  const index = (node, from) => {
+    if (base.has(node)) return;
+    if (typeof node.$id === "string") try { const u = new URL(node.$id, from); u.hash = ""; from = u.href; if (!resources.has(from)) resources.set(from, node); } catch { /* an $id that is no URI names nothing */ }
+    base.set(node, from);
+    for (const name of [node.$anchor, node.$dynamicAnchor]) if (typeof name === "string" && !anchors.has(`${from}#${name}`)) anchors.set(`${from}#${name}`, node);
+    if (typeof node.$dynamicAnchor === "string") dynamic.set(node.$dynamicAnchor, [...(dynamic.get(node.$dynamicAnchor) ?? []), node]);
+    for (const k of ["$ref", "$dynamicRef"]) if (typeof node[k] === "string") refs.push([node[k], from]);
+    for (const child of subschemas(node)) index(child, from);
   };
-  try { index(root); return walk(root); } catch { return true; }
+  const pointer = (from, text) => text.split("/").slice(1).reduce((v, k) => { k = k.replace(/~1/g, "/").replace(/~0/g, "~"); return v !== null && typeof v === "object" && Object.hasOwn(v, k) ? v[k] : undefined; }, from);
+  /** The schema a reference names by itself, and the resource it is in. */
+  const target = (ref, from) => {
+    const { uri, fragment } = resolve(ref, from); if (uri === undefined) return {};
+    const node = fragment === "" ? resources.get(uri) : fragment.startsWith("/") ? pointer(resources.get(uri), fragment) : anchors.get(`${uri}#${fragment}`);
+    return isObject(node) ? { node, uri, name: fragment } : {};
+  };
+  function cycle(precise) {
+    const done = new Map(), open = new Set(); let steps = 0;
+    const walk = (node, from, scope) => {
+      from = base.get(node) ?? from;
+      if (precise && !scope.includes(from)) scope = [...scope, from];
+      const key = precise && dynamic.size ? scope.join(" ") : "";
+      if (done.get(node)?.has(key)) return false;
+      if (open.has(node)) return true;
+      if (++steps > STEPS) throw new RangeError("too many steps");
+      open.add(node);
+      const next = [], plain = typeof node.$ref === "string" ? target(node.$ref, from) : {}, moving = typeof node.$dynamicRef === "string" ? target(node.$dynamicRef, from) : {};
+      if (plain.node) next.push(plain);
+      if (moving.node && moving.node.$dynamicAnchor === moving.name) {
+        const named = dynamic.get(moving.name) ?? [];
+        // In the order of the way here, the first resource that carries the name. Without that order, every schema that carries it.
+        if (precise) next.push({ node: scope.map(uri => anchors.get(`${uri}#${moving.name}`)).find(n => named.includes(n)) ?? moving.node, uri: moving.uri });
+        else next.push(...named.map(n => ({ node: n, uri: moving.uri })));
+      } else if (moving.node) next.push(moving);
+      const found = next.some(t => walk(t.node, t.uri, scope)) || subschemas(node).some(child => walk(child, from, scope));
+      open.delete(node); done.set(node, (done.get(node) ?? new Set()).add(key));
+      return found;
+    };
+    return walk(root, ROOT, []);
+  }
+  if (!isObject(root)) return { cycle: false, external: false };
+  index(root, ROOT);
+  let found; try { found = cycle(true); } catch { found = cycle(false); } // a schema with very many ways through it: the plain rule, which ends
+  return { cycle: found, external: refs.some(([ref, from]) => resolve(ref, from).external === true) };
 }
+/** Reads the references of each tool whose schema is within the depth limit; a deeper one is reported for its depth. */
+const referencesOf = tools => tools.filter(t => depth(t?.inputSchema) <= 16).map(t => { try { return references(t.inputSchema); } catch { return { cycle: false, external: false }; } });
 
 export const checkSite = async (clientId, options) => (await runSite(clientId, options)).results;
 export async function runSite(clientId, options = {}) {
@@ -60,7 +111,10 @@ async function site(c, clientId, options) {
   }
 
   const mcp = m.agent_actions_mcp_url;
-  if (mcp === undefined) { c.skip("8", "actions", "no agent_actions_mcp_url (inbox only)"); return; }
+  if (mcp === undefined) {
+    // Whoever named a test connection or a tool expects actions to be tested. None was: that is not a pass.
+    if (options.connection || options.call) c.lacks("actions");
+    c.skip("8", "actions", options.connection || options.call ? "no agent_actions_mcp_url in the document this run received, so --connection and --call were not used: no request went to an MCP server" : "no agent_actions_mcp_url (inbox only)"); return; }
   c.ok("5", "agent_actions_mcp_url has the client_id origin", origin(mcp) === u.origin, mcp);
   c.ok("5", "agent_actions_mcp_url has no query or fragment", !/[?#]/.test(mcp), mcp);
   c.ok("5", "a site with actions uses private_key_jwt", keyed, "private_key_jwt not listed");
@@ -71,19 +125,46 @@ async function site(c, clientId, options) {
   if (conn) c.ok("8.3", "the test connection has an ES256 key with a kid", signingKeys([{ ...conn.privateJwk, d: undefined }]).length === 1, "--connection needs privateJwk, a P-256 key with a kid");
   const body = (method, params = {}) => JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: { ...params, _meta: {
     "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "xac-check", version: "0.1" }, "io.modelcontextprotocol/clientCapabilities": {} } } });
-  // A header given as undefined is left out of the request.
-  const post = (raw, method, token, name, headers = {}) => c.request(mcp, { method: "POST", body: raw, headers: Object.fromEntries(Object.entries({
-    "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2026-07-28", "mcp-method": method,
-    ...(name ? { "mcp-name": name } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers }).filter(([, v]) => v !== undefined)) }, 1);
+  // A header given as undefined is left out of the request. A token given as a function is made anew for every attempt.
+  // 429 says that the request was not run (8.5), and a site may limit this run's many requests: it is waited out and the
+  // request repeated, three times. A site that still answers 429 ends the checks of its MCP server, and nothing fails for it.
+  const patience = options.patience429 ?? 10_000;
+  const post = async (raw, method, token, name, headers = {}) => {
+    for (let n = 0, waited = true; ; n++) {
+      const bearer = typeof token === "function" ? token() : token;
+      const r = await c.request(mcp, { method: "POST", body: raw, headers: Object.fromEntries(Object.entries({
+        "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2026-07-28", "mcp-method": method,
+        ...(name ? { "mcp-name": name } : {}), ...(bearer ? { authorization: `Bearer ${bearer}` } : {}), ...headers }).filter(([, v]) => v !== undefined)) }, 1);
+      if (r.status !== 429) return r;
+      const after = Number(r.headers.get("retry-after")), wait = after > 0 ? after * 1000 : r.headers.get("retry-after") === null ? 1000 * 2 ** n : Infinity; // a date is not read: it counts as longer than this run waits
+      if (wait > patience) waited = false;
+      if (n === 3) throw new Limited(r, waited);
+      if (options.maxTime) options.maxTime += Math.min(wait, patience); // a wait that the site asked for is not the run taking too long
+      await sleep(Math.min(wait, patience));
+    }
+  };
   const token = (raw, { claims = {}, header = {}, key } = {}) => signJwt(
     { typ: "agent-call+jwt", alg: "ES256", kid: conn.privateJwk.kid, ...header },
     { iss: conn.iss, aud: clientId, sub: conn.sub, iat: now(), exp: now() + 60, jti: randomUUID(), htm: "POST", htu: mcp, body_sha256: sha256(raw), ...claims },
     key ?? conn.privateJwk);
+  // 7.4: every 401 of an MCP server carries the challenge, and names invalid_token if a token was sent.
+  const quiet = []; let refusals = 0;
   const rejected = async (name, raw, method, tok, level, tool) => {
-    try { const r = await post(raw, method, tok, tool); c.ok("8.3", name, r.status === 401, `status ${r.status}; expected 401`, level); return r; }
-    catch (e) { c.broke("8.3", name, e, level); }
+    try {
+      const r = await post(raw, method, tok, tool); c.ok("8.3", name, r.status === 401, `status ${r.status}; expected 401`, level);
+      if (r.status === 401 && tok) { refusals++; const h = r.headers.get("www-authenticate") ?? ""; if (!/\bBearer\b/i.test(h) || !/\berror\s*=\s*"?invalid_token\b/i.test(h)) quiet.push(name.replace(/^rejects /, "")); }
+      return r;
+    } catch (e) { if (e instanceof Limited) throw e; c.broke("8.3", name, e, level); }
   };
+  try { await server(); }
+  catch (e) {
+    if (!(e instanceof Limited)) throw e;
+    c.lacks("rate-limited"); c.skip("8.5", "the rest of the checks of the MCP server", "the site answered 429 four times to one request, also after waiting up to 10 s each time. That is allowed, and nothing failed for it: run the check again later, or raise the limit of the test deployment");
+  } finally {
+    if (refusals) c.ok("8.5", 'every 401 for a token that was sent carries WWW-Authenticate: Bearer with error="invalid_token"', !quiet.length, `missing after: ${quiet.slice(0, 5).join("; ")}${quiet.length > 5 ? `; and ${quiet.length - 5} more` : ""}`);
+  }
 
+  async function server() {
   const list = body("tools/list");
   const bare = await rejected("rejects a request with no token", list, "tools/list");
   if (bare?.status === 401) c.ok("8.5", "that 401 carries WWW-Authenticate", challenge(bare), "header missing");
@@ -94,7 +175,7 @@ async function site(c, clientId, options) {
 
   let tools;
   try {
-    const r = await post(list, "tools/list", token(list));
+    const r = await post(list, "tools/list", () => token(list));
     if (!c.ok("8.3", "accepts a valid call token for tools/list", r.status === 200 && Array.isArray(r.json?.result?.tools), `status ${r.status}; later rejections would prove nothing`)) return;
     tools = r.json.result.tools;
     c.ok("8.1", "answers as application/json or text/event-stream", /^(application\/json|text\/event-stream)\b/i.test(r.headers.get("content-type") ?? ""), r.headers.get("content-type") ?? "no Content-Type");
@@ -102,36 +183,42 @@ async function site(c, clientId, options) {
     for (let page = r, n = 1; page.json?.result?.nextCursor !== undefined; n++) {
       if (!c.ok("8.1", `page ${n} of tools/list leads to another page`, n < 50 && tools.length <= 50, "more than 50 pages or 50 tools")) break;
       const raw = body("tools/list", { cursor: page.json.result.nextCursor });
-      page = await post(raw, "tools/list", token(raw));
+      page = await post(raw, "tools/list", () => token(raw));
       if (!c.shape("8.1", `page ${n + 1} of tools/list is well formed`, "tools-list-response", page.json ?? {})) break;
       tools = tools.concat(page.json.result.tools);
     }
     c.ok("8.1", "at most 50 tools, each name once", tools.length <= 50 && new Set(tools.map(t => t.name)).size === tools.length, `${tools.length} tools`);
-  } catch (e) { c.broke("8.3", "accepts a valid call token for tools/list", e); return; }
+  } catch (e) { if (e instanceof Limited) throw e; c.broke("8.3", "accepts a valid call token for tools/list", e); return; }
   c.ok("8.1", "tool schemas are at most 16 KB (providers ignore larger)", tools.every(t => Buffer.byteLength(JSON.stringify(t.inputSchema ?? {})) <= 16 * 1024), "a schema is larger");
   c.ok("8.1", "no tool uses x-mcp-header", !JSON.stringify(tools).includes('"x-mcp-header"'), "x-mcp-header present");
-  c.ok("8.1", "no tool schema has an external $ref", !/"\$ref":"(?!#)/.test(JSON.stringify(tools)), "external $ref present");
+  const read = referencesOf(tools);
+  c.ok("8.1", "no tool schema has an external $ref", !read.some(x => x.external), "a $ref or $dynamicRef names a document that the schema does not hold (providers do not fetch it)");
   c.ok("8.1", "tool schemas nest at most 16 levels", tools.every(t => depth(t.inputSchema) <= 16), "a schema is deeper (providers drop it)");
-  c.ok("8.1", "no tool schema has a recursive $ref", !tools.some(t => recursiveRef(t.inputSchema)), "a $ref leads back to itself (providers drop the tool)");
+  c.ok("8.1", "no tool schema has a recursive $ref", !read.some(x => x.cycle), "a $ref or $dynamicRef leads back to itself (providers drop the tool)");
 
   try {
-    const ask = body("server/discover"), r = await post(ask, "server/discover", token(ask));
+    const ask = body("server/discover"), r = await post(ask, "server/discover", () => token(ask));
     c.ok("8.1", "server/discover lists MCP 2026-07-28 and the tools capability", r.status === 200 && !!r.json?.result?.supportedVersions?.includes?.("2026-07-28") && !!r.json.result.capabilities?.tools, `status ${r.status}`);
-    const unknown = `${randomName(6)}/${randomName(4)}`, odd = body(unknown), none = await post(odd, unknown, token(odd));
+    const unknown = `${randomName(6)}/${randomName(4)}`, odd = body(unknown), none = await post(odd, unknown, () => token(odd));
     c.ok("8.5", "an unknown method is 404 with code -32601", none.status === 404 && none.json?.error?.code === -32601, `status ${none.status}, code ${none.json?.error?.code}`);
     for (const [name, headers] of [["Mcp-Method", { "mcp-method": "tools/call" }], ["MCP-Protocol-Version", { "mcp-protocol-version": "2025-11-25" }]]) {
-      const bad = await post(list, "tools/list", token(list), undefined, headers);
+      const bad = await post(list, "tools/list", () => token(list), undefined, headers);
       c.ok("8.1", `an ${name} header that contradicts the body is 400 with code -32020`, bad.status === 400 && bad.json?.error?.code === -32020, `status ${bad.status}, code ${bad.json?.error?.code}`);
-      const none = await post(list, "tools/list", token(list), undefined, { [name.toLowerCase()]: undefined });
+      const none = await post(list, "tools/list", () => token(list), undefined, { [name.toLowerCase()]: undefined });
       c.ok("8.1", `a request without the ${name} header is 400 with code -32020`, none.status === 400 && none.json?.error?.code === -32020, `status ${none.status}, code ${none.json?.error?.code}`);
     }
-  } catch (e) { c.broke("8.1", "MCP 2026-07-28 basics", e); }
+  } catch (e) { if (e instanceof Limited) throw e; c.broke("8.1", "MCP 2026-07-28 basics", e); }
 
   const stranger = generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" });
   const cases = [
     ["rejects a signature from an untrusted key", { key: stranger }],
     ["rejects an unknown kid", { key: stranger, header: { kid: randomToken(9) } }],
     ["rejects a wrong typ", { header: { typ: "JWT" } }],
+    // "typ and alg are as expected": a header that leaves one out, or that names another algorithm over a good ES256
+    // signature, is not as expected. A site that compares them only when they are there, or not at all, accepts these.
+    ["rejects a token without typ", { header: { typ: undefined } }],
+    ["rejects a token whose alg is not ES256", { header: { alg: "HS256" } }],
+    ["rejects a token without alg", { header: { alg: undefined } }],
     ["rejects a wrong iss", { claims: { iss: `https://${randomName()}.invalid` } }],
     ["rejects a wrong sub", { claims: { sub: randomToken(12) } }],
     ["rejects a wrong aud", { claims: { aud: `https://${randomName()}.invalid/.well-known/agent-client/client.json` } }],
@@ -148,8 +235,15 @@ async function site(c, clientId, options) {
   for (const [name, change] of cases) await rejected(name, list, "tools/list", token(list, change));
   await rejected("rejects a lifetime over 60 s", list, "tools/list", token(list, { claims: { exp: now() + 61 } }));
   await rejected("rejects approval_id on a method other than tools/call", list, "tools/list", token(list, { claims: { approval_id: randomUUID() } }));
+  // The 2 minutes above leave room for a site whose clock is not this machine's. This pair needs no such room: the two
+  // tokens are 70 s apart and live 1 s, so a clock within 30 s of the one cannot be within 30 s of the other. The token
+  // that is not yet valid goes first, so that time passing between the two requests cannot make a right site accept both.
+  try {
+    const n = now(), early = await post(list, "tools/list", token(list, { claims: { iat: n + 35, exp: n + 36 } })), late = await post(list, "tools/list", token(list, { claims: { iat: n - 36, exp: n - 35 } }));
+    c.ok("8.3", "rejects a token that starts in 35 s or one that ended 35 s ago: no clock is within 30 s of both", !(early.status === 200 && late.status === 200), "both were accepted, so more than 30 s of clock difference is allowed");
+  } catch (e) { if (e instanceof Limited) throw e; c.broke("8.3", "rejects a token that starts in 35 s or one that ended 35 s ago: no clock is within 30 s of both", e); }
   const once = token(list);
-  try { await post(list, "tools/list", once); } catch {}
+  try { await post(list, "tools/list", once); } catch (e) { if (e instanceof Limited) throw e; }
   await rejected("rejects a reused jti", list, "tools/list", once);
 
   if (!options.call) { c.lacks("actions"); c.skip("8.3", "tools/call and approval_id", "pass --call and --args to run a real action on your test deployment"); return; }
@@ -159,31 +253,37 @@ async function site(c, clientId, options) {
   // 8.1: the site compares Mcp-Name with the signed body before it acts. Each of these has an approval_id of its own, so a
   // site that runs one by mistake does not confuse the call below.
   for (const [what, name] of [["tools/call with another tool in Mcp-Name is 400 with code -32020", randomName()], ["tools/call without the Mcp-Name header is 400 with code -32020", undefined]]) {
-    try { const r = await post(raw, "tools/call", token(raw, { claims: { approval_id: randomUUID() } }), name); c.ok("8.1", what, r.status === 400 && r.json?.error?.code === -32020, `status ${r.status}, code ${r.json?.error?.code}`); }
-    catch (e) { c.broke("8.1", what, e); }
+    try { const r = await post(raw, "tools/call", () => token(raw, { claims: { approval_id: randomUUID() } }), name); c.ok("8.1", what, r.status === 400 && r.json?.error?.code === -32020, `status ${r.status}, code ${r.json?.error?.code}`); }
+    catch (e) { if (e instanceof Limited) throw e; c.broke("8.1", what, e); }
   }
   try {
     const approval = randomUUID();
-    const send = b => post(b, "tools/call", token(b, { claims: { approval_id: approval } }), options.call);
+    const send = b => post(b, "tools/call", () => token(b, { claims: { approval_id: approval } }), options.call);
+    // A repeat of a finished call gets the stored result, and a call with other arguments gets a refusal. A site that
+    // answers 429 to these, also after every wait it asked for, has shown neither. If the run did not wait as long as
+    // the site asked, nothing is known, and nothing fails.
+    const repeat = async b => { try { return await send(b); } catch (e) { if (e instanceof Limited && e.waited) return e.answer; throw e; } };
     const first = await send(raw);
     if (!c.ok("8.3", "accepts an approved tools/call", first.status === 200 && first.json?.result, `status ${first.status}`)) return;
     const reason = r => r.json?.error?.data?.reason;
-    let retry = await send(raw);
-    for (let n = 0; n < 5 && retry.status === 409 && reason(retry) === "approval_in_progress"; n++) { await new Promise(done => setTimeout(done, 1000)); retry = await send(raw); }
+    let retry = await repeat(raw);
+    for (let n = 0; n < 5 && retry.status === 409 && reason(retry) === "approval_in_progress"; n++) { await sleep(1000); retry = await repeat(raw); }
     const stored = retry.status === 200 && JSON.stringify(retry.json?.result) === JSON.stringify(first.json.result);
     const inProgress = retry.status === 409 && reason(retry) === "approval_in_progress";
-    c.ok("8.3", "a retry returns the stored result or an in-progress error", stored, `status ${retry.status}, not the stored result`, inProgress ? "WARN" : "FAIL");
+    c.ok("8.3", "a retry returns the stored result or an in-progress error", stored, retry.status === 429 ? "status 429 to 4 repeats, after every wait the site asked for: not the stored result" : inProgress ? "the first call ended with a result, and 6 repeats over 5 s were all answered approval_in_progress: the stored result was never seen, so this part counts as not done" : `status ${retry.status}, not the stored result`, inProgress ? "WARN" : "FAIL");
+    // "In progress" is right only while the first request runs, and this run cannot wait out a site that says it for good.
+    if (!stored && inProgress) c.lacks("actions.repeat");
     const changed = { ...(options.args ?? {}) };
     const k = Object.keys(changed)[0];
     if (!k) c.skip("8.3", "same approval_id with other arguments", "--args has no member to change");
     else {
       changed[k] = typeof changed[k] === "number" ? changed[k] + 1 : typeof changed[k] === "boolean" ? !changed[k] : `${changed[k]}-${randomName(4)}`;
-      const r = await send(call(changed));
+      const r = await repeat(call(changed));
       // 401, 429 and server errors say nothing about the replay record.
       const refused = r.status === 200 ? !!(r.json?.error || r.json?.result?.isError) : r.status >= 400 && r.status < 500 && r.status !== 401 && r.status !== 429;
       c.ok("8.3", "rejects the same approval_id with other arguments", refused, `status ${r.status}; expected a rejection other than 401 or 429`);
       c.ok("8.5", "that rejection is 409 with reason approval_conflict", r.status === 409 && reason(r) === "approval_conflict", `status ${r.status}, reason ${reason(r)}`);
     }
-  } catch (e) { c.broke("8.3", "tools/call", e); }
-  return;
+  } catch (e) { if (e instanceof Limited) throw e; c.broke("8.3", "tools/call", e); }
+  }
 }
