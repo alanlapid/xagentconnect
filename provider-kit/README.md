@@ -140,7 +140,7 @@ npx xac-check --provider agents.example --handle you@agents.example \
 
 ## The interfaces
 
-**`agents`.** `id` belongs to one agent for ever: never give it to somebody else. A new person needs a new `id`, also if the handle is the same. If it happens all the same, the kit protects the first person: for every site the new one is somebody new (section 6.4), with none of the messages, switches or connections of the one before. For that it keeps, for ever, a mark made with the pairwise secret, which names nobody. `handle` is the normalized form, in lower case and without `@` in front. With `discoverable: false` nobody new can connect; tell the owner that existing connections keep working.
+**`agents`.** `id` belongs to one agent for ever: never give it to somebody else. A new person needs a new `id`, also if the handle is the same. If it happens all the same, the kit protects the first person: for every site the new one is somebody new (section 6.4), with none of the messages, switches or connections of the one before. For that it keeps, for ever, a mark made with the pairwise secret, which names nobody. A kit from before the marks left none: see [Updating](#updating-from-a-kit-without-marks). `handle` is the normalized form, in lower case and without `@` in front. With `discoverable: false` nobody new can connect; tell the owner that existing connections keep working.
 
 **`auth.owner`** answers who is signed in, or null. `session` is a value that belongs to this one session, such as its id. Your session cookie needs `Secure`, `HttpOnly` and `SameSite=Lax`.
 
@@ -166,6 +166,16 @@ npx xac-check --provider agents.example --handle you@agents.example \
 | `experimental` | all off: see [Drafts for v0.2](#drafts-for-v02) |
 | `keepDays` | messages are deleted 30 days after they close |
 | `stylesheet` | an address on your own host, to give the screens your colours |
+
+### Updating from a kit without marks
+
+This is for a provider that already had connections when it took the version that keeps marks. For those, the mark is written when the site renews its token or when the connection ends. One that does neither stays without it, and a person who gets that agent id and connects through another `client_id` of the same host would be taken for the one before. So call this once, right after the update and before you let anybody connect. It can be repeated without harm:
+
+```js
+for (const ownerId of everyOwner) await provider.connections.keepMarks(ownerId);
+```
+
+**What it cannot cover:** connections that ended more than 30 days before the call, and people you erased with the earlier kit. Nothing is left that says whose they were, so if their agent id passes to somebody else, sites take the new person for the one before. Only the rule above protects them: never give an `id` to somebody else.
 
 ## Drafts for v0.2
 

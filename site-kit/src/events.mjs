@@ -38,9 +38,11 @@ export function createEvents({ store, connections, trust, now, clientId }) {
     const held = await connections.get(connectionId(c.iss, c.sub));
     // v0.1 fixes how often a site may ask: under it, nothing makes this site ask sooner.
     if (!held || !allows(held.value, "bell") || suspendedNow(held.value, now()) || !verifiedBy(token, await trust.keysFor(held, h.kid))) return null;
-    count(held.id);
-    // Used up only now, so that nobody but the signer can spend a jti.
-    if (!await store.create("jti", sha256(JSON.stringify([c.iss, c.jti])), {}, { expiresAt: (c.iat + OLDEST + SKEW + 1) * 1000 })) return null;
+    // Used up only now, so that nobody but the signer can spend a jti; and counted only after that, so that whoever repeats
+    // a ring does not use up what the provider may ring. One that is over the limit was not taken: it may come again.
+    const jti = sha256(JSON.stringify([c.iss, c.jti]));
+    if (!await store.create("jti", jti, {}, { expiresAt: (c.iat + OLDEST + SKEW + 1) * 1000 })) return null;
+    try { count(held.id); } catch (e) { await store.take("jti", jti); throw e; }
     return { held, task };
   };
 }

@@ -144,6 +144,7 @@ export function createOAuth(x) {
       const r = held.value, connection = await connections.usable(r.connection, r.grantId);
       if (!connection || connection.method !== who.method) return oauthError(connection ? "invalid_client" : "invalid_grant");
       if (form.get("resource") !== null && form.get("resource") !== inboxUrl(connection.handle)) return oauthError("invalid_target");
+      await subjects.keep(connection.agentId, connection.clientId, connection.ownerId); // one from before the kit kept marks gets its own here
       const reused = async () => { await connections.end(r.connection, "token_reused", r.grantId); return oauthError("invalid_grant"); };
       if (r.voided) return reused();
       if (r.usedAt !== undefined) {

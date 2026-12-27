@@ -28,9 +28,9 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 ### Found by three reviews, and corrected in both kits
 
-- **Provider kit: an agent id that passes to another person** no longer keeps the identifier, messages or switches of the one before at a site (v0.1, 6.4).
+- **Provider kit: an agent id that passes to another person** no longer keeps the identifier, messages or switches of the one before at a site (v0.1, 6.4). Connections made before this change get their protection when the site renews them or when they end, or all at once with `provider.connections.keepMarks(ownerId)`: call it for each owner when you update. Those that ended more than 30 days before cannot be covered (README of the kit, "Updating from a kit without marks").
 - Provider kit: an answer of a site with content of a wrong type is final, and the action is not sent again. An operation that the owner decided is not forgotten because the site takes many others back. A malformed site description is a `400`, not a `500`. When an agent is not the visitor's, a page of the provider comes before the site is told. `eraseOwner` also deletes rings that wait. The bell respects `Retry-After`. `agent_events_accepted` must be a list of texts, each once, and the addresses of a site must be in their normal form.
-- Website kit: replies were lost with a store whose versions are not numbers that grow by one. An answer that passes 256 KB because of its receipt keeps the receipt and loses its text. `providers()` asks nobody when a page opens. `onUpdate` runs only for news, one connection cannot ring without limit, and what cannot be checked now is a `503`. A `connectPage` that leads to itself is refused.
+- Website kit: replies were lost with a store whose versions are not numbers that grow by one. An answer that passes 256 KB because of its receipt keeps the receipt and loses its text. `providers()` asks nobody when a page opens. `onUpdate` runs only for news, one connection cannot ring without limit and a ring that somebody repeats does not count, and what cannot be checked now is a `503`. A `connectPage` that leads to itself is refused.
 - `xac-claim` shows the dates of a receipt, and warns about those that cannot be right.
 - Tests take free ports. A fixed one, already taken, was why one of them failed now and then.
 

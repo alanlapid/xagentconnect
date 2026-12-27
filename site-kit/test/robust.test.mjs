@@ -67,6 +67,31 @@ test("a connection from before the marks were kept still says whose the identifi
   const w = await open(t), ana = await w.sub(); for (const { id } of await subjects(w)) await w.store.take("subject", id);
   w.agent = { ...w.agent, ownerId: "e" }; await w.connect({ account: "eve", session: "eve" }); assert.notEqual(await w.sub(), ana);
 });
+/** As a kit without marks left it: the connections, and no mark. */
+const unmarked = async w => { for (const { id } of await subjects(w)) await w.store.take("subject", id); };
+const eveAfter = async (w, days = 0) => { w.skip(days * DAY); w.agent = { ...w.agent, ownerId: "e" }; await w.connect({ account: "eve", session: "eve" }); return w.sub(); };
+test("a connection from before the marks gets its own when it ends, whoever ends it, so it holds after the record is gone", async t => {
+  for (const [who, end] of [["all of an owner", w => w.provider.connections.endAll("a")], ["one", w => w.provider.connections.end("a", w.id)], ["the site", w => w.shop.disconnect("me")]]) {
+    const w = await open(t), ana = await w.sub(), id = w.id; await unmarked(w); await end(w); await w.until(async () => (await w.store.get("connection", id)).value.endedAt);
+    w.skip(31 * DAY); assert.equal(await w.store.get("connection", id), null, "control: the record is gone"); assert.notEqual(await eveAfter(w), ana, who);
+  }
+});
+test("and when the site renews it, so it holds for another client_id of that host too", async t => {
+  const { createSubjects } = await import("../../provider-kit/src/subjects.mjs"), { hkdfSync } = await import("node:crypto"), w = await open(t), ana = await w.sub(); await unmarked(w);
+  w.skip(2 * HOUR); await w.shop.send("me", "Good morning."); // the access token is over: the site renews first
+  await subjects(w); // the mark is there again. The same key as the provider, and a client_id that nobody connected before:
+  const same = createSubjects({ store: w.store, subjectKey: Buffer.from(hkdfSync("sha256", "p".repeat(40), "", "xagentconnect sub", 32)), connections: { find: async () => null } }), other = `${SITE}/other/client.json`;
+  assert.equal(await same.of("1", other, "a"), ana, "control: one identifier for each host"); assert.notEqual(await same.of("1", other, "e"), ana);
+  assert.notEqual(await eveAfter(w), ana);
+});
+test("keepMarks covers at once what nobody renews or ends: live connections, and those that ended up to 30 days before", async t => {
+  for (const ended of [false, true]) {
+    const w = await open(t), ana = await w.sub(); if (ended) await w.provider.connections.endAll("a"); await unmarked(w);
+    await w.provider.connections.keepMarks("a"); await w.provider.connections.keepMarks("a"); await subjects(w);
+    await w.store.take("connection", w.id); assert.notEqual(await eveAfter(w), ana, `ended: ${ended}`);
+    w.agent = { ...w.agent, ownerId: "a" }; await w.connect(); assert.equal(await w.sub(), ana, "and Ana keeps hers");
+  }
+});
 /** The marks have no group and no time: they are found by the id that the kit works out. */
 async function subjects(w) { const { sha256 } = await import("../../provider-kit/src/jose.mjs"), id = sha256(`1\n${new URL(CLIENT).host}`); assert.ok(await w.store.get("subject", id)); return [{ id }]; }
 test("the new person inherits nothing of the one before: no message, no reply, no switch and no passkey for the site", async t => {
@@ -77,6 +102,13 @@ test("the new person inherits nothing of the one before: no message, no reply, n
   const row = (await w.siteStore.due("connection", Infinity, 10)).find(x => x.value.account === "eve"); assert.ok(row);
   for (const { id, value } of await w.siteStore.due("connection", Infinity, 10)) if (value.account !== "eve") await w.siteStore.take("connection", id);
   assert.doesNotMatch(JSON.stringify(await w.rpc("GetTask", { id: task })), /Ana/); assert.ok(!(await w.provider.playbook.state("e", w.id)).some(m => m.on));
+});
+
+test("a grant of another person starts with a thread of its own, also over a connection that is still live (6.5)", async () => {
+  // The kit ends the earlier connection first. This is the second barrier, for one that is made in between.
+  const { createConnections } = await import("../../provider-kit/src/connections.mjs"), c = createConnections({ store: providerStore(), now: Date.now, agents: {}, emit: async () => {} });
+  const grant = (ownerId, grantId) => ({ agentId: "1", clientId: CLIENT, ownerId, grantId }), id = c.idOf("1", CLIENT), ana = await c.start(id, grant("a", "g1"));
+  assert.equal((await c.start(id, grant("a", "g2"))).thread, ana.thread, "control: the same person goes on"); assert.notEqual((await c.start(id, grant("e", "g3"))).thread, ana.thread);
 });
 
 // --- the version of a connection (2.1; 0013, 4) ----------------------------------------------------------------
@@ -98,6 +130,11 @@ test("an operation the owner decided does not come back, however many others the
   await w.raw(first); await w.refuse((await w.waiting())[0].id); assert.equal(await again(), "old");
   for (let i = 0; i < 130; i++) await w.raw({ move: "withdraw", operation_id: `other-${i}` });
   assert.equal(await again(), "old"); await w.raw({ move: "withdraw", operation_id: first.operation_id }); assert.equal(await again(), "old", "nor by taking it back afterwards");
+});
+test("nor when the site takes back the very one that was decided, and then many others (0007, 6)", async t => {
+  const w = await open(t); await w.allow(); const first = proposal(); await w.raw(first); await w.refuse((await w.waiting())[0].id);
+  await w.raw({ move: "withdraw", operation_id: first.operation_id }); for (let i = 0; i < 130; i++) await w.raw({ move: "withdraw", operation_id: `other-${i}` });
+  assert.equal(await w.raw({ ...proposal(), operation_id: first.operation_id, revision: 9 }).then(w.outcome), "old"); assert.deepEqual(await w.waiting(), []);
 });
 test("one that ran out of time does not come back either", async t => {
   const w = await open(t); await w.allow(); const first = proposal({ expires_at: new Date(Date.now() + HOUR).toISOString() }); await w.raw(first); assert.equal((await w.waiting()).length, 1);
@@ -138,6 +175,12 @@ test("a provider that rings without end is told to wait, and one in a hurry lear
   assert.equal(w.siteErrors.filter(e => /Too many rings/.test(e)).length, 1, "one line in the log");
   assert.deepEqual([(await w.ring("a.b.c")).status, (await w.ring(await w.mint(id, { sub: "nobody" }))).status], [400, 400], "without a good signature, always the same");
   w.skip(61_000); assert.equal((await w.ring(await w.mint(id))).status, 202);
+});
+test("a ring that somebody repeats does not use up what the provider may ring, and one over the limit counts later (0009, 5)", async t => {
+  const w = await open(t), { id } = await w.shop.send("me", "x?"), seen = await w.mint(id), all = []; for (let i = 0; i < 70; i++) all.push((await w.ring(seen)).status);
+  assert.deepEqual(all, [202, ...Array(69).fill(400)]); assert.equal((await w.ring(await w.mint(id))).status, 202, "the provider's own next ring");
+  for (let i = 0; i < 58; i++) assert.equal((await w.ring(await w.mint(id))).status, 202);
+  const over = await w.mint(id); assert.equal((await w.ring(over)).status, 503); w.skip(61_000); assert.deepEqual([(await w.ring(over)).status, (await w.ring(over)).status], [202, 400]);
 });
 test("what a site cannot check now is not the provider's mistake: 503 and when to come back, and the same ring counts later (v0.1, 2.3)", async t => {
   const w = await open(t), { id } = await w.shop.send("me", "x?"), get = w.siteStore.get, ring = await w.mint(id);

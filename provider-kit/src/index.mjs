@@ -188,7 +188,7 @@ export function createProvider(options) {
   const inboxUrl = handle => `${issuer}/agents/${handle}/a2a`;
   const resourceMetadata = handle => `${issuer}/.well-known/oauth-protected-resource/agents/${handle}/a2a`;
   const pages = createPages({ name, stylesheet: options.stylesheet, path, registrableDomain });
-  const connections = createConnections({ store, now, agents, emit, ending: { prepare: (...a) => revocations.prepare(...a) } });
+  const connections = createConnections({ store, now, agents, emit, ending: { prepare: (...a) => revocations.prepare(...a) }, mark: (...a) => subjects.keep(...a) });
   const sites = createSites({ store, fetch: fetcher, now, limit, onError, issuer, registrableDomain, blocked: options.blocked ?? (() => false) });
   const versions = versionsFor({ ...experimental, standing: !!options.standing }), subjects = createSubjects({ store, subjectKey: derive("sub"), connections });
   const base = { path, store, issuer, name, now, keys, sites, connections, agents, auth, pages, respond, limit, limitVisitor, limits, inboxUrl, resourceMetadata, inboxOnly, local: map, verify, emit, csrf, onError, draft,
@@ -337,6 +337,8 @@ export function createProvider(options) {
       ended: revocations.list,
       /** When a handle is given up or changes, or an agent is deleted: every connection made under it ends (6.5). */
       endAll: async ownerId => { for (const c of await connections.list(ownerId)) await connections.end(c.id, "owner"); },
+      /** Once for each owner when you update from a kit that kept no marks (README.md, "agents"): notes whose the identifiers of their connections are, also of those that ended in the last 30 days. */
+      keepMarks: async ownerId => { for (const { value: c } of await store.list("connection", ownerId, 10_000)) await subjects.keep(c.agentId, c.clientId, ownerId); },
     },
     messages: {
       /** Identifiers, dates and states. No text of a site, except its host, which the site chose. */
