@@ -39,6 +39,7 @@
     "6.4/a-client-with-private-key-jwt-is-refused-without-an-assertion",
     "6.4/a-code-exchange-gives-a-refresh-token",
     "6.4/a-code-is-exchanged-for-tokens",
+    "6.4/a-code-is-not-exchanged-for-a-client-with-private-key-jwt-without-an-assertion",
     "6.4/a-refresh-token-gives-new-tokens",
     "6.4/a-refresh-token-that-comes-back-later-is-refused",
     "6.4/a-refresh-whose-answer-was-lost-can-be-repeated-within-60-seconds",

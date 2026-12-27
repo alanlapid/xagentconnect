@@ -3,7 +3,7 @@
 // It keeps its keys and tokens in memory, ends the connections it made, and shows nothing but its own words.
 import http from "node:http";
 import { createHash, generateKeyPairSync, randomBytes } from "node:crypto";
-import { signJwt, verifyEs256, signingKeys, decodeJwt, sha256, randomUUID } from "./jwt.mjs";
+import { signJwt, verifyEs256, signingKeys, decodeJwt, sha256, randomUUID, randomName } from "./jwt.mjs";
 
 const rand = (n = 32) => randomBytes(n).toString("base64url");
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -166,7 +166,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     if (first) sub = x.sub; else c.ok("6.4", "sub is the same for the same site and owner", x.sub === sub, "it changed");
     return { access: r.json.access_token, refresh: r.json.refresh_token, scope: String(r.json.scope ?? "").split(" ") };
   }
-  const dead = async (token, name, section = "6.5") => { const r = await rpc("GetTask", { id: "xac-none" }, token); c.ok(section, name, r.status === 401, `status ${r.status}; expected 401`); };
+  const dead = async (token, name, section = "6.5") => { const r = await rpc("GetTask", { id: randomUUID() }, token); c.ok(section, name, r.status === 401, `status ${r.status}; expected 401`); };
   /** Runs a part. One that is skipped or breaks is reported, named as missing, and does not stop the rest. */
   async function part(name, title, fn) {
     try { return await fn(); }
@@ -178,6 +178,10 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     let live, sent;
     await part("connection.codes", "authorization codes", async () => {
       const tx = await connect(1, "Connect your agent", `Press the button, sign in to your provider as the owner of ${handle}, and allow the connection. This first answer is used up on purpose.`, CLIENT);
+      // 6.4: this site lists private_key_jwt, so "none" is not accepted from it. Everything else in the request is right.
+      const bare = await post(meta.token_endpoint, { grant_type: "authorization_code", code: tx.code, redirect_uri: REDIRECT, code_verifier: tx.verifier, resource: inbox, client_id: CLIENT });
+      c.ok("6.4", "a code is not exchanged for a client with private_key_jwt without an assertion", refusedWith(bare), told(bare));
+      if (bare.json?.refresh_token) await post(meta.revocation_endpoint, { token: bare.json.refresh_token, client_id: CLIENT }).catch(() => {}); // leave nothing behind
       const wrong = await exchange(tx, CLIENT, { code_verifier: rand() });
       c.ok("6.1", "a code is refused with the wrong PKCE verifier", refusedWith(wrong, "invalid_grant"), told(wrong));
       await exchange(tx, CLIENT); // some providers spend the code at the first try, others here: both are fine
@@ -185,9 +189,9 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       c.ok("6.4", "a used code is refused", refusedWith(again, "invalid_grant"), told(again));
       await mustReturn("a request without agent_profile_version is refused with invalid_request", { agent_profile_version: undefined }, ["invalid_request"]);
       await mustReturn("a request for a version the provider does not list is refused with invalid_request", { agent_profile_version: "0.0" }, ["invalid_request"]);
-      const name = `xac-none-${rand(5).toLowerCase().replace(/[^a-z0-9]/g, "x")}`, at = handle.indexOf("@");
+      const name = randomName(), at = handle.indexOf("@");
       await mustReturn("a login_hint that is not the owner's is refused with access_denied", { login_hint: at > 0 ? name + handle.slice(at) : `${name}.${handle.split(".").slice(1).join(".")}` }, ["access_denied"]);
-      await mustReturn("a resource that is not the owner's inbox is refused with access_denied", { resource: `${inbox}-xac-none` }, ["access_denied"]);
+      await mustReturn("a resource that is not the owner's inbox is refused with access_denied", { resource: `${inbox}-${randomName(8)}` }, ["access_denied"]);
     });
 
     await part("connection.tokens", "tokens", async () => {
@@ -196,7 +200,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       const now = Math.floor(Date.now() / 1000), once = assertion(), stranger = { ...generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" }), kid };
       // The refresh token is good in all of these, so only the assertion can be the reason. The last request proves it.
       for (const [name, a] of [["for another audience", assertion({ aud: meta.token_endpoint })], ["that lives more than 60 seconds", assertion({ exp: now + 600 })], ["that expired", assertion({ iat: now - 300, exp: now - 240 })], ["issued in the future", assertion({ iat: now + 300, exp: now + 360 })],
-        ["without jti", assertion({ jti: undefined })], ["for another client", assertion({ sub: PUBLIC })], ["signed by another key", assertion({}, {}, stranger)], ["with an unknown kid", assertion({}, { kid: "xac-none" })]]) {
+        ["without jti", assertion({ jti: undefined })], ["for another client", assertion({ sub: PUBLIC })], ["signed by another key", assertion({}, {}, stranger)], ["with an unknown kid", assertion({}, { kid: rand(9) })]]) {
         const r = await refresh(live.refresh, CLIENT, auth(CLIENT, a)); c.ok("6.1", `a client assertion ${name} is refused`, refusedWith(r), told(r));
       }
       const none = await refresh(live.refresh, CLIENT, { client_id: CLIENT }); c.ok("6.4", "a client with private_key_jwt is refused without an assertion", refusedWith(none), told(none));
@@ -220,10 +224,10 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       sent = await checkMessaging(c, found, live.access, `Please reply with this text: ${word}. It is a step of the xAgentConnect conformance check.`);
       if (!sent) throw new Skipped("the inbox did not take a message");
       sent.word = word;
-      const other = await rpc("SendMessage", { ...sent.message, message: { ...sent.message.message, messageId: randomUUID(), taskId: "xac-none" } }, live.access);
+      const other = await rpc("SendMessage", { ...sent.message, message: { ...sent.message.message, messageId: randomUUID(), taskId: randomUUID() } }, live.access);
       c.ok("7.4", "a message that sets taskId gets -32602", other.json?.error?.code === -32602, `status ${other.status}, code ${other.json?.error?.code}`, "WARN");
-      const odd = await rpc("XacNone", {}, live.access); c.ok("7.4", "an unknown method gets -32601", odd.json?.error?.code === -32601, `status ${odd.status}, code ${odd.json?.error?.code}`, "WARN");
-      const elsewhere = await rpc("GetTask", { id: sent.task.id, tenant: "xac-none" }, live.access); c.ok("6.4", "a tenant that is not the owner's is refused", elsewhere.status === 403 || !!elsewhere.json?.error, `status ${elsewhere.status}`);
+      const odd = await rpc(`Get${randomName(8)}`, {}, live.access); c.ok("7.4", "an unknown method gets -32601", odd.json?.error?.code === -32601, `status ${odd.status}, code ${odd.json?.error?.code}`, "WARN");
+      const elsewhere = await rpc("GetTask", { id: sent.task.id, tenant: randomName() }, live.access); c.ok("6.4", "a tenant that is not the owner's is refused", elsewhere.status === 403 || !!elsewhere.json?.error, `status ${elsewhere.status}`);
     });
 
     if (!live || !sent) { c.lacks("connection"); return; }
@@ -238,7 +242,11 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       const parts = task.artifacts.flatMap(a => a.parts ?? []);
       c.ok("7.2", "a reply holds text parts only", parts.length > 0 && parts.every(p => typeof p.text === "string"), "another kind of part");
       c.ok("7.2", "each reply has its own artifactId", new Set(task.artifacts.map(a => a.artifactId)).size === task.artifacts.length, "an artifactId is used twice");
-      c.ok("7.2", "the reply is the text the owner sent", parts.map(p => p.text).join("\n").trim() === sent.word, "another text arrived", "WARN");
+      // The run cannot tell a person who typed another text from a provider that changed the approved one (7.2). So it is
+      // a warning, and the reply step is named as missing: no pass says that the approved text arrived when it did not.
+      const same = parts.map(p => p.text).join("\n").trim() === sent.word;
+      c.ok("7.2", "the reply is the text the owner sent", same, "another text arrived. If the owner sent exactly the text of the page, the provider changed it (7.2). This run cannot tell which, so the reply step counts as not done: repeat it", "WARN");
+      if (!same) c.lacks("connection.reply");
       c.ok("7.2", "the Task stays TASK_STATE_WORKING until agent_reply_until", task.status?.state === "TASK_STATE_WORKING", `got ${task.status?.state}`);
     });
 
