@@ -62,7 +62,7 @@ export function createDiscovery({ fetch }) {
     let resource; try { resource = await document(`${inbox.origin}/.well-known/oauth-protected-resource${path}${inbox.search}`); } catch (e) { throw unfit("the inbox does not say who protects it", e); }
     if (resource.resource !== entry.url || !has(resource.authorization_servers, issuer)) throw unfit("the inbox belongs to another provider");
 
-    return { handle: h.handle, issuer, version, inbox: entry.url, tenant: entry.tenant, offersActions: has(meta.scopes_supported, "agent:act"),
+    return { handle: h.handle, issuer, version, inbox: entry.url, tenant: entry.tenant, offersActions: has(meta.scopes_supported, "agent:act"), offersProofs: has(meta.agent_approval_proofs_supported, "webauthn-1"),
       endpoints: { authorization: meta.authorization_endpoint, token: meta.token_endpoint, revocation: meta.revocation_endpoint, jwks: meta.jwks_uri } };
   }
   return { discover, metadata, document };

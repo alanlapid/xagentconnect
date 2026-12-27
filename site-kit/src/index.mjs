@@ -46,7 +46,8 @@ function problems(o) {
   need(o.mcpPath === undefined || (isPath(o.mcpPath) && !o.mcpPath.startsWith("/agent/")), "mcpPath: a path of your site, for example /mcp");
   need(o.fetch === undefined || typeof o.fetch === "function", "fetch: a function with the interface and the rules of safeFetch");
   need(o.after === undefined || isPath(o.after), "after: a path of your site");
-  need(o.experimental === undefined || (o.experimental !== null && typeof o.experimental === "object" && Object.entries(o.experimental).every(([k, v]) => k === "playbook" && typeof v === "boolean")), "experimental: true or false for playbook");
+  need(o.experimental === undefined || (o.experimental !== null && typeof o.experimental === "object" && Object.entries(o.experimental).every(([k, v]) => k === "playbook" ? typeof v === "boolean" : k === "approvalProofs" && [undefined, false, "requested", "required"].includes(v))), "experimental: true or false for playbook, \"requested\" or \"required\" for approvalProofs");
+  need(!o.experimental?.approvalProofs || o.actions?.length > 0, "approvalProofs: it needs actions");
   need(o.experimental?.playbook === true ? o.playbook !== undefined && o.actions?.length > 0 : o.playbook === undefined, "playbook: it goes with experimental.playbook: true, and it needs actions");
   if (o.playbook !== undefined) {
     const p = playbookProblem({ ...o.playbook, client_id: "" }, ""); need(!p, `playbook: ${p}`);
@@ -78,9 +79,10 @@ export function createSiteKit(options) {
   if (wrong.length) throw new Error(`The site is not configured:\n${wrong.map(w => `  - ${w}`).join("\n")}`);
   const { origin, name, keys: { keys }, store, account, actions = [], mcpPath = "/mcp", after = "/", local, playbook, now = Date.now, wait = ms => new Promise(done => setTimeout(done, ms)), onConnected, page,
     onError = (e, where) => console.error(`[xagentconnect] ${where}: ${e.message}`) } = options;
+  const proofs = options.experimental?.approvalProofs || undefined;
   const clientId = `${origin}/.well-known/agent-client/client.json`, redirectUri = `${origin}/agent/callback`, mcpUrl = origin + mcpPath, pageOrigin = local?.browserOrigin ?? origin;
   const metadata = { client_id: clientId, client_name: name, redirect_uris: [redirectUri], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"],
-    token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}), ...(playbook ? { agent_playbook_url: `${origin}/.well-known/agent-client/playbook.json` } : {}) };
+    token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}), ...(playbook ? { agent_playbook_url: `${origin}/.well-known/agent-client/playbook.json` } : {}), ...(proofs ? { agent_approval_proof: proofs } : {}) };
   const jwks = { keys: keys.map(publicPart) };
 
   // Only for tests on one machine: some https origins live at a port of this one. Every other request keeps all the rules of 10.1.
@@ -96,9 +98,9 @@ export function createSiteKit(options) {
   }
 
   const discovery = createDiscovery({ fetch: fetcher }), connections = createConnections({ store, now });
-  const oauth = createOAuth({ store, connections, discovery, fetch: fetcher, now, wait, clientId, redirectUri, signingKey: keys[0], wantsActions: actions.length > 0, onError });
+  const oauth = createOAuth({ store, connections, discovery, fetch: fetcher, now, wait, clientId, redirectUri, signingKey: keys[0], wantsActions: actions.length > 0, proofs, localOrigins: Object.values(local?.origins ?? {}), onError });
   const trust = createTrust({ discovery, connections, now });
-  const mcp = createActions({ store, connections, trust, now, clientId, url: mcpUrl, actions, onError, patience: options.patience });
+  const mcp = createActions({ store, connections, trust, now, clientId, url: mcpUrl, actions, proofs, onError, patience: options.patience });
   const lent = createLent({ store, connections, now });
   const inbox = createInbox({ store, connections, oauth, trust, fetch: fetcher, now, wait, actionProblem: mcp.problemOf, playbook, lent });
 
@@ -154,7 +156,7 @@ export function createSiteKit(options) {
     "GET /agent/callback": async (req, res, query) => {
       const secret = secretOf(req), who = await account(req) ?? null;
       const value = await oauth.finish(query, secret, who);
-      if (onConnected) try { await onConnected({ account: value.account, handle: value.handle, issuer: value.iss, sub: value.sub }); } catch (e) { onError(e, "onConnected"); }
+      if (onConnected) try { await onConnected({ account: value.account, handle: value.handle, issuer: value.iss, sub: value.sub, ...(proofs ? { approvalProof: !!value.approvalKey, approvalKeyChanged: value.keyChanged } : {}) }); } catch (e) { onError(e, "onConnected"); }
       redirect(res, after, setCookie("", 0));
     },
     "POST /agent/disconnect": async (req, res) => { await form(req); await disconnect(await signedIn(req)); redirect(res, after); },
@@ -220,7 +222,7 @@ export function createSiteKit(options) {
     node, disconnect, tick, start, clientId, send: inbox.send, replies: inbox.replies, ...(playbook ? { ...inbox.moves, lent: lent.of, forget: lent.forget } : {}), unsettled: mcp.unsettled, settle: mcp.settle,
     async connection(who) {
       const v = (await connections.ofAccount(who))?.value;
-      return v ? { handle: v.handle, issuer: v.iss, scopes: v.scopes.filter(s => s !== "openid"), connectedAt: v.connectedAt, suspended: suspendedNow(v, now()) ?? null } : null;
+      return v ? { handle: v.handle, issuer: v.iss, scopes: v.scopes.filter(s => s !== "openid"), connectedAt: v.connectedAt, ...(proofs ? { approvalProof: !!v.approvalKey } : {}), suspended: suspendedNow(v, now()) ?? null } : null;
     },
   };
 }

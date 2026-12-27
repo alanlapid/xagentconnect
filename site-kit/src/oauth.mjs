@@ -2,12 +2,14 @@
 import { createHash, randomUUID } from "node:crypto";
 import { decodeJwt, providerKeys, random, sha256, signJwt, verifiedBy } from "./jose.mjs";
 import { refuse, retryAfter, unavailable } from "./errors.mjs";
+import { approvalKeyOf } from "./proof.mjs";
+import { connectionId } from "./connections.mjs";
 
 const MINUTE = 60_000, DAY = 24 * 60 * MINUTE;
 export const SKEW = 30;
 const text = v => typeof v === "string" && v !== "";
 
-export function createOAuth({ store, connections, discovery, fetch, now, wait, clientId, redirectUri, signingKey, wantsActions, onError }) {
+export function createOAuth({ store, connections, discovery, fetch, now, wait, clientId, redirectUri, signingKey, wantsActions, proofs, localOrigins, onError }) {
   /** A new assertion for each request, for one issuer and never for an endpoint (6.1). */
   function client(issuer) {
     const iat = Math.floor(now() / 1000);
@@ -34,7 +36,8 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
   /** Discovery and the request. Answers where to send the browser, and the secret that goes in its cookie. */
   async function start(typed, account) {
     const d = await discovery.discover(typed), secret = random(), tx = { ...d, account, state: random(), nonce: random(), verifier: random() };
-    tx.scopes = ["openid", "agent:inbox", ...(wantsActions && d.offersActions ? ["agent:act"] : [])];
+    // A site that requires proofs asks no actions of a provider that cannot give them (0001, section 4).
+    tx.scopes = ["openid", "agent:inbox", ...(wantsActions && d.offersActions && (proofs !== "required" || d.offersProofs) ? ["agent:act"] : [])];
     await store.create("signin", sha256(secret), tx, { expiresAt: now() + 15 * MINUTE });
     const url = new URL(d.endpoints.authorization);
     for (const [k, v] of Object.entries({ response_type: "code", client_id: clientId, redirect_uri: redirectUri, scope: tx.scopes.join(" "), resource: d.inbox, login_hint: d.handle, agent_profile_version: d.version,
@@ -88,12 +91,18 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
       if (text(t.refresh_token)) await revoke(tokens);
       throw refuse("identity", "The provider's answer does not match the address you typed. Nothing was connected.", { status: 502, cause: e });
     }
-    const value = { ...tokens, sub: who.claims.sub, account, handle: tx.handle, version: tx.version, inbox: tx.inbox, tenant: tx.tenant, scopes, access: t.access_token, pinned: who.keys,
+    // The key is taken here and nowhere else (0001, section 5). Required and missing: the connection cannot act.
+    const approvalKey = proofs && scopes.includes("agent:act") ? approvalKeyOf(who.claims, localOrigins) : null;
+    if (proofs === "required" && !approvalKey) scopes = scopes.filter(x => x !== "agent:act");
+    const value = { ...(approvalKey ? { approvalKey } : {}), ...tokens, sub: who.claims.sub, account, handle: tx.handle, version: tx.version, inbox: tx.inbox, tenant: tx.tenant, scopes, access: t.access_token, pinned: who.keys,
       grant: random(12), connectedAt: now(), refreshedAt: now(), maintainAt: now() + 7 * DAY };
+    // For the site to know: a key that changed is a risk event (section 5). Not stored.
+    const before = (await connections.get(connectionId(value.iss, value.sub)))?.value ?? (await connections.ofAccount(account))?.value;
+    const keyChanged = !!before?.approvalKey && JSON.stringify(before.approvalKey.jwk) !== JSON.stringify(approvalKey?.jwk);
     let other; try { other = await connections.link(value); } catch (e) { await revoke(tokens); throw e; }
     // The new connection stands, and nothing accepts the other one any more: a failure here is not a failure to connect.
     if (other) try { await end(other); } catch (e) { onError(e, "replace"); }
-    return value;
+    return { ...value, keyChanged };
   }
 
   // --- refresh: one at a time for each connection, also between instances (6.4) ------------------------

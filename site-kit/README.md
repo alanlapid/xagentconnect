@@ -137,6 +137,26 @@ await agents.inform(account, { category: "booking_status", subject: "R-20", text
 - An error with the code `not_supported` means that the provider does not read playbooks and nothing was sent: use `send`. After `unknown`, `busy` or `unavailable`, repeat the same call with the `messageId`, `operationId` and `revision` of the error.
 - If you change an entry of the playbook, everybody who had turned it on has to do so again.
 
+### Checking that the person approved (proposal 0001, a draft)
+
+In v0.1 a call proves that the provider sent it, not that the owner approved it. With this option the owner makes a passkey for your site when they connect, signs each action with it, and the kit checks the signature before `run` is called. It is a [proposal for v0.2](../proposals/0001-verifiable-owner-approval.md): off unless you turn it on, and it can still change.
+
+```js
+createSiteKit({ ..., actions, experimental: { approvalProofs: "required" } });
+```
+
+| Value | A provider with proofs | A provider without them |
+|---|---|---|
+| `"required"` | every action needs a valid proof | the person can connect and read messages; no actions |
+| `"requested"` | every action needs a valid proof | actions work as in v0.1 |
+| left out | v0.1 | v0.1 |
+
+`run` gets `approval` in its second argument: `"webauthn-1"` if the passkey registered for this connection signed this action, or `"provider_statement"`. `connection(account).approvalProof` says whether a key is recorded. `onConnected` gets `approvalKeyChanged: true` when a new connection brought another key: tell the account holder by a way the provider does not control.
+
+**What it does not prove:** that the person saw what was signed, or that the key is theirs. A provider that is dishonest when the person connects can give a key of its own. Keep your own confirmation for what is irreversible or financial. Say "signed with the passkey registered for this connection", never "signed by the user".
+
+Connections made before you turn on `"required"` have no key: their actions are refused until the person connects again.
+
 ### 5. Give it a store
 
 Five functions, described at the top of [`src/store.mjs`](src/store.mjs). `createMemoryStore()` is for development only. All the instances of your site must share one store, because that is what makes a call token and an approval work once. Let the kit test yours:
@@ -198,7 +218,7 @@ The kit answers at `/.well-known/agent-client/client.json`, `/agent/jwks.json`, 
 - **People without a handle** (6.6): it offers no list of providers and does not start a sign-up.
 - **Signing in with an agent**: it connects an agent to an account that is signed in already.
 - **More than one agent for each account**: a new one replaces the one before.
-- **Proposals for v0.2**, except 0007 if you turn it on, and event streams: it answers every call as JSON.
+- **Proposals for v0.2**, except 0001 and 0007 if you turn them on, and event streams: it answers every call as JSON.
 - **Very many connections**: `start()` renews 200 an hour, about 33,000 in the 7 days between two renewals. With more, call `agents.tick(limit)` yourself.
 - **Look-ups are limited per process** (10 a minute for each account), not across instances.
 

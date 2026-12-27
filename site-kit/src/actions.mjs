@@ -3,6 +3,7 @@ import { decodeJwt, sha256, verifiedBy } from "./jose.mjs";
 import { connectionId, suspendedNow } from "./connections.mjs";
 import { argumentProblem, schemaProblem } from "./schema.mjs";
 import { SKEW } from "./oauth.mjs";
+import { verifyApprovalProof } from "./proof.mjs";
 
 const MCP = "2026-07-28", META = "io.modelcontextprotocol/", HOUR = 3600_000, MAX = 256 * 1024 - 1024;
 const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -31,7 +32,7 @@ export function actionProblems(actions) {
   return list;
 }
 
-export function createActions({ store, connections, trust, now, clientId, url, actions, onError, patience = 25_000 }) {
+export function createActions({ store, connections, trust, now, clientId, url, actions, proofs, onError, patience = 25_000 }) {
   const tools = actions.map(({ name, title, description, inputSchema }) => ({ name, ...(title ? { title } : {}), description, inputSchema }));
 
   /**
@@ -69,13 +70,13 @@ export function createActions({ store, connections, trust, now, clientId, url, a
     throw new Error("the record of an action is changing too often");
   }
 
-  async function perform(held, claims, name, args) {
+  async function perform(held, claims, name, args, approval) {
     const action = actions.find(a => a.name === name);
     if (!action) return say("There is no such action.", true);
     const problem = Buffer.byteLength(JSON.stringify(args) ?? "") > 8192 ? "arguments: too large" : argumentProblem(action.inputSchema, args);
     if (problem) return say(`The action was not run. ${problem}.`, true);
     try {
-      const said = await action.run(args, { account: held.value.account, handle: held.value.handle, approvalId: claims.approval_id });
+      const said = await action.run(args, { account: held.value.account, handle: held.value.handle, approvalId: claims.approval_id, approval });
       const text = typeof said === "string" ? said : "Done.";
       return say(Buffer.byteLength(JSON.stringify(text)) > MAX ? "Done. The answer was too long to send." : text);
     } catch (e) { if (e instanceof ActionRefused) return say(e.message, true); throw e; }
@@ -104,6 +105,17 @@ export function createActions({ store, connections, trust, now, clientId, url, a
     // One execution for each (iss, sub, approval_id): whoever creates the record runs the action (8.3).
     const { held, claims } = who, name = m.params.name, args = m.params.arguments ?? {};
     if (deeper(args, 16)) return reply(say("The action was not run. arguments: too many levels.", true)); // no definition here allows it
+    // Before anything runs or is answered from the record (0001, section 7). No fallback to the call token alone.
+    let approval = "provider_statement";
+    if (proofs && (proofs === "required" || held.value.approvalKey)) {
+      try {
+        verifyApprovalProof({ key: held.value.approvalKey, issuer: held.value.iss, clientId, sub: held.value.sub, approvalId: claims.approval_id, params: m.params, tool: tools.find(t => t.name === name), now: now() });
+        approval = "webauthn-1";
+      } catch (e) {
+        onError(e, `approval proof of ${name}`);
+        return refuse(403, 40301, "The owner's approval could not be checked", { reason: "approval_proof" });
+      }
+    }
     const key = sha256(JSON.stringify([claims.iss, claims.sub, claims.approval_id])), what = sha256(stable([name, args]));
     const busy = () => refuse(409, 40902, "The first request is still running", { reason: "approval_in_progress" });
     const first = await store.create("approval", key, { what, name, args, account: held.value.account, since: now() }, { at: now() + 10 * 60_000 }); // no expiry until it is settled
@@ -113,7 +125,7 @@ export function createActions({ store, connections, trust, now, clientId, url, a
       return before?.value.result ? reply(before.value.result) : busy();
     }
     // Not tied to the connection: if the provider hangs up, the action goes on and its result is kept.
-    const work = perform(held, claims, name, args).then(result => settleRecord(key, result));
+    const work = perform(held, claims, name, args, approval).then(result => settleRecord(key, result));
     let timer; const late = new Promise(done => { timer = setTimeout(done, patience); });
     try {
       const result = await Promise.race([work, late]);
