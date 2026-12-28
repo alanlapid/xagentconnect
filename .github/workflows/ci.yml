@@ -84,12 +84,14 @@ jobs:
 
   # What is published in site/ is what the sources say.
   site-is-built:
-    runs-on: ubuntu-latest
+    # the pandoc of this image (3.1.3) is the one site/ is built with: another writes other HTML
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y pandoc
       - run: python3 build.py
       - run: git add -A && git diff --cached --exit-code --stat
 
