@@ -7,6 +7,7 @@ import { randomBytes } from "node:crypto";
 import { createTwoyooConnect } from "@twoyoo/connect";
 import { z } from "zod";
 import { CALLBACK_PATH, isConfigured, MCP_PATH, SETUP_PATH, TWOYOO } from "./config.mjs";
+import { createLookupService } from "../../lookup/lib/service.mjs";
 import { callerOf, createLimiter } from "./limit.mjs";
 import { createSetup } from "./setup/mcp.mjs";
 import { createTry, TRY_PATH } from "./try.mjs";
@@ -26,6 +27,8 @@ export function createApp(config, deps = {}) {
   // the setup server needs no credentials; its limit keys are hashed like the demo's
   const salt = secret || randomBytes(32).toString("hex");
   const setup = createSetup({ now, deps: deps.verify });
+  // what public sources say about a domain (../../lookup)
+  const lookupService = createLookupService({ origin: config.origin, now, run: deps.lookup });
   // the demo provider of the site's own button: works without any credentials
   const tryIt = createTry({ key: deps.demoKey, now, log });
   /** hashed sub -> expiry: lets the page notice the badge by itself on the same instance */
@@ -171,6 +174,7 @@ export function createApp(config, deps = {}) {
       return setup(req, { ip, origin: config.origin });
     }
     if (path.startsWith(TRY_PATH)) return tryIt(req);
+    if (path === "/api/lookup") return lookupService(req);
     if (!agent) {
       if (path === "/api/demo/session" && get) return json({ configured: false });
       return json({ error: "not_configured" }, 503);

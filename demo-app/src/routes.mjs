@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 
 /** Paths answered by the function. Everything else is a static file of ../site. */
-export const FUNCTION_PATHS = "^/(api/demo/[a-z]+|api/try/[a-z]+|api/twoyoo|api/mcp|twoyoo/callback|\\.well-known/twoyoo-client\\.json)$";
+export const FUNCTION_PATHS = "^/(api/demo/[a-z]+|api/try/[a-z]+|api/twoyoo|api/mcp|api/lookup|twoyoo/callback|\\.well-known/twoyoo-client\\.json)$";
 
 const site = (f) => new URL(`../../site/${f}`, import.meta.url);
 

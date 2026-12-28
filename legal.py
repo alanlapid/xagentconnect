@@ -105,12 +105,14 @@ def build(rows, table, trademarks):
     purpose_en = [["Deliver the pages and files, keep the site working and secure", "IP address, address requested, time, browser details", "Legitimate interest in running a safe site: Art. 6(1)(f)", "Request logs we can consult: up to 1 day"],
         ["Count visits, to learn which pages help", "Page address, the site that linked to it, approximate place (country, region, city), device type, system, browser and time", "Legitimate interest in improving the site: Art. 6(1)(f)", "The code that recognises a visit: up to 24 hours. The statistics, which are not tied to a person: for the reporting period of our Vercel plan, between 1 and 24 months; Vercel may keep them longer"],
         ["Link your twoyoo agent when you ask", "Your @ handle, an identifier made for this site, permissions, progress", "Providing what you asked for: Art. 6(1)(b)", "In your cookie: 24 hours"],
+        ["Look up a domain you type on the lookup page", "The domain", "Providing what you asked for: Art. 6(1)(b)", "In memory only, with the answer: up to 10 minutes"],
         ["Prevent abuse", "Keyed hashes of your IP address and identifier", "Legitimate interest in preventing abuse: Art. 6(1)(f)", "In memory only: they count for up to 1 hour (24 hours for the badge) and disappear when the server instance restarts"],
         ["Setup server for AI assistants", "The answers your assistant sends about a website", "Providing what you asked for: Art. 6(1)(b)", "Not stored"],
         ["Answer your messages", "Your address and what you write", "Legitimate interest in answering you: Art. 6(1)(f). For rights requests, our legal duty: Art. 6(1)(c)", "12 months after the matter closes; longer only if a legal claim or duty requires it"]]
     purpose_es = [["Servir las páginas y archivos, y mantener el sitio en marcha y seguro", "Dirección IP, dirección pedida, hora, datos del navegador", "Interés legítimo en un sitio seguro: art. 6.1.f", "Registros de peticiones que podemos consultar: hasta 1 día"],
         ["Contar visitas, para saber qué páginas ayudan", "Dirección de la página, sitio que la enlazaba, lugar aproximado (país, región, ciudad), tipo de dispositivo, sistema, navegador y hora", "Interés legítimo en mejorar el sitio: art. 6.1.f", "El código que reconoce una visita: hasta 24 horas. Las estadísticas, que no se asocian a una persona: durante el periodo de informes de nuestro plan de Vercel, entre 1 y 24 meses; Vercel puede conservarlas más tiempo"],
         ["Enlazar tu agente de twoyoo cuando lo pides", "Tu @, un identificador creado para este sitio, permisos, progreso", "Prestar lo que has pedido: art. 6.1.b", "En tu cookie: 24 horas"],
+        ["Consultar un dominio que escribes en la página de consulta", "El dominio", "Prestar lo que has pedido: art. 6.1.b", "Solo en memoria, con la respuesta: 10 minutos como máximo"],
         ["Prevenir abusos", "Hashes con clave de tu IP y de tu identificador", "Interés legítimo en evitar abusos: art. 6.1.f", "Solo en memoria: cuentan durante 1 hora como máximo (24 horas para la insignia) y desaparecen al reiniciarse la instancia del servidor"],
         ["Servidor de configuración para asistentes de IA", "Las respuestas que tu asistente envía sobre un sitio web", "Prestar lo que has pedido: art. 6.1.b", "No se guardan"],
         ["Responder a tus mensajes", "Tu dirección y lo que escribes", "Interés legítimo en responderte: art. 6.1.f. En las solicitudes de derechos, obligación legal: art. 6.1.c", "12 meses desde que se cierra el asunto; más solo si lo exige una reclamación o una obligación legal"]]
@@ -136,6 +138,7 @@ def build(rows, table, trademarks):
       + '<h3 id="setup">If your AI assistant uses the setup server</h3><p><code>/api/mcp</code> receives what the assistant sends about a website: name, address, messages, actions and limits. If asked, it fetches the public pages of that address to check them. Nothing is stored. Your assistant’s provider handles the conversation under its own policy. Never send passwords, secrets or other people’s data.</p>'
       + '<h3 id="directory">If you list a provider</h3><p>The <a href="directory.html">provider directory</a> publishes what a provider puts in its listing file, including its contact details, because its domain asks for it. The legal basis is our legitimate interest in an open directory: Art. 6(1)(f). Submissions and the history of the listings are public on GitHub, under GitHub’s own policy. A provider leaves the list by changing its file, and you can ask us to remove personal data.</p>'
       + '<h2 id="recipients">Who receives data</h2>' + rows([
+        ("Domain lookup", "The domain you type on the lookup page is sent to that domain itself and to the MCP Registry, to ask what they publish about it. Nothing else about you goes with it."),
         ("Hosting", "Vercel Inc. (United States) hosts the site, counts its visits and acts for us under its " + ext("https://vercel.com/legal/dpa", "data processing agreement") + ". Our server code runs in Frankfurt, Germany; pages are delivered from the location nearest to you."),
         ("Email", fill("mail", "EMAIL PROVIDER") + " carries messages sent to us."),
         ("twoyoo", f"Only if you press {tw}, as described above."),
@@ -163,6 +166,7 @@ def build(rows, table, trademarks):
       + '<h3 id="configuracion">Si tu asistente de IA usa el servidor de configuración</h3><p><code>/api/mcp</code> recibe lo que el asistente envía sobre un sitio web: nombre, dirección, mensajes, acciones y límites. Si se le pide, consulta las páginas públicas de esa dirección para comprobarlas. No se guarda nada. El proveedor de tu asistente trata la conversación según su propia política. No envíes nunca contraseñas, secretos ni datos de otras personas.</p>'
       + '<h3 id="directorio">Si inscribes un proveedor</h3><p>El <a href="directory.html">directorio de proveedores</a> publica lo que cada proveedor pone en su ficha, incluidos sus datos de contacto, porque su dominio lo pide. La base jurídica es nuestro interés legítimo en un directorio abierto: art. 6.1.f. Las solicitudes y el historial de las fichas son públicos en GitHub, según la política de GitHub. Un proveedor sale de la lista cambiando su ficha, y puedes pedirnos que retiremos datos personales.</p>'
       + '<h2 id="destinatarios">Quién recibe datos</h2>' + rows([
+        ("Consulta de dominios", "El dominio que escribes en la página de consulta se envía a ese mismo dominio y al MCP Registry, para preguntar qué publican sobre él. No viaja nada más sobre ti."),
         ("Alojamiento", "Vercel Inc. (Estados Unidos) aloja el sitio, cuenta sus visitas y actúa por nuestra cuenta según su " + ext("https://vercel.com/legal/dpa", "acuerdo de encargo de tratamiento") + ". Nuestro servidor se ejecuta en Fráncfort, Alemania; las páginas se entregan desde el punto más cercano a ti."),
         ("Email", fill("mail", "PROVEEDOR DE EMAIL") + " transporta los mensajes que nos envías."),
         ("twoyoo", f"Solo si pulsas {tw_es}, como se explica arriba."),
@@ -344,12 +348,14 @@ def build(rows, table, trademarks):
         '<p>Cómo resiste ataques el diseño: <a href="security.html">security</a> (en inglés).</p>'})
     return docs
 
+PRIVACY_UPDATED = {"en": "28 December 2026", "es": "28 de diciembre de 2026"}  # the domain lookup
+
 def wrap(doc):
     """The page around each document: language switch, date, notice while a placeholder is left, the set."""
     name, _, _, h, lead, body, lang, other = doc
     es = lang == "es"
     switch = (f'<a href="{other}" hreflang="en" lang="en">English version</a>' if es else f'<a href="{other}" hreflang="es" lang="es">Versión en español</a>')
-    date = f'{"Actualizado el" if es else "Updated"} {UPDATED[lang]}'
+    date = f'{"Actualizado el" if es else "Updated"} {(PRIVACY_UPDATED if name.startswith(("priva",)) else UPDATED)[lang]}'
     pending = "" if "<mark data-fill=" not in body else ('<p class="draft" data-pending>' + (
         "Los datos entre corchetes se están completando." if es else "The details in brackets are being completed.") + "</p>")
     links = "".join(f'<li><a href="{e if es else n}"{" aria-current=\"page\"" if name in (n, e) else ""}>{le if es else ln}</a></li>' for n, e, ln, le in SET)

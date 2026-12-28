@@ -847,6 +847,12 @@ for name, day, desc in ARTICLES:
 page("articles.html", "Articles · xAgentConnect", "Notes on how xAgentConnect works and why.",
      intro("Articles.", "Notes on how xAgentConnect works and why.") + prose(rows(listed)))
 page("directory.html", providerdir.TITLE, providerdir.DESC, providerdir.body(intro, rows, code, sh))
+# Quietly online: not indexed and not linked yet. site/lookup.js and lookup.css are written by hand.
+page("lookup.html", "Look up a domain · xAgentConnect", "What public sources say about a domain.",
+     '<link rel="stylesheet" href="/lookup.css">' + intro("Look up a domain.", "What public sources say about it, with the source next to each answer.")
+     + '<section class="wrap prose"><form id="lookup" class="lookup"><label for="domain">Domain</label><input id="domain" name="domain" placeholder="twoyoo.com" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="253">'
+     '<button class="btn" type="submit">Look up</button></form><p id="lookup-note" role="status"></p><dl class="rows" id="lookup-result"></dl>'
+     '<p class="small">No score and no verdict. “Nothing there” is not a bad sign. A file a domain publishes about itself is shown, not verified. Each source has its own terms. We ask the domain itself and the MCP Registry, and keep the answer for ten minutes. <a href="/privacy">Privacy</a>.</p></section><script src="/lookup.js"></script>')
 for doc in legal.build(rows, table, LOGO_STATUS):
     name, title, desc, _, _, _, lang, other = doc
     page(name, title, desc, legal.wrap(doc), "legalpage", lang=lang, other=other)

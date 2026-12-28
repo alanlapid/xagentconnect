@@ -118,7 +118,7 @@ a preview to build and test on, not yet for production use. Code, schemas and ex
             for f in ([p] if p.is_file() else sorted(x for x in p.rglob("*") if x.is_file() and "node_modules" not in x.parts)):
                 data = f.read_bytes()
                 if part == "package.json":  # the directory and the site kit, with their tests, are the repository's, not the download's
-                    data = data.replace(b" directory/test/*.test.mjs", b"").replace(b" site-kit/test/*.test.mjs", b"")
+                    data = data.replace(b" directory/test/*.test.mjs", b"").replace(b" site-kit/test/*.test.mjs", b"").replace(b" lookup/test/*.test.mjs", b"")
                 add(f.relative_to(REPO).as_posix(), data)
     (OUT / KIT).write_bytes(gzip.compress(buf.getvalue(), mtime=0))
 
