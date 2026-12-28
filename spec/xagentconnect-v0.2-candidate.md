@@ -1084,7 +1084,7 @@ Not in it: look-ahead and look-behind, back references, named groups, `\b`, `\B`
 
 **How much work the arguments may take.** A provider bounds the work of checking (v0.1, 8.1), and refuses arguments that go past its bound. It MUST NOT refuse them for that reason while checking them takes at most **10,000 steps**, and it MAY past that. The steps are:
 
-- each time a schema is applied to a value, one, and one more for each 100 characters, or part of them, of that value as JSON. What a `$ref` leads to and each part of `allOf`, `anyOf`, `oneOf` and `not` is a schema applied again;
+- each time a schema is applied to a value, one, and one more for each 100 characters, or part of them, of that value as JSON. What a `$ref` leads to and each part of `allOf`, `anyOf`, `oneOf` and `not` is a schema applied again. Outside `not`, each part of a `oneOf` is applied twice, by JSON Schema alone and with the rule on undeclared members, and both count;
 - each time a `pattern` is applied to a text, its characters times the elements of the pattern, divided by 100 and rounded up.
 
 A pattern of 20 elements over a text of 200 characters takes 40. A provider may count in another way, if it takes everything within these steps.
@@ -1095,6 +1095,7 @@ A pattern of 20 elements over a text of 200 characters takes 40. A provider may 
 - Without `additionalProperties`, or with `true`, an undeclared member is refused all the same. If `additionalProperties` is a schema, a member that fits it MAY be refused or taken: a site MUST NOT count on either, and SHOULD write `false`.
 - An element of a list is declared by `items` or by its place in `prefixItems`. A provider MAY refuse any other: a site SHOULD give `items` for every list.
 - If two parts of a schema describe the same nested object, a provider MAY ask each one to declare all its members, also one that only says `additionalProperties: true`. A site SHOULD describe it in one place.
+- **This rule only refuses.** What it refuses never makes `not` or `oneOf` accept more than JSON Schema alone would. So `not` is read as JSON Schema alone, at every depth inside it: none of the four points above holds there. And a `oneOf` fits only if exactly one part fits by JSON Schema alone, and that part also fits with this rule. A nested member that nobody declared does not turn "two parts fit" into "one fits". Inside a part that is being read as JSON Schema alone, everything is.
 
 **Outside the set.** A provider MUST either apply a keyword or a pattern in full, or drop that action, and only that one: what a bad action costs to read MUST NOT make it drop a good one of the same list. It MUST NOT offer an action whose schema it checks in part. A word that JSON Schema 2020-12 does not define MAY be ignored, or drop the action. What v0.1, 8.1 drops stays dropped: an external `$ref`, a cycle, `x-mcp-header`.
 

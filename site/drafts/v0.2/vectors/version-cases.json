@@ -3885,6 +3885,521 @@
       "expected": {
         "accepted": false
       }
+    },
+    {
+      "id": "0013-110",
+      "of": 9,
+      "kind": "arguments",
+      "name": "not: a nested member that its part does not declare is no way out",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "to": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                },
+                "zip": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "not": {
+            "properties": {
+              "to": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "city"
+                ]
+              }
+            }
+          }
+        },
+        "arguments": {
+          "to": {
+            "city": "Sitges",
+            "zip": "08870"
+          }
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-111",
+      "of": 9,
+      "kind": "arguments",
+      "name": "not: a nested value that does not fit its part",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "to": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                },
+                "zip": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "not": {
+            "properties": {
+              "to": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "city"
+                ]
+              }
+            }
+          }
+        },
+        "arguments": {
+          "to": {
+            "zip": "08870"
+          }
+        }
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0013-112",
+      "of": 9,
+      "kind": "arguments",
+      "name": "not: the same inside a list",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "sku": {
+                    "type": "string"
+                  },
+                  "gift": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          },
+          "not": {
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "sku": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "sku"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "arguments": {
+          "items": [
+            {
+              "sku": "a",
+              "gift": true
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-113",
+      "of": 9,
+      "kind": "arguments",
+      "name": "not: and through anyOf and a $ref",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "to": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                },
+                "zip": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/city"
+              }
+            ]
+          },
+          "$defs": {
+            "city": {
+              "properties": {
+                "to": {
+                  "type": "object",
+                  "properties": {
+                    "city": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "city"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "arguments": {
+          "to": {
+            "city": "Sitges",
+            "zip": "08870"
+          }
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-114",
+      "of": 9,
+      "kind": "arguments",
+      "name": "not: a oneOf inside it is JSON Schema alone, so two parts fit and it does not",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "to": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                },
+                "zip": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "not": {
+            "oneOf": [
+              {
+                "properties": {
+                  "to": {
+                    "type": "object",
+                    "properties": {
+                      "city": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "city"
+                    ]
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "to": {
+                    "type": "object",
+                    "properties": {
+                      "city": {
+                        "type": "string"
+                      },
+                      "zip": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "arguments": {
+          "to": {
+            "city": "Sitges",
+            "zip": "08870"
+          }
+        }
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0013-115",
+      "of": 9,
+      "kind": "arguments",
+      "name": "oneOf: two parts fit, and one of them does not declare a nested member",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "to": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                },
+                "zip": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "oneOf": [
+            {
+              "properties": {
+                "to": {
+                  "type": "object",
+                  "properties": {
+                    "city": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "city"
+                  ]
+                }
+              }
+            },
+            {
+              "properties": {
+                "to": {
+                  "type": "object",
+                  "properties": {
+                    "city": {
+                      "type": "string"
+                    },
+                    "zip": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "arguments": {
+          "to": {
+            "city": "Sitges",
+            "zip": "08870"
+          }
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-116",
+      "of": 9,
+      "kind": "arguments",
+      "name": "oneOf: two parts fit, and neither declares every nested member",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "to": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                },
+                "zip": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "oneOf": [
+            {
+              "properties": {
+                "to": {
+                  "type": "object",
+                  "properties": {
+                    "city": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "city"
+                  ]
+                }
+              }
+            },
+            {
+              "properties": {
+                "to": {
+                  "type": "object",
+                  "properties": {
+                    "zip": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "zip"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "arguments": {
+          "to": {
+            "city": "Sitges",
+            "zip": "08870"
+          }
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-117",
+      "of": 9,
+      "kind": "arguments",
+      "name": "oneOf: one part fits, and does not declare a nested member",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "to": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                },
+                "zip": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "oneOf": [
+            {
+              "properties": {
+                "to": {
+                  "type": "object",
+                  "properties": {
+                    "city": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "city"
+                  ]
+                }
+              }
+            },
+            {
+              "required": [
+                "other"
+              ]
+            }
+          ]
+        },
+        "arguments": {
+          "to": {
+            "city": "Sitges",
+            "zip": "08870"
+          }
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-118",
+      "of": 9,
+      "kind": "arguments",
+      "name": "oneOf: one part fits, and declares every nested member",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "to": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                },
+                "zip": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "oneOf": [
+            {
+              "properties": {
+                "to": {
+                  "type": "object",
+                  "properties": {
+                    "city": {
+                      "type": "string"
+                    },
+                    "zip": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "required": [
+                "other"
+              ]
+            }
+          ]
+        },
+        "arguments": {
+          "to": {
+            "city": "Sitges",
+            "zip": "08870"
+          }
+        }
+      },
+      "expected": {
+        "accepted": true
+      }
     }
   ]
 }

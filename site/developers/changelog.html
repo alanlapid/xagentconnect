@@ -116,6 +116,15 @@ quotients that are not finite. A provider checks arguments up to 10,000
 steps, which the text defines, and may refuse past that. A bad action
 never costs a good one its place in the list. Eleven more vectors; the
 provider kit, the reader of both kits and the checker follow them.</li>
+<li><strong><code translate="no">not</code> and <code translate="no">oneOf</code> cannot be got around
+with a member that nobody declared (0013, section 9).</strong> The rule
+that every member is declared only refuses. Inside <code translate="no">not</code> a
+schema is read as JSON Schema alone, and a <code translate="no">oneOf</code> fits if
+exactly one part fits by JSON Schema alone and that part also declares
+every member. Before, the provider kit took a part that failed only by
+that rule for one that does not fit, and so accepted some arguments that
+the schema forbids. The second look at each part of a <code translate="no">oneOf</code>
+counts in the 10,000 steps. Nine more vectors.</li>
 <li><strong>Clarifications to v0.1</strong>, without new obligations:
 testing on your own machine, what a registrable domain is, the codes of
 a connection, a missing <code translate="no">A2A-Version</code>, and members for
