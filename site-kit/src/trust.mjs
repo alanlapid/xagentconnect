@@ -14,7 +14,7 @@ export function createTrust({ discovery, connections, now }) {
     const at = now(); // the age counts from before the request
     asked.set(iss, at);
     const meta = await discovery.metadata(iss), jwks = await discovery.document(meta.jwks_uri);
-    const c = { at, keys: providerKeys(jwks.keys), reached: new Map(), playbook: Array.isArray(meta.agent_playbook_versions_supported) && meta.agent_playbook_versions_supported.includes(PLAYBOOK), endorsements: Array.isArray(meta.agent_key_endorsements) ? meta.agent_key_endorsements : [] };
+    const c = { at, keys: providerKeys(jwks.keys), reached: new Map(), single: meta.agent_playbook_single_option_supported === true, playbook: Array.isArray(meta.agent_playbook_versions_supported) && meta.agent_playbook_versions_supported.includes(PLAYBOOK), endorsements: Array.isArray(meta.agent_key_endorsements) ? meta.agent_key_endorsements : [] };
     cache.set(iss, c);
     return c;
   }
@@ -72,5 +72,7 @@ export function createTrust({ discovery, connections, now }) {
   }
   /** Does this provider read the moves of a playbook (proposal 0007)? From its metadata, at most 1 hour old. */
   const takesMoves = async iss => (await published(iss)).playbook;
-  return { keysFor, takesMoves };
+  /** Does it take a proposal with one option, answered yes or no (0007, section 5)? One that does not say so refuses it. */
+  const takesOne = async iss => (await published(iss)).single;
+  return { keysFor, takesMoves, takesOne };
 }

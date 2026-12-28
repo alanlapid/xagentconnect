@@ -30,6 +30,7 @@ test("handles as the test vectors say (3.2)", () => {
 
 test("files shared with the rest of the repository are the same", () => {
   assert.equal(read("../src/safe-fetch.mjs"), read("../../conformance/lib/safe-fetch.mjs"));
+  assert.equal(read("../src/common-schema.mjs"), read("../../conformance/lib/common-schema.mjs"));
   assert.equal(read("../src/handle.mjs"), read("../../provider-kit/src/handle.mjs"));
   assert.equal(read("../assets/connect-agent.js"), read("../../brand/button/releases/connect-agent-0.1.0.js"));
 });
@@ -113,6 +114,11 @@ test("schemas: what is not understood is refused at the start, and arguments are
   const s = o({ n: { type: "integer", minimum: 1, maximum: 5 }, l: { type: "array", items: o({ t: { type: "string", minLength: 1, maxLength: 2 } }), maxItems: 2 }, b: { type: "boolean" }, e: { type: "string", enum: ["x"] } }, { required: ["n"] });
   assert.equal(schemaProblem(s), null); assert.equal(argumentProblem(s, { n: 2, l: [{ t: "😀a" }], b: false, e: "x" }), null);
   for (const v of [{}, { n: 1.5 }, { n: 0 }, { n: 6 }, { n: "1" }, { n: 1, l: [{ t: "" }] }, { n: 1, l: [{}, {}, {}] }, { n: 1, l: [{ u: 1 }] }, { n: 1, b: 0 }, { n: 1, e: "y" }, { n: 1, constructor: 1 }, [], null]) assert.ok(argumentProblem(s, v), JSON.stringify(v));
+});
+
+test("an action that some providers would leave out is said at the start, and offered all the same (0013, 9)", async () => {
+  const said = [], make = pattern => createSiteKit({ origin: "https://shop.example", name: "Shop", keys: { keys: [newKey()] }, store: { ...createMemoryStore(), durable: true }, account: () => null, onError: (e, where) => said.push(`${where}: ${e.message}`), actions: [{ name: "book", description: "Books.", inputSchema: { type: "object", properties: { t: { type: "string", pattern } }, additionalProperties: false }, run: () => "ok" }] });
+  make("^A-[0-9]{1,6}$"); assert.deepEqual(said, []); assert.ok(make("^(?!all$)[a-z]+$")); assert.equal(said.length, 1); assert.match(said[0], /^action book: inputSchema\.properties\.t: pattern: \(\?!.*Some providers will not offer this action.*0013/);
 });
 
 test("the store keeps its promises, and so does the one of the provider starter kit", async () => {

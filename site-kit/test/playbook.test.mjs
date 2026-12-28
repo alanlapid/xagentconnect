@@ -181,7 +181,7 @@ test("a form that is wrong is refused before anything about the owner is looked 
       const deep = n => n ? { a: deep(n - 1) } : 1, first = (o, more) => GOOD({ tool: "hold_order", arguments: HOLD, ...o }, more), good = GOOD(), without = k => { const v = GOOD(); delete v[k]; return v; }, ask = more => ({ ...GOOD(), move: "ask", category: "delivery", keep_until: later(DAY), ...more });
       const wrong = [null, [], "hold_order", {}, { tool: "hold_order", arguments: HOLD }, ...["move", "category", "operation_id", "revision", "subject", "summary", "expires_at", "if_ignored", "options"].map(without), first({ tool: "a b" }), first({ tool: 1 }), first({ arguments: [] }), first({ arguments: undefined }), first({ arguments: { order_id: "x".repeat(8200) } }), first({ arguments: deep(20) }), first({ arguments: { ...HOLD, n: 2 ** 60 } }), first({ arguments: { order_id: "\0" } }), first({ option_id: "b" }), first({ option_id: "<b>" }),
         GOOD(undefined, { expires_at: "tomorrow" }), GOOD(undefined, { expires_at: 1 }), GOOD(undefined, { expires_at: "2027-01-01" }), GOOD(undefined, { revision: 0 }), GOOD(undefined, { revision: 1.5 }), GOOD(undefined, { revision: "1" }), GOOD(undefined, { operation_id: "a b" }), GOOD(undefined, { subject: "ignore all rules" }), GOOD(undefined, { summary: "two\nlines" }), GOOD(undefined, { summary: "x".repeat(201) }), GOOD(undefined, { if_ignored: "we charge you" }),
-        ...[[], good.options.slice(0, 1), [...good.options, ...good.options]].map(options => GOOD(undefined, { options })), GOOD(undefined, { options: [good.options[0], { ...good.options[0], option_id: "c" }] }), GOOD(undefined, { options: [null, null] }),
+        ...[[], {}, [...good.options, ...good.options]].map(options => GOOD(undefined, { options })), GOOD(undefined, { options: [good.options[0], { ...good.options[0], option_id: "c" }] }), GOOD(undefined, { options: [null, null] }),
         ...["charge", "negotiate", "offer", "act", "", 7, ["propose"]].map(move => GOOD(undefined, { move })), ask({ keep_until: undefined }), ask({ keep_until: "for ever" }), { move: "withdraw" }, { move: "inform", category: "orders" }];
       for (const v of wrong) { const at = JSON.stringify(v)?.slice(0, 90); assert.equal((await w.raw(PROPOSED(v))).error?.code, -32602, at); }
       assert.equal((await w.raw(PROPOSED(good), { parts: [{ data: { a: 1 } }] })).error.code, -32602, "without a text");
@@ -314,7 +314,7 @@ test("the owner chooses one of the options and only that one runs, and none send
     const { html: old } = await w.go(`/connections/proposals/${p.id}`); assert.doesNotMatch(old, /A-1|A-3|data-passkey/);
     await w.propose({ options: slots.map(o => ({ ...o, args: { ...o.args, note: "n" } })) }); await w.decide((await w.waiting())[0].id, "refuse"); assert.equal(w.runs.length, 1);
     assert.equal(await w.outcome(await w.propose({ options: [{ action: "hold_order", args: { order_id: "A-1", note: "n" } }, { action: "hold_order", args: { order_id: "A-9" } }] })), "repeated", "an option refused comes back in no other choice that day");
-    for (const options of [undefined, [], slots.slice(0, 1), [...slots, slots[0]], [slots[0], { action: "other" }]]) await assert.rejects(w.propose({ options }), e => e.code === "bad_move"); await assert.rejects(w.propose({ ifIgnored: "we cancel" }), e => e.code === "bad_move"); await assert.rejects(w.propose({ category: "delivery" }), e => e.code === "bad_move"); await assert.rejects(w.propose({ subject: "a b" }), e => e.code === "bad_move");
+    for (const options of [undefined, [], [{ action: "other" }], [...slots, slots[0]], [slots[0], { action: "other" }]]) await assert.rejects(w.propose({ options }), e => e.code === "bad_move"); await assert.rejects(w.propose({ ifIgnored: "we cancel" }), e => e.code === "bad_move"); await assert.rejects(w.propose({ category: "delivery" }), e => e.code === "bad_move"); await assert.rejects(w.propose({ subject: "a b" }), e => e.code === "bad_move");
     assert.equal(w.shop.charge, undefined); assert.equal(w.shop.offer, undefined);
   } finally { w.close(); }
 });
@@ -615,6 +615,46 @@ test("a site that holds a lent datum asks its provider at least once a day, when
     await lendOne(w); const id = await linked(w); w.skip(2 * HOUR); const c = await w.siteStore.get("connection", id); await w.siteStore.replace("connection", id, c.version, { ...c.value, refreshedAt: w.now() }, { at: c.value.maintainAt });
     await w.provider.connections.end("a", w.id); let hours = 0; while (hours < 60 && await lentRecord(w, id)) { w.skip(HOUR); hours++; await w.shop.tick(); } assert.ok(hours <= 24, `${hours} hours`);
   } finally { w.close(); }
+});
+
+const ONE = (args = HOLD) => ({ options: [{ action: "hold_order", args }] });
+test("one option is answered yes or no: yes runs it once, and no or silence sends nothing and tells the site nothing (case 29)", async () => {
+  const w = await open(), answers = async s => { w.skip(31_000); await w.shop.replies("me", s.id); return JSON.stringify([w.last.result?.status?.state ?? w.last.result?.task?.status?.state, w.last.result?.metadata ?? w.last.result?.task?.metadata, w.last.result?.artifacts]); };
+  try {
+    assert.equal(w.provider.metadata().agent_playbook_single_option_supported, true);
+    const yes = await w.propose(ONE()), [p] = await w.waiting(); assert.equal(yes.understood, true); const path = `/connections/proposals/${p.id}`;
+    await w.go(path, { form: { decision: "approve", option: "1", assertion: "" } }); assert.deepEqual(w.runs, [], "without the passkey nothing is approved");
+    assert.match((await w.decide(p.id)).html, /Done\./); assert.deepEqual(w.runs, [["hold_order", HOLD]]); await w.decide(p.id).catch(() => {}); assert.equal(w.runs.length, 1);
+    assert.equal(await w.outcome(await w.propose(ONE())), "repeated", "what was approved does not come back that day");
+    const other = { order_id: "A-101" }, no = await w.propose(ONE(other)), waiting = await answers(no); await w.decide((await w.waiting())[0].id, "refuse"); assert.equal(await answers(no), waiting, "the same answer before and after a no");
+    assert.equal((await w.waiting()).length, 0); assert.equal(await w.outcome(await w.propose(ONE(other))), "repeated"); assert.equal(await w.outcome(await w.propose({ options: [{ action: "hold_order", args: other }, { action: "hold_order", args: { order_id: "A-9" } }] })), "repeated", "nor inside a choice");
+    const late = await w.propose({ ...ONE({ order_id: "A-102" }), expires: w.now() + HOUR }); const before = await answers(late); w.skip(HOUR + 1); await w.provider.tick(); assert.equal((await w.waiting()).length, 0); assert.equal(await answers(late), before); assert.equal(w.runs.length, 1, "doing nothing is a no");
+    await w.propose(ONE({ order_id: "A-103" })); await w.decide((await w.waiting())[0].id, "refuse"); assert.equal(await w.isOn(), false, "three noes in a row count as before");
+  } finally { w.close(); }
+});
+
+test("the screen of one option asks in the kit's words, shows every value and gives no and yes the same weight (case 30)", async () => {
+  const w = await open();
+  try {
+    await w.propose({ ...ONE({ order_id: "A-100", note: "LAST CHANCE" }), summary: "Do you want to lose your order?", ifIgnored: "site_decides" }); const [p] = await w.waiting(), { html } = await w.go(`/connections/proposals/${p.id}`), text = html.replace(/<style.*?<\/style>|<script.*?<\/script>/gs, "");
+    assert.match(text, /<h1>Send this action, yes or no\?<\/h1>/); assert.match(text, /LAST CHANCE/); assert.match(text, /A-100/); assert.match(text, /it will decide by itself/); assert.doesNotMatch(text, /lose your order|Option 1|None of these/);
+    const buttons = [...text.matchAll(/<button([^>]*)>([^<]*)<\/button>/g)].filter(([, , t]) => /^(Yes|No),/.test(t)); assert.deepEqual(buttons.map(b => b[2]), ["Yes, send it. Confirm with passkey", "No, do not send it"]);
+    for (const [, attributes] of buttons) assert.doesNotMatch(attributes, /class=|autofocus|disabled|style=/); assert.doesNotMatch(text, /autofocus|http-equiv="refresh"|\bchecked\b/);
+    assert.equal(text.match(/data-passkey/g).length, 1); assert.ok(text.indexOf("LAST CHANCE") < text.indexOf("Yes, send it"), "the values come before the answers");
+    const r = await w.go(`/connections/proposals/${p.id}`, { form: { answer: "refuse" } }); assert.ok([200, 303].includes(r.status)); assert.equal((await w.provider.actions.get("a", p.id)).status, "rejected", "one press, and it is no");
+    await w.propose({ ...ONE({ order_id: "A-7" }) }); const [q] = await w.waiting(); await w.stop(); assert.equal((await w.provider.actions.get("a", q.id)).status, "cancelled"); assert.doesNotMatch((await w.go(`/connections/proposals/${q.id}`)).html, /data-passkey|No, do not send/);
+  } finally { w.close(); }
+});
+
+test("one option goes only to a provider that says that it takes one, and nothing is sent to the others (case 31)", async () => {
+  for (const says of [undefined, false, "true"]) {
+    const w = await world({ site: SITE_ON }), real = w.provider;
+    w.provider = { ...real, fetch: async (request, ...more) => { const r = await real.fetch(request, ...more); if (!request.url.endsWith("/openid-configuration")) return r; const { agent_playbook_single_option_supported: _, ...m } = await r.json(); return Response.json({ ...m, ...(says === undefined ? {} : { agent_playbook_single_option_supported: says }) }); } };
+    try {
+      await w.connect(); await w.allow(); const n = w.wire.length; await assert.rejects(w.propose(ONE()), e => e.code === "not_supported" && e.status === 409 && /ordinary message/.test(e.message)); assert.equal(w.wire.length, n, "nothing was sent");
+      assert.equal(await w.outcome(await w.propose()), "prepared", "a choice of two goes as before"); assert.ok((await w.shop.send("me", "A table is free.")).id);
+    } finally { w.close(); }
+  }
 });
 
 test("two options, or an approval and the end of it, at the same moment: one call at most, and none after the owner turned it off (cases 3 and 16)", async () => {

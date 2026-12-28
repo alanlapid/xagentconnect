@@ -109,7 +109,7 @@ export function problemWith(root, value) {
       for (const k of s.required ?? []) if (!Object.hasOwn(v, k)) return `${at}: "${k}" is missing`;
       for (const k of keys) {
         const declared = isObject(s.properties) && Object.hasOwn(s.properties, k), rule = declared ? s.properties[k] : s.additionalProperties;
-        if (rule === undefined || rule === true) { if (declared) known.add(k); continue; }
+        if (rule === undefined || (rule === true && !declared)) continue; // `true` as additionalProperties declares nothing
         known.add(k);
         const p = full(rule, v[k], `${at}.${k}`);
         if (p) return p;

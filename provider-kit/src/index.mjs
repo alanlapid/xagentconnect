@@ -15,7 +15,7 @@ import { versionsFor } from "./versions.mjs";
 import { createInbox } from "./inbox.mjs";
 import { createActions } from "./actions.mjs";
 import { createEvents } from "./events.mjs";
-import { createMoves } from "./moves.mjs";
+import { createMoves, SINGLE } from "./moves.mjs";
 import { createBell } from "./bell.mjs";
 import { createAsks } from "./asks.mjs";
 import { createField } from "./field.mjs";
@@ -246,7 +246,7 @@ export function createProvider(options) {
     id_token_signing_alg_values_supported: ["ES256", "RS256"], agent_profile_versions_supported: versions, ...(standing ? { agent_standing_replies_supported: true } : {}),
     ...(keys.endorsements().length ? { agent_key_endorsements: keys.endorsements() } : {}),
     // Drafts for v0.2: optional members, which a v0.1 site ignores (2.1).
-    ...(experimental.approvalProofs ? { agent_approval_proofs_supported: ["webauthn-1"] } : {}), ...(experimental.receipts ? { agent_execution_receipts_supported: ["execution-1"] } : {}), ...(experimental.revocationNotices ? { agent_revocation_notices_supported: true } : {}), ...(moves ? { agent_playbook_versions_supported: [PLAYBOOK] } : {}), ...(bell ? { agent_bell_supported: true } : {}),
+    ...(experimental.approvalProofs ? { agent_approval_proofs_supported: ["webauthn-1"] } : {}), ...(experimental.receipts ? { agent_execution_receipts_supported: ["execution-1"] } : {}), ...(experimental.revocationNotices ? { agent_revocation_notices_supported: true } : {}), ...(moves ? { agent_playbook_versions_supported: [PLAYBOOK], [SINGLE]: true } : {}), ...(bell ? { agent_bell_supported: true } : {}),
     ...(experimental.messageProofs ? { agent_message_proofs_supported: [MESSAGE_1] } : {}), ...(field && options.contact ? { agent_contact: options.contact } : {}), ...(field ? { agent_decisions_url: `${issuer}/decisions` } : {}), ...(field && retired().length ? { agent_retired_keys_url: `${issuer}${RETIRED_PATH}` } : {}) });
   /** The keys that this provider signed with before (0004, section 6.1, for the provider's side). A key ring of your own may leave it out. */
   const retired = () => keys.retired?.() ?? [];

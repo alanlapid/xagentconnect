@@ -16,6 +16,7 @@ import { compile } from "../src/regex.mjs";
 import { sseReader, sseResponse } from "../src/sse.mjs";
 import { network } from "../src/network.mjs";
 import { createPages, linksTo } from "../src/pages.mjs";
+import { commonSchemaProblem, commonToolProblems, patternSize } from "../../conformance/lib/common-schema.mjs";
 import { parseStrict, prepare, problemWith, usableTools } from "../src/schema.mjs";
 import { normalizeHandle } from "../src/handle.mjs";
 import { publicKey, startOf, verifyAssertion } from "../src/passkey.mjs";
@@ -205,4 +206,29 @@ test("bin/keys.mjs works on a key file and on the secrets of standalone/, whose 
     run("rotate", file, "https://agents.example"); const after = JSON.parse(readFileSync(file, "utf8"));
     assert.equal(after.pairwiseSecret, before.pairwiseSecret); assert.equal(after.keyRing.keys.length, 2); assert.equal(after.keyRing.endorsements.length, 1); assert.deepEqual(Object.keys(after), ["pairwiseSecret", "keyRing"]);
   } finally { rmSync(dir, { recursive: true }); }
+});
+
+const typed = (t, more) => ({ type: "object", properties: { t }, additionalProperties: false, ...more }), takesIt = s => usableTools([{ name: "a", inputSchema: s }]).length === 1;
+test("the common set of 0013, section 9: what is in it, this kit takes, up to every limit", () => {
+  for (const [p, n] of [["^[a-z]{2,4}$", 8], ["a+", 3], ["a*", 2], ["a?", 2], ["a{3}", 3], ["a{2,}", 4], ["a|b", 4], ["(?:ab){2}", 4], ["[a-z]{0,200}", 400], ["(((((a{1}){1}){1}){1}){1}){400}", 400]]) { assert.equal(patternSize(p), n, p); assert.ok(takesIt(typed({ type: "string", pattern: p })), p); }
+  // Made at random from the parts of the set and from others: whatever the reader calls common is taken here, and read as JavaScript reads it.
+  const parts = ["a", "B", "-", "\\d", "\\W", "\\s", "[a-z]", "[^\\d.]", "[\\-x]", "[^]", "(", "(?:", ")", "|", "^", "$", "*", "+", "?", "{2}", "{2,}", "{1,3}", "*?", "\\.", "\\/", "\\-", "\\u0041", "\\u{1F600}", "😀", "\\b", "(?=", "\\p{L}", ".", "{", "]", "\\0"], texts = ["", "a", "B-", "aa1", "😀", " a", "A.", "x\ny"]; let seed = 7, common = 0; const next = n => (seed = (seed * 48271) % 2147483647) % n;
+  for (let i = 0; i < 30_000; i++) {
+    const p = Array.from({ length: 1 + next(8) }, () => parts[next(parts.length)]).join(""); try { patternSize(p); } catch { continue; }
+    common++; const s = typed({ type: "string", pattern: p }), re = new RegExp(p, "u"); assert.ok(takesIt(s), p); for (const t of texts) assert.equal(problemWith(s, { t }) === null, re.test(t), `${p} on ${JSON.stringify(t)}`);
+  }
+  assert.ok(common > 3000);
+  const full = Array.from({ length: 10 }, (_, i) => ({ name: `t${i}`, title: "x".repeat(300), description: "d".repeat(8192), annotations: { a: "x".repeat(2000) }, inputSchema: typed({ type: "string", pattern: `(((((a{1}){1}){1}){1}){1}){${391 + i}}` }) })); assert.deepEqual(commonToolProblems(full), []); assert.equal(usableTools(full).length, 10);
+  assert.match(commonToolProblems([...full, full[0]]).at(-1).problem, /4000 elements together/);
+});
+
+test("outside the common set of 0013: said by the reader, applied in full or dropped here, and the others stay", () => {
+  const outside = [typed({ type: "string", pattern: "^(?!all$)" }), typed({ type: "string", pattern: "(a)\\1" }), typed({ type: "string", pattern: "a{401}" }), typed({ type: "string", pattern: "\\bword" }), typed({ type: "string", pattern: "(".repeat(6) + "a" + ")".repeat(6) }), typed({}, { patternProperties: { "^a": true } }), typed({}, { if: true, then: false }), typed({}, { dependentRequired: { t: ["u"] } }), typed({ type: "array", contains: { type: "string" } }), typed({ $ref: "#t" }), typed({ $dynamicRef: "#t" }), typed({ $ref: "#/$defs/none" }), typed({ type: "text" }), typed({ type: "string", minLength: -1 }), typed({ type: "array", items: [{}] }), { type: "string" }, { properties: {} }, typed({}, { $schema: "http://json-schema.org/draft-07/schema#" }), typed({}, { definitions: {} }), typed({ description: "\0" }), null, typed({ $ref: "#" })];
+  for (const s of outside) assert.equal(typeof commonSchemaProblem(s), "string", JSON.stringify(s));
+  const good = { name: "good", inputSchema: typed({ type: "string", pattern: "^a" }) }, list = usableTools([good, ...outside.map((inputSchema, i) => ({ name: `t${i}`, inputSchema }))]).map(t => t.name); assert.equal(list[0], "good");
+  for (const i of [0, 1, 3, 5, 6, 7, 8, 9, 10, 11]) assert.ok(!list.includes(`t${i}`), JSON.stringify(outside[i]));
+  // One that is taken all the same is applied in full: here a longer pattern than the set has.
+  assert.ok(list.includes("t2")); assert.equal(problemWith(outside[2], { t: "a".repeat(400) }) === null, false); assert.equal(problemWith(outside[2], { t: "a".repeat(401) }), null);
+  // `true` lets JSON Schema take anything, and declares nothing inside (v0.1, 8.2, rule 6).
+  assert.match(problemWith({ type: "object", properties: { a: true } }, { a: { b: 1 } }), /not declared/); assert.equal(problemWith({ type: "object", properties: { a: true } }, { a: 1 }), null);
 });

@@ -9,6 +9,7 @@ import { createConnections, suspendedNow } from "./connections.mjs";
 import { createTrust } from "./trust.mjs";
 import { createOAuth } from "./oauth.mjs";
 import { createInbox } from "./inbox.mjs";
+import { commonToolProblems } from "./common-schema.mjs";
 import { actionProblems, createActions } from "./actions.mjs";
 import { createLent } from "./lent.mjs";
 import { createEvents, TASK_UPDATED } from "./events.mjs";
@@ -120,6 +121,8 @@ export function createSiteKit(options) {
   const metadata = { client_id: clientId, client_name: name, redirect_uris: [redirectUri], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"],
     token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}), ...(playbook ? { agent_playbook_url: `${origin}/.well-known/agent-client/playbook.json` } : {}), ...(proofs ? { agent_approval_proof: proofs } : {}), ...(receipts ? { agent_execution_receipts: ["execution-1"] } : {}), ...(messageProofs === "promise" ? { agent_message_proofs: [MESSAGE_1] } : {}), ...(options.field ? { agent_rules_url: origin + RULES_PATH } : {}), ...(retired.length ? { agent_retired_keys_url: origin + RETIRED_PATH } : {}), ...(accepted.length ? { agent_events_url: eventsUrl, agent_events_accepted: accepted } : {}) };
   const jwks = { keys: keys.map(publicPart) };
+  // An action that some provider would leave out without a word (proposal 0013, section 9). It is offered all the same: to others it is good.
+  for (const { name: action, problem } of commonToolProblems(actions.map(({ name, title, description, inputSchema }) => ({ name, title, description, inputSchema })))) onError(new Error(`${problem}. Some providers will not offer ${action === undefined ? "some of your actions" : "this action"}: use only the common set of proposal 0013, section 9`), action === undefined ? "actions" : `action ${action}`);
 
   const door = options.experimental?.door ? doorFor({ origin, clientId, versions }) : undefined;
 

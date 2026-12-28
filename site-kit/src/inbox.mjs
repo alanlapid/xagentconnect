@@ -103,6 +103,7 @@ export function createInbox({ store, connections, oauth, trust, fetch, now, wait
     // v0.1 says that a site message never creates a proposal, so nothing is even sent on a connection made under it.
     if (!allows(held.value, "playbook")) throw refuse("not_supported", "This connection was made under a version without playbooks. Nothing was sent. The person has to connect their agent again.", { status: 409 });
     if (!await trust.takesMoves(held.value.iss)) throw refuse("not_supported", "This agent's provider does not read playbooks. Nothing was sent.", { status: 409 });
+    if (move.options?.length === 1 && !await trust.takesOne(held.value.iss)) throw refuse("not_supported", "This agent's provider takes a choice of 2 or 3 actions, and not a single one. Nothing was sent. Write an ordinary message, or offer another option that you mean.", { status: 409 });
     try { return { ...await deliver(account, text, messageId, { [MOVE]: move }, asked), ...more }; }
     catch (e) { if (e.name === "SiteKitError") Object.assign(e, more); throw e; }
   }
@@ -111,9 +112,12 @@ export function createInbox({ store, connections, oauth, trust, fetch, now, wait
     inform: (account, o = {}) => start(account, "inform", o),
     /** Asks for the one datum of that category. If the owner lends it, replies() fetches it and lent() has it. */
     ask: (account, { keepUntil, expires, ...o } = {}) => start(account, "ask", o, e => ({ keep_until: time(keepUntil, "keepUntil", e.max_keep_days), expires_at: time(expires, "expires", e.limits?.max_days ?? MOST.days) })),
-    /** Asks the owner to choose one of 2 or 3 of your actions. The one they approve runs like any other. */
+    /**
+     * Proposes one of your actions, answered yes or no, or a choice of 2 or 3. The one they approve runs like any other. A
+     * "no" is silent. Not every provider takes a single one: then the error is "not_supported", and nothing was sent.
+     */
     propose: (account, { options, ifIgnored = "nothing_changes", expires, ...o } = {}) => start(account, "propose", o, e => {
-      if (!Array.isArray(options) || ![2, 3].includes(options.length)) throw wrong("options has 2 or 3 of your actions.");
+      if (!Array.isArray(options) || ![1, 2, 3].includes(options.length)) throw wrong("options has 1 to 3 of your actions.");
       if (!IF_IGNORED.includes(ifIgnored)) throw wrong(`ifIgnored is ${IF_IGNORED.join(" or ")}.`);
       for (const x of options) {
         if (!e.tools.includes(x?.action)) throw wrong("An option is not one of the tools of this category in your playbook.");

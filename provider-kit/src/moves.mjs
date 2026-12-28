@@ -8,6 +8,8 @@ import { allows } from "./versions.mjs";
 import { IF_IGNORED, isCategory, isSummary, isTool, keyOf, known, MAX_PLAYBOOK, playbookProblem, isSecretName } from "./playbook.mjs";
 
 const HOUR = 3600_000, DAY = 24 * HOUR;
+/** Said in the provider metadata: a proposal may have one option. A site sends one only where it reads this (0007, section 5). */
+export const SINGLE = "agent_playbook_single_option_supported";
 /** The site's member in the metadata of a message, and the provider's in the metadata of the Task and of a lent datum. */
 export const MOVE = "agent_move", STATE = "agent_move_state", LENT = "agent_lent_datum";
 /** The provider's own limits. A playbook can only lower them. */
@@ -44,7 +46,7 @@ export function readMove(message, body, act) {
   m.expiresAt = time(v.expires_at, "expires_at");
   if (v.move === "ask") { m.keepUntil = time(v.keep_until, "keep_until"); return m; }
   need(IF_IGNORED.includes(v.if_ignored), `if_ignored is ${IF_IGNORED.join(" or ")}`); m.ifIgnored = v.if_ignored;
-  need(Array.isArray(v.options) && [2, 3].includes(v.options.length), "options has 2 or 3 of your actions");
+  need(Array.isArray(v.options) && [1, 2, 3].includes(v.options.length), "options has 1 to 3 of your actions");
   m.options = v.options.map(o => {
     need(isObject(o) && typeof o.option_id === "string" && /^[A-Za-z0-9_-]{1,32}$/.test(o.option_id), "option_id has 1 to 32 letters, digits, _ or -");
     need(isTool(o.tool), "tool is the name of one of your actions");

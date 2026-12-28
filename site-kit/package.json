@@ -25,6 +25,7 @@
   "exports": {
     ".": "./src/index.mjs",
     "./store": "./src/store.mjs",
+    "./common-schema": "./src/common-schema.mjs",
     "./playbooks/reservations.json": "./playbooks/reservations.json"
   },
   "scripts": {

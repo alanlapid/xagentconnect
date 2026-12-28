@@ -267,7 +267,8 @@ await agents.inform(account, { category: "booking_status", subject: "R-20", text
 - **To change a proposal**, call it again with the same `operationId` and a higher `revision`. A newer one about the same `subject` replaces the older one too.
 - **What is lent has an end.** The kit deletes it from its store when its time ends and when the connection ends. If the person ends it at their provider, the kit finds out within about a day, or at once with [notices](#know-at-once-when-the-person-ends-the-connection-proposal-0003-a-draft). All of this needs `agents.start()`, or `tick()` at least hourly: `lent()` stops answering a datum the moment its time ends, and the next `tick` removes the record. Read it with `lent()` each time and **do not copy it** into your own tables or logs: a copy is yours to delete, at the same moment. `agents.forget(account, operationId)` deletes it earlier.
 - `form` is `"less"` when the person gave the coarser form.
-- An error with the code `not_supported` means that the provider does not read playbooks and nothing was sent: use `send`. After `unknown`, `busy` or `unavailable`, repeat the same call with the `messageId`, `operationId` and `revision` of the error.
+- **One option or a choice.** With one item in `options` the person answers yes or no, for example “your battery is low: charge the car?”. With 2 or 3 they choose. Send one only if it is all you have to propose, never an option that you do not mean, and never the same thing in pieces. A “no” is silent, and it counts in the three above.
+- An error with the code `not_supported` means that the provider does not read playbooks, or takes no single option (`agent_playbook_single_option_supported` in its metadata), and nothing was sent: use `send`. After `unknown`, `busy` or `unavailable`, repeat the same call with the `messageId`, `operationId` and `revision` of the error.
 - If you change an entry of the playbook, everybody who had turned it on has to do so again.
 
 ### Rules in the open (proposal 0010, a draft)
@@ -452,6 +453,8 @@ Call it once. Without `ran` an action that ran gets no receipt, and the provider
 | `field` | your rules, with `experimental.field` ([above](#rules-in-the-open-proposal-0010-a-draft)) |
 | `experimental`, `playbook` | `{ playbook: true }` with your playbook adds `inform`, `ask`, `propose`, `withdraw`, `lent` and `forget`. Off by default |
 | `fetch` | a replacement for `safeFetch`, if your server reaches the internet through a proxy. **It must keep the same rules**: https only, public addresses only, no redirects, limits |
+
+**Every provider or only some.** A provider that cannot read a schema leaves the action out, and tells nobody. At the start the kit reports through `onError` each action that is outside the common set that every provider of 0.2 takes ([proposal 0013](../proposals/0013-version-0.2.md), section 9): in practice a `pattern` with look-ahead, back references, `\b` or `\p{...}`, or a very long one. It is offered all the same. If your actions live in another server, `commonSchemaProblem(inputSchema)` of `xagentconnect-site-kit/common-schema` says the same of each one: a text, or `null`.
 
 `inputSchema` takes a small part of JSON Schema: `object`, `array`, `string`, `number`, `integer`, `boolean`, and `properties`, `required`, `items`, `enum`, `const`, `pattern` and the usual limits. Every object needs `additionalProperties: false`. An `integer` goes up to 2^53 - 1: declare longer numbers, such as some order ids, as `string`. The kit does not start with anything else.
 
