@@ -162,7 +162,7 @@ test("the checker with the real connection: nothing fails and nothing is left ou
     assert.ok(site.length > 40);
   }
   demo.site.testing.flags.sse = false;
-  const provider = await checkProvider("alan@provider.test", { map: map(), connection: { ...saved(), accessToken: account().access } });
+  const provider = await checkProvider("alan@provider.test", { map: map(), retired: "gone@provider.test", connection: { ...saved(), accessToken: account().access } });
   assert.deepEqual(provider.filter(r => r.status !== "PASS" && r.name !== "key endorsements"), []);
 });
 

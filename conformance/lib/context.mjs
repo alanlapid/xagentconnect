@@ -40,7 +40,11 @@ export const NOT_CHECKED = {
 const WITHOUT_CONNECTION = ["Authorization and tokens: PKCE, client assertions, iss, versions, refresh, reconnection, revocation (6). It needs --connect",
   "Messages, replies and actions over a connection made in this run (7, 8). It needs --connect"];
 const WITHOUT_ACTIONS = ["Everything about actions (8): the document this run received has no agent_actions_mcp_url, so no connection was made. If the site offers actions to providers, check it again with the document they get"];
-export const notChecked = (kind, missing, results = []) => [...(kind === "provider" && missing.includes("connection") ? WITHOUT_CONNECTION : []), ...(withoutActions(kind, results) ? WITHOUT_ACTIONS : []), ...NOT_CHECKED[kind]];
+/** Without --retired-handle nobody looked at a deleted address (0013, section 6), and the list says so. */
+export const RETIRED = "a deleted address is answered as one that never was";
+const WITHOUT_RETIRED = ["That an address whose account was deleted is never given out again (0013, section 6). It needs --retired-handle with one that you deleted"];
+const withoutRetired = (kind, results) => kind === "provider" && !results.some(r => r.id === resultId("0013", RETIRED) && r.status !== "SKIP");
+export const notChecked = (kind, missing, results = []) => [...(kind === "provider" && missing.includes("connection") ? WITHOUT_CONNECTION : []), ...(withoutActions(kind, results) ? WITHOUT_ACTIONS : []), ...(withoutRetired(kind, results) ? WITHOUT_RETIRED : []), ...NOT_CHECKED[kind]];
 
 const NETWORK = new Set(["timeout", "not_public", "EREFUSED", "ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "EHOSTUNREACH", "ENETUNREACH"]);
 /** 429 at the inbox (7.1, 7.4): how often a request is repeated, and the longest waits, one by one and in the whole run. */

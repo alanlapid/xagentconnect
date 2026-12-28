@@ -220,7 +220,7 @@ export function createSiteKit(options) {
 
   async function disconnect(who) {
     const held = await connections.ofAccount(who);
-    return { revoked: !held || await oauth.end(held) };
+    return { revoked: !held || await oauth.end(held, endings && { before: endings.leaving, after: endings.left }) };
   }
 
   const ROUTES = {
@@ -326,6 +326,7 @@ export function createSiteKit(options) {
     try { await lookAtProviders(); } catch (e) { onError(e, "providers"); }
     try { await field?.publish(); } catch (e) { onError(e, "field"); }
     try { await oauth.settle(limit); } catch (e) { onError(e, "revoke"); }
+    try { await endings?.settle(limit); } catch (e) { onError(e, "onEnded"); }
     await lent.tick(limit, oauth.refresh, onError);
     const due = await store.due("connection", now(), limit);
     for (const { id, value } of due) {
@@ -348,7 +349,7 @@ export function createSiteKit(options) {
     const look = () => lookAtProviders().catch(e => onError(e, "providers")), looks = offered.length ? setInterval(look, 60_000) : undefined;
     if (offered.length) look();
     // An end that a provider did not confirm is not left for an hour either.
-    let asking = false; const ends = setInterval(async () => { if (asking) return; asking = true; try { await oauth.settle(); } catch (e) { onError(e, "revoke"); } finally { asking = false; } }, 60_000);
+    let asking = false; const ends = setInterval(async () => { if (asking) return; asking = true; try { await oauth.settle(); } catch (e) { onError(e, "revoke"); } try { await endings?.settle(); } catch (e) { onError(e, "onEnded"); } finally { asking = false; } }, 60_000);
     timer.unref(); looks?.unref(); ends.unref();
     return () => { clearInterval(timer); clearInterval(looks); clearInterval(ends); };
   }

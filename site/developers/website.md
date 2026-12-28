@@ -15,7 +15,103 @@ npm install xagentconnect-site-kit@preview
 npx xac-site-keys create site-keys.json
 ```
 
-Then add the kit to your server, put the button on a page and give it a store. [The guide](https://github.com/alanlapid/xagentconnect/tree/main/site-kit#put-it-in-your-site) has two files that run as they are, with a sign-in, a page and one action, and says what your own accounts and database have to do.
+Then add the kit to your server. These two files run as they are, with a sign-in, a page with the button and one action. `server.mjs` is the part that you keep:
+
+**server.mjs**
+
+``` js
+import http from "node:http";
+import { createSiteKit, ActionRefused } from "xagentconnect-site-kit";
+import { store, accountOf, orders, pages } from "./my-site.mjs"; // yours
+
+const agents = createSiteKit({
+  origin: "https://shop.example",
+  name: "Example Shop",
+  keys: JSON.parse(process.env.XAC_SITE_KEYS),
+  store,
+  account: req => accountOf(req),          // the id of the signed-in account, or null
+  actions: [{
+    name: "hold_order",
+    description: "Puts an order on hold so it does not ship yet. You can release it on the shop's page.",
+    inputSchema: { type: "object", properties: { order_id: { type: "string", pattern: "^A-[0-9]{1,6}$" } },
+      required: ["order_id"], additionalProperties: false },
+    async run({ order_id }, { account }) {
+      if (!await orders.hold(account, order_id)) throw new ActionRefused("There is no such order on this account.");
+      return `Order ${order_id} is now on hold.`;
+    },
+  }],
+  // Only while you try it on this machine. Take both out when you have a store that lasts (step 5)
+  development: true,
+  local: { browserOrigin: "http://localhost:3000", origins: { "https://provider.test": "http://localhost:4000" } },
+});
+agents.start();                            // keeps idle connections alive, repeats an unconfirmed end, and looks at your `providers`
+
+http.createServer(async (req, res) => {
+  if (await agents.node(req, res)) return; // before anything that reads the body
+  await pages(req, res, agents);
+}).listen(process.env.PORT);
+```
+
+`my-site.mjs` stands in for what your site has already: accounts, orders and pages.
+
+**my-site.mjs**
+
+``` js
+// my-site.mjs: a stand-in, to try the kit. Everything is lost when it stops
+import { randomBytes } from "node:crypto";
+import { createMemoryStore, inert } from "xagentconnect-site-kit";
+
+export const store = createMemoryStore();  // for development only: see step 5
+
+// A session: a random value in a cookie, which this server knows the account of
+const sessions = new Map();
+const sessionOf = req => /(?:^|; )session=([\w-]+)/.exec(req.headers.cookie ?? "")?.[1];
+export const accountOf = req => sessions.get(sessionOf(req)) ?? null;
+
+const list = [{ id: "A-101", account: "ann", state: "not shipped" }, { id: "A-102", account: "bob", state: "not shipped" }];
+export const orders = {
+  async hold(account, id) {                // only an order of this account
+    const order = list.find(o => o.id === id && o.account === account);
+    if (order) order.state = "on hold";
+    return !!order;
+  },
+};
+
+export async function pages(req, res, agents) {
+  const send = (status, body, headers) => res.writeHead(status, { "content-type": "text/html; charset=utf-8", ...headers }).end(body);
+  if (req.method === "POST" && req.url === "/sign-in") { // your site checks a password or a passkey here
+    const id = randomBytes(32).toString("base64url"); sessions.set(id, "ann");
+    return send(303, "", { location: "/", "set-cookie": `session=${id}; HttpOnly; SameSite=Lax; Path=/` }); // and Secure, on https
+  }
+  if (req.method !== "GET" || req.url !== "/") return send(404, "Not found");
+  const account = accountOf(req);
+  if (!account) return send(200, '<form method="post" action="/sign-in"><button>Sign in as Ann</button></form>');
+  const agent = await agents.connection(account), live = agent && !agent.suspended;
+  send(200, `<h1>Example Shop</h1>
+${list.filter(o => o.account === account).map(o => `<p>Order ${o.id}: ${o.state}</p>`).join("")}
+${agent ? `<p>Your agent: ${inert(agent.handle)}${live ? "" : " (the connection ended)"}</p>
+<form method="post" action="/agent/disconnect"><button>Disconnect</button></form>` : ""}
+${live ? "" : `<script src="/agent/connect-agent.js" defer></script>
+<connect-agent action="/agent/connect"></connect-agent>
+<noscript><a href="/agent/connect">Connect Agent</a></noscript>`}`);
+}
+```
+
+Start your site and a provider on this machine:
+
+**Terminal**
+
+``` text
+PORT=3000 XAC_SITE_KEYS="$(cat site-keys.json)" node server.mjs
+
+# In a second terminal, in the same folder: a provider
+npm install xagentconnect-provider-kit@preview
+SITE=https://shop.example=http://localhost:3000 npm run dev --prefix node_modules/xagentconnect-provider-kit
+```
+
+The last line prints a link and a code: make the account of the agent’s owner there. Then sign in at `http://localhost:3000`, press **Connect Agent** and type `you@provider.test`. At `http://localhost:4000/ask`, choose `hold_order` with `{"order_id":"A-101"}` and approve it.
+
+The whole guide comes with the package, in `node_modules/xagentconnect-site-kit/README.md`, and is [on GitHub](https://github.com/alanlapid/xagentconnect/tree/main/site-kit#put-it-in-your-site) too: what your own accounts and database have to do, messages, a store that lasts (its step 5), and every option.
 
 **For visitors without an agent**, you can offer the providers of your choice inside the same button, under “No agent yet?”. It is optional and off until you name them (`providers`), and the kit shows those that say they can create an agent. The address field comes first, and an agent at any other provider works all the same.
 
@@ -39,7 +135,7 @@ node conformance/xac-check.mjs site \
   --connection conn.json --call your_tool --args '{}'
 ```
 
-Open your site at `http://localhost:3000` while you test. In its test configuration your site sends requests for `https://provider.test` to `http://127.0.0.1:4101`, and the browser to `http://provider.localhost:4101`. [The steps in full](https://xagentconnect.com/examples/demo/README.md). `--call` runs a real action: use test data.
+Open your site at `http://localhost:3000` while you test. In its test configuration, and only there, `https://provider.test` is `http://provider.localhost:4101`. With the website starter kit: `development: true` and `local: { browserOrigin: "http://localhost:3000", origins: { "https://provider.test": "http://provider.localhost:4101" } }`. In code of your own, your server can send its requests to `http://127.0.0.1:4101` if the system does not resolve that name. [The steps in full](https://xagentconnect.com/examples/demo/README.md). `--call` runs a real action: use test data.
 
 The same download has an example shop, built on the website starter kit. `npm run dev --prefix site-kit` starts it at that address, and `--call hold_order --args '{"order_id":"A-101"}'` tries one of its actions.
 

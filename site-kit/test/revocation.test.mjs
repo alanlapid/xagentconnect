@@ -156,6 +156,38 @@ test("a site that ended the connection itself answers a notice about it, and for
   assert.deepEqual(await w.give(await signJwt(w.keys.current(), "secevent+jwt", { ...two, iat: Math.floor(w.now() / 1000) })), BAD);
 });
 
+/** What the Disconnect button of the site sends. */
+const press = w => fetch(`${w.siteAt}/agent/disconnect`, { method: "POST", redirect: "manual", headers: { origin: SITE, "x-account": "me", "content-type": "application/x-www-form-urlencoded" } });
+
+test("the site's own Disconnect button tells the site's code, once, though the provider sends no notice", async t => {
+  const w = await both(t), c = await w.lend(); assert.equal((await press(w)).status, 303);
+  assert.deepEqual(w.ended, [{ account: "me", handle: "ana@agents.test", issuer: ISSUER, sub: c.value.sub, by: "site", actions: [] }]); assert.equal(await w.siteStore.get("lent", c.id), null);
+  await sleep(40); assert.equal(w.sent.length, 0, "0003, section 5"); w.skip(HOUR); await w.shop.tick(); await w.provider.tick(); await press(w); assert.equal(w.ended.length, 1); assert.deepEqual(w.siteErrors, []);
+});
+
+test("the button: an action that waits for the person is stopped and named, and a late notice does not tell twice", async t => {
+  const w = await both(t), late = await w.notice(), c = await w.record(), key = sha256(JSON.stringify([ISSUER, c.value.sub, "a-1"]));
+  const { grant } = c.value, grants = createGrants({ store: w.siteStore, now: w.now }); await grants.enter(c.value, key, "a-1"); await w.siteStore.create("approval", key, { what: null, result: {}, effect: "waiting", grant });
+  await press(w); assert.deepEqual(w.ended.map(x => x.actions), [[{ approvalId: "a-1", status: "stopped" }]]); assert.equal((await w.siteStore.get("approval", key)).value.effect, "not_done");
+  assert.equal((await w.give(late))[0], 200); assert.equal(w.ended.length, 1);
+});
+
+test("the button: your code failed or said no: the person is disconnected all the same, and it is called again until it is done", async t => {
+  const w = await both(t, { onEnded: (_, n) => { if (n === 1) throw new Error("the queue is down"); if (n === 2) return false; } });
+  assert.equal((await press(w)).status, 303); assert.equal(await w.shop.connection("me"), null); assert.equal(w.ended.length, 1); await w.shop.tick(); assert.equal(w.ended.length, 1, "not before a minute");
+  w.skip(61_000); await Promise.all([w.shop.tick(), w.shop.tick()]); assert.equal(w.ended.length, 2, "two processes that look at once tell once"); w.skip(HOUR); await w.shop.tick(); assert.equal(w.ended.length, 3); w.skip(HOUR); await w.shop.tick(); assert.equal(w.ended.length, 3);
+  assert.ok(w.ended.every(x => x.by === "site")); assert.deepEqual(w.siteErrors, ["onEnded: the queue is down"]);
+});
+
+test("the button: also for a provider that sends no notices, and with the provider out of reach", async t => {
+  const w = await both(t, { provider: { revocationNotices: false } }); assert.equal((await w.record()).value.ref, undefined); w.siteFetch = async u => { if (u.pathname === "/revoke") throw new Error("no line"); };
+  const r = await press(w); assert.equal(r.status, 200); assert.match(await r.text(), /has not confirmed yet/); assert.equal(w.ended.length, 1); assert.equal(w.ended[0].by, "site"); w.skip(HOUR); await w.shop.tick(); assert.equal(w.ended.length, 1);
+});
+
+test("the button: connected again before your code took it: it hears that the account has a newer connection, and that one stays", async t => {
+  const w = await both(t, { onEnded: (_, n) => n > 1 }); await press(w); await w.connect(); w.skip(61_000); await w.shop.tick(); assert.deepEqual(w.ended.map(x => x.reconnected), [undefined, true]); assert.ok(await w.shop.connection("me"));
+});
+
 test("notices without end from one connection are told to wait, and the bell and the end do not use up each other", async t => {
   const w = await both(t, { provider: { bell: true }, site: { bell: true } }), one = decodeJwt(await w.notice()).claims, send = async n => w.ring(await signJwt(w.keys.current(), "secevent+jwt", { ...one, jti: `n-${n}` }));
   for (let n = 0; n < 61; n++) await w.ring(await w.mint("t")); assert.equal((await w.ring(await w.mint("t"))).status, 503); assert.equal((await send(0)).status, 200);

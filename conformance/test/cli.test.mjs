@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { main, runProvider } from "../xac-check.mjs";
 import { validate } from "../lib/validate.mjs";
-import { retryAfter } from "../lib/context.mjs";
+import { notChecked, retryAfter } from "../lib/context.mjs";
 import { report } from "../lib/report.mjs";
 import { createProvider } from "../../examples/provider.mjs";
 
@@ -41,6 +41,13 @@ test("--retired-handle: an address that was deleted has no agent again, a FAIL u
   for (const said of [s => s.end(JSON.stringify({ subject: "acct:gone@provider.test" })), s => s.writeHead(404).end('{"error":"retired"}'), s => s.writeHead(410).end()]) await serving(next(said), async map => assert.equal((await look(map, "gone@provider.test"))[1], "FAIL"));
   await serving(next(s => s.writeHead(404).end()), async map => assert.equal((await look(map, "gone@provider.test"))[1], "PASS")); assert.equal((await run("--site", "https://a.example/x", "--retired-handle", "a@b.example")).code, 2);
 });
+test("without --retired-handle a deleted address is not checked, and the report says so; with it, it is no longer listed (0013)", () => serving(createProvider({ broken: [] }), async map => {
+  const id = "0013/a-deleted-address-is-answered-as-one-that-never-was", args = ["--provider", "provider.test", "--handle", "alan@provider.test", "--map", map], look = async (...more) => { const r = JSON.parse((await run(...args, "--json", ...more)).out); assert.deepEqual(validate(schema, r), []); return [r.results.filter(x => x.id === id).map(x => x.status), r.notChecked.filter(n => /--retired-handle/.test(n)).length, r]; };
+  const [status, listed, r] = await look(); assert.deepEqual([status, listed], [["SKIP"], 1]); assert.match(r.results.find(x => x.id === id).detail, /^not checked: pass --retired-handle/); assert.deepEqual(r.missing, ["connection"]);
+  assert.deepEqual((await look("--retired-handle", "gone@provider.test")).slice(0, 2), [["PASS"], 0]);
+  const { out } = await run(...args); assert.match(out, /^SKIP  0013 a deleted address .*: not checked/m); assert.doesNotMatch(out, /^PASS  0013 a deleted address/m); assert.match(out.split("NOT CHECKED by this run")[1], /never given out again/);
+  const site = report({ kind: "site", target: "x", results: [], missing: [], notChecked: notChecked("site", []), map: {}, startedAt: 0 }); assert.ok(!site.notChecked.some(n => /--retired-handle/.test(n)));
+}));
 test("--retired-handle with a whole domain asks about no other domain (0013)", async () => {
   const asked = []; await serving(http.createServer((q, s) => { asked.push(new URL(q.url, "https://x.test").searchParams.get("resource")); s.writeHead(404).end(); }), async map => {
     const { out } = await run("--provider", "provider.test", "--retired-handle", "ana.example", "--map", map, "--map", map.replace("provider.test", "ana.example"), "--json");

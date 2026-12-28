@@ -47,14 +47,14 @@ Reply with exactly the text of the page. If another text arrives, the run cannot
 
 Where your provider is decides how it reaches that website:
 
-| Your provider   | Add                                                                                                                                                                                            |
-|-----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| on this machine | `--map https://your-provider.example=http://localhost:4000`. In its test configuration, and only there, it sends requests for `https://site.test`, and the browser, to `http://localhost:4180` |
-| on the internet | `--public https://check.your-provider.example`, an https address of yours that leads to port 4180 here (`--listen` changes the port)                                                           |
+| Your provider   | Add                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+|-----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| on this machine | `--map https://your-provider.example=http://localhost:4000`. In its test configuration, and only there, it sends requests for `https://site.test`, and the browser, to `http://localhost:4180`. With the provider starter kit that is `development: true` and `local: { browserOrigin: "http://localhost:4000", origins: { "https://site.test": "http://localhost:4180" } }` ([step 7 of its guide](https://xagentconnect.com/developers/provider-kit.md)) |
+| on the internet | `--public https://check.your-provider.example`, an https address of yours that leads to port 4180 here (`--listen` changes the port)                                                                                                                                                                                                                                                                                                                       |
 
 Use `localhost` and not `127.0.0.1` in `--map`: passkeys need a name.
 
-**A deleted address.** `--retired-handle old@your-provider.example` names one whose account you deleted. It must be answered as one that never was ([proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 6): anything else is a `FAIL` for a provider that lists 0.2, and a warning for one that does not. The checker cannot know your deleted addresses, so without the option it says nothing about them.
+**A deleted address.** `--retired-handle old@your-provider.example` names one whose account you deleted. It must be answered as one that never was ([proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 6): anything else is a `FAIL` for a provider that lists 0.2, and a warning for one that does not. The checker cannot know your deleted addresses, so without the option it does not look: the check is `SKIP`, its detail says `not checked`, and "NOT CHECKED" names it. The verdict does not change, so a `pass` without the option says nothing about deleted addresses.
 
 A test connection that you already have can be used too, and tests less: `--connection conn.json` with `{"inbox": "...", "accessToken": "..."}`, or `XAC_ACCESS_TOKEN` with `--inbox`. The token is sent only when the inbox URL found is exactly the one you gave and its resource metadata matches. Take that URL from your own provider, not from the output of a check. The local shop of the [demo](https://xagentconnect.com/examples/demo/README.md) writes such a file.
 
@@ -138,7 +138,7 @@ node conformance/xac-check.mjs --provider your-provider.example \
 {
   "report": "xagentconnect-conformance",
   "reportVersion": 1,
-  "tool": { "name": "xac-check", "version": "0.14.0" },
+  "tool": { "name": "xac-check", "version": "0.14.1" },
   "specification": "0.1",
   "kind": "provider",
   "target": "you@your-provider.example",
@@ -148,7 +148,7 @@ node conformance/xac-check.mjs --provider your-provider.example \
   "environment": "public",
   "verdict": "incomplete",
   "statement": "Nothing failed in what was tested, and part of the check did not run: see missing. This is not a pass.",
-  "counts": { "pass": 34, "fail": 0, "warn": 0, "skip": 2 },
+  "counts": { "pass": 34, "fail": 0, "warn": 0, "skip": 3 },
   "missing": ["connection"],
   "results": [
     { "id": "4.1/webfinger-is-served", "status": "PASS", "section": "4.1", "name": "WebFinger is served", "detail": "" }

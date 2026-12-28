@@ -197,7 +197,10 @@ changed the approved text (7.2): the check is a warning,
 <td><code translate="no">--map https://your-provider.example=http://localhost:4000</code>.
 In its test configuration, and only there, it sends requests for
 <code translate="no">https://site.test</code>, and the browser, to
-<code translate="no">http://localhost:4180</code></td>
+<code translate="no">http://localhost:4180</code>. With the provider starter kit that
+is <code translate="no">development: true</code> and
+<code translate="no">local: { browserOrigin: "http://localhost:4000", origins: { "https://site.test": "http://localhost:4180" } }</code>
+(<a href="/developers/provider-kit">step 7 of its guide</a>)</td>
 </tr>
 <tr class="even">
 <td>on the internet</td>
@@ -216,7 +219,10 @@ href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-versio
 0013</a>, section 6): anything else is a <code translate="no">FAIL</code> for a
 provider that lists 0.2, and a warning for one that does not. The
 checker cannot know your deleted addresses, so without the option it
-says nothing about them.</p>
+does not look: the check is <code translate="no">SKIP</code>, its detail says
+<code translate="no">not checked</code>, and "NOT CHECKED" names it. The verdict does
+not change, so a <code translate="no">pass</code> without the option says nothing about
+deleted addresses.</p>
 <p>A test connection that you already have can be used too, and tests
 less: <code translate="no">--connection conn.json</code> with
 <code translate="no">{"inbox": "...", "accessToken": "..."}</code>, or
@@ -407,7 +413,7 @@ run it:</p>
 <pre translate="no" tabindex="0" role="region" aria-label="Example: The report (2)"><code translate="no">{
   &quot;report&quot;: &quot;xagentconnect-conformance&quot;,
   &quot;reportVersion&quot;: 1,
-  &quot;tool&quot;: { &quot;name&quot;: &quot;xac-check&quot;, &quot;version&quot;: &quot;0.14.0&quot; },
+  &quot;tool&quot;: { &quot;name&quot;: &quot;xac-check&quot;, &quot;version&quot;: &quot;0.14.1&quot; },
   &quot;specification&quot;: &quot;0.1&quot;,
   &quot;kind&quot;: &quot;provider&quot;,
   &quot;target&quot;: &quot;you@your-provider.example&quot;,
@@ -417,7 +423,7 @@ run it:</p>
   &quot;environment&quot;: &quot;public&quot;,
   &quot;verdict&quot;: &quot;incomplete&quot;,
   &quot;statement&quot;: &quot;Nothing failed in what was tested, and part of the check did not run: see missing. This is not a pass.&quot;,
-  &quot;counts&quot;: { &quot;pass&quot;: 34, &quot;fail&quot;: 0, &quot;warn&quot;: 0, &quot;skip&quot;: 2 },
+  &quot;counts&quot;: { &quot;pass&quot;: 34, &quot;fail&quot;: 0, &quot;warn&quot;: 0, &quot;skip&quot;: 3 },
   &quot;missing&quot;: [&quot;connection&quot;],
   &quot;results&quot;: [
     { &quot;id&quot;: &quot;4.1/webfinger-is-served&quot;, &quot;status&quot;: &quot;PASS&quot;, &quot;section&quot;: &quot;4.1&quot;, &quot;name&quot;: &quot;WebFinger is served&quot;, &quot;detail&quot;: &quot;&quot; }

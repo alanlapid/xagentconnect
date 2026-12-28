@@ -1,6 +1,6 @@
 {
   "name": "xagentconnect-site-kit",
-  "version": "0.1.0-preview.3",
+  "version": "0.1.0-preview.4",
   "private": true,
   "description": "The website side of xAgentConnect v0.1, for a Node server you already have. Preview, not yet for production use",
   "keywords": ["xagentconnect", "connect-agent", "ai-agent", "a2a", "mcp", "oauth", "webfinger"],

@@ -64,9 +64,11 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
   /**
    * Ends a connection: here at once, whatever the provider answers, then at the provider. Answers whether it confirmed. If
    * it did not, settle() goes on asking. Written down before the connection goes, so that a crash loses neither.
+   * before and after are given the connection, just before it goes and once it went, without waiting for the provider.
    */
-  async function end(held) {
-    const ended = await connections.forget(held, v => owe(held.id, v, now() + MINUTE)), confirmed = !ended || await revoke(ended);
+  async function end(held, { before, after } = {}) {
+    const ended = await connections.forget(held, async v => { await owe(held.id, v, now() + MINUTE); await before?.(v); });
+    const [confirmed] = await Promise.all([!ended || revoke(ended), ended && after?.(ended)]);
     if (confirmed) { if (ended) await paid(held.id, ended.grant); }
     else onError(new Error("the provider did not confirm the end of a connection. It is asked again"), "revoke");
     return confirmed;

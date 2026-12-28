@@ -61,7 +61,7 @@ for (const inboxOnly of [false, true]) test(`the kit passes the whole check with
     console.log = log; await walk;
     const r = JSON.parse(lines.join("\n"));
     assert.deepEqual(r.results.filter(x => x.status !== "PASS").map(x => `${x.status} ${x.id}: ${x.detail}`), [
-      "SKIP 8.3/key-endorsements: none published (required only after a rotation)", ...(inboxOnly ? ["SKIP 8/actions: the provider does not list agent:act (inbox only)"] : [])]);
+      "SKIP 8.3/key-endorsements: none published (required only after a rotation)", "SKIP 0013/a-deleted-address-is-answered-as-one-that-never-was: not checked: pass --retired-handle with an address whose account you deleted", ...(inboxOnly ? ["SKIP 8/actions: the provider does not list agent:act (inbox only)"] : [])]);
     assert.deepEqual([r.verdict, r.missing, r.environment, code], ["pass", [], "local", 0]);
     assert.deepEqual(validate(JSON.parse(readFileSync(new URL("../../conformance/report.schema.json", import.meta.url), "utf8")), r), []);
     assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), r);
