@@ -60,7 +60,9 @@ export async function findDoor(said, { versions = ["0.1"], fetch = safeFetch, ti
   /** One place. A name that does not exist has no file, and anything else that fails is an error. */
   const ask = async (host, path, read, limit) => {
     const url = `https://${host}${path}`; tried.push(url);
-    try { const r = await fetch(url, { headers: { accept: "application/json" }, timeout, limit }); return read(host, { status: r.status, type: r.headers.get("content-type"), text: r.text }); }
+    try { // A page where a file was asked for is no file (0012, 5), however large: it is not read to its end. What is read as a file is held to `limit` below.
+      const page = headers => /^\s*text\/html/i.test(headers.get("content-type") ?? "");
+      const r = await fetch(url, { headers: { accept: "application/json" }, timeout, limit: Math.max(limit, 256 * 1024), onText: (_, headers) => page(headers) }); return read(host, { status: r.status, type: r.headers.get("content-type"), text: r.text }); }
     catch (e) { return (e.code ?? e.cause?.code) === "ENOTFOUND" ? none("the host does not exist") : wrong(["not_public", "not_https", "too_large", "timeout"].includes(e.code) ? e.message : "it could not be reached"); }
   };
   let last; const first = hostOf(said);

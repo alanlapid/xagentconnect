@@ -64,6 +64,8 @@ export function createSignUp(x, { at, create: makeAccount, allow = () => true, l
     // Every name counts, before anybody looks whether it exists: "taken" is an answer about a person (6.6).
     const refused = form.get("answer") === "refuse";
     if (!refused && (!await limitVisitor("sign-up-name", ip, limits.signUpNames) || !await limitVisitor("sign-up-names", ip, limits.signUpNames * 6, HOUR))) throw Object.assign(refuse(429, "Too many names were tried from here. Wait a while."), { again: `/authorize?${q}` });
+    // Also "do not connect" reads the site's document, so that the person can be sent back: that is counted too.
+    if (!await limitVisitor("sign-up-site", ip, limits.signUpNames * 3)) throw refuse(429, "Too many attempts from your network. Try again in a few minutes.");
     const r = await read(q, `network ${network(ip)}`); if (r.answer) return r.answer;
     if (refused) return backTo(r.redirectUri, q.get("state"), { error: "access_denied" });
     const typed = String(form.get("name") ?? "").slice(0, 100), handle = handleOf(typed);

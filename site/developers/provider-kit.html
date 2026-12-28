@@ -948,7 +948,10 @@ which names nobody.</p>
 the account exists.</li>
 <li><strong>Before you turn 0.2 or <code>signUp</code> on</strong>, call
 <code>provider.addresses.reserve([...])</code> with the addresses that
-you have deleted.</li>
+you have deleted, and
+<code>provider.addresses.claim(ownerId, handle)</code> for every account
+that exists: an address that was never served has no record of its
+own.</li>
 <li>In your own sign-up (not in <code>signUp.create</code>, where the
 kit does it),
 <code>await provider.addresses.claim(ownerId, handle)</code> before you

@@ -116,3 +116,15 @@ test("the program says the host and the address, and never that the site is safe
   assert.match(said[0], /^shop\.example\nOpen this page to connect your agent: https:\/\/shop\.example\/\.well-known\/agent-client\/connect\n/); assert.match(said[0], /does not say that the site is safe/);
   assert.equal(await main([], { complain: l => wrong.push(l) }), 2); assert.equal(await main(["https://shop.example/x"], { complain: l => wrong.push(l) }), 2); assert.equal(wrong.length, 2);
 });
+test("a large page where the file was asked for is no file, over the real fetch (0012, 5)", async () => {
+  const { safeFetch } = await import("../lib/safe-fetch.mjs"), { EventEmitter } = await import("node:events");
+  for (const [status, type] of [[404, "text/html"], [200, "text/html; charset=utf-8"], [404, "text/plain"]]) {
+    const net = { lookup: async () => [{ address: "93.184.215.14", family: 4 }], request: (_u, _o, answered) => {
+      const req = new EventEmitter(); let gone = false; req.destroy = e => { gone = true; if (e) req.emit("error", e); };
+      req.end = () => queueMicrotask(() => { const res = new EventEmitter(); res.statusCode = status; res.rawHeaders = ["content-type", type]; answered(res); for (let n = 0; n < 3 && !gone; n++) res.emit("data", Buffer.alloc(20 * 1024, "a")); if (!gone) res.emit("end"); });
+      return req;
+    } };
+    const out = await findDoor("shop.example", { fetch: (url, init) => safeFetch(url, { ...init, ...net }) });
+    assert.equal(out.state, "none", `${status} ${type}: ${out.why}`); assert.ok(out.tried.some(u => u.includes("www.shop.example")), "the other host is tried too");
+  }
+});

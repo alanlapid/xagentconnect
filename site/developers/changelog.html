@@ -165,26 +165,18 @@ Task and a call, and for the statement and the notice of 0002. The
 schemas of 0007 now have two limits that the text already had:
 <code>revision</code> up to 1,000,000 and <code>max_length</code> up to
 200.</li>
-<li>Provider kit 0.1.0-preview.8 is on npm, as <code>latest</code> and
-<code>preview</code>. It is the first release there with what
-0.1.0-preview.7 brought, which was not published on npm. It also fixes a
-fault: it refused a message with more than 20,000 characters, counting
-its <code>data</code> parts with indentation, although 7.1 of v0.1 asks
-for bodies of 64 KB. <strong>A body of up to 65,536 bytes is no longer
-refused for its size or its number of parts.</strong> Long data is kept
-and shown on one line, so it takes about the room that it came with.
-Larger bodies have the limits of before. If a model of yours reads
-messages (<code>draft</code>, <code>messages.untrustedText</code>), a
-text can now have some 64,000 characters.</li>
-<li>Provider kit 0.1.0-preview.8 fixes a fault: it refused a message
-with more than 20,000 characters, counting its <code>data</code> parts
-with indentation, although 7.1 of v0.1 asks for bodies of 64 KB.
-<strong>A body of up to 65,536 bytes is no longer refused for its size
-or its number of parts.</strong> Long data is kept and shown on one
-line, so it takes about the room that it came with. Larger bodies have
-the limits of before. If a model of yours reads messages
-(<code>draft</code>, <code>messages.untrustedText</code>), a text can
-now have some 64,000 characters.</li>
+<li>Provider kit 0.1.0-preview.8 was published on npm, as
+<code>latest</code> and <code>preview</code>. It is the first release
+there with what 0.1.0-preview.7 brought, which was not published on npm.
+It also fixes a fault: it refused a message with more than 20,000
+characters, counting its <code>data</code> parts with indentation,
+although 7.1 of v0.1 asks for bodies of 64 KB. <strong>A body of up to
+65,536 bytes is no longer refused for its size or its number of
+parts.</strong> Long data is kept and shown on one line, so it takes
+about the room that it came with. Larger bodies have the limits of
+before. If a model of yours reads messages (<code>draft</code>,
+<code>messages.untrustedText</code>), a text can now have some 64,000
+characters.</li>
 <li>Every case of the modules has a test of a program that acts (<a
 href="https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/COVERAGE.md">table</a>).
 <code>conformance/find-door.mjs</code> looks for the door of a site

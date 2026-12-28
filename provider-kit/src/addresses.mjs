@@ -39,11 +39,13 @@ export function createAddresses({ store, now = Date.now, key, domains, agents, p
     const id = idOf(handle), holder = mac(`\0hold\n${random()}`);
     if (!await store.create("address", id, { holder }, { expiresAt: now() + HOLD })) return null;
     const held = await store.get("address", id), mine = held?.value.holder === holder;
+    // Still this hold? After it ran out, a new record under the same name starts at the same version.
+    const still = async () => { const now = await store.get("address", id); return now?.value.holder === holder ? now : null; };
     return !mine ? null : {
       /** It is this person's from now on, for ever. False: somebody else got it, because this took too long. */
-      settle: async ownerId => await store.replace("address", id, held.version, { holder: markOf(ownerId) }) || await claim(ownerId, handle),
+      settle: async ownerId => { const mineStill = await still(); return !!mineStill && await store.replace("address", id, mineStill.version, { holder: markOf(ownerId) }) || await claim(ownerId, handle); },
       /** No account was made. */
-      release: () => store.replace("address", id, held.version, { holder }, { expiresAt: now() }),
+      release: async () => { const mineStill = await still(); return !!mineStill && store.replace("address", id, mineStill.version, { holder }, { expiresAt: now() }); },
     };
   }
   const warned = new Set();

@@ -370,7 +370,7 @@ createProvider({ ...options, starts: { catalogue: [{
 Whoever held an address first is its only holder ([proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 6). From `0.1.0-preview.8`, and from the day that you announce 0.2 or turn `signUp` on, the kit applies it: an address of your domains that belonged to another `ownerId` is answered as one that does not exist. `eraseOwner` deletes the person's data and keeps the mark, which names nobody.
 
 - `ownerId` must stay the same for a person for as long as the account exists.
-- **Before you turn 0.2 or `signUp` on**, call `provider.addresses.reserve([...])` with the addresses that you have deleted.
+- **Before you turn 0.2 or `signUp` on**, call `provider.addresses.reserve([...])` with the addresses that you have deleted, and `provider.addresses.claim(ownerId, handle)` for every account that exists: an address that was never served has no record of its own.
 - In your own sign-up (not in `signUp.create`, where the kit does it), `await provider.addresses.claim(ownerId, handle)` before you create the agent: `false` means taken. Say "taken", and not why. `free(handle)` only looks.
 - Call `eraseOwner` **before** you delete the account from your own tables: the kit reads the addresses from `agents.ofOwner`.
 - For a person's own domain that has a new owner, call `addresses.newHolder(ownerId, handle)` after a new proof of control. Nothing passes over.

@@ -249,3 +249,13 @@ test("the holds of names keep their promise on a store alone", async () => {
   const { createAddresses } = await import("../src/addresses.mjs"); let t = 1e12; const now = () => t, store = createMemoryStore({ now }), a = createAddresses({ store, now, key: Buffer.alloc(32, 1), domains: new Set(["agents.test"]), agents: { byHandle: async () => null }, enforced: true, onError() {} });
   const h = await a.hold("eva@agents.test"); assert.equal(await a.hold("eva.agents.test"), null); t += 5 * MINUTE; const other = await a.hold("eva@agents.test"); assert.equal(await other.settle("b"), true); assert.equal(await h.settle("a"), false, "too late"); assert.equal(await h.release(), false); assert.equal(await a.claim("b", "eva@agents.test"), true);
 });
+test("a hold that ran out takes nothing from the one who holds the name now", async () => {
+  const { createAddresses } = await import("../src/addresses.mjs"); let t = 1e12; const now = () => t, store = createMemoryStore({ now }), a = createAddresses({ store, now, key: Buffer.alloc(32, 1), domains: new Set(["agents.test"]), onError: () => {} });
+  const late = await a.hold("zoe@agents.test"); t += 5 * MINUTE; const next = await a.hold("zoe@agents.test"); assert.ok(next, "free again");
+  assert.equal(await late.release(), false); assert.equal(await late.settle("a"), false, "somebody else is creating it now"); assert.equal(await next.settle("b"), true); assert.equal(await a.claim("a", "zoe@agents.test"), false);
+});
+test("T2: \"do not connect\" reads the site's document, and that has a limit for the network too", () => using({}, async (w, p) => {
+  const me = w.person({ ip: "192.0.2.77" }), page = await me.go(w.request()); let last;
+  for (let n = 0; n < 40; n++) last = await me.name(page, "", { answer: "refuse" });
+  assert.equal(last.status, 429);
+}));
