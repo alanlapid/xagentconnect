@@ -159,13 +159,13 @@ Each version of `connect-agent.js` has its own address, and its number in the fi
 **Your page, v0.2.0**
 
 ``` html
-<script src="/connect-agent.js" integrity="sha384-QKrAQVTuXn6iBLBfOIWok+ZqjBB5R0PXU+UERQsaG2RWVBavIOvGbBiWabrLArgD" crossorigin="anonymous" defer></script>
+<script src="/connect-agent.js" integrity="sha384-6qOT/pZhiYV4NrToM7Q88N/v6iQYvopUnXzS8kAR8H68t+JSPiFfhAk6A+NY9diM" crossorigin="anonymous" defer></script>
 ```
 
-| Version                                                            | Date            | What changed                                                                                                     |
-|--------------------------------------------------------------------|-----------------|------------------------------------------------------------------------------------------------------------------|
-| [v0.2.0](https://xagentconnect.com/button/v0.2.0/connect-agent.js) | Open for review | “No agent yet?” is now an invitation: a tinted box with one filled button for each provider.                     |
-| [v0.1.0](https://xagentconnect.com/button/v0.1.0/connect-agent.js) | 2026-12-24      | First version: the button, its panel for an agent’s address or a provider, and the form post to your own server. |
+| Version                                                            | Date       | What changed                                                                                                     |
+|--------------------------------------------------------------------|------------|------------------------------------------------------------------------------------------------------------------|
+| [v0.2.0](https://xagentconnect.com/button/v0.2.0/connect-agent.js) | 2026-12-28 | “No agent yet?” is now an invitation: a tinted box with one filled button for each provider.                     |
+| [v0.1.0](https://xagentconnect.com/button/v0.1.0/connect-agent.js) | 2026-12-24 | First version: the button, its panel for an agent’s address or a provider, and the form post to your own server. |
 
 When you update the file, update its hash too. It is the same file as in the downloads.
 

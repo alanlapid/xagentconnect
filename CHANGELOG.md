@@ -4,6 +4,10 @@
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+### Connect Agent button v0.2.0
+
+- “No agent yet?” is now an invitation: a tinted box with one filled button for each provider a site lists, all alike. Nothing else in the button changes. v0.1.0 stays at its address.
+
 ### Sites can start something (optional, draft)
 
 - Proposal 0007, the playbook of a site: inform, ask for one datum, propose 2 or 3 actions, withdraw. Optional, off until the owner turns each part on. With a template for reservations. v0.1 is unchanged.
