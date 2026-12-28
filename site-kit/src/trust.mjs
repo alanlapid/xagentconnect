@@ -74,5 +74,7 @@ export function createTrust({ discovery, connections, now }) {
   const takesMoves = async iss => (await published(iss)).playbook;
   /** Does it take a proposal with one option, answered yes or no (0007, section 5)? One that does not say so refuses it. */
   const takesOne = async iss => (await published(iss)).single;
-  return { keysFor, takesMoves, takesOne };
+  /** Every key that this provider signs with now, pinned or not. */
+  const keysOf = async iss => (await published(iss)).keys;
+  return { keysFor, keysOf, takesMoves, takesOne };
 }

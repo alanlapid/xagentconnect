@@ -1,7 +1,8 @@
 // What a provider tells this site, at one address (agent_events_url): Security Event Tokens (RFC 8417) in the body of a
 // POST. Two kinds, both drafts for v0.2. The doorbell (proposal 0009; only with experimental.bell): a Task has something
 // new, and the kit asks at once with GetTask. It carries no content. Polling (7.2) goes on as before. And the end of a
-// connection (proposal 0003; only with experimental.revocationNotices), which revocation.mjs carries out.
+// connection (proposal 0003; only with experimental.revocationNotices), which revocation.mjs carries out. With mandates or
+// delegates (proposals 0016 and 0014, drafts for v0.3) also the beginning and the end of each of those, for standing.mjs.
 import { decodeJwt, sha256, verifiedBy } from "./jose.mjs";
 import { connectionId, suspendedNow } from "./connections.mjs";
 import { SKEW } from "./oauth.mjs";
@@ -16,8 +17,8 @@ const OLDEST = 90;
 /** Rings of one connection that are taken in a minute, in this process. A reply or a lent datum is one ring. */
 const MOST = 60;
 
-/** bell: does it take rings? endings: what takes the end of a connection, if anything does. */
-export function createEvents({ store, connections, trust, now, clientId, bell = true, endings }) {
+/** bell: does it take rings? endings: what takes the end of a connection, if anything does. standings: what takes mandates and delegations. */
+export function createEvents({ store, connections, trust, now, clientId, bell = true, endings, standings = [] }) {
   const rings = new Map();
   function count(id) {
     const t = now(); if (rings.size > 10_000) for (const [k, v] of rings) if (v.until <= t) rings.delete(k);
@@ -33,7 +34,7 @@ export function createEvents({ store, connections, trust, now, clientId, bell = 
     return true;
   }
   /**
-   * Whose event is this, and about what? { held, task } or { held, notice }, or null for every reason alike. Throws if that cannot be
+   * Whose event is this, and about what? { held, task }, { held, notice } or, of a mandate or a delegation, { held, of } with made or notice; or null for every reason alike. Throws if that cannot be
    * worked out now, or if this connection rings too often: only its own provider, whose signature was checked, learns that.
    */
   return async function authenticate(type, body) {
@@ -51,6 +52,19 @@ export function createEvents({ store, connections, trust, now, clientId, bell = 
       // Live, suspended, ended or replaced: whichever it is, only that one, and only with the keys pinned for it.
       if (!held || !verifiedBy(token, await trust.keysFor(held, h.kid)) || !await spend(c, `end ${held.id}`)) return null;
       return { held, notice: { ...notice, jti: c.jti } };
+    }
+    for (const of of standings) {
+      const event = c.events[kinds[0]], id = connectionId(c.iss, c.sub);
+      if (kinds[0] === of.on.created) {
+        const held = await connections.get(id);
+        if (!held || !of.live(held.value) || !verifiedBy(token, await trust.keysFor(held, h.kid)) || !await spend(c, `begin ${id}`)) return null;
+        return { held, of, made: event };
+      }
+      if (kinds[0] !== of.on.ended) continue;
+      // Of a live connection, or of one that ended: an end is never refused because of that.
+      const notice = of.read(event), held = notice && await endings.find(c.iss, c.sub, notice.connection);
+      if (!held || !of.may(held.value.ended ? { ...held.value, approvalKey: true } : held.value) || !verifiedBy(token, await trust.keysFor(held, h.kid)) || !await spend(c, `end ${id}`)) return null;
+      return { held, of, notice: { ...notice, jti: c.jti }, token };
     }
     const task = c.events[TASK_UPDATED]?.task; if (!bell || !text(task) || task.length > 200) return null;
     const held = await connections.get(connectionId(c.iss, c.sub));

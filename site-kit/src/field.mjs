@@ -5,7 +5,7 @@ import { connectionId } from "./connections.mjs";
 import { ALONE, ANSWER_HOURS, CASE_DAYS, CASE_FILE, caseEnd, COUNTED, DECISION, DECISIONS, DELEGATED, HELD, HOLD, HOLDS, isTime, line, LONGEST, longest, PIECES, readRules, sharesKey } from "./field-rules.mjs";
 import { decisionClaims, nameable, readDecision, requestClaims } from "./hold-notice.mjs";
 import { checkFile, fitFile } from "./case.mjs";
-import { refuse } from "./errors.mjs";
+import { refuse, unavailable } from "./errors.mjs";
 
 const HOUR = 3600_000, DAY = 24 * HOUR, NOTICE = 7 * DAY, TURN = 60_000, LISTED = 90 * DAY, seconds = ms => Math.floor(ms / 1000);
 export const RULES_PATH = "/.well-known/agent-client/rules.json", APPEALS_PATH = "/agent/appeals";
@@ -50,6 +50,11 @@ export function fieldProblems(o) {
   const names = (Array.isArray(o.actions) ? o.actions : []).map(a => a?.name), { doc } = all.at(-1), mine = (o.keys?.keys ?? []).map(thumbprint), before = (Array.isArray(o.retiredKeys) ? o.retiredKeys : []).map(r => r?.key);
   for (const k of o.keys?.keys ?? []) need(nameable(k?.kid), "keys: with field, a kid is at most 200 letters, digits or _ . : + / = ~ -, because it goes in every notice");
   for (const t of new Set([...doc.exit_tools, ...doc.rules.flatMap(r => r.tools)])) need(names.includes(t), `${t} is not one of your actions`);
+  // What a mandate did can be undone, also while something is held (0016, section 5): in the file in force, and in each one that waits.
+  if (o.experimental?.mandates === true) {
+    const t = o.now?.() ?? Date.now(), from = Math.max(0, all.findLastIndex(v => Date.parse(v.doc.valid_from) <= t));
+    for (const a of (Array.isArray(o.actions) ? o.actions : []).filter(a => a?.mandate)) for (const { doc: d } of all.slice(from)) need(d.exit_tools.includes(a.mandate.undo), `${a.name}: ${a.mandate.undo}, which undoes it, has to be in the exit_tools of version ${d.rules_version} of your rules`);
+  }
   for (const { doc: d } of all) {
     if (d.appeal_url !== undefined) need(d.appeal_url === o.origin + APPEALS_PATH, `appeal_url is ${o.origin}${APPEALS_PATH}, the page of this kit`);
     for (const r of d.rules) {
@@ -98,6 +103,12 @@ export function createField({ store, connections, now, wait, origin, clientId, p
     const v = all.findLast(x => Date.parse(x.doc.valid_from) <= now()); if (!v) return null;
     const since = await published(v) + (v.doc.rules_version > 1 ? NOTICE : 0);
     return since <= now() ? { ...v, since: Math.max(seconds(since), Math.ceil(Date.parse(v.doc.valid_from) / 1000)) } : null;
+  }
+
+  /** The exit_tools in force. While a new version waits for its week, those of the one before. Throws if no version counts yet. */
+  async function exitTools() {
+    for (const v of all.toReversed()) if (Date.parse(v.doc.valid_from) <= now() && await published(v) + (v.doc.rules_version > 1 ? NOTICE : 0) <= now()) return v.doc.exit_tools;
+    throw unavailable("No version of the rules counts yet.", 60);
   }
 
   // --- the ledger of a connection: what was counted, whose turn it is, and its cases -----------------------
@@ -427,5 +438,5 @@ export function createField({ store, connections, now, wait, origin, clientId, p
   }
 
   const texts = new Map([[RULES_PATH, all.at(-1).text], ...all.map(v => [versionPath(v.doc.rules_version), v.text])]);
-  return { enter, listed, publish, team, erase, known, appeal, answered, ruled, asked, texts, exitUrl: all.at(-1).doc.exit_url };
+  return { enter, exitTools, listed, publish, team, erase, known, appeal, answered, ruled, asked, texts, exitUrl: all.at(-1).doc.exit_url };
 }
