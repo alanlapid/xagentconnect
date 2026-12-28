@@ -4,6 +4,7 @@ import { signJwt, signingKeys, sha256, randomUUID, randomName, randomToken } fro
 import { challenge, noPrivate, publicEs256 } from "./keys.mjs";
 import { context } from "./context.mjs";
 import { checkDecisions, checkRetired, ownAddress, sameKey } from "./case-checks.mjs";
+import { checkStranger, drafts, ENDED, RING, STANDING } from "./module-checks.mjs";
 
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 /** The site answered 429 to a request again and again: its limit, not a fault. waited: every wait was kept in full, the
@@ -84,15 +85,23 @@ function references(root) {
 const referencesOf = tools => tools.filter(t => depth(t?.inputSchema) <= 16).map(t => { try { return references(t.inputSchema); } catch { return { cycle: false, external: false }; } });
 
 const EVENTS = { "urn:agent-handle:event:connection-revoked": "0003", "urn:agent-handle:event:standing-permission-terminated": "0002", "urn:agent-handle:event:task-updated": "0009" };
-/** The one address for what a provider tells a site: proposals 0002, 0003 and 0009, drafts for v0.2. Only the document is read. */
-function events(c, m, u, keyed) {
-  const at = m.agent_events_url, takes = m.agent_events_accepted;
+/** The one address for what a provider tells a site: proposals 0002, 0003 and 0009, drafts for v0.2. The document is read, and one event that nobody known signed is sent to the address. */
+async function events(c, m, u, keyed) {
+  const at = m.agent_events_url, takes = m.agent_events_accepted, old = m.agent_revocation_url;
+  if (old !== undefined && c.ok("0003", "agent_revocation_url is an https address of the client_id origin in its normal form, without query, fragment or credentials", ownAddress(old, u), old)) {
+    c.ok("0003", "a site that takes revocation notices uses private_key_jwt", keyed, "private_key_jwt not listed");
+    await checkStranger(c, "agent_revocation_url", old, ENDED, m.client_id);
+  }
   if (at === undefined && takes === undefined) return;
-  c.ok("0009", "agent_events_url is an https address of the client_id origin in its normal form, without query, fragment or credentials", ownAddress(at, u), at);
-  if (takes === undefined) return;
-  if (!c.ok("0009", "agent_events_accepted is a list of event identifiers, each once", Array.isArray(takes) && takes.every(x => typeof x === "string" && x) && new Set(takes).size === takes.length, JSON.stringify(takes))) return;
-  c.ok("0009", "agent_events_accepted names only events of the proposals", takes.every(x => Object.hasOwn(EVENTS, x)), takes.filter(x => !Object.hasOwn(EVENTS, x)).join(" "), "WARN");
-  if (takes.includes("urn:agent-handle:event:connection-revoked")) c.ok("0003", "a site that takes connection-revoked uses private_key_jwt", keyed, "private_key_jwt not listed");
+  const here = c.ok("0009", "agent_events_url is an https address of the client_id origin in its normal form, without query, fragment or credentials", ownAddress(at, u), at);
+  if (takes !== undefined) {
+    if (!c.ok("0009", "agent_events_accepted is a list of event identifiers, each once", Array.isArray(takes) && takes.every(x => typeof x === "string" && x) && new Set(takes).size === takes.length, JSON.stringify(takes))) return;
+    c.ok("0009", "agent_events_accepted names only events of the proposals", takes.every(x => Object.hasOwn(EVENTS, x)), takes.filter(x => !Object.hasOwn(EVENTS, x)).join(" "), "WARN");
+    if (takes.includes(ENDED)) c.ok("0003", "a site that takes connection-revoked uses private_key_jwt", keyed, "private_key_jwt not listed");
+  }
+  // Without a list the address takes the event of 0002 (0009, section 3). The ring goes first: its answer is the one that says nothing.
+  const kind = [RING, ...(takes ?? [STANDING])].find(x => (takes ?? [STANDING]).includes(x) && Object.hasOwn(EVENTS, x));
+  if (here && kind) await checkStranger(c, "agent_events_url", at, kind, m.client_id);
 }
 
 /** Proposal 0007, a draft for v0.2: only for a site that publishes a playbook. It covers the document, not the moves. */
@@ -187,7 +196,8 @@ async function site(c, clientId, options) {
     c.ok("6.1", "site publishes a public ES256 key", publicEs256(jwks?.keys) && noPrivate(jwks?.keys), "no public P-256 key, or a private member");
   }
 
-  events(c, m, u, keyed);
+  await events(c, m, u, keyed);
+  drafts(c, m, "client-members", ["agent_approval_proof", "agent_standing_replies", "agent_execution_receipts"]);
   await playbook(c, m, u, keyed);
   messageProofs(c, m, keyed); const live = Array.isArray(jwks?.keys) ? jwks.keys : [], field = await rules(c, m, u, live); await checkRetired(c, m.agent_retired_keys_url, { u, of: ["client_id", m.client_id], live });
 

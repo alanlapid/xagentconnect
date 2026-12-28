@@ -242,7 +242,7 @@ The limits of v0.1, 7.1 on messages apply as well. A proposal of a site MUST NOT
 | A site asks or proposes what the owner would not want | **No** | This is the main new risk. The screen says who asks and shows every value. **A person can still approve without reading** |
 | Three options that are all bad for the owner | **No** | "None" is always there and has no cost at the provider. `site_decides` is the site's own word |
 | Approval fatigue | **Limited** | Few, with an end, no bulk approval, off after three refusals |
-| Site learning what the owner allows, saw or refused | **Limited** | Same answer in every case. An approved call or a lent datum tells what it tells. A site that takes an option off its list after it proposed it can work out that the owner approved, from the look at the list that v0.1, 8.1 asks for just before the call ([proposal 0013](0013-version-0.2.md), section 6) |
+| Site learning what the owner allows, saw or refused | **Limited** | Same answer in every case. An approved call or a lent datum tells what it tells. A site that takes an option off its list after it proposed it can work out that the owner approved, from the look at the list that v0.1, 8.1 asks for just before the call ([proposal 0013](0013-version-0.2.md), section 7) |
 | A site keeps or passes on what was lent | **No** | It is a duty, and a copy cannot be detected. The owner can give less, or nothing |
 | A site asks for a secret under a harmless label | **Partly** | The screen warns. A provider SHOULD refuse sites that do it |
 | A false objective, purpose or reason | **No** | Shown as the site's claim |

@@ -182,6 +182,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     c.ok("6.4", "the ID token names this issuer, site and request", x.iss === issuer && [].concat(x.aud).join() === id && x.nonce === tx.nonce && x.exp > now - 30 && x.iat <= now + 30, "iss, aud, nonce, exp or iat");
     c.ok("6.4", "agent_handle is the normalized handle", x.agent_handle === handle, `got ${x.agent_handle}`);
     if (profileVersion !== "0.1") c.ok("0013", "the ID token names the version of the connection", x.agent_profile_version === profileVersion, `got ${x.agent_profile_version}`);
+    else if (x.agent_profile_version !== undefined) c.ok("0013", "the ID token of a connection of 0.1 names no other version", x.agent_profile_version === "0.1", `got ${x.agent_profile_version}`);
     if (first) sub = x.sub; else c.ok("6.4", "sub is the same for the same site and owner", x.sub === sub, "it changed");
     return { access: r.json.access_token, refresh: r.json.refresh_token, scope: String(r.json.scope ?? "").split(" ") };
   }

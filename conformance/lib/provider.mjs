@@ -5,6 +5,7 @@ import { normalizeHandle } from "./handle.mjs";
 import { challenge, noPrivate, publicEs256 } from "./keys.mjs";
 import { context, schema } from "./context.mjs";
 import { validate } from "./validate.mjs";
+import { drafts } from "./module-checks.mjs";
 import { runConnection } from "./live.mjs";
 
 /** The domain given with --provider, as an issuer. */
@@ -150,6 +151,10 @@ async function checkIssuer(c, issuer, found) {
     c.ok("2.1", "every version listed is written major.minor", versions.length > 0 && versions.every(v => typeof v === "string" && /^(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(v)), JSON.stringify(m.agent_profile_versions_supported));
     // Drafts for v0.2, only if the provider names them: proposals 0011 and 0010, section 5.3.
     if (m.agent_message_proofs_supported !== undefined) c.ok("0011", "agent_message_proofs_supported is a list with message-1", Array.isArray(m.agent_message_proofs_supported) && m.agent_message_proofs_supported.every(v => typeof v === "string") && m.agent_message_proofs_supported.includes("message-1"), JSON.stringify(m.agent_message_proofs_supported));
+    drafts(c, m, "provider-members", ["agent_approval_proofs_supported", "agent_standing_replies_supported", "agent_revocation_notices_supported", "agent_execution_receipts_supported", "agent_playbook_versions_supported", "agent_bell_supported"]);
+    // These three work only on a connection of 0.2 (0013, section 2). Named without it, they work with nobody.
+    const needs = [m.agent_standing_replies_supported === true && "0002", m.agent_playbook_versions_supported !== undefined && "0007", m.agent_bell_supported === true && "0009"].filter(Boolean);
+    if (needs.length) c.ok("0013", "a provider that names a module that needs 0.2 lists 0.2", versions.includes("0.2"), `named: ${needs.join(", ")}`, "WARN");
     if (m.agent_contact !== undefined) c.ok("0010", "agent_contact is a list of 1 to 3 mailto or https addresses", Array.isArray(m.agent_contact) && m.agent_contact.length >= 1 && m.agent_contact.length <= 3 && m.agent_contact.every(v => typeof v === "string" && /^(mailto:[^\s@?]+@[^\s@?]+|https:\/\/\S+)$/.test(v)), JSON.stringify(m.agent_contact));
     const jwks = m.jwks_uri && await c.document("8.3", "jwks_uri", m.jwks_uri), u = URL.canParse(issuer) ? new URL(issuer) : undefined;
     if (u) await checkRetired(c, m.agent_retired_keys_url, { u, of: ["issuer", issuer], live: jwks?.json.keys });

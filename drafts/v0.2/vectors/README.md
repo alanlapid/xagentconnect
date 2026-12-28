@@ -10,8 +10,49 @@ Cases as plain inputs and expected results, so that another implementation can r
 | `case-cases.json` | [0010](../../../proposals/0010-field-rules-and-holds.md), section 8 | an arbiter, or whoever reads the files of a case |
 | `start-cases.json` | [0005](../../../proposals/0005-agent-started-proposals.md) | a provider that lets an agent ask for actions |
 | `door-cases.json` | [0012](../../../proposals/0012-door-without-button.md) | whoever looks for a door |
+| `standing-cases.json` | [0002](../../../proposals/0002-standing-permissions.md) | a provider that sends standing replies, and a site that takes the notice of 8.2 |
+| `revocation-cases.json` | [0003](../../../proposals/0003-revocation-acknowledgement.md) | a site that takes the notice, and a provider that reads the acknowledgement |
+| `playbook-cases.json` | [0007](../../../proposals/0007-site-playbook.md) | a provider that reads playbooks and moves, and a site that is lent a datum |
+| `bell-cases.json` | [0009](../../../proposals/0009-doorbell.md) | a site that is rung, and a provider that reads where a site takes events |
+| `version-cases.json` | [0013](../../../proposals/0013-version-0.2.md) | both sides |
 
-`conformance/test/draft-vectors.test.mjs` runs all but the first with small readers written from the text. The code of the provider kit runs those of 0011 and 0010 as well, in `conformance/test/field.test.mjs` and `site-kit/test/message-proof.test.mjs`. No starter kit looks for a door.
+Small readers written from the text run all of them but the receipts: the first six files in `conformance/test/draft-vectors.test.mjs`, the last five in `conformance/test/module-vectors.test.mjs`. The code of the provider kit runs the receipts (`provider-kit/test/drafts.test.mjs`). The code of the starter kits also runs those of 0010 and 0011, and those of 0002, 0003, 0007, 0009 and 0013 that it can answer without a store or a classifier. No starter kit looks for a door. [COVERAGE.md](../COVERAGE.md) has the table: each case of each module, its vectors and its tests.
+
+## Modules, one question each (0002, 0003, 0007, 0009 and 0013)
+
+These five files have one form. `given` holds for every case. Each case has an `id`, a `kind`, a `name`, an `input` and what is `expected`. `of` is the number of the case of the proposal that it comes from, or, as a text, the section. Times are in seconds, except where the wire has a date. `used_jti` has the identifiers that the receiver already took.
+
+```sh
+node conformance/module-vectors.mjs --module 0009 -- <your program>
+```
+
+It runs your program once for each case, with `{ "module", "kind", "given", "input" }` as JSON on standard input, and compares the JSON that it prints with `expected`. `--kind` runs one kind only: a site needs `ring`, a provider `address`.
+
+| File | Kind | The question | `expected` |
+|---|---|---|---|
+| standing | `statement` | may the provider create a permission from this text (0002, 5)? `given.provider.topics` are its topics | `accepted` |
+| standing | `answer` | may this be a signed answer (5.2)? | `accepted` |
+| standing | `signature` | does this passkey answer create the permission (5.3)? `pending` is the statement that waits, `nonce_used` whether it was signed before | `accepted` |
+| standing | `message` | does code find a risk signal (7, step 4)? | `held` |
+| standing | `decision` | at which step of section 7 is the message held? | `held_at`, `null` if the reply goes out, and `external_system_asked` |
+| standing | `event` | does the site take the notice that a permission ended (8.2)? | `accepted` |
+| revocation | `notice` | does the site take it, and which connection ends (0003, 5)? | `accepted`, `ends` |
+| revocation | `status` | what does the site answer for these actions (6)? `effect` is what became of each one, and `other_work` whether anything else of that connection still runs | `status`, `actions` |
+| revocation | `acknowledgement` | does the answer count for the notice of `sent` (7)? | `counts`, `ask_again`, and `status` if it counts |
+| playbook | `playbook` | is the document taken, and what may the owner turn on (0007, 4)? | `accepted`, `offered` |
+| playbook | `move` | what does the provider answer to this body (5)? `agent_act` says whether the connection has the scope `agent:act` | `answer`: `received`, `-32602`, or `ordinary` for a message like any other |
+| playbook | `value` | may the owner give this value for this datum (4)? | `accepted` |
+| playbook | `operations` | what waits after these events, with every switch on (6 and 9)? | `waiting`: the operation and the revision |
+| playbook | `lent` | does the site keep what it got, and until when (7)? | `kept`, `delete_at` |
+| bell | `ring` | what does the site answer (0009, 4)? | `status`, and the `task` to read |
+| bell | `address` | where does each event go (3)? | an address for each kind, or `null` |
+| version | `announce` | which versions, with these modules on (0013, 3)? | `versions` |
+| version | `common` | which one do both take? | `version`, or `null` |
+| version | `id_token` | does the site connect (4)? | `connects`, `version`, `revoke_tokens` |
+| version | `module` | does the module work on a connection of this version (2)? | `works` |
+| version | `address` | may this holder get the address, after this history (6)? | `given` |
+
+The six booleans of `isolated_call` have the names of this file: 0002 gives their meaning, and a provider calls them as it likes. The risk signals of `message` and `answer` are a few clear ones. To agree with them is little: a filter for real messages needs far more.
 
 ## Message proofs (0011)
 

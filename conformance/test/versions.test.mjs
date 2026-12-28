@@ -90,6 +90,11 @@ test("a connection of 0.2 whose ID token does not say so fails (0013, 4)", { tim
   const good = await run({ version: "0.2", inboxOnly: true, experimental: { bell: true } }); assert.ok(good.r.results.filter(x => x.section === "0013").every(x => x.status === "PASS") && good.of("0013").length > 0);
 });
 
+test("a connection of 0.1 that somebody on the way made one of 0.2 fails (0013, 4)", { timeout: 60_000 }, async () => {
+  const newer = listener => (req, res) => { if (req.url.startsWith("/authorize")) req.url = req.url.replace("agent_profile_version=0.1", "agent_profile_version=0.2"); return listener(req, res); };
+  const { of } = await run({ version: "0.1", inboxOnly: true, experimental: { bell: true }, wrap: newer }); assert.ok(of("0013").includes("FAIL 0013/the-id-token-of-a-connection-of-0-1-names-no-other-version"), of("0013").join());
+});
+
 test("--profile-version is 0.1 or 0.2, and only with --connect", async () => {
   const error = console.error; console.error = () => {};
   try { for (const args of [["--connect", "--profile-version", "0.3"], ["--connect", "--profile-version"], ["--profile-version", "0.2"]]) assert.equal(await main(["--provider", "https://provider.test", "--handle", HANDLE, ...args]), 2); } finally { console.error = error; }
@@ -97,12 +102,12 @@ test("--profile-version is 0.1 or 0.2, and only with --connect", async () => {
 
 test("a site that names its address for events is read for where it is and what it takes (0009, 3)", async () => {
   const SITE = "https://shop.test", id = `${SITE}/.well-known/agent-client/client.json`, REVOKED = "urn:agent-handle:event:connection-revoked", TASK = "urn:agent-handle:event:task-updated"; let more = {};
-  const server = http.createServer((req, res) => res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ client_id: id, client_name: "Shop", redirect_uris: [`${SITE}/back`], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], id_token_signed_response_alg: "ES256", token_endpoint_auth_methods_supported: ["none"], ...more })));
+  const server = http.createServer((req, res) => req.method === "POST" ? res.writeHead(400, { "content-type": "application/json" }).end('{"err":"invalid_request"}') : res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ client_id: id, client_name: "Shop", redirect_uris: [`${SITE}/back`], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], id_token_signed_response_alg: "ES256", token_endpoint_auth_methods_supported: ["none"], ...more })));
   await new Promise(done => server.listen(0, "127.0.0.1", done));
   const of = async m => { more = m; return (await checkSite(id, { map: { [SITE]: `http://127.0.0.1:${server.address().port}` } })).filter(x => ["0003", "0009"].includes(x.section)).map(x => x.status); };
   try {
-    assert.deepEqual(await of({}), []); assert.deepEqual(await of({ agent_events_url: `${SITE}/agent/events` }), ["PASS"]); assert.deepEqual(await of({ agent_events_url: `${SITE}/agent/events`, agent_events_accepted: [TASK] }), ["PASS", "PASS", "PASS"]);
-    assert.deepEqual(await of({ agent_events_url: `${SITE}/agent/events`, agent_events_accepted: [REVOKED] }), ["PASS", "PASS", "PASS", "FAIL"], "no key to sign the acknowledgement"); assert.deepEqual(await of({ agent_events_url: `${SITE}/e`, agent_events_accepted: ["urn:x"] }), ["PASS", "PASS", "WARN"]);
+    assert.deepEqual(await of({}), []); assert.deepEqual(await of({ agent_events_url: `${SITE}/agent/events` }), ["PASS"]); assert.deepEqual(await of({ agent_events_url: `${SITE}/agent/events`, agent_events_accepted: [TASK] }), ["PASS", "PASS", "PASS", "PASS"]);
+    assert.deepEqual(await of({ agent_events_url: `${SITE}/agent/events`, agent_events_accepted: [REVOKED] }), ["PASS", "PASS", "PASS", "FAIL", "PASS"], "no key to sign the acknowledgement"); assert.deepEqual(await of({ agent_events_url: `${SITE}/e`, agent_events_accepted: ["urn:x"] }), ["PASS", "PASS", "WARN"]);
     for (const bad of ["https://evil.example/e", `${SITE}/e?x=1`, `${SITE}/e#`, "http://shop.test/e", "https://a@shop.test/e", "https://shop.test\\@evil.test/e", `${SITE}/a/../e`, 7, null]) assert.deepEqual(await of({ agent_events_url: bad }), ["FAIL"], String(bad));
     for (const bad of [TASK, [TASK, TASK], [7], [""], null, {}]) assert.deepEqual(await of({ agent_events_url: `${SITE}/e`, agent_events_accepted: bad }), ["PASS", "FAIL"], JSON.stringify(bad));
     assert.deepEqual(await of({ agent_events_accepted: [TASK] }), ["FAIL", "PASS", "PASS"], "a list without an address");

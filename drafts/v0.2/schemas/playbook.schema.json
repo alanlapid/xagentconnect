@@ -142,7 +142,8 @@
               },
               "max_length": {
                 "type": "integer",
-                "minimum": 1
+                "minimum": 1,
+                "maximum": 200
               },
               "minimum": {
                 "type": "integer"
@@ -192,7 +193,8 @@
                   },
                   "max_length": {
                     "type": "integer",
-                    "minimum": 1
+                    "minimum": 1,
+                    "maximum": 200
                   },
                   "minimum": {
                     "type": "integer"
@@ -264,15 +266,18 @@
             "properties": {
               "pending": {
                 "type": "integer",
-                "minimum": 1, "maximum": 1000
+                "minimum": 1,
+                "maximum": 1000
               },
               "per_day": {
                 "type": "integer",
-                "minimum": 1, "maximum": 1000
+                "minimum": 1,
+                "maximum": 1000
               },
               "max_days": {
                 "type": "integer",
-                "minimum": 1, "maximum": 1000
+                "minimum": 1,
+                "maximum": 1000
               }
             }
           }

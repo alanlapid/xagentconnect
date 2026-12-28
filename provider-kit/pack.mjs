@@ -9,7 +9,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
-const KIT = ["README.md", "src", "bin", "dev", "standalone"], CHECKER = ["README.md", "xac-check.mjs", "case-vectors.mjs", "checks.json", "report.schema.json", "lib", "vectors"];
+const KIT = ["README.md", "src", "bin", "dev", "standalone"], CHECKER = ["README.md", "xac-check.mjs", "case-vectors.mjs", "module-vectors.mjs", "checks.json", "report.schema.json", "lib", "vectors"];
 
 /** The guides start from this package. What they say about the repository and the download means nothing inside it. */
 const COMMANDS = {
@@ -17,7 +17,7 @@ const COMMANDS = {
     ["\nIn the repository or the download, go to `provider-kit/` and run the last line.\n", ""],
     ["\nTo keep the code in your project instead, copy the folder `provider-kit/` from the download and run `npm install ./provider-kit`. The checker is then `node conformance/xac-check.mjs`, in the download.\n", ""]],
   "standalone/README.md": [["\nIn the repository or the download, run `npm install` and `npm start` in `provider-kit/` instead.\n", ""]],
-  "conformance/README.md": [["node conformance/xac-check.mjs", "npx xac-check"], ["node conformance/case-vectors.mjs", "node node_modules/xagentconnect-provider-kit/conformance/case-vectors.mjs"]],
+  "conformance/README.md": [["node conformance/xac-check.mjs", "npx xac-check"], ["node conformance/case-vectors.mjs", "node node_modules/xagentconnect-provider-kit/conformance/case-vectors.mjs"], ["node conformance/module-vectors.mjs", "node node_modules/xagentconnect-provider-kit/conformance/module-vectors.mjs"]],
 };
 function adapt(file, changes) {
   let text = readFileSync(file, "utf8");
@@ -32,8 +32,8 @@ export function pack(folder) {
     for (const f of CHECKER) cpSync(join(repo, "conformance", f), join(stage, "conformance", f), { recursive: true });
     for (const [f, changes] of Object.entries(COMMANDS)) adapt(join(stage, f), changes);
     cpSync(join(repo, "schemas"), join(stage, "schemas"), { recursive: true });
-    for (const f of ["playbook", "field-rules", "retired-keys"]) cpSync(join(repo, "drafts", "v0.2", "schemas", `${f}.schema.json`), join(stage, "drafts", "v0.2", "schemas", `${f}.schema.json`)); // the checker reads them for a site with a playbook or with rules, and for whoever lists retired keys
-    cpSync(join(repo, "drafts", "v0.2", "vectors", "case-cases.json"), join(stage, "drafts", "v0.2", "vectors", "case-cases.json"), { recursive: true });
+    for (const f of ["playbook", "field-rules", "retired-keys", "client-members", "provider-members"]) cpSync(join(repo, "drafts", "v0.2", "schemas", `${f}.schema.json`), join(stage, "drafts", "v0.2", "schemas", `${f}.schema.json`)); // the checker reads them for a site with a playbook or with rules, for whoever lists retired keys, and for the members that 0.2 adds
+    for (const f of ["case", "standing", "revocation", "playbook", "bell", "version"]) cpSync(join(repo, "drafts", "v0.2", "vectors", `${f}-cases.json`), join(stage, "drafts", "v0.2", "vectors", `${f}-cases.json`), { recursive: true });
     cpSync(join(repo, "LICENSE-APACHE-2.0"), join(stage, "LICENSE"));
     const { private: _, ...manifest } = JSON.parse(readFileSync(join(repo, "provider-kit", "package.json"), "utf8"));
     delete manifest.scripts.test; // the tests need the rest of the repository
