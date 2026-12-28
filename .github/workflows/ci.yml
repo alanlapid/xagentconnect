@@ -93,7 +93,18 @@ jobs:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y pandoc
       - run: python3 build.py
-      - run: git add -A && git diff --cached --exit-code --stat
+      # Archives are compared by what is in them: the compressed bytes depend on the zlib of the machine.
+      - run: git add -A && git diff --cached --exit-code --stat -- . ':(exclude)site/*.zip' ':(exclude)site/*.tar.gz'
+      - run: |
+          for f in $(git diff --cached --name-only -- 'site/*.zip' 'site/*.tar.gz'); do
+            rm -rf /tmp/old /tmp/new && mkdir /tmp/old /tmp/new
+            git show "HEAD:$f" > /tmp/before && cp "$f" /tmp/after
+            case "$f" in
+              *.zip) unzip -q /tmp/before -d /tmp/old && unzip -q /tmp/after -d /tmp/new ;;
+              *) tar -xzf /tmp/before -C /tmp/old && tar -xzf /tmp/after -C /tmp/new ;;
+            esac
+            diff -r /tmp/old /tmp/new
+          done
 
   audit:
     runs-on: ubuntu-latest
