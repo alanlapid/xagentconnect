@@ -1,7 +1,7 @@
 {
   "status": "candidate draft, not a version",
   "text": {
-    "xagentconnect-v0.2-candidate.md": "b6e2806b60d3fb52e8b150be45a5fb1bf5ac331ee9e6cda485dc70fdb7a193a8"
+    "xagentconnect-v0.2-candidate.md": "858f9be6b14836592fde0ecc99eba30af1d01dea7a43d606bcb4614246ec9937"
   },
   "schemas": {
     "approval-proof.schema.json": "79f6ba6733eeb413f18300046aa2f66c8349adbe42a18c1764a9c57aa4707352",
@@ -32,7 +32,7 @@
   },
   "vectors": {
     "bell-cases.json": "205061da17c3ec03b7b10779ec5b0137db2c1a21a9ffa0aaeee616924bfd8483",
-    "case-cases.json": "1079b8383da09d882da189201dfc480e36782a046a046a53ce9a1294df6e6d8d",
+    "case-cases.json": "b04e262d2a2c99b5b37731202c63f4bc8661c925c05ab01ed7dac501de5fcb0b",
     "door-cases.json": "0b6a35aa9ccda2ca822ae6ba5b4c51f9a1a3385d26e68629ccea1546e59b7fb0",
     "hold-cases.json": "96d8bbebca6dfc1a368b013226679f3e02c7002e042e451e24d54685653b002a",
     "message-proof-cases.json": "dfa18357dabd658acdfe811ee7a7b2b7b675f4b7c6c2da6b77f4456c4ba51f8b",

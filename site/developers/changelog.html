@@ -93,6 +93,12 @@ they were. A provider says that it takes one option with
 <code translate="no">agent_playbook_single_option_supported</code>. Without that member
 it takes two or three, as before, and the site knows before it sends
 anything.</li>
+<li><strong>The date of a message in a case (0010).</strong> A site
+signs the proof of its own message, so that proof says when only if the
+provider's file brings it. Before, a site could sign an old message
+again with a new date and meet the minimum to uphold a hold. The test
+arbiter gives every file its place after it answered. Three more
+vectors.</li>
 <li><strong>Which schemas every provider of 0.2 takes (0013, section
 9).</strong> A provider written from the text alone offered none of the
 example shop's actions, because they use <code translate="no">pattern</code> and no
