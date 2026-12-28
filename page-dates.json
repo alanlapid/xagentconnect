@@ -12,8 +12,8 @@
     "updated": "2026-12-26"
   },
   "governance.html": {
-    "text": "82cf7096803cfc3d",
-    "updated": "2026-12-24"
+    "text": "1a090ac2474e0ea8",
+    "updated": "2026-12-28"
   },
   "trust.html": {
     "text": "4bac0714277dce41",
@@ -56,8 +56,8 @@
     "updated": "2026-12-24"
   },
   "developers/provider-kit.html": {
-    "text": "6b255b9403896cf9",
-    "updated": "2026-12-27"
+    "text": "41befd2cb018938d",
+    "updated": "2026-12-28"
   },
   "developers/self-hosted.html": {
     "text": "57c2cd294d397d1a",
@@ -96,8 +96,8 @@
     "updated": "2026-12-24"
   },
   "developers/conformance.html": {
-    "text": "120828ed532ad706",
-    "updated": "2026-12-27"
+    "text": "74679cfe7c611ff3",
+    "updated": "2026-12-28"
   },
   "developers/kit.html": {
     "text": "1d6049cc088f1e50",
@@ -112,7 +112,7 @@
     "updated": "2026-12-24"
   },
   "developers/changelog.html": {
-    "text": "e8fe4e52e1430f0e",
-    "updated": "2026-12-27"
+    "text": "d25477af13531a56",
+    "updated": "2026-12-28"
   }
 }

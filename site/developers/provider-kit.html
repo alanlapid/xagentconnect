@@ -48,7 +48,8 @@
 <details class="kcmenu"><summary><span>Developers</span> Provider starter kit</summary><nav aria-label="Developer pages"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit" aria-current="page">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></details>
 <nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit" aria-current="page">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
 <div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/provider-kit.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/provider-kit.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
-<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#see-it-work">See it work</a></li><li><a href="#put-it-in-your-product">Put it in your product</a></li><li><a href="#the-interfaces">The interfaces</a></li><li><a href="#drafts-for-v02">Drafts for v0.2</a></li><li><a href="#a-local-api">A local API</a></li><li><a href="#standing-replies-proposal-0002-experimental">Standing replies
+<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#see-it-work">See it work</a></li><li><a href="#put-it-in-your-product">Put it in your product</a></li><li><a href="#the-interfaces">The interfaces</a></li><li><a href="#drafts-for-v02">Drafts for v0.2</a></li><li><a href="#a-local-api">A local API</a></li><li><a href="#agents-that-ask-proposal-0005-experimental">Agents that ask
+(proposal 0005, experimental)</a></li><li><a href="#addresses-are-given-out-once">Addresses are given out once</a></li><li><a href="#closing-your-service">Closing your service</a></li><li><a href="#standing-replies-proposal-0002-experimental">Standing replies
 (proposal 0002, experimental)</a></li><li><a href="#what-it-decides-for-you">What it decides for you</a></li><li><a href="#what-stays-with-you">What stays with you</a></li><li><a href="#change-the-signing-key">Change the signing key</a></li><li><a href="#for-one-person-on-their-own-domain">For one person, on their own
 domain</a></li></ul></nav></details><section class="hero slim wrap"><h1>Become a provider.</h1><p class="lead">Code to start from, a guide of seven steps, and a check that tells you when it works.</p></section><section class="wrap prose"><p class="actions"><a class="btn" href="/xagentconnect-kit.tar.gz" download>Download the kit</a></p><p>Give the people who use your agent a handle that any website can
 connect to. The kit is the provider side of xAgentConnect v0.1. You put
@@ -287,15 +288,15 @@ object with the same three functions that signs in a KMS.</p>
 <code>{ id, type, ownerId, connectionId, at, url }</code> and the
 identifier of the message or proposal. Types: <code>connected</code>,
 <code>ended</code>, <code>message</code>, <code>proposal</code>,
-<code>action</code>. There is never text of a site in it, so an agent
-with tools may read it. Events wait in your store, so a slow receiver
-holds nothing up. If yours throws or takes more than 30 seconds, it gets
-the event again, for three days: the same <code>id</code> is the same
-event. The first message of a site is announced at once; those of the
-next ten minutes share one <code>message</code> event with
-<code>more: true</code> and no <code>messageId</code>.
-<code>provider.notify({ type, ownerId })</code> sends an event of your
-own the same way.</p>
+<code>action</code>, <code>closing</code>. There is never text of a site
+in it, so an agent with tools may read it. Events wait in your store, so
+a slow receiver holds nothing up. If yours throws or takes more than 30
+seconds, it gets the event again, for three days: the same
+<code>id</code> is the same event. The first message of a site is
+announced at once; those of the next ten minutes share one
+<code>message</code> event with <code>more: true</code> and no
+<code>messageId</code>. <code>provider.notify({ type, ownerId })</code>
+sends an event of your own the same way.</p>
 <p><strong><code>draft({ untrustedText })</code></strong>, optional,
 adds a "Suggest a reply" button. It must be a model call without tools,
 private data or memory.</p>
@@ -348,6 +349,23 @@ with <code>NODE_ENV=production</code></td>
 <td>messages are deleted 30 days after they close</td>
 </tr>
 <tr class="even">
+<td><code>recordDays</code></td>
+<td>approved actions, with the approval and the receipt, are deleted 30
+days after they end. 30 to 3650: choose what you tell people</td>
+</tr>
+<tr class="odd">
+<td><code>starts</code></td>
+<td>no agent can ask for an action: see <a
+href="#agents-that-ask-proposal-0005-experimental">Agents that
+ask</a></td>
+</tr>
+<tr class="even">
+<td><code>reuseAddresses</code></td>
+<td><code>false</code>: <a href="#addresses-are-given-out-once">an
+address is given out once</a>. <code>true</code> only for tests on your
+machine</td>
+</tr>
+<tr class="odd">
 <td><code>stylesheet</code></td>
 <td>an address on your own host, to give the screens your colours</td>
 </tr>
@@ -363,6 +381,10 @@ through another <code>client_id</code> of the same host would be taken
 for the one before. So call this once, right after the update and before
 you let anybody connect. It can be repeated without harm:</p>
 <pre tabindex="0" role="region" aria-label="Example: Updating from a kit without marks"><code>for (const ownerId of everyOwner) await provider.connections.keepMarks(ownerId);</code></pre>
+<p>The same call notes which messages each connection has, so that no
+other site can push them out of <a href="#closing-your-service">the
+export</a>. Without it, that protects only messages that came after the
+update; those from before are gone 44 days later.</p>
 <p><strong>What it cannot cover:</strong> connections that ended more
 than 30 days before the call, and people you erased with the earlier
 kit. Nothing is left that says whose they were, so if their agent id
@@ -376,10 +398,10 @@ not know them notices nothing.</p>
 <p><strong>Two versions.</strong> The kit announces
 <code>agent_profile_versions_supported: ["0.1"]</code>, and
 <code>["0.1", "0.2"]</code> once you turn on <code>playbook</code>,
-<code>bell</code> or <code>standing</code>. The site takes the highest
-version it shares, and it holds for that connection until the person
-connects again. <code>0.2</code> is v0.1 plus optional modules, still a
-draft: <a
+<code>bell</code>, <code>standing</code> or <code>starts</code>. The
+site takes the highest version it shares, and it holds for that
+connection until the person connects again. <code>0.2</code> is v0.1
+plus optional modules, still a draft: <a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md">proposal
 0013</a> says which. The ID token of a connection of <code>0.2</code>
 names it, so that nobody on the way can change it. Turn the modules on
@@ -392,8 +414,10 @@ relax a rule of v0.1, so they work only on connections made under
 is an ordinary message, with the ordinary answer: nothing is prepared,
 no switch can be turned on, and the bell does not ring.</li>
 <li><code>approvalProofs</code>, <code>receipts</code>,
-<code>revocationNotices</code> and <code>checkTime</code> work under
-both.</li>
+<code>revocationNotices</code>, <code>checkTime</code> and
+<code>field</code> work under both. <code>messageProofs</code> checks
+under both, and refuses a message only under <code>0.2</code>. None of
+them announces <code>0.2</code>.</li>
 <li><strong>People who connected before must connect that site
 again</strong> to use the first three. The screens say so. If you turned
 <code>playbook</code> on with a release before this one, their switches
@@ -462,6 +486,21 @@ for a refusal. The site still polls. From 0.1.0-preview.6</td>
 <td><a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md">0009</a></td>
 </tr>
+<tr class="odd">
+<td><code>field</code></td>
+<td>A site can say why it stops an action, for how long and where to
+object. The kit checks the signature, the published rule and the time,
+and shows it before the owner approves. From 0.1.0-preview.7</td>
+<td><a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0010-field-rules-and-holds.md">0010</a></td>
+</tr>
+<tr class="even">
+<td><code>messageProofs</code></td>
+<td>The site's signature on a message is checked and kept with it, for
+the owner to download. From 0.1.0-preview.7</td>
+<td><a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0011-signed-site-messages.md">0011</a></td>
+</tr>
 </tbody>
 </table></div>
 <ul>
@@ -508,6 +547,78 @@ Without it, nothing is prepared after two days.</li>
 kit cannot recognise them, nor advertising, nor a question for a secret
 under a harmless label.</li>
 </ul></li>
+<li>With <code>field</code>, holds are shown under
+<code>/connections/holds</code> and on the page of each action, and
+<code>provider.holds.list(ownerId)</code> gives them to your screens.
+<ul>
+<li><strong>Only a notice that follows the site's own published rules
+stops an action here.</strong> One that breaks them, does not verify or
+cannot be checked now is explained, and the owner can still approve.
+What a person needs to leave is always offered.</li>
+<li>The kit remembers each call that it sent, by the hash of its body,
+for 60 days, and compares it with what a site counts. Calls from before
+that, or from before you had this version, it cannot compare: such a
+notice is shown as not checked, and stops nothing. A new version of a
+site's rules counts 7 days after the kit first saw it. <strong>It cannot
+check what a site says is open (<code>quantity</code>) or what a person
+of it saw (<code>conduct</code>)</strong>, nor whether a site shows
+other rules to other providers.</li>
+<li>An action that is held answers <code>409</code> to whoever tries to
+propose or approve it. The site is told nothing.</li>
+<li>Your timer matters: <code>tick()</code> reads the rules daily, and
+the list of tools hourly while a hold lasts, so that one lifted early
+ends soon.</li>
+<li><code>contact</code>, a list of 1 to 3 <code>mailto:</code> or
+<code>https:</code> addresses that a person of yours reads, is published
+as <code>agent_contact</code>. Sites may write there about your service
+as a whole.</li>
+<li><code>onEvent</code> gets one more type, <code>hold</code>, with
+<code>state</code>, <code>until</code> and <code>connectionId</code>,
+and no text of the site.</li>
+<li><strong>If the site's rules name an arbiter</strong>, its decision
+arrives at <code>{issuer}/decisions</code>, which the kit publishes as
+<code>agent_decisions_url</code>. Limit there how often one address on
+the network may call, as for any public address. Pass that address to
+the kit as you do the others: a <code>POST</code> without a session. It
+counts only for a case that you have, signed by the arbiter of the rules
+that the owner was shown. One that lifts ends the hold at once, and one
+that upholds changes nothing. <code>onEvent</code> gets
+<code>hold</code> with <code>decision</code>.</li>
+<li>Under <code>/connections/holds/{connection}.{case}/file</code> the
+owner makes a signed file for the arbiter with the passkey, and takes it
+there. The kit sends it to nobody. It has hashes, times and signatures,
+and no message, argument or receipt. The kit reads the file as an
+arbiter would before it gives it: one that would not be read is refused
+with <code>409</code> and the reason in words. With <code>field</code>,
+each approved call carries a random value in <code>_meta</code>
+(<code>com.xagentconnect/nonce</code>), so that its hash does not let
+anybody guess the arguments. The hash of a short message can still be
+guessed, and the page says so. Two decisions that are opposed are shown
+as such, and <code>holds.list</code> says <code>opposed</code>.</li>
+<li>The kit freezes what a case needs when its notice arrives, and
+deletes it 30 days after the hold ends. It shows 60 holds of a
+connection at most: a later one is explained as not checked, and stops
+nothing.</li>
+<li><code>readCase</code> in <code>provider-kit/src/case.mjs</code> is
+for an arbiter. It says what each piece shows, and decides nothing. An
+arbiter that keeps cases passes each file with what it found out when it
+took it
+(<code>{ file, signed, rules, validUntil, field, provider }</code>), so
+that no side changes that by publishing something else later.
+<code>examples/fair-field/arbiter.mjs</code> shows how.</li>
+<li><strong>Your keys.</strong> When you retire a key with
+<code>retire</code>, the kit goes on publishing it apart, with its
+dates, at <code>agent_retired_keys_url</code>, so that an old call can
+still be checked. One that you retire with <code>compromise</code> is
+never there. If you wrote your own <code>keys</code>, add
+<code>retired()</code>; without it, a call signed with an old key is
+worth less to an arbiter.</li>
+</ul></li>
+<li>With <code>messageProofs</code>, turn it on here before sites
+promise to sign. A move without a valid signature gets
+<code>-32602</code> only if the connection is of <code>0.2</code> and
+that site promised it. The answer is the same whatever the owner allows.
+If the site's keys cannot be read, it is <code>503</code>.</li>
 <li><strong>Known limits.</strong> A site that takes an action off its
 list after it proposed it can work out that the owner approved, because
 v0.1, 8.1 has the kit read that list just before it sends the call. And
@@ -515,6 +626,12 @@ a site can learn that a visitor owns an address, or does not, if the
 visitor goes back to it: the kit shows a page of its own first, "This
 agent cannot be connected from your account", so that no site can try
 addresses unseen.</li>
+<li><strong>Kinds of record new in this version</strong>, if your store
+handles each kind apart: <code>same</code> (what was asked for before,
+kept as long as the action), <code>sent</code>, <code>hold-used</code>
+and <code>case</code> (with <code>field</code>) and <code>task-of</code>
+(the messages of each connection). <code>eraseOwner</code> deletes
+them.</li>
 <li>After <code>eraseOwner</code>, a notice that has not been delivered
 is still tried for up to a day, and then deleted.</li>
 </ul>
@@ -627,6 +744,158 @@ it. If it cannot be prepared, it is free again.</li>
 href="https://github.com/alanlapid/xagentconnect/tree/main/examples/multi-agent">A
 whole example</a>: an orchestrator with three agents, parked work and a
 message to another person's agent.</p>
+<h2 id="agents-that-ask-proposal-0005-experimental">Agents that ask
+(proposal 0005, experimental)</h2>
+<p>From <code>0.1.0-preview.7</code>. Off unless you pass
+<code>starts</code>. It works only on connections made under 0.2. An
+agent of the owner (an assistant, a coordinator, a tool of your MCP
+server) asks for an action. The owner gets a link, sees the exact call
+and approves it with the passkey, or not. <strong>Assume that the agent
+asks on behalf of an attacker</strong>: it reads pages and mail that
+others wrote.</p>
+<p>You write the catalogue, after reading the definition of each action.
+Do not put payments in it.</p>
+<pre tabindex="0" role="region" aria-label="Example: Agents that ask (proposal 0005, experimental)"><code>import { createProvider, toolHash } from &quot;xagentconnect-provider-kit&quot;;
+
+// Once, by hand: read the tool that the site serves, and note its hash. If the site changes a word of it, the entry is gone until you look again.
+const [tool] = await provider.actions.tools(ownerId, connectionId); console.log(tool, toolHash(tool));
+
+createProvider({ ...options, starts: { catalogue: [{
+  site: &quot;https://shop.example/.well-known/agent-client/client.json&quot;, name: &quot;The shop&quot;, tool: &quot;book_table&quot;, hash: &quot;…&quot;, label: &quot;Book a table&quot;,
+  values: { people: { label: &quot;How many&quot;, type: &quot;integer&quot;, min: 1, max: 8, to: &quot;party_size&quot; },
+            meal: { label: &quot;Which meal&quot;, type: &quot;choice&quot;, choices: { lunch: &quot;LUNCH&quot;, dinner: &quot;DINNER&quot; } } },
+  fixed: { source: &quot;agent&quot; } }] } });</code></pre>
+<p><code>type</code> is <code>choice</code>, <code>integer</code>,
+<code>number</code> (with <code>decimals</code>) or
+<code>boolean</code>. There is no text, on purpose. An action that needs
+one has no entry. <strong>Keep numbers in a narrow range</strong>: an
+agent that was tricked can hide a little information in a wide one, and
+the person sees only a number.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: Agents that ask (proposal 0005, experimental)"><table>
+<thead>
+<tr class="header">
+<th><code>provider.starts</code></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>connect({ ownerId, name, days, perDay, key })</code></td>
+<td><code>{ agentId, key }</code>: the secret, shown once. With
+<code>key</code>, a public JWK, the agent signs its requests instead
+(<code>signed(jws)</code>). <code>name</code> is what the approval
+screen shows: let the owner give or confirm it</td>
+</tr>
+<tr class="even">
+<td><code>catalogue({ ownerId, agentId })</code></td>
+<td>what it may ask for now, in your words</td>
+</tr>
+<tr class="odd">
+<td><code>request({ ownerId, agentId, action_ref, values, request_id })</code></td>
+<td><code>{ id, status, url }</code>, or <code>{ refused }</code> with a
+word of a closed list. Hand <code>url</code> to the owner</td>
+</tr>
+<tr class="even">
+<td><code>status({ ownerId, agentId, id })</code></td>
+<td><code>pending</code>, <code>not_approved</code>,
+<code>approved</code>, <code>answered</code>,
+<code>answered_with_error</code>, <code>not_run</code> or
+<code>unknown</code></td>
+</tr>
+<tr class="odd">
+<td><code>delegate({ ownerId, agentId, actions, perDay, hours })</code>,
+<code>endHelper(…)</code></td>
+<td>a helper, with a part of the actions and of the day's number</td>
+</tr>
+<tr class="even">
+<td><code>readsSiteText(ownerId, agentId)</code></td>
+<td>ask before you give this agent the text of a site.
+<code>false</code>: it must not get it. <code>true</code>: it may, and
+can never ask for actions</td>
+</tr>
+<tr class="odd">
+<td><code>stop(ownerId, { agentId, connectionId })</code>,
+<code>disconnect(ownerId, agentId)</code>, <code>list</code>,
+<code>records</code>, <code>byKey(secret)</code></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>You say who asks.</strong> <code>ownerId</code> and
+<code>agentId</code> come from your own authentication, or from
+<code>byKey</code>, never from the model.</li>
+<li>The owner turns an agent on at <code>/connections/starts</code>, for
+one site, with the passkey. No function does it.</li>
+<li><strong>Tell your model what <code>unknown</code> means</strong>: it
+may have been done, so do not ask again and send the person to the site.
+The kit refuses the same action and values anyway.</li>
+<li>Limits: 3 waiting for each site, 5 for each person, 10 a day, a
+pause after 3 in a row that were not approved. With <code>field</code>,
+an action that the site holds is refused with <code>held</code>, and one
+that ran out of time during a hold does not count for the pause, nor
+takes a place while it is held. An action that the site changed does not
+count either. <code>starts.limits</code> only lowers them. An agent and
+its helpers count together.</li>
+<li>Events carry <code>from: "agent"</code>. The one of type
+<code>proposal</code> leaves at most once in an hour, with
+<code>more: true</code> when it stands for several.</li>
+<li>Over HTTP, on the <a href="#a-local-api">local API</a>, with the
+secret as <code>Bearer</code>: <code>GET /v1/catalogue</code>,
+<code>POST /v1/requests</code>, <code>GET /v1/requests/{id}</code>,
+<code>POST /v1/helpers</code>,
+<code>POST /v1/helpers/{id}/end</code>.</li>
+</ul>
+<h2 id="addresses-are-given-out-once">Addresses are given out once</h2>
+<p>Whoever held an address first is its only holder (<a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md">proposal
+0013</a>, section 6). From <code>0.1.0-preview.7</code>, and from the
+day that you announce 0.2, the kit applies it: an address of your
+domains that belonged to another <code>ownerId</code> is answered as one
+that does not exist. <code>eraseOwner</code> deletes the person's data
+and keeps the mark, which names nobody.</p>
+<ul>
+<li><code>ownerId</code> must stay the same for a person for as long as
+the account exists.</li>
+<li><strong>Before you turn 0.2 on</strong>, call
+<code>provider.addresses.reserve([...])</code> with the addresses that
+you have deleted.</li>
+<li>In your sign-up,
+<code>await provider.addresses.claim(ownerId, handle)</code> before you
+create the agent: <code>false</code> means taken. Say "taken", and not
+why. <code>free(handle)</code> only looks.</li>
+<li>Call <code>eraseOwner</code> <strong>before</strong> you delete the
+account from your own tables: the kit reads the addresses from
+<code>agents.ofOwner</code>.</li>
+<li>For a person's own domain that has a new owner, call
+<code>addresses.newHolder(ownerId, handle)</code> after a new proof of
+control. Nothing passes over.</li>
+</ul>
+<h2 id="closing-your-service">Closing your service</h2>
+<ol type="1">
+<li><code>provider.closing.announce({ at, owners })</code>, with a date
+at least 30 days away. From then on no new connection starts, the
+person's page says it and offers the download, and each owner gets the
+event <code>closing</code>. Write to them yourself too.</li>
+<li>People download their data at <code>/connections/export</code>, with
+the passkey. <code>provider.exportOwner(ownerId)</code> gives you the
+same object. It has the messages with what the site signed and asked
+for, the standing permissions with the passkey's signature, the
+instructions and the actions. Each site has room for its last 5,000
+messages; what did not fit is named in <code>not_complete</code>. With
+<code>field</code> it has the holds that are on or ended in the last 30
+days, with the signed notice, the key to check it, the number of the
+case and the address to object: that works at the site without you. It
+holds texts of sites: for the person, never for an agent.</li>
+<li>On the date, <code>provider.closing.end(ownerId)</code> for each
+owner. With <code>revocationNotices</code> each site is told and answers
+what it stopped.</li>
+<li>Keep <code>tick()</code> running for a day more. The notices are
+repeated until each site confirms.</li>
+<li><strong>Keep the domain.</strong> Whoever has it next can publish
+keys under your name. Keep <code>/jwks.json</code> up while anybody may
+want to check a record.</li>
+</ol>
 <h2 id="standing-replies-proposal-0002-experimental">Standing replies
 (proposal 0002, experimental)</h2>
 <p>From <code>0.1.0-preview.3</code>. Off unless you pass
@@ -720,14 +989,15 @@ domain</h2>
 a small program for one owner, to run beside an agent of your own.</p>
 </section>
 <nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/provider"><span>Previous</span>Provider side</a><a class="next" href="/developers/self-hosted"><span>Next</span>Your own provider</a></nav></div>
-<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#see-it-work">See it work</a></li><li><a href="#put-it-in-your-product">Put it in your product</a></li><li><a href="#the-interfaces">The interfaces</a></li><li><a href="#drafts-for-v02">Drafts for v0.2</a></li><li><a href="#a-local-api">A local API</a></li><li><a href="#standing-replies-proposal-0002-experimental">Standing replies
+<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#see-it-work">See it work</a></li><li><a href="#put-it-in-your-product">Put it in your product</a></li><li><a href="#the-interfaces">The interfaces</a></li><li><a href="#drafts-for-v02">Drafts for v0.2</a></li><li><a href="#a-local-api">A local API</a></li><li><a href="#agents-that-ask-proposal-0005-experimental">Agents that ask
+(proposal 0005, experimental)</a></li><li><a href="#addresses-are-given-out-once">Addresses are given out once</a></li><li><a href="#closing-your-service">Closing your service</a></li><li><a href="#standing-replies-proposal-0002-experimental">Standing replies
 (proposal 0002, experimental)</a></li><li><a href="#what-it-decides-for-you">What it decides for you</a></li><li><a href="#what-stays-with-you">What stays with you</a></li><li><a href="#change-the-signing-key">Change the signing key</a></li><li><a href="#for-one-person-on-their-own-domain">For one person, on their own
 domain</a></li></ul></nav></div>
 </div>
 </main>
 <footer><div class="wrap">
 <p>xAgentConnect: an open specification for the agent web. Text CC BY 4.0, code and examples Apache-2.0.</p>
-<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-27">27 December 2026</time>.</p>
+<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-28">28 December 2026</time>.</p>
 <p class="foot"><a href="/developers/quickstart">Build with your AI</a> <a href="/llms.txt">llms.txt</a> <a href="/ask.txt">ask.txt</a> <a href="/governance">Governance</a> <a href="/trust">Trust</a> <a href="/articles">Articles</a> <a href="https://doi.org/10.5281/zenodo.25609919" rel="noopener noreferrer">Position paper</a> <a href="https://doi.org/10.5281/zenodo.25609142" rel="noopener noreferrer">Design paper</a> <a href="/directory">Providers</a> <a href="/developers/provider-kit.md">This page in Markdown</a></p>
 <p class="foot legalfoot" lang="en"><a href="/legal">Legal notice</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/cookies">Cookies</a> <a href="/trademarks">Trademarks</a> <a href="/licences">Licences</a> <a href="/report-vulnerability">Report a vulnerability</a></p>
 </div></footer>

@@ -20,13 +20,80 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - Provider kit: `standing.version` takes only `"0.2"`.
 - Checker 0.7.0: a provider run fails if a connection of 0.1 applies 0007, or if a version is not written `major.minor`; one listed twice is a warning. On a connection of 0.2 it asks for the version in the ID token. `--profile-version 0.2` connects with the draft. For a site it reads `agent_events_url` and `agent_events_accepted`. A provider run now sends four messages.
 
+## A complete operator (optional, draft)
+
+- Provider kit 0.1.0-preview.7 and checker 0.8.0. They have what this section says, and proposals 0010 and 0011 with what the reviews below found.
+- **An address is given out once** (proposal 0013, section 6): a rule for every provider that announces 0.2. The provider kit applies it by itself from then on. Use `provider.addresses.reserve([...])` for the addresses that you deleted before, and `claim` or `free` in your sign-up. **If you gave a deleted address to somebody else, the kit serves it for whoever has it when you turn 0.2 on**, and for nobody after.
+- Proposal 0005 in the provider kit, option `starts`: an agent of the owner asks for an action of a catalogue that you write, with closed values, and gets a link and a state. The link approves nothing. `unknown` is never told as a "no", and the same is not asked for twice after it. Helpers have less than their agent, one level, and end with it. The proposal has a new state, `not_run`.
+- Provider kit: the end of an operator (`provider.closing`), with 30 days of notice, no new connections meanwhile, and a notice to each site. `provider.exportOwner(ownerId)`, and a page to download it with the passkey. `recordDays` keeps approved actions and their receipts for longer than 30 days, and `provider.actions.receipts(ownerId)` lists what each site signed.
+- Provider kit: a piece of work that two ticks found at the same moment could run twice, so an event could arrive twice. It runs once.
+- The holds of 0010 and the requests of 0005 work together: an action that a site holds is refused to an agent and its helpers with `held`, and a request that ran out of time during a hold does not pause the agent. The export has the holds, with what was signed and the keys, so a person can object at the site after the provider closed.
+- Website kit: when an account connects an address that it knew with another agent behind, the person is told on a page, and `addressChanged: true` comes in `onConnected` and `connection(account)`. Other accounts are not told.
+- Checker: `--retired-handle` looks at an address that you deleted.
+
 ## New proposals (drafts for v0.2, open for comments)
 
-- [0010](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0010-field-rules-and-holds.md): a site publishes its rules, holds a part of a connection with a signed reason and an end, never what lets a person leave, and can be answered back. Text, schemas and vectors.
-- [0011](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0011-signed-site-messages.md): a site signs the messages it sends, so that what it proposed can be shown later. Required only where both sides list it. Text, schema and vectors.
+- [0010](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0010-field-rules-and-holds.md): a site publishes its rules, holds a part of a connection with a signed reason and an end, never what lets a person leave, and can be answered back. Both starter kits have it behind `experimental.field`, off by default: rules by version and hash, signed holds that end by themselves, actions that no rule stops, a page of appeals that needs no connection, and answers given only by a signed-in person. The provider kit stops offering an action only for a notice that follows the published rules, and tells the site nothing. With a demo, `examples/fair-field`. Building it changed the text: all the facts of a new hold are new, a case keeps its start, a notice that breaks the rules blocks nothing, and an appeal has a code.
+- [0011](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0011-signed-site-messages.md): a site signs the messages it sends, so that what it proposed can be shown later. Required for a move only where both sides list it, on 0.2. Both starter kits have it behind `experimental.messageProofs`, off by default.
 - [0012](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0012-door-without-button.md): a public file by which a person's agent finds the page with the button. The website kit publishes it at `/.well-known/agent-client/door.json`, off by default.
 - 0004, section 6.1: a key that no longer signs is never left among those that do. A site can publish it apart (`agent_retired_keys_url`), for whoever checks an old receipt. The website kit has the option `retiredKeys`, and `xac-claim` reads it.
+- The checker reads a published rules file, asks whether its page of appeals answers without a connection, and with `--profile-version 0.2` sends four wrong message proofs to a provider that lists them.
 - 0005 and 0010 say who signs and who answers, and keep types of their own for what somebody signs for another.
+
+## Found by a fourth review of the arbiter
+
+- A side can give the very file that is there again, also after the decision. The test arbiter refused it if the site's notice ended later than that of the person.
+- Proposal 0010, sections 8.2 and 9, promised too much: after the site changes its key, the hold can never be upheld **on the notice that the person has**. Another one that the site signs with the new key is judged by itself. Whoever decides now reads what the provider found about the notice that is set aside.
+- The example says that the number of cases of the test arbiter has no limit.
+
+## Found by a third review of the arbiter
+
+- **A side could change a case at the arbiter by publishing something else afterwards**: with another key under the same `kid`, a site took out the file of the person and got its hold upheld (0010, section 8.2, and the test arbiter). What is checked when a file comes in now stays as it was found, with the keys and the rules of that moment. **An arbiter written from the text before this has to change.** `readCase` takes that with each file.
+- Another key under the same `kid`, or an end of the rules that the site writes afterwards, no longer keeps the person out. The hold can then only be lifted, and whoever decides reads why. For the first the provider has to sign that it had checked the notice.
+- A site can no longer keep a case for longer, or make it grow, with one notice after another. A decision is not kept after its own `until`, and nobody gets an opposite one because of that.
+- Whoever decides on a notice that nobody can check is told to ask the site first. The limits that stay are in section 9: a false notice with a real `case_id`, and a site whose addresses answer `403` or `500`.
+- A test of the export waited for a fixed time, and failed at times on Postgres. It waits for the result now.
+
+## Found by a second review of the case and the arbiter
+
+- **A site could shut the person out of the arbiter by coming first** with another notice of the same case (0010, section 8.2, and the test arbiter). The text now has one rule: each side speaks for itself. No file takes out one of the other side, keeps it out or makes it go sooner. Two notices that the site signed are both kept, and count against it. A case with a decision is not replaced. **An arbiter written from the text before this has to change.**
+- A site that takes away its key and also the rules that the notice names no longer keeps the person out, as long as its newest rules file names the arbiter. The hold can then only be lifted.
+- `jti`, `kid` and what is signed inside a file have a closed form, so no words fit in them. The website kit refuses to start with `field` and a `kid` that does not fit.
+- A call without its token counts for the time of a rule only if the provider found that the notice holds.
+- An arbiter with a key of the site is found also if base64url writes that key in another way, and at the provider also if it is one that the site lists as retired.
+- 8 more vectors, 60 in all, and the limits that stay are in section 9.
+
+## Found by three reviews of the case and the arbiter
+
+- **The hash of a call could be used to guess its arguments.** With `experimental.field`, the provider kit puts a random value for each approval in `_meta` (`com.xagentconnect/nonce`). It is optional, and v0.1 already lets a site ignore it. Vectors and proposal 0010, section 5.2.
+- A case file is read as the arbiter will read it before anybody gets it, and is refused with the reason if it would not be read. Notices, decisions and case files have closed forms, so no text can be hidden in them, and the references to records of a site are opaque.
+- What an arbiter may uphold is stricter: each counted call has to be named, signed by the provider and inside the time that the rule counts. An arbiter that shares a key with a side does not count.
+- Decisions: one that is signed again with the same outcome is accepted and changes nothing, and none lengthens a hold. Pieces and cases are deleted on time, also when nobody asks, and the website kit has `field.erase(account)`.
+- Checker: the lists of retired keys, the address for decisions, an arbiter with a key of the site, and `conformance/case-vectors.mjs`, which runs the 52 cases against a reader in any language.
+
+## Found by three more reviews, of the holds and of the agents that ask
+
+- **0010, provider kit.** A notice that counts calls (`rate`, `repeat`) has to name calls that this provider sent, and no more than it sent. A new version of the rules counts 7 days after the provider first saw it, and one that was replaced stops counting. Bad notices do not make the kit forget what was used. The arbiter's decision counts before the site's. A list of tools asked for before a hold no longer ends it. The person sees the addresses of the rules file. What a hold stops takes no place from asking to cancel. A slow site gets 15 seconds for its rules.
+- **0010, website kit.** A hold that ended can be objected to for 30 days, five people can object to a case, and who confirmed a hold cannot answer. Old versions of the rules no longer stop the kit from starting after 90 days. An action keeps its turn for up to 15 minutes. The record of a connection holds only what a rule counts.
+- **0005, provider kit.** An outcome that is `unknown` is found again however many actions came after, and only one that was done later ends it. What the person did meanwhile is looked at when a request is opened and approved. Helpers end with the permission and do not come back. A site that changes its action does not pause an agent.
+- A provider no longer refuses a rules file for a sentence such as "Node.js courses". The website kit does not start with such a sentence, and says which rule to write in other words. The checker warns.
+- 0011: the page of an unsigned message says so if that site promised to sign.
+- The export has signed messages, moves, standing permissions and instructions, and one site cannot push out the messages of another.
+- The kit download has the website kit, and its own tests pass where it is unpacked. CI checks that, and runs both kits on Postgres.
+
+## A case that somebody else can read (proposal 0010, a draft)
+
+- **0010, sections 7.2, 8.1 and 8.2.** Each side can give the arbiter one signed file, `agent-case-file+jwt`, with the notice, the decisions and the hashes of what the notice counts. The reader works out what each piece shows: something signed by the other side, one side's word, or an indication. Only the first is of use outside the connection. An arbiter cannot uphold a count of calls that the provider did not sign. With a schema and 28 cases as vectors.
+- A decision can have `until`, its end, and `decided_by`. With any value but `person` it counts for nothing. One without either, from the draft before, is still read. Decisions that are opposed are kept and shown to whoever has the case, the one that lifts ends the hold, and no list of them is public.
+- An arbiter brings its decision to the `appeal_url` of the site and to `agent_decisions_url` of the provider (new, and only with `experimental.field`). A site can say what its arbiter could gain, in `interest`.
+- Provider kit: a page where the owner makes the file with the passkey, and `agent_retired_keys_url`, with the keys retired by `retire`. New kind of record, `case`.
+- Website kit: `agents.field.file`, `onDecision`, and `opposed`. It keeps the signed token of each call that a rule counts, for as long as it counts. New kind of record, `piece`.
+- `examples/fair-field/case.mjs`: a hold that goes to an arbiter for tests, from the notice to the decision.
+
+## Found by a second review of the holds
+
+- **Provider kit.** A site that never answers has at most five places among the pieces of work of a server, however many connections it has, so it holds up nobody else. Calls that a site says it counted before there was a connection are taken for what they are, and calls from a time that is not on record hold nothing: the notice is shown as one that could not be checked. That is also what happens right after an update, in place of calling an honest site a liar. The two minutes for the difference between clocks no longer widen the window of a rule.
+- Provider kit: `provider.connections.keepMarks(ownerId)`, which you call for each person when you update, also notes which messages each connection has. Without it, another site can push messages from before the update out of an export, for 44 days.
 
 ## Found by three reviews, and corrected in both kits
 

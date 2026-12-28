@@ -1279,22 +1279,25 @@ npx xac-check --provider agents.example --handle you@agents.example \
 
 **`keys`.** `createKeyRing`, or an object with the same three functions that signs in a KMS.
 
-**`onEvent`** gets `{ id, type, ownerId, connectionId, at, url }` and the identifier of the message or proposal. Types: `connected`, `ended`, `message`, `proposal`, `action`. There is never text of a site in it, so an agent with tools may read it. Events wait in your store, so a slow receiver holds nothing up. If yours throws or takes more than 30 seconds, it gets the event again, for three days: the same `id` is the same event. The first message of a site is announced at once; those of the next ten minutes share one `message` event with `more: true` and no `messageId`. `provider.notify({ type, ownerId })` sends an event of your own the same way.
+**`onEvent`** gets `{ id, type, ownerId, connectionId, at, url }` and the identifier of the message or proposal. Types: `connected`, `ended`, `message`, `proposal`, `action`, `closing`. There is never text of a site in it, so an agent with tools may read it. Events wait in your store, so a slow receiver holds nothing up. If yours throws or takes more than 30 seconds, it gets the event again, for three days: the same `id` is the same event. The first message of a site is announced at once; those of the next ten minutes share one `message` event with `more: true` and no `messageId`. `provider.notify({ type, ownerId })` sends an event of your own the same way.
 
 **`draft({ untrustedText })`**, optional, adds a "Suggest a reply" button. It must be a model call without tools, private data or memory.
 
-| Also                                  | Default                                                                                                                       |
-|---------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
-| `inboxOnly`                           | `false`                                                                                                                       |
-| `handleDomains`                       | the host of the issuer                                                                                                        |
-| `domainProven(agent)`                 | handles in other people's domains are not served (section 3.3)                                                                |
-| `blocked({ clientId, host, domain })` | nobody is blocked                                                                                                             |
-| `allowTool({ host, tool })`           | all; answer `false` for what you refuse, such as payments                                                                     |
-| `limits`                              | per minute: 20 messages for each connection, 100 for each owner, 1,200 for each site's domain                                 |
-| `development`                         | `false`. With `true` the kit accepts the memory store and `local`, for work on your machine. Never with `NODE_ENV=production` |
-| `experimental`                        | all off: see [Drafts for v0.2](#drafts-for-v02)                                                                               |
-| `keepDays`                            | messages are deleted 30 days after they close                                                                                 |
-| `stylesheet`                          | an address on your own host, to give the screens your colours                                                                 |
+| Also                                  | Default                                                                                                                          |
+|---------------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| `inboxOnly`                           | `false`                                                                                                                          |
+| `handleDomains`                       | the host of the issuer                                                                                                           |
+| `domainProven(agent)`                 | handles in other people's domains are not served (section 3.3)                                                                   |
+| `blocked({ clientId, host, domain })` | nobody is blocked                                                                                                                |
+| `allowTool({ host, tool })`           | all; answer `false` for what you refuse, such as payments                                                                        |
+| `limits`                              | per minute: 20 messages for each connection, 100 for each owner, 1,200 for each site's domain                                    |
+| `development`                         | `false`. With `true` the kit accepts the memory store and `local`, for work on your machine. Never with `NODE_ENV=production`    |
+| `experimental`                        | all off: see [Drafts for v0.2](#drafts-for-v02)                                                                                  |
+| `keepDays`                            | messages are deleted 30 days after they close                                                                                    |
+| `recordDays`                          | approved actions, with the approval and the receipt, are deleted 30 days after they end. 30 to 3650: choose what you tell people |
+| `starts`                              | no agent can ask for an action: see [Agents that ask](#agents-that-ask-proposal-0005-experimental)                               |
+| `reuseAddresses`                      | `false`: [an address is given out once](#addresses-are-given-out-once). `true` only for tests on your machine                    |
+| `stylesheet`                          | an address on your own host, to give the screens your colours                                                                    |
 
 ### Updating from a kit without marks
 
@@ -1304,16 +1307,18 @@ This is for a provider that already had connections when it took the version tha
 for (const ownerId of everyOwner) await provider.connections.keepMarks(ownerId);
 ```
 
+The same call notes which messages each connection has, so that no other site can push them out of [the export](#closing-your-service). Without it, that protects only messages that came after the update; those from before are gone 44 days later.
+
 **What it cannot cover:** connections that ended more than 30 days before the call, and people you erased with the earlier kit. Nothing is left that says whose they were, so if their agent id passes to somebody else, sites take the new person for the one before. Only the rule above protects them: never give an `id` to somebody else.
 
 ## Drafts for v0.2
 
 Optional additions to the protocol, to try and to comment on. They can still change. Each is off until you turn it on, and a site that does not know them notices nothing.
 
-**Two versions.** The kit announces `agent_profile_versions_supported: ["0.1"]`, and `["0.1", "0.2"]` once you turn on `playbook`, `bell` or `standing`. The site takes the highest version it shares, and it holds for that connection until the person connects again. `0.2` is v0.1 plus optional modules, still a draft: [proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md) says which. The ID token of a connection of `0.2` names it, so that nobody on the way can change it. Turn the modules on here before sites do.
+**Two versions.** The kit announces `agent_profile_versions_supported: ["0.1"]`, and `["0.1", "0.2"]` once you turn on `playbook`, `bell`, `standing` or `starts`. The site takes the highest version it shares, and it holds for that connection until the person connects again. `0.2` is v0.1 plus optional modules, still a draft: [proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md) says which. The ID token of a connection of `0.2` names it, so that nobody on the way can change it. Turn the modules on here before sites do.
 
 - `playbook`, `bell` and [`standing`](#standing-replies-proposal-0002-experimental) relax a rule of v0.1, so they work only on connections made under `0.2`. Under `0.1` a message that carries a move is an ordinary message, with the ordinary answer: nothing is prepared, no switch can be turned on, and the bell does not ring.
-- `approvalProofs`, `receipts`, `revocationNotices` and `checkTime` work under both.
+- `approvalProofs`, `receipts`, `revocationNotices`, `checkTime` and `field` work under both. `messageProofs` checks under both, and refuses a message only under `0.2`. None of them announces `0.2`.
 - **People who connected before must connect that site again** to use the first three. The screens say so. If you turned `playbook` on with a release before this one, their switches stop working and what was waiting is cancelled.
 
 ```
@@ -1328,6 +1333,8 @@ createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revo
 | `checkTime`         | The call of an approved action states from when the provider's check of the grant counts (`authority_checked_at`). The provider's word, not evidence. Your `store` and `agents.byId` must read the current data, not a cache or a lagging replica, or the time overstates how fresh the check is. From 0.1.0-preview.5                                                                            | [0006](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0006-owner-approved-payments.md)    |
 | `playbook`          | A site may start a few known moves: inform, ask for one datum, propose 2 or 3 of its actions, withdraw. The owner turns each one on for each site with the passkey, and approves each action and each datum. From 0.1.0-preview.5                                                                                                                                                                 | [0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md)              |
 | `bell`              | When the owner sends a reply or lends a datum, a site that takes the event `urn:agent-handle:event:task-updated` at its `agent_events_url` is told, with no content: at once on a server that keeps running, and otherwise at your next `tick()`. If the site asks to wait (`Retry-After`), the kit waits, up to an hour. Nothing rings for a refusal. The site still polls. From 0.1.0-preview.6 | [0009](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md)                   |
+| `field`             | A site can say why it stops an action, for how long and where to object. The kit checks the signature, the published rule and the time, and shows it before the owner approves. From 0.1.0-preview.7                                                                                                                                                                                              | [0010](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0010-field-rules-and-holds.md)      |
+| `messageProofs`     | The site's signature on a message is checked and kept with it, for the owner to download. From 0.1.0-preview.7                                                                                                                                                                                                                                                                                    | [0011](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0011-signed-site-messages.md)       |
 
 - The kit keeps the passkeys made for sites. Your sign-in never gets them, and must refuse a passkey it does not know, as it does today.
 - The signature does not prove that the owner saw or read the text. Say "signed with the passkey registered for this connection". A receipt or an acknowledgement is the site's own statement.
@@ -1339,7 +1346,21 @@ createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revo
   - A message with a move causes no `message` event unless it is an `inform` that the owner turned on. It is in the inbox all the same.
   - Your timer matters: `tick()` reads the playbooks daily. Without it, nothing is prepared after two days.
   - Use `allowTool` to refuse actions, such as payments: the kit cannot recognise them, nor advertising, nor a question for a secret under a harmless label.
+- With `field`, holds are shown under `/connections/holds` and on the page of each action, and `provider.holds.list(ownerId)` gives them to your screens.
+  - **Only a notice that follows the site's own published rules stops an action here.** One that breaks them, does not verify or cannot be checked now is explained, and the owner can still approve. What a person needs to leave is always offered.
+  - The kit remembers each call that it sent, by the hash of its body, for 60 days, and compares it with what a site counts. Calls from before that, or from before you had this version, it cannot compare: such a notice is shown as not checked, and stops nothing. A new version of a site's rules counts 7 days after the kit first saw it. **It cannot check what a site says is open (`quantity`) or what a person of it saw (`conduct`)**, nor whether a site shows other rules to other providers.
+  - An action that is held answers `409` to whoever tries to propose or approve it. The site is told nothing.
+  - Your timer matters: `tick()` reads the rules daily, and the list of tools hourly while a hold lasts, so that one lifted early ends soon.
+  - `contact`, a list of 1 to 3 `mailto:` or `https:` addresses that a person of yours reads, is published as `agent_contact`. Sites may write there about your service as a whole.
+  - `onEvent` gets one more type, `hold`, with `state`, `until` and `connectionId`, and no text of the site.
+  - **If the site's rules name an arbiter**, its decision arrives at `{issuer}/decisions`, which the kit publishes as `agent_decisions_url`. Limit there how often one address on the network may call, as for any public address. Pass that address to the kit as you do the others: a `POST` without a session. It counts only for a case that you have, signed by the arbiter of the rules that the owner was shown. One that lifts ends the hold at once, and one that upholds changes nothing. `onEvent` gets `hold` with `decision`.
+  - Under `/connections/holds/{connection}.{case}/file` the owner makes a signed file for the arbiter with the passkey, and takes it there. The kit sends it to nobody. It has hashes, times and signatures, and no message, argument or receipt. The kit reads the file as an arbiter would before it gives it: one that would not be read is refused with `409` and the reason in words. With `field`, each approved call carries a random value in `_meta` (`com.xagentconnect/nonce`), so that its hash does not let anybody guess the arguments. The hash of a short message can still be guessed, and the page says so. Two decisions that are opposed are shown as such, and `holds.list` says `opposed`.
+  - The kit freezes what a case needs when its notice arrives, and deletes it 30 days after the hold ends. It shows 60 holds of a connection at most: a later one is explained as not checked, and stops nothing.
+  - `readCase` in `provider-kit/src/case.mjs` is for an arbiter. It says what each piece shows, and decides nothing. An arbiter that keeps cases passes each file with what it found out when it took it (`{ file, signed, rules, validUntil, field, provider }`), so that no side changes that by publishing something else later. `examples/fair-field/arbiter.mjs` shows how.
+  - **Your keys.** When you retire a key with `retire`, the kit goes on publishing it apart, with its dates, at `agent_retired_keys_url`, so that an old call can still be checked. One that you retire with `compromise` is never there. If you wrote your own `keys`, add `retired()`; without it, a call signed with an old key is worth less to an arbiter.
+- With `messageProofs`, turn it on here before sites promise to sign. A move without a valid signature gets `-32602` only if the connection is of `0.2` and that site promised it. The answer is the same whatever the owner allows. If the site's keys cannot be read, it is `503`.
 - **Known limits.** A site that takes an action off its list after it proposed it can work out that the owner approved, because v0.1, 8.1 has the kit read that list just before it sends the call. And a site can learn that a visitor owns an address, or does not, if the visitor goes back to it: the kit shows a page of its own first, "This agent cannot be connected from your account", so that no site can try addresses unseen.
+- **Kinds of record new in this version**, if your store handles each kind apart: `same` (what was asked for before, kept as long as the action), `sent`, `hold-used` and `case` (with `field`) and `task-of` (the messages of each connection). `eraseOwner` deletes them.
 - After `eraseOwner`, a notice that has not been delivered is still tried for up to a day, and then deleted.
 
 ### A claim file
@@ -1393,6 +1414,62 @@ Send the key as `Authorization: Bearer ...`, and bodies as JSON.
 - `api.keys.remove(ownerId, name)` works at once.
 
 [A whole example](https://github.com/alanlapid/xagentconnect/tree/main/examples/multi-agent): an orchestrator with three agents, parked work and a message to another person's agent.
+
+## Agents that ask (proposal 0005, experimental)
+
+From `0.1.0-preview.7`. Off unless you pass `starts`. It works only on connections made under 0.2. An agent of the owner (an assistant, a coordinator, a tool of your MCP server) asks for an action. The owner gets a link, sees the exact call and approves it with the passkey, or not. **Assume that the agent asks on behalf of an attacker**: it reads pages and mail that others wrote.
+
+You write the catalogue, after reading the definition of each action. Do not put payments in it.
+
+```
+import { createProvider, toolHash } from "xagentconnect-provider-kit";
+
+// Once, by hand: read the tool that the site serves, and note its hash. If the site changes a word of it, the entry is gone until you look again.
+const [tool] = await provider.actions.tools(ownerId, connectionId); console.log(tool, toolHash(tool));
+
+createProvider({ ...options, starts: { catalogue: [{
+  site: "https://shop.example/.well-known/agent-client/client.json", name: "The shop", tool: "book_table", hash: "…", label: "Book a table",
+  values: { people: { label: "How many", type: "integer", min: 1, max: 8, to: "party_size" },
+            meal: { label: "Which meal", type: "choice", choices: { lunch: "LUNCH", dinner: "DINNER" } } },
+  fixed: { source: "agent" } }] } });
+```
+
+`type` is `choice`, `integer`, `number` (with `decimals`) or `boolean`. There is no text, on purpose. An action that needs one has no entry. **Keep numbers in a narrow range**: an agent that was tricked can hide a little information in a wide one, and the person sees only a number.
+
+| `provider.starts`                                                                                              |                                                                                                                                                                                                        |
+|----------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `connect({ ownerId, name, days, perDay, key })`                                                                | `{ agentId, key }`: the secret, shown once. With `key`, a public JWK, the agent signs its requests instead (`signed(jws)`). `name` is what the approval screen shows: let the owner give or confirm it |
+| `catalogue({ ownerId, agentId })`                                                                              | what it may ask for now, in your words                                                                                                                                                                 |
+| `request({ ownerId, agentId, action_ref, values, request_id })`                                                | `{ id, status, url }`, or `{ refused }` with a word of a closed list. Hand `url` to the owner                                                                                                          |
+| `status({ ownerId, agentId, id })`                                                                             | `pending`, `not_approved`, `approved`, `answered`, `answered_with_error`, `not_run` or `unknown`                                                                                                       |
+| `delegate({ ownerId, agentId, actions, perDay, hours })`, `endHelper(…)`                                       | a helper, with a part of the actions and of the day's number                                                                                                                                           |
+| `readsSiteText(ownerId, agentId)`                                                                              | ask before you give this agent the text of a site. `false`: it must not get it. `true`: it may, and can never ask for actions                                                                          |
+| `stop(ownerId, { agentId, connectionId })`, `disconnect(ownerId, agentId)`, `list`, `records`, `byKey(secret)` |                                                                                                                                                                                                        |
+
+- **You say who asks.** `ownerId` and `agentId` come from your own authentication, or from `byKey`, never from the model.
+- The owner turns an agent on at `/connections/starts`, for one site, with the passkey. No function does it.
+- **Tell your model what `unknown` means**: it may have been done, so do not ask again and send the person to the site. The kit refuses the same action and values anyway.
+- Limits: 3 waiting for each site, 5 for each person, 10 a day, a pause after 3 in a row that were not approved. With `field`, an action that the site holds is refused with `held`, and one that ran out of time during a hold does not count for the pause, nor takes a place while it is held. An action that the site changed does not count either. `starts.limits` only lowers them. An agent and its helpers count together.
+- Events carry `from: "agent"`. The one of type `proposal` leaves at most once in an hour, with `more: true` when it stands for several.
+- Over HTTP, on the [local API](#a-local-api), with the secret as `Bearer`: `GET /v1/catalogue`, `POST /v1/requests`, `GET /v1/requests/{id}`, `POST /v1/helpers`, `POST /v1/helpers/{id}/end`.
+
+## Addresses are given out once
+
+Whoever held an address first is its only holder ([proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 6). From `0.1.0-preview.7`, and from the day that you announce 0.2, the kit applies it: an address of your domains that belonged to another `ownerId` is answered as one that does not exist. `eraseOwner` deletes the person's data and keeps the mark, which names nobody.
+
+- `ownerId` must stay the same for a person for as long as the account exists.
+- **Before you turn 0.2 on**, call `provider.addresses.reserve([...])` with the addresses that you have deleted.
+- In your sign-up, `await provider.addresses.claim(ownerId, handle)` before you create the agent: `false` means taken. Say "taken", and not why. `free(handle)` only looks.
+- Call `eraseOwner` **before** you delete the account from your own tables: the kit reads the addresses from `agents.ofOwner`.
+- For a person's own domain that has a new owner, call `addresses.newHolder(ownerId, handle)` after a new proof of control. Nothing passes over.
+
+## Closing your service
+
+1.  `provider.closing.announce({ at, owners })`, with a date at least 30 days away. From then on no new connection starts, the person's page says it and offers the download, and each owner gets the event `closing`. Write to them yourself too.
+2.  People download their data at `/connections/export`, with the passkey. `provider.exportOwner(ownerId)` gives you the same object. It has the messages with what the site signed and asked for, the standing permissions with the passkey's signature, the instructions and the actions. Each site has room for its last 5,000 messages; what did not fit is named in `not_complete`. With `field` it has the holds that are on or ended in the last 30 days, with the signed notice, the key to check it, the number of the case and the address to object: that works at the site without you. It holds texts of sites: for the person, never for an agent.
+3.  On the date, `provider.closing.end(ownerId)` for each owner. With `revocationNotices` each site is told and answers what it stopped.
+4.  Keep `tick()` running for a day more. The notices are repeated until each site confirms.
+5.  **Keep the domain.** Whoever has it next can publish keys under your name. Keep `/jwks.json` up while anybody may want to check a record.
 
 ## Standing replies (proposal 0002, experimental)
 
@@ -6082,6 +6159,8 @@ Where your provider is decides how it reaches that website:
 
 Use `localhost` and not `127.0.0.1` in `--map`: passkeys need a name.
 
+**A deleted address.** `--retired-handle old@your-provider.example` names one whose account you deleted. It must be answered as one that never was ([proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 6): anything else is a `FAIL` for a provider that lists 0.2, and a warning for one that does not. The checker cannot know your deleted addresses, so without the option it says nothing about them.
+
 A test connection that you already have can be used too, and tests less: `--connection conn.json` with `{"inbox": "...", "accessToken": "..."}`, or `XAC_ACCESS_TOKEN` with `--inbox`. The token is sent only when the inbox URL found is exactly the one you gave and its resource metadata matches. Take that URL from your own provider, not from the output of a check. The local shop of the [demo](https://xagentconnect.com/examples/demo/README.md) writes such a file.
 
 ## Site
@@ -6110,6 +6189,16 @@ The call is then repeated, to see the stored result. A site that keeps answering
 
 `vectors/handles.json` holds test vectors for handle normalization (3.2). Run your own function over them.
 
+## A reader of cases
+
+If you write an arbiter, or anything else that reads the file about a case ([proposal 0010](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0010-field-rules-and-holds.md), section 8.2, a draft for v0.2), run the vectors against it, in any language:
+
+```
+node conformance/case-vectors.mjs -- python3 my-reader.py
+```
+
+Your program starts once for each case, reads it as JSON from standard input and writes its answer as JSON. The members are in the [README of the vectors](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/vectors/README.md). It is not told what is expected.
+
 ## The result
 
 | Verdict       | Exit status | Meaning                                                                                                                                                                                                                     |
@@ -6136,7 +6225,7 @@ node conformance/xac-check.mjs --provider your-provider.example \
 {
   "report": "xagentconnect-conformance",
   "reportVersion": 1,
-  "tool": { "name": "xac-check", "version": "0.7.0" },
+  "tool": { "name": "xac-check", "version": "0.8.0" },
   "specification": "0.1",
   "kind": "provider",
   "target": "you@your-provider.example",
@@ -6158,6 +6247,7 @@ node conformance/xac-check.mjs --provider your-provider.example \
 - **Decide by `verdict`, `environment` and `missing`.** `environment` is `local` as soon as one `--map` was used: such a report says nothing about the public service.
 - `missing` holds `published`, `handle`, `connection`, one of its steps (`connection.codes`, `connection.tokens`, `connection.reply`, `connection.notice`, `connection.reconnect`, `connection.public`), `actions`, `actions.repeat` (the stored result of a repeated call was not seen) or `rate-limited` (the site kept answering `429`).
 - Checks `0007/…` run only for a site that names a playbook (a draft for v0.2). They look at the shape of the document, not at every rule of the proposal. The two `0007/…` checks of a provider run only with `--profile-version 0.2`.
+- Checks `0010/…` run only for a site that names a rules file (a draft for v0.2). They read the file, its earlier versions and whether the page of appeals answers without a connection. No hold is provoked and no appeal is sent. A decision about a case that does not exist, signed by nobody known, must get `400` with `invalid_request` at the `appeal_url` of a site and at the `agent_decisions_url` of a provider; the list of retired keys, if there is one, is read; and the arbiter of the rules may not have a key of the site. `0010/…` and `0011/…` of a provider look at `agent_contact` and `agent_message_proofs_supported` if it names them; with `--profile-version 0.2`, four wrong message proofs must each get `-32602`.
 - Checks `0009/…` and `0003/…` of a site read `agent_events_url` and `agent_events_accepted`, if it names them. No event is sent.
 - `profileVersion`, only with `--connect`, is the version of the connection that was made. `specification` stays `0.1`: a run with 0.2 also checks what v0.1 asks, plus what is named above, and says nothing else about the drafts.
 - `id` is the stable name of a check. `checks.json` lists those of a complete provider run; `name` and `detail` are for people. `"error": "unreachable"` marks a check that the network stopped.
@@ -6424,13 +6514,80 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - Provider kit: `standing.version` takes only `"0.2"`.
 - Checker 0.7.0: a provider run fails if a connection of 0.1 applies 0007, or if a version is not written `major.minor`; one listed twice is a warning. On a connection of 0.2 it asks for the version in the ID token. `--profile-version 0.2` connects with the draft. For a site it reads `agent_events_url` and `agent_events_accepted`. A provider run now sends four messages.
 
+## A complete operator (optional, draft)
+
+- Provider kit 0.1.0-preview.7 and checker 0.8.0. They have what this section says, and proposals 0010 and 0011 with what the reviews below found.
+- **An address is given out once** (proposal 0013, section 6): a rule for every provider that announces 0.2. The provider kit applies it by itself from then on. Use `provider.addresses.reserve([...])` for the addresses that you deleted before, and `claim` or `free` in your sign-up. **If you gave a deleted address to somebody else, the kit serves it for whoever has it when you turn 0.2 on**, and for nobody after.
+- Proposal 0005 in the provider kit, option `starts`: an agent of the owner asks for an action of a catalogue that you write, with closed values, and gets a link and a state. The link approves nothing. `unknown` is never told as a "no", and the same is not asked for twice after it. Helpers have less than their agent, one level, and end with it. The proposal has a new state, `not_run`.
+- Provider kit: the end of an operator (`provider.closing`), with 30 days of notice, no new connections meanwhile, and a notice to each site. `provider.exportOwner(ownerId)`, and a page to download it with the passkey. `recordDays` keeps approved actions and their receipts for longer than 30 days, and `provider.actions.receipts(ownerId)` lists what each site signed.
+- Provider kit: a piece of work that two ticks found at the same moment could run twice, so an event could arrive twice. It runs once.
+- The holds of 0010 and the requests of 0005 work together: an action that a site holds is refused to an agent and its helpers with `held`, and a request that ran out of time during a hold does not pause the agent. The export has the holds, with what was signed and the keys, so a person can object at the site after the provider closed.
+- Website kit: when an account connects an address that it knew with another agent behind, the person is told on a page, and `addressChanged: true` comes in `onConnected` and `connection(account)`. Other accounts are not told.
+- Checker: `--retired-handle` looks at an address that you deleted.
+
 ## New proposals (drafts for v0.2, open for comments)
 
-- [0010](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0010-field-rules-and-holds.md): a site publishes its rules, holds a part of a connection with a signed reason and an end, never what lets a person leave, and can be answered back. Text, schemas and vectors.
-- [0011](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0011-signed-site-messages.md): a site signs the messages it sends, so that what it proposed can be shown later. Required only where both sides list it. Text, schema and vectors.
+- [0010](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0010-field-rules-and-holds.md): a site publishes its rules, holds a part of a connection with a signed reason and an end, never what lets a person leave, and can be answered back. Both starter kits have it behind `experimental.field`, off by default: rules by version and hash, signed holds that end by themselves, actions that no rule stops, a page of appeals that needs no connection, and answers given only by a signed-in person. The provider kit stops offering an action only for a notice that follows the published rules, and tells the site nothing. With a demo, `examples/fair-field`. Building it changed the text: all the facts of a new hold are new, a case keeps its start, a notice that breaks the rules blocks nothing, and an appeal has a code.
+- [0011](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0011-signed-site-messages.md): a site signs the messages it sends, so that what it proposed can be shown later. Required for a move only where both sides list it, on 0.2. Both starter kits have it behind `experimental.messageProofs`, off by default.
 - [0012](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0012-door-without-button.md): a public file by which a person's agent finds the page with the button. The website kit publishes it at `/.well-known/agent-client/door.json`, off by default.
 - 0004, section 6.1: a key that no longer signs is never left among those that do. A site can publish it apart (`agent_retired_keys_url`), for whoever checks an old receipt. The website kit has the option `retiredKeys`, and `xac-claim` reads it.
+- The checker reads a published rules file, asks whether its page of appeals answers without a connection, and with `--profile-version 0.2` sends four wrong message proofs to a provider that lists them.
 - 0005 and 0010 say who signs and who answers, and keep types of their own for what somebody signs for another.
+
+## Found by a fourth review of the arbiter
+
+- A side can give the very file that is there again, also after the decision. The test arbiter refused it if the site's notice ended later than that of the person.
+- Proposal 0010, sections 8.2 and 9, promised too much: after the site changes its key, the hold can never be upheld **on the notice that the person has**. Another one that the site signs with the new key is judged by itself. Whoever decides now reads what the provider found about the notice that is set aside.
+- The example says that the number of cases of the test arbiter has no limit.
+
+## Found by a third review of the arbiter
+
+- **A side could change a case at the arbiter by publishing something else afterwards**: with another key under the same `kid`, a site took out the file of the person and got its hold upheld (0010, section 8.2, and the test arbiter). What is checked when a file comes in now stays as it was found, with the keys and the rules of that moment. **An arbiter written from the text before this has to change.** `readCase` takes that with each file.
+- Another key under the same `kid`, or an end of the rules that the site writes afterwards, no longer keeps the person out. The hold can then only be lifted, and whoever decides reads why. For the first the provider has to sign that it had checked the notice.
+- A site can no longer keep a case for longer, or make it grow, with one notice after another. A decision is not kept after its own `until`, and nobody gets an opposite one because of that.
+- Whoever decides on a notice that nobody can check is told to ask the site first. The limits that stay are in section 9: a false notice with a real `case_id`, and a site whose addresses answer `403` or `500`.
+- A test of the export waited for a fixed time, and failed at times on Postgres. It waits for the result now.
+
+## Found by a second review of the case and the arbiter
+
+- **A site could shut the person out of the arbiter by coming first** with another notice of the same case (0010, section 8.2, and the test arbiter). The text now has one rule: each side speaks for itself. No file takes out one of the other side, keeps it out or makes it go sooner. Two notices that the site signed are both kept, and count against it. A case with a decision is not replaced. **An arbiter written from the text before this has to change.**
+- A site that takes away its key and also the rules that the notice names no longer keeps the person out, as long as its newest rules file names the arbiter. The hold can then only be lifted.
+- `jti`, `kid` and what is signed inside a file have a closed form, so no words fit in them. The website kit refuses to start with `field` and a `kid` that does not fit.
+- A call without its token counts for the time of a rule only if the provider found that the notice holds.
+- An arbiter with a key of the site is found also if base64url writes that key in another way, and at the provider also if it is one that the site lists as retired.
+- 8 more vectors, 60 in all, and the limits that stay are in section 9.
+
+## Found by three reviews of the case and the arbiter
+
+- **The hash of a call could be used to guess its arguments.** With `experimental.field`, the provider kit puts a random value for each approval in `_meta` (`com.xagentconnect/nonce`). It is optional, and v0.1 already lets a site ignore it. Vectors and proposal 0010, section 5.2.
+- A case file is read as the arbiter will read it before anybody gets it, and is refused with the reason if it would not be read. Notices, decisions and case files have closed forms, so no text can be hidden in them, and the references to records of a site are opaque.
+- What an arbiter may uphold is stricter: each counted call has to be named, signed by the provider and inside the time that the rule counts. An arbiter that shares a key with a side does not count.
+- Decisions: one that is signed again with the same outcome is accepted and changes nothing, and none lengthens a hold. Pieces and cases are deleted on time, also when nobody asks, and the website kit has `field.erase(account)`.
+- Checker: the lists of retired keys, the address for decisions, an arbiter with a key of the site, and `conformance/case-vectors.mjs`, which runs the 52 cases against a reader in any language.
+
+## Found by three more reviews, of the holds and of the agents that ask
+
+- **0010, provider kit.** A notice that counts calls (`rate`, `repeat`) has to name calls that this provider sent, and no more than it sent. A new version of the rules counts 7 days after the provider first saw it, and one that was replaced stops counting. Bad notices do not make the kit forget what was used. The arbiter's decision counts before the site's. A list of tools asked for before a hold no longer ends it. The person sees the addresses of the rules file. What a hold stops takes no place from asking to cancel. A slow site gets 15 seconds for its rules.
+- **0010, website kit.** A hold that ended can be objected to for 30 days, five people can object to a case, and who confirmed a hold cannot answer. Old versions of the rules no longer stop the kit from starting after 90 days. An action keeps its turn for up to 15 minutes. The record of a connection holds only what a rule counts.
+- **0005, provider kit.** An outcome that is `unknown` is found again however many actions came after, and only one that was done later ends it. What the person did meanwhile is looked at when a request is opened and approved. Helpers end with the permission and do not come back. A site that changes its action does not pause an agent.
+- A provider no longer refuses a rules file for a sentence such as "Node.js courses". The website kit does not start with such a sentence, and says which rule to write in other words. The checker warns.
+- 0011: the page of an unsigned message says so if that site promised to sign.
+- The export has signed messages, moves, standing permissions and instructions, and one site cannot push out the messages of another.
+- The kit download has the website kit, and its own tests pass where it is unpacked. CI checks that, and runs both kits on Postgres.
+
+## A case that somebody else can read (proposal 0010, a draft)
+
+- **0010, sections 7.2, 8.1 and 8.2.** Each side can give the arbiter one signed file, `agent-case-file+jwt`, with the notice, the decisions and the hashes of what the notice counts. The reader works out what each piece shows: something signed by the other side, one side's word, or an indication. Only the first is of use outside the connection. An arbiter cannot uphold a count of calls that the provider did not sign. With a schema and 28 cases as vectors.
+- A decision can have `until`, its end, and `decided_by`. With any value but `person` it counts for nothing. One without either, from the draft before, is still read. Decisions that are opposed are kept and shown to whoever has the case, the one that lifts ends the hold, and no list of them is public.
+- An arbiter brings its decision to the `appeal_url` of the site and to `agent_decisions_url` of the provider (new, and only with `experimental.field`). A site can say what its arbiter could gain, in `interest`.
+- Provider kit: a page where the owner makes the file with the passkey, and `agent_retired_keys_url`, with the keys retired by `retire`. New kind of record, `case`.
+- Website kit: `agents.field.file`, `onDecision`, and `opposed`. It keeps the signed token of each call that a rule counts, for as long as it counts. New kind of record, `piece`.
+- `examples/fair-field/case.mjs`: a hold that goes to an arbiter for tests, from the notice to the decision.
+
+## Found by a second review of the holds
+
+- **Provider kit.** A site that never answers has at most five places among the pieces of work of a server, however many connections it has, so it holds up nobody else. Calls that a site says it counted before there was a connection are taken for what they are, and calls from a time that is not on record hold nothing: the notice is shown as one that could not be checked. That is also what happens right after an update, in place of calling an honest site a liar. The two minutes for the difference between clocks no longer widen the window of a rule.
+- Provider kit: `provider.connections.keepMarks(ownerId)`, which you call for each person when you update, also notes which messages each connection has. Without it, another site can push messages from before the update out of an export, for 44 days.
 
 ## Found by three reviews, and corrected in both kits
 

@@ -46,6 +46,8 @@ Where your provider is decides how it reaches that website:
 
 Use `localhost` and not `127.0.0.1` in `--map`: passkeys need a name.
 
+**A deleted address.** `--retired-handle old@your-provider.example` names one whose account you deleted. It must be answered as one that never was ([proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 6): anything else is a `FAIL` for a provider that lists 0.2, and a warning for one that does not. The checker cannot know your deleted addresses, so without the option it says nothing about them.
+
 A test connection that you already have can be used too, and tests less: `--connection conn.json` with `{"inbox": "...", "accessToken": "..."}`, or `XAC_ACCESS_TOKEN` with `--inbox`. The token is sent only when the inbox URL found is exactly the one you gave and its resource metadata matches. Take that URL from your own provider, not from the output of a check. The local shop of the [demo](https://xagentconnect.com/examples/demo/README.md) writes such a file.
 
 ## Site
@@ -74,6 +76,16 @@ The call is then repeated, to see the stored result. A site that keeps answering
 
 `vectors/handles.json` holds test vectors for handle normalization (3.2). Run your own function over them.
 
+## A reader of cases
+
+If you write an arbiter, or anything else that reads the file about a case ([proposal 0010](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0010-field-rules-and-holds.md), section 8.2, a draft for v0.2), run the vectors against it, in any language:
+
+```
+node conformance/case-vectors.mjs -- python3 my-reader.py
+```
+
+Your program starts once for each case, reads it as JSON from standard input and writes its answer as JSON. The members are in the [README of the vectors](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/vectors/README.md). It is not told what is expected.
+
 ## The result
 
 | Verdict       | Exit status | Meaning                                                                                                                                                                                                                     |
@@ -100,7 +112,7 @@ node conformance/xac-check.mjs --provider your-provider.example \
 {
   "report": "xagentconnect-conformance",
   "reportVersion": 1,
-  "tool": { "name": "xac-check", "version": "0.7.0" },
+  "tool": { "name": "xac-check", "version": "0.8.0" },
   "specification": "0.1",
   "kind": "provider",
   "target": "you@your-provider.example",
@@ -122,6 +134,7 @@ node conformance/xac-check.mjs --provider your-provider.example \
 - **Decide by `verdict`, `environment` and `missing`.** `environment` is `local` as soon as one `--map` was used: such a report says nothing about the public service.
 - `missing` holds `published`, `handle`, `connection`, one of its steps (`connection.codes`, `connection.tokens`, `connection.reply`, `connection.notice`, `connection.reconnect`, `connection.public`), `actions`, `actions.repeat` (the stored result of a repeated call was not seen) or `rate-limited` (the site kept answering `429`).
 - Checks `0007/…` run only for a site that names a playbook (a draft for v0.2). They look at the shape of the document, not at every rule of the proposal. The two `0007/…` checks of a provider run only with `--profile-version 0.2`.
+- Checks `0010/…` run only for a site that names a rules file (a draft for v0.2). They read the file, its earlier versions and whether the page of appeals answers without a connection. No hold is provoked and no appeal is sent. A decision about a case that does not exist, signed by nobody known, must get `400` with `invalid_request` at the `appeal_url` of a site and at the `agent_decisions_url` of a provider; the list of retired keys, if there is one, is read; and the arbiter of the rules may not have a key of the site. `0010/…` and `0011/…` of a provider look at `agent_contact` and `agent_message_proofs_supported` if it names them; with `--profile-version 0.2`, four wrong message proofs must each get `-32602`.
 - Checks `0009/…` and `0003/…` of a site read `agent_events_url` and `agent_events_accepted`, if it names them. No event is sent.
 - `profileVersion`, only with `--connect`, is the version of the connection that was made. `specification` stays `0.1`: a run with 0.2 also checks what v0.1 asks, plus what is named above, and says nothing else about the drafts.
 - `id` is the stable name of a check. `checks.json` lists those of a complete provider run; `name` and `detail` are for people. `"error": "unreachable"` marks a check that the network stopped.
