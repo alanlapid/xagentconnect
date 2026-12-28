@@ -22,7 +22,8 @@ export function createConnections({ store, now, agents, emit, ending, mark }) {
     for (let n = 0; n < 10; n++) {
       const held = await get(id), before = held && live(held.value) && held.value.ownerId === grant.ownerId ? held.value : null;
       // A live connection hands its messages over to the new grant. One that ended, or that was another person's, does not.
-      const value = { ...grant, since: now(), thread: before?.thread ?? random(16) };
+      const again = held && held.value.ownerId === grant.ownerId && held.value.sub === grant.sub;
+      const value = { ...grant, since: now(), first: again ? held.value.first ?? held.value.since : now(), thread: before?.thread ?? random(16) };
       if (held ? await store.replace("connection", id, held.version, value, options(value)) : await store.create("connection", id, value, options(value))) {
         // Each grant has a task of its own, so that one of an earlier grant that ends late cannot take this one away.
         if (value.act) { if (held) await store.take("job", `tools:${id}:${held.value.grantId}`); await store.create("job", `tools:${id}:${value.grantId}`, { type: "tools", connection: id, grantId: value.grantId, attempt: 1 }, { at: now() + 1000 }); }

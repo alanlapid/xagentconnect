@@ -178,6 +178,8 @@ This is for a provider that already had connections when it took the version tha
 for (const ownerId of everyOwner) await provider.connections.keepMarks(ownerId);
 ```
 
+The same call notes which messages each connection has, so that no other site can push them out of [the export](#the-end-of-an-operator). Without it, that protects only messages that came after the update; those from before are gone 44 days later.
+
 **What it cannot cover:** connections that ended more than 30 days before the call, and people you erased with the earlier kit. Nothing is left that says whose they were, so if their agent id passes to somebody else, sites take the new person for the one before. Only the rule above protects them: never give an `id` to somebody else.
 
 ## Drafts for v0.2
@@ -217,7 +219,7 @@ createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revo
   - Use `allowTool` to refuse actions, such as payments: the kit cannot recognise them, nor advertising, nor a question for a secret under a harmless label.
 - With `field`, holds are shown under `/connections/holds` and on the page of each action, and `provider.holds.list(ownerId)` gives them to your screens.
   - **Only a notice that follows the site's own published rules stops an action here.** One that breaks them, does not verify or cannot be checked now is explained, and the owner can still approve. What a person needs to leave is always offered.
-  - The kit remembers each call that it sent, by the hash of its body, for 60 days, and compares it with what a site counts. A new version of a site's rules counts 7 days after the kit first saw it. **It cannot check what a site says is open (`quantity`) or what a person of it saw (`conduct`)**, nor whether a site shows other rules to other providers.
+  - The kit remembers each call that it sent, by the hash of its body, for 60 days, and compares it with what a site counts. Calls from before that, or from before you had this version, it cannot compare: such a notice is shown as not checked, and stops nothing. A new version of a site's rules counts 7 days after the kit first saw it. **It cannot check what a site says is open (`quantity`) or what a person of it saw (`conduct`)**, nor whether a site shows other rules to other providers.
   - An action that is held answers `409` to whoever tries to propose or approve it. The site is told nothing.
   - Your timer matters: `tick()` reads the rules daily, and the list of tools hourly while a hold lasts, so that one lifted early ends soon.
   - `contact`, a list of 1 to 3 `mailto:` or `https:` addresses that a person of yours reads, is published as `agent_contact`. Sites may write there about your service as a whole.

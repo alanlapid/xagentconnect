@@ -39,13 +39,18 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 ### Found by three more reviews, of the holds and of the agents that ask
 
-- **0010, provider kit.** A notice that counts calls (`rate`, `repeat`) has to name calls that this provider sent, and no more than it sent. A new version of the rules counts 7 days after the provider first saw it, and one that was replaced stops counting. Bad notices do not make the kit forget what was used. The arbiter's decision counts before the site's. A list of tools asked for before a hold no longer ends it. The person sees the addresses of the rules file. What a hold stops takes no place from asking to cancel. A slow site holds up nobody else.
+- **0010, provider kit.** A notice that counts calls (`rate`, `repeat`) has to name calls that this provider sent, and no more than it sent. A new version of the rules counts 7 days after the provider first saw it, and one that was replaced stops counting. Bad notices do not make the kit forget what was used. The arbiter's decision counts before the site's. A list of tools asked for before a hold no longer ends it. The person sees the addresses of the rules file. What a hold stops takes no place from asking to cancel. A slow site gets 15 seconds for its rules.
 - **0010, website kit.** A hold that ended can be objected to for 30 days, five people can object to a case, and who confirmed a hold cannot answer. Old versions of the rules no longer stop the kit from starting after 90 days. An action keeps its turn for up to 15 minutes. The record of a connection holds only what a rule counts.
 - **0005, provider kit.** An outcome that is `unknown` is found again however many actions came after, and only one that was done later ends it. What the person did meanwhile is looked at when a request is opened and approved. Helpers end with the permission and do not come back. A site that changes its action does not pause an agent.
-- A sentence such as "Node.js courses" no longer voids a rules file. The website kit and the checker warn about names in it.
+- A provider no longer refuses a rules file for a sentence such as "Node.js courses". The website kit does not start with such a sentence, and says which rule to write in other words. The checker warns.
 - 0011: the page of an unsigned message says so if that site promised to sign.
 - The export has signed messages, moves, standing permissions and instructions, and one site cannot push out the messages of another.
 - The kit download has the website kit, and its own tests pass where it is unpacked. CI checks that, and runs both kits on Postgres.
+
+### Found by a second review of the holds
+
+- **Provider kit.** A site that never answers has at most five places among the pieces of work of a server, however many connections it has, so it holds up nobody else. Calls that a site says it counted before there was a connection are taken for what they are, and calls from a time that is not on record hold nothing: the notice is shown as one that could not be checked. That is also what happens right after an update, in place of calling an honest site a liar. The two minutes for the difference between clocks no longer widen the window of a rule.
+- Provider kit: `provider.connections.keepMarks(ownerId)`, which you call for each person when you update, also notes which messages each connection has. Without it, another site can push messages from before the update out of an export, for 44 days.
 
 ### Found by three reviews, and corrected in both kits
 

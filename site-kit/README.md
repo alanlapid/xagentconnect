@@ -157,7 +157,7 @@ await agents.inform(account, { category: "booking_status", subject: "R-20", text
 
 Off unless you pass `experimental: { field: true }` and `field`. It is a [proposal for v0.2](../proposals/0010-field-rules-and-holds.md) and can still change. It works on connections of either version. You publish the rules that agents have to keep. When one is broken, the kit holds those actions for a while with a signed reason, and the person can object.
 
-Write a draft with `rules`, `exit_tools` and `exit_url`, and make each version with `xac-site-rules https://shop.example draft.json rules/`. Never change a file that it wrote: a change is a new version, and counts 7 days after you publish it. Pass every version; the kit leaves out by itself those that ended more than 90 days ago.
+Write a draft with `rules`, `exit_tools` and `exit_url`, and make each version with `xac-site-rules https://shop.example draft.json rules/`. Never change a file that it wrote: a change is a new version, and counts 7 days after you publish it. Pass every version; the kit leaves out by itself those that ended more than 90 days ago. A rule is for everybody alike, so with a sentence that names a host, an address or a handle the kit **does not start**, and says which rule it is. "Node.js courses" looks like one too: write it in other words. A provider reads such a file all the same.
 
 ```js
 const agents = createSiteKit({ ..., actions, experimental: { field: true }, field: {

@@ -7,8 +7,8 @@ import { COUNTED, DECISION, DELEGATED, HOLD, isHash, isRuleId, KINDS, line, long
 export const MAX_NOTICE = 16 * 1024;
 const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v), text = (v, max = 200) => typeof v === "string" && v !== "" && v.length <= max;
 const time = v => Number.isSafeInteger(v) && v > 0 && v < 1e11, whole = v => Number.isSafeInteger(v) && v >= 0;
-/** SLACK: a call is on its way for a while, and the two clocks differ. */
-const DAY = 24 * 3600, SKEW = 30, NOTICE = 7 * DAY, SLACK = 120;
+/** SLACK: the two clocks differ. WAY: one call can be on its way for longer than another. */
+const DAY = 24 * 3600, SKEW = 30, NOTICE = 7 * DAY, SLACK = 120, WAY = 30;
 
 /** What a notice does against the field's own rules, in the provider's words (section 5.1). */
 export const AGAINST = { version: "it names rules that the site does not publish", rule: "it names a rule that is not there, or one that only refuses a single call", signer: "whoever signed it may not apply that rule", exit: "it stops something that you need to leave", tools: "it stops an action that the rule is not about",
@@ -34,23 +34,33 @@ function wellFormed({ h, c }) {
 /** The hash of the rules that a notice names, and the kid of its key: what has to be read before it can be judged. */
 export const needsOf = jws => { const p = parse(jws); return p && isHash(p.c.rule?.s256) ? { s256: p.c.rule.s256, kid: p.h.kid, delegated: p.h.typ === DELEGATED } : null; };
 
-/** Does what the site counted go against what this provider sent? What somebody opened without an agent (quantity) it cannot know. */
-function notSent(rule, { facts: f, evidence }, { calls, since }) {
-  if (!["rate", "repeat"].includes(rule.kind) || (f.from - SLACK) * 1000 < since) return false;
-  const near = calls.filter(x => rule.tools.includes(x.tool) && x.last >= (f.from - SLACK) * 1000 && x.first <= (f.to + SLACK) * 1000), alike = new Map(); for (const x of near) alike.set(x.mark, (alike.get(x.mark) ?? 0) + 1);
+/** How many of these were under way within one stretch of this length: what a rule with a window counts. */
+const atOnce = (calls, ms) => Math.max(0, ...calls.map(a => calls.filter(b => b.last >= a.last && b.first <= a.last + ms).length));
+/**
+ * What the site counted, against what this provider sent: "calls" if it is not so, "unknown" if this provider cannot tell
+ * any more, or null. What somebody opened without an agent (quantity) it cannot know.
+ */
+function compared(rule, { facts: f, evidence }, { calls, since, began }) {
+  if (!["rate", "repeat"].includes(rule.kind)) return null;
+  if ((f.from + SLACK) * 1000 < began) return "calls"; // there was no connection yet, so there was no call
+  if ((f.from - SLACK) * 1000 < since) return "unknown";
+  const near = calls.filter(x => rule.tools.includes(x.tool) && x.last >= (f.from - SLACK) * 1000 && x.first <= (f.to + SLACK) * 1000);
+  // The difference between two clocks moves all the calls alike. It does not bring them closer to each other, so it adds nothing to the window.
+  const stretch = (rule.window_seconds + Math.min(WAY, rule.window_seconds / 4)) * 1000, alike = rule.kind === "rate" ? [near] : [...new Set(near.map(x => x.mark))].map(m => near.filter(x => x.mark === m));
   const named = evidence.filter(e => e.kind === "call");
-  return (rule.kind === "rate" ? near.length : Math.max(0, ...alike.values())) < f.count || !named.length || named.some(e => !near.some(x => x.id === e.id && x.bodies.includes(e.s256)));
+  return Math.max(0, ...alike.map(l => atOnce(l, stretch))) < f.count || !named.length || named.some(e => !near.some(x => x.id === e.id && x.bodies.includes(e.s256))) ? "calls" : null;
 }
 
 /**
  * { state, why, claims, rule, signer }. state: "shown", and only that one stops anything; "against_the_rules", with why, a key
- * of AGAINST; or "no_valid_reason".
+ * of AGAINST; "unchecked", if it counts calls
+ * from a time that this provider has no record of; or "no_valid_reason".
  * keys: those of the site. rules: { doc, validUntil, absentAt } of the version with the hash that the notice names, or
  * undefined if the site publishes none with it. absentAt: when that version was last seen not to be there, in seconds.
  * changed: it took the place of other rules, so it counts 7 days after that moment and not sooner (section 4).
  * used: the start, in seconds, of a hold that is not among past any more: facts up to then were used.
- * sent: { calls: [{ id, tool, mark, first, last, bodies }], since }, what this provider sent on this connection, in milliseconds;
- * mark is the same for the same call. undefined: it does not know. It is compared with what the site counted.
+ * sent: { calls: [{ id, tool, mark, first, last, bodies }], since, began }, what this provider sent on this connection, in
+ * milliseconds; mark is the same for the same call, since is when the record begins and began when the connection did. undefined: it does not know. It is compared with what the site counted.
  * past: the claims of the other notices of this connection that verified. earlier: those of this same case, as last read.
  */
 export function readNotice(jws, { clientId, issuer, sub, keys, rules, now, past = [], earlier, used = 0, sent }) {
@@ -83,13 +93,13 @@ export function readNotice(jws, { clientId, issuer, sub, keys, rules, now, past 
   if (f.from < from || (rules.validUntil !== undefined && f.to * 1000 > rules.validUntil) || (rules.absentAt !== undefined && f.from < rules.absentAt + (rules.changed ? NOTICE : 0))) return against("before");
   const most = c.scope === "new_connections" ? Math.min(14 * DAY, rule.max_hold_hours * 3600) : longest(rule, { person: c.decided_by === "person", confirmed: c.confirmed }) * 3600;
   if (c.until - c.iat > most) return against("long");
-  if (sent && c.scope === "tools" && notSent(rule, c, sent)) return against("calls");
+  const known = sent && c.scope === "tools" ? compared(rule, c, sent) : null; if (known === "calls") return against("calls");
   // One case keeps its start and its facts. It grows once at most: when a second person confirms it.
   if (earlier && (earlier.iat !== c.iat || !same(earlier.facts, f) || !same(earlier.rule, c.rule) || (c.until > earlier.until && !(c.confirmed && !earlier.confirmed)))) return against("again");
   // Between two cases, all the facts of the later one come after the earlier one began.
   if (f.from <= used) return against("again");
   if (past.some(x => { const [a, b] = x.iat <= c.iat ? [x, c] : [c, x]; return b.facts.from <= a.iat; })) return against("again");
-  return { state: "shown", ...said };
+  return known ? { state: "unchecked" } : { state: "shown", ...said };
 }
 
 /** The claims of a decision about this case, with by: "field" or "arbiter", or null. A decision that does not hold changes nothing (section 7.1). */

@@ -14,6 +14,8 @@ const HOUR = 3600_000, DAY = 24 * HOUR, SOON = 60_000, KEEP = 120 * DAY, VERSION
 const READING = 15_000, EARLIER = 3;
 /** What this provider sent is remembered for longer than a case is. Which facts were used up, for longer than that. */
 const SENT = 60 * DAY, USED = 400 * DAY, MANY = 2000;
+/** An approved action is kept for 30 days at least, and its call may leave until 15 minutes after the approval. */
+const ACTIONS = 29 * DAY, MAX_CALL = 15 * 60_000;
 const date = ms => `${new Date(ms).toISOString().slice(0, 16).replace("T", " ")} UTC`;
 
 export function createField({ path, store, now, issuer, sites, fetch, connections, pages, respond, emit, limit, onError }) {
@@ -101,10 +103,15 @@ export function createField({ path, store, now, issuer, sites, fetch, connection
     }
     throw new Error("the record of a call is changing too often");
   }
-  /** The calls of this connection, and since when this list has all of them. */
-  async function sentOf(id, ownerId) {
-    const rows = await store.list("sent", ownerId, MANY);
-    return { calls: rows.map(r => r.value).filter(v => v.connection === id), since: Math.max(now() - SENT + DAY, rows.length === MANY ? rows.at(-1).value.first : 0) };
+  /**
+   * The calls of this connection, since when this list has all of them, and since when there was a connection. An approved
+   * action that left before the kit kept this list is found in the record of that action, so the list says where it begins.
+   */
+  async function sentOf(id, c) {
+    const rows = await store.list("sent", c.ownerId, MANY), done = await store.list("proposal", c.ownerId, MANY), at = now(), oldest = l => l.length === MANY ? l.at(-1).value : undefined;
+    const calls = rows.map(r => r.value).filter(v => v.connection === id), known = new Set(calls.map(v => v.id)), left = done.map(r => r.value).filter(p => p.connection === id && p.attempts > 0), before = left.filter(p => !known.has(p.approvalId)).map(p => p.approvedAt + MAX_CALL);
+    const first = Math.min(at, ...calls.map(v => v.first)), looked = Math.max(at - ACTIONS, oldest(done)?.at ?? 0); // further back than the actions go, only the list itself can say that it was there
+    return { calls, since: Math.max(at - SENT + DAY, oldest(rows)?.first ?? 0, Math.min(first, looked), ...before), began: Math.min(c.first ?? c.since, first, ...left.map(p => p.approvedAt)) };
   }
   /** The start of the last hold that stopped something here, in seconds. It outlives the cases: the same facts are never used twice. */
   async function lastUsed(id, c) { const v = (await store.get("hold-used", id))?.value; return v?.ownerId === c.ownerId && v.sub === c.sub ? v.iat : 0; }
@@ -153,7 +160,7 @@ export function createField({ path, store, now, issuer, sites, fetch, connection
       let used = Math.max(old?.value?.used ?? 0, ...before_.filter(([, k]) => k.state === "shown" && !young(k)).map(([, k]) => k.claims.iat));
       if (!Object.values(cases).some(k => k.state === "shown")) used = Math.max(used, await lastUsed(id, c));
       for (const jws of notices) {
-        const read = await judge(jws, c, cases, { since, used, calls: () => sent ??= sentOf(id, c.ownerId) }); let named; try { named = decodeJwt(jws).claims.case_id; } catch { /* it names none */ }
+        const read = await judge(jws, c, cases, { since, used, calls: () => sent ??= sentOf(id, c) }); let named; try { named = decodeJwt(jws).claims.case_id; } catch { /* it names none */ }
         // The last list with a hold can arrive when its time has just run out.
         if (read.state === "no_valid_reason" && typeof named === "string" && Object.hasOwn(cases, named) && cases[named].claims?.until * 1000 <= now()) { there.add(named); continue; }
         // What cannot be checked has one place for all: a site does not fill the owner's page with it.

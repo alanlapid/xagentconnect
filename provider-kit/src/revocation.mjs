@@ -86,9 +86,9 @@ export function createRevocations({ store, issuer, now, keys, sites, connections
     return { at: Math.min(now() + Math.max(wait, Math.min(2 ** job.attempt * SECOND, HOUR)), job.endedAt + DAY), attempt: job.attempt + 1 };
   }
   // No group: the notice still leaves after a person is erased, and is gone within a day.
-  const queue = createQueue({ store, kind: "notice", now, step, onError });
+  const queue = createQueue({ store, kind: "notice", now, step, onError, lane: async v => sites.domainOf(v.clientId) });
 
   const list = async ownerId => (await store.list("revocation", ownerId, 50)).map(({ id, value: r }) => ({ id, connectionId: r.connection, host: r.host, handle: r.handle, endedAt: r.endedAt, state: r.state, trying: r.state !== "not_told" && !r.over, actions: r.actions,
     say: `${SAY[r.state]}.${r.cut ? ` It was asked about the latest ${r.actions.length} actions only: check there for earlier ones.` : ""}${r.state !== "not_told" && !r.over && r.triedAt ? ` It is asked again until ${new Date(r.endedAt + DAY).toISOString().slice(0, 16).replace("T", " ")} UTC.` : ""}` }));
-  return { prepare, list, tick: queue.tick };
+  return { prepare, list, tick: queue.tick, pull: queue.pull };
 }

@@ -32,5 +32,5 @@ export function createEvents({ store, now, issuer, path, limit, onEvent, onError
       if (at <= now()) queue.run(id).catch(e => onError(e, "onEvent")); // not waited for: tick() does it if this process stops
     } catch (e) { onError(e, "onEvent"); }
   }
-  return { emit, tick: queue.tick };
+  return { emit, tick: queue.tick, pull: queue.pull };
 }

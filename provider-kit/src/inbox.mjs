@@ -178,6 +178,8 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
     return respond.redirect(`${path}/messages/${id}`);
   }
 
+  /** Messages from before each connection had a list of its own: they get their line, so that the export finds them whoever wrote later. */
+  async function keepLines(ownerId) { for (const { id, value: t } of (await store.list("task", ownerId, 50_000)).reverse()) await store.create("task-of", id, {}, { group: t.connection, expiresAt: taskOptions(t).expiresAt }); }
   const list = async ownerId => Promise.all((await store.list("task", ownerId, 100)).map(async ({ id, value: t }) => ({ id, connectionId: t.connection, host: t.host, at: t.at, open: open(t), replies: (await answered(id, t)).length })));
-  return { rpc, proof, page, review, sendReply, suggest, setDraft, list, mine, answered };
+  return { rpc, proof, page, review, sendReply, suggest, setDraft, list, mine, answered, keepLines };
 }

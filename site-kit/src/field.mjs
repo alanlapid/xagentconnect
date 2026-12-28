@@ -10,6 +10,8 @@ export const RULES_PATH = "/.well-known/agent-client/rules.json", APPEALS_PATH =
 export const versionPath = n => `/.well-known/agent-client/rules-${n}.json`;
 const clientOf = origin => `${origin}/.well-known/agent-client/client.json`;
 
+/** What stops a file at the desk of its author, in words. A provider that reads the same file takes it. */
+const authorProblem = ({ problem, doubt }) => problem ?? (doubt && `${doubt}. Write it in other words: the kit cannot tell a name from what only looks like one`);
 /** The longest that an action keeps its turn, and how many people may object to one hold. */
 const LONG_TURN = 15 * 60_000, OBJECTIONS = 5;
 /**
@@ -18,7 +20,7 @@ const LONG_TURN = 15 * 60_000, OBJECTIONS = 5;
  */
 function versionsOf(texts, origin, now) {
   if (!Array.isArray(texts) || !texts.length || !texts.every(t => typeof t === "string")) throw new Error("rules is a list with the exact text of each version of your rules file");
-  const given = texts.map(text => { const { doc, doubt, problem = doubt } = readRules(text, clientOf(origin)); if (problem) throw new Error(problem); return { text, doc, s256: sha256(text) }; }).sort((a, b) => a.doc.rules_version - b.doc.rules_version);
+  const given = texts.map(text => { const read = readRules(text, clientOf(origin)), problem = authorProblem(read), { doc } = read; if (problem) throw new Error(problem); return { text, doc, s256: sha256(text) }; }).sort((a, b) => a.doc.rules_version - b.doc.rules_version);
   if (new Set(given.map(v => v.doc.rules_version)).size !== given.length) throw new Error("two files have one rules_version. A changed file is a new version");
   const newest = given.at(-1).doc, listed = newest.earlier ?? [], all = given.filter((v, i) => i === given.length - 1 || listed.some(e => e.rules_version === v.doc.rules_version) || Date.parse(given[i + 1].doc.valid_from) > now - LISTED);
   if (newest.rules_version > 1 && !newest.earlier) throw new Error("from the second version on, earlier lists the versions before it");
@@ -70,7 +72,7 @@ export function rulesFile({ origin, draft, earlier = [], now = Date.now() }) {
   if (last && Date.parse(from) < Date.parse(last.valid_from)) throw new Error("valid_from: not before that of the version before it");
   const past = before.map((v, i) => ({ rules_version: v.doc.rules_version, s256: v.s256, url: origin + versionPath(v.doc.rules_version), valid_until: before[i + 1]?.doc.valid_from ?? from })).filter(e => Date.parse(e.valid_until) > now - LISTED);
   const text = `${JSON.stringify({ rules_version: (last?.rules_version ?? 0) + 1, client_id: clientOf(origin), ...draft, valid_from: from, appeal_url: origin + APPEALS_PATH, ...(last ? { earlier: past } : {}) }, null, 2)}\n`;
-  const { doubt, problem = doubt } = readRules(text, clientOf(origin)); if (problem) throw new Error(problem);
+  const problem = authorProblem(readRules(text, clientOf(origin))); if (problem) throw new Error(problem);
   return text;
 }
 

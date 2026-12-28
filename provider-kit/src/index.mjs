@@ -347,9 +347,9 @@ export function createProvider(options) {
     notify: emit,
     /** For a server that keeps running: does the pending work every second. Answers a function that stops it. */
     start({ every = 1000 } = {}) {
-      const timers = [actions.tick, events.tick, revocations.tick, ...(standing ? [standing.tick] : []), ...(bell ? [bell.tick] : [])].map(tick => {
-        // A few at a time: a piece of work has a lease, so nobody does it twice, and one slow site does not make the others wait.
-        let busy = 0; const t = setInterval(async () => { if (busy >= 4) return; busy++; try { await tick(); } catch (e) { onError(e, "tick"); } finally { busy--; } }, every); t.unref?.(); return t; });
+      // The next look does not wait for the work of the one before: a slow site does not make the others wait (queue.mjs).
+      const timers = [actions.pull, events.pull, revocations.pull, ...(standing ? [standing.tick] : []), ...(bell ? [bell.pull] : [])].map(look => {
+        let looking = false; const t = setInterval(async () => { if (looking) return; looking = true; try { await look(); } catch (e) { onError(e, "tick"); } finally { looking = false; } }, every); t.unref?.(); return t; });
       return () => timers.forEach(clearInterval);
     },
     connections: {
@@ -359,8 +359,8 @@ export function createProvider(options) {
       ended: revocations.list,
       /** When a handle is given up or changes, or an agent is deleted: every connection made under it ends (6.5). */
       endAll: async ownerId => { await connections.endAll(ownerId, "owner"); },
-      /** Once for each owner when you update from a kit that kept no marks (README.md, "agents"): notes whose the identifiers of their connections are, also of those that ended in the last 30 days. */
-      keepMarks: async ownerId => { for (const { value: c } of await store.list("connection", ownerId, 10_000)) await subjects.keep(c.agentId, c.clientId, ownerId); },
+      /** Once for each owner when you update from a kit that kept no marks (README.md, "agents"): notes whose the identifiers of their connections are, also of those that ended in the last 30 days, and which messages each connection has. */
+      keepMarks: async ownerId => { for (const { value: c } of await store.list("connection", ownerId, 10_000)) await subjects.keep(c.agentId, c.clientId, ownerId); await inbox.keepLines(ownerId); },
     },
     messages: {
       /** Identifiers, dates and states. No text of a site, except its host, which the site chose. */

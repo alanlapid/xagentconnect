@@ -455,7 +455,9 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     catch { return { at: now() + (job.attempt < 7 ? 2 ** job.attempt * SECOND : DAY), attempt: job.attempt + 1 }; }
   }
 
-  const jobs = createQueue({ store, kind: "job", now, onError, step: job => job.type === "call" ? stepCall(job.proposal).then(at => at === undefined ? undefined : { at }) : job.type === "site" ? stepSite(job) : stepTools(job) });
+  /** The site that a piece of work waits for, by its registrable domain: other names of it are the same party. */
+  const siteOf = async job => { const id = job.connection ?? (await store.get("proposal", job.proposal))?.value.connection; return id && (await connections.get(id))?.value.domain; };
+  const jobs = createQueue({ store, kind: "job", now, onError, lane: siteOf, step: job => job.type === "call" ? stepCall(job.proposal).then(at => at === undefined ? undefined : { at }) : job.type === "site" ? stepSite(job) : stepTools(job) });
 
   /** One that is not over is looked at first: its time may have run out, or its connection may have been replaced. */
   const summary = (id, p) => ({ id, connectionId: p.connection, host: p.host, tool: p.tool, status: p.status, say: say(p), at: p.at, by: p.by, ...(p.site ? { from: "site" } : p.start ? { from: "agent", startedBy: p.start.name } : {}), deadline: deadlineOf(p), url: urlOf(id) });
@@ -470,5 +472,5 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
   const startedPending = async ownerId => (await store.list("proposal", ownerId, 500)).filter(p => p.value.start && p.value.status === "pending").map(p => p.id);
   /** What each site signed about the approved actions, or that it signed nothing: identifiers and closed values. */
   const receipts = async ownerId => (await store.list("proposal", ownerId, 500)).filter(p => p.value.approvalId && p.value.receipt).map(({ id, value: p }) => ({ proposalId: id, approvalId: p.approvalId, host: p.host, at: p.approvedAt, status: p.status, receipt: p.receipt.state, ...(p.receipt.status ? { says: p.receipt.status } : {}), url: urlOf(id) }));
-  return { create, fit, noRoom, before, current, startedPending, receipts, recordOf, siteMoves, siteAsked, stopSite, propose, page, decide, tick: jobs.tick, list, get, tools, record, approvalsOf };
+  return { create, fit, noRoom, before, current, startedPending, receipts, recordOf, siteMoves, siteAsked, stopSite, propose, page, decide, tick: jobs.tick, pull: jobs.pull, list, get, tools, record, approvalsOf };
 }

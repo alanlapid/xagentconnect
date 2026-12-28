@@ -32,7 +32,7 @@ export function createBell({ store, issuer, now, keys, sites, connections, fetch
       if (wait) return { at: now() + Math.max(wait, Math.min(e.after ?? 0, HOUR)), attempt: job.attempt + 1 };
     }
   }
-  const queue = createQueue({ store, kind: "bell", now, step, onError, group: v => v.ownerId });
+  const queue = createQueue({ store, kind: "bell", now, step, onError, group: v => v.ownerId, lane: async v => (await connections.get(v.connection))?.value.domain });
 
   /** Never throws, and never waits for the site. */
   async function ring(connection, task) {
@@ -44,5 +44,5 @@ export function createBell({ store, issuer, now, keys, sites, connections, fetch
       queue.run(id).catch(e => onError(e, "bell")); // tick() does it if this process stops
     } catch (e) { onError(e, "bell"); }
   }
-  return { ring, tick: queue.tick };
+  return { ring, tick: queue.tick, pull: queue.pull };
 }
