@@ -6,7 +6,8 @@ export const connectionId = (iss, sub) => sha256(JSON.stringify([iss, sub]));
 /** Suspended, or without any sign of life from the provider for 30 days (8.3). */
 export const suspendedNow = (value, now) => value.suspended ?? (now - value.refreshedAt > 30 * DAY ? "stale" : undefined);
 
-export function createConnections({ store, now }) {
+/** ended: is told each connection that ends here, whoever ends it (proposal 0003). */
+export function createConnections({ store, now, ended: note = async () => {} }) {
   const options = value => value.suspended ? {} : { at: value.maintainAt };
   const get = async id => { const r = await store.get("connection", id); return r && { id, ...r }; };
   /** Deletes a record only if nobody changed it since it was read. */
@@ -47,7 +48,7 @@ export function createConnections({ store, now }) {
     /** Links an agent to an account. An earlier link of the same agent ends here. Answers the other agent this account had, if any. */
     async link(value) {
       const id = connectionId(value.iss, value.sub);
-      const old = await put("connection", id, value, options(value)); if (old) await dropLent(id, old.grant); // a new grant starts with nothing lent
+      const old = await put("connection", id, value, options(value)); if (old) { await note(old); await dropLent(id, old.grant); } // a new grant starts with nothing lent
       // What this write replaced, not what an earlier read saw: of two sign-ins at once, the later one ends the other.
       const before = await put("account", sha256(value.account), { connection: id }), other = before && before.connection !== id ? await get(before.connection) : null;
       return other?.value.account === value.account ? other : null;
@@ -61,6 +62,7 @@ export function createConnections({ store, now }) {
         if (!held || held.value.grant !== value.grant) return null;
         if (await expire("connection", id, held.version)) ended = held.value;
       }
+      await note(ended);
       await dropLent(id, value.grant);
       const link = await store.get("account", sha256(value.account));
       if (link?.value.connection === id) await expire("account", sha256(value.account), link.version);

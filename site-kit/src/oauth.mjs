@@ -4,12 +4,13 @@ import { decodeJwt, providerKeys, random, sha256, signJwt, thumbprint, verifiedB
 import { refuse, retryAfter, unavailable } from "./errors.mjs";
 import { approvalKeyOf } from "./proof.mjs";
 import { connectionId } from "./connections.mjs";
+import { referenceOf } from "./revocation.mjs";
 
 const MINUTE = 60_000, DAY = 24 * 60 * MINUTE;
 export const SKEW = 30;
 const text = v => typeof v === "string" && v !== "";
 
-export function createOAuth({ store, connections, discovery, fetch, now, wait, clientId, redirectUri, signingKey, wantsActions, proofs, localOrigins, onError }) {
+export function createOAuth({ store, connections, discovery, fetch, now, wait, clientId, redirectUri, signingKey, wantsActions, proofs, grants, localOrigins, onError }) {
   /** A new assertion for each request, for one issuer and never for an endpoint (6.1). */
   function client(issuer) {
     const iat = Math.floor(now() / 1000);
@@ -114,7 +115,10 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
     // behind, the person is told (proposal 0013, section 6). Only this account: that others here knew it is their affair.
     const name = sha256(handle), agent = connectionId(tx.issuer, who.claims.sub), live = await connections.ofAccount(account);
     const known = (await store.get("address", sha256(account)))?.value.agents[name] ?? (live?.value.handle === handle ? live.id : undefined), addressChanged = known !== undefined && known !== agent;
-    const value = { ...(approvalKey ? { approvalKey } : {}), ...(addressChanged ? { addressChanged } : {}), ...tokens, sub: who.claims.sub, account, handle, version: tx.version, inbox, tenant, scopes, access: t.access_token, pinned: who.keys,
+    // The provider's name for this connection, from here and never from a refresh (0003, section 4). One that was used
+    // before names the earlier connection, and a notice about that one must not end this one.
+    const named = grants && referenceOf(who.claims.agent_connection), ref = named && (await connections.get(agent))?.value.ref !== named && !await grants.get(grants.idOf({ iss: tx.issuer, sub: who.claims.sub, ref: named })) ? named : undefined;
+    const value = { ...(ref ? { ref } : {}), ...(approvalKey ? { approvalKey } : {}), ...(addressChanged ? { addressChanged } : {}), ...tokens, sub: who.claims.sub, account, handle, version: tx.version, inbox, tenant, scopes, access: t.access_token, pinned: who.keys,
       grant: random(12), connectedAt: now(), refreshedAt: now(), maintainAt: now() + 7 * DAY };
     let other; try { other = await connections.link(value); } catch (e) { await revoke(tokens); throw e; }
     // The new connection stands, and nothing accepts the other one any more: a failure here is not a failure to connect.

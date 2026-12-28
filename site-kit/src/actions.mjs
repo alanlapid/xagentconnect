@@ -6,6 +6,7 @@ import { argumentProblem, schemaProblem } from "./schema.mjs";
 import { SKEW } from "./oauth.mjs";
 import { PROOF, verifyApprovalProof } from "./proof.mjs";
 import { RECEIPT, RECEIPT_REQUEST, receiptClaims } from "./receipt.mjs";
+import { CONFIRM, KEEP, STOPPED } from "./revocation.mjs";
 
 const MCP = "2026-07-28", META = "io.modelcontextprotocol/", HOUR = 3600_000, MAX = 256 * 1024;
 const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -34,7 +35,7 @@ export function actionProblems(actions) {
   return list;
 }
 
-export function createActions({ store, connections, trust, now, clientId, url, actions, proofs, receipts, signingKey, onError, field, patience = 25_000 }) {
+export function createActions({ store, connections, trust, now, clientId, url, actions, proofs, receipts, signingKey, onError, field, grants, patience = 25_000 }) {
   // Through JSON, so that what a proof is compared with is what was served.
   const tools = JSON.parse(JSON.stringify(actions.map(({ name, title, description, inputSchema }) => ({ name, ...(title ? { title } : {}), description, inputSchema }))));
 
@@ -66,19 +67,27 @@ export function createActions({ store, connections, trust, now, clientId, url, a
   const size = v => Buffer.byteLength(JSON.stringify(v));
   /** A shorter text for one that does not fit. It says what is certain: whether the action ran. */
   const tooLong = isError => isError ? "The action was not run. The reason was too long to send." : "Done. The answer was too long to send.";
-  /** Writes the outcome, unless there is one. Answers the outcome that counts. */
-  async function settleRecord(key, result) {
+  /**
+   * Writes the outcome, unless there is one. Answers the outcome that counts. effect: "done", "not_done", "waiting" for the
+   * person's confirmation at the site, or "unknown". An action of a connection that can be asked about is kept for longer.
+   */
+  async function settleRecord(key, result, effect) {
     for (let n = 0; n < 20; n++) {
       const r = await store.get("approval", key);
       if (!r) return null;
       if (r.value.result) return r.value.result;
-      if (await store.replace("approval", key, r.version, { what: r.value.what, result }, { expiresAt: now() + 25 * HOUR })) return result;
+      const { what, grant, gid } = r.value, until = effect === "waiting" ? now() + CONFIRM : now() + (gid ? KEEP : 25 * HOUR);
+      if (await store.replace("approval", key, r.version, { what, result, effect, grant, ...(gid ? { gid } : {}) }, { expiresAt: until })) {
+        if (gid) await grants?.leave(gid, key, effect === "waiting" ? until : undefined).catch(e => onError(e, "settle")); // the end of the connection reads the record itself
+        return result;
+      }
     }
     throw new Error("the record of an action is changing too often");
   }
 
-  /** params: those of the signed body. asked: what a receipt says about the request, or null if none was asked for (0004). */
-  async function perform({ held, claims, signed: call }, name, args, approval, params, asked) {
+  /** fate.effect: what became of the action. params: those of the signed body. asked: what a receipt says about the request, or null if none was asked for (0004). */
+  async function perform({ held, claims, signed: call }, name, args, approval, params, asked, fate) {
+    fate.effect = "not_done";
     const action = actions.find(a => a.name === name);
     if (!action) return say("There is no such action.", true);
     const problem = Buffer.byteLength(JSON.stringify(args) ?? "") > 8192 ? "arguments: too large" : argumentProblem(action.inputSchema, args);
@@ -86,20 +95,27 @@ export function createActions({ store, connections, trust, now, clientId, url, a
     const gate = await field?.enter(held.value, { name, approvalId: claims.approval_id, body: claims.body_sha256, signed: call, what: sha256(stable([name, args])), ...(problem ? { problem: problem === "arguments: too large" ? "size" : "schema" } : {}) });
     if (gate?.stop) return sealed(gate.stop, () => ({ status: "not_done", arguments: args, recipients: [] }));
     if (problem) return sealed(say(`The action was not run. ${problem}.`, true), () => ({ status: "not_done", arguments: args, recipients: [] }));
+    let stopped = false; const nothing = () => { ran = false; return sealed(STOPPED, () => ({ status: "not_done", arguments: before, recipients: [] })); };
     let ran = true; // also if it throws: then it may have
     const facts = [], before = structuredClone(args); // the action may change what it was given
     const context = { account: held.value.account, handle: held.value.handle, approvalId: claims.approval_id, approval,
       // The owner's half, for the site to keep: without it the site has nothing of its own to show in a dispute.
       ...(approval === "webauthn-1" ? { evidence: { proof: params._meta[PROOF], key: held.value.approvalKey } } : {}),
       /** What took effect, as the component that did it says (0004, section 4). Without it there is no receipt. */
-      ran: f => { facts.push(f); } };
+      ran: f => { facts.push(f); },
+      /** Ask at the last moment before the effect. After false nothing may take effect, and the kit answers that nothing was done. */
+      stillConnected: async () => await standing(held) || (stopped = true, false) };
     const note = (e, where) => { try { onError(e, where); } catch { /* a log that fails changes no outcome */ } };
     try {
       const said = await action.run(args, context);
+      if (stopped && !facts.length) return nothing();
+      const states = new Set(facts.map(f => f?.status)); fate.effect = states.size !== 1 ? "done" : states.has("awaiting_confirmation") ? "waiting" : states.has("unknown") ? "unknown" : "done";
       const text = typeof said === "string" ? said : "Done.";
       return sealed(say(size(text) > MAX ? tooLong(false) : text), facts.length ? () => { if (facts.length > 1) throw new Error("ran(): call it once, with every recipient"); return { status: "done", ...facts[0] }; } : null);
     } catch (e) {
+      if (stopped && !facts.length) return nothing();
       if (!(e instanceof ActionRefused)) throw e;
+      if (facts.length) fate.effect = "unknown"; // it said both
       ran = false;
       const why = size(e.message) > MAX ? tooLong(true) : e.message;
       // "Refused" and "this took effect" cannot both be signed: then nothing is.
@@ -118,6 +134,12 @@ export function createActions({ store, connections, trust, now, clientId, url, a
         return { ...result, _meta: { ...result._meta, [RECEIPT]: jws } };
       } catch (e) { note(e, `receipt of ${name}`); return result; }
     }
+  }
+
+  /** Does this connection still stand, as the same grant? Read again, because an action can take long. */
+  async function standing({ id, value: { account, grant, ref } }) {
+    const c = await connections.ofAccount(account);
+    return !!c && c.id === id && c.value.grant === grant && !suspendedNow(c.value, now()) && !(ref && grants && (await grants.get(grants.idOf(c.value)))?.ended);
   }
 
   /** One HTTP request. Answers { status, value, headers }. body: the exact bytes that arrived. */
@@ -164,15 +186,19 @@ export function createActions({ store, connections, trust, now, clientId, url, a
     }
     const key = sha256(JSON.stringify([claims.iss, claims.sub, claims.approval_id])), what = sha256(stable([name, args]));
     const busy = () => refuse(409, 40902, "The first request is still running", { reason: "approval_in_progress" });
-    const first = await store.create("approval", key, { what, name, args, account: held.value.account, since: now() }, { at: now() + 10 * 60_000 }); // no expiry until it is settled
+    // The end of a connection and the start of an action are decided in one record (0003, section 6).
+    const gid = grants && held.value.ref ? grants.idOf(held.value) : undefined;
+    if (gid && !await store.get("approval", key) && !await grants.enter(held.value, key, claims.approval_id)) return { status: 401, headers: { "www-authenticate": 'Bearer error="invalid_token"' } };
+    const first = await store.create("approval", key, { what, name, args, account: held.value.account, since: now(), grant: held.value.grant, ...(gid ? { gid } : {}) }, { at: now() + 10 * 60_000 }); // no expiry until it is settled
     if (!first) {
       const before = await store.get("approval", key);
+      if (before && before.value.what === null) return outcome(before.value.result); // the connection ended before this call arrived
       if (before && before.value.what !== what) return refuse(409, 40901, "This approval_id was used for another call", { reason: "approval_conflict" });
       return before?.value.result ? outcome(before.value.result) : busy();
     }
     // Not tied to the connection: if the provider hangs up, the action goes on and its result is kept.
-    const work = perform(who, name, args, approval, m.params,
-      wanted ? { request: { body_sha256: claims.body_sha256 }, approved: evidence } : null).then(result => settleRecord(key, result));
+    const fate = {}, work = perform(who, name, args, approval, m.params,
+      wanted ? { request: { body_sha256: claims.body_sha256 }, approved: evidence } : null, fate).then(result => settleRecord(key, result, fate.effect));
     let timer; const late = new Promise(done => { timer = setTimeout(done, patience); });
     try {
       const result = await Promise.race([work, late]);
@@ -196,9 +222,24 @@ export function createActions({ store, connections, trust, now, clientId, url, a
 
   return {
     answer, problemOf,
+    /**
+     * The person confirms at your site what an agent asked for with ran({ status: "awaiting_confirmation" }). true once: go
+     * on. false: there is nothing to confirm any more, for example because the connection ended.
+     */
+    async confirm(account, approvalId) {
+      const c = await connections.ofAccount(account); if (!c || !await standing(c)) return false;
+      const key = sha256(JSON.stringify([c.value.iss, c.value.sub, String(approvalId)]));
+      for (let n = 0; n < 20; n++) {
+        const r = await store.get("approval", key); if (r?.value.effect !== "waiting" || r.value.grant !== c.value.grant) return false;
+        if (!await store.replace("approval", key, r.version, { ...r.value, effect: "done" }, { expiresAt: now() + KEEP })) continue;
+        if (r.value.gid) await grants?.leave(r.value.gid, key).catch(e => onError(e, "confirm"));
+        return true;
+      }
+      throw new Error("the record of an action is changing too often");
+    },
     /** Actions that began over 10 minutes ago and have no result: your code threw, or the process stopped. Look, then settle(). */
     async unsettled(limit = 100) { return (await store.due("approval", now(), limit)).map(({ id, value: v }) => ({ id, name: v.name, args: v.args, account: v.account, since: v.since })); },
     /** Records what happened. A late repeat of the provider gets this text; nothing runs again. */
-    async settle(id, text, { isError = false } = {}) { if (size(String(text)) > MAX / 2) throw new Error("settle: the text is too long for an answer (128 KB at most)"); return !!await settleRecord(id, say(String(text), isError)); },
+    async settle(id, text, { isError = false } = {}) { if (size(String(text)) > MAX / 2) throw new Error("settle: the text is too long for an answer (128 KB at most)"); return !!await settleRecord(id, say(String(text), isError), isError ? "not_done" : "done"); },
   };
 }

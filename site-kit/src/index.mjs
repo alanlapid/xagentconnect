@@ -12,6 +12,7 @@ import { createInbox } from "./inbox.mjs";
 import { actionProblems, createActions } from "./actions.mjs";
 import { createLent } from "./lent.mjs";
 import { createEvents, TASK_UPDATED } from "./events.mjs";
+import { ACK, createEndings, createGrants, REVOKED } from "./revocation.mjs";
 import { known, playbookProblem } from "./playbook.mjs";
 import { CONNECT_PATH, DOOR_PATH, doorFor } from "./door.mjs";
 import { createField, fieldProblems, RULES_PATH } from "./field.mjs";
@@ -34,7 +35,7 @@ const BUTTON = readFileSync(new URL("../assets/connect-agent.js", import.meta.ur
 const LOOPBACK = /^(127\.0\.0\.1|([a-z0-9-]+\.)*localhost)$/;
 const HOUR = 3600_000;
 /** Drafts for v0.2 that are on or off; approvalProofs and messageProofs have values of their own. */
-const SWITCHES = ["playbook", "bell", "door", "receipts", "field"];
+const SWITCHES = ["playbook", "bell", "door", "receipts", "field", "revocationNotices"];
 
 /** Text for HTML. Control, bidirectional and invisible characters are written out, so that a text hides nothing. */
 export const inert = v => String(v).replace(/(?![ \n])[\p{C}\p{Z}\p{Default_Ignorable_Code_Point}]/gu, c => `\\u{${c.codePointAt(0).toString(16)}}`)
@@ -71,6 +72,7 @@ function problems(o) {
   }
   if (o.actions !== undefined) list.push(...actionProblems(o.actions));
   need(o.experimental?.bell === true ? typeof o.onUpdate === "function" : o.onUpdate === undefined, "onUpdate: a function, together with experimental.bell: true");
+  need(o.experimental?.revocationNotices === true ? typeof o.onEnded === "function" : o.onEnded === undefined, "onEnded: a function, together with experimental.revocationNotices: true");
   // Safe unless you say otherwise: a server that forgot to set NODE_ENV is still a real one.
   const trying = o.development === true && process.env.NODE_ENV !== "production", only = "only with development: true, and never in production";
   need(!o.local || trying, `local: ${only}`);
@@ -89,20 +91,22 @@ function problems(o) {
  *   inform, ask, propose, withdraw, lent, forget   the moves of your playbook. Only with experimental.playbook
  *   disconnect(account)      ends the connection here and at the provider
  *   field                    hold, confirm, lift, appeals, answer, file, of, erase: your rules (proposal 0010). Only with experimental.field
+ *   confirm(account, approvalId)   the person confirmed at your site what an agent asked for: may it still be done?
  *   unsettled, settle        actions whose outcome nobody recorded
  *   tick(), start()          keeps idle connections alive, and looks which of your `providers` can make an agent
  */
 export function createSiteKit(options) {
   const wrong = problems(options ?? {});
   if (wrong.length) throw new Error(`The site is not configured:\n${wrong.map(w => `  - ${w}`).join("\n")}`);
-  const { origin, name, keys: { keys }, store, account, actions = [], mcpPath = "/mcp", after = "/", local, playbook, now = Date.now, wait = ms => new Promise(done => setTimeout(done, ms)), onConnected, onUpdate, page, providers: offered = [],
+  const { origin, name, keys: { keys }, store, account, actions = [], mcpPath = "/mcp", after = "/", local, playbook, now = Date.now, wait = ms => new Promise(done => setTimeout(done, ms)), onConnected, onUpdate, onEnded, page, providers: offered = [],
     onError = (e, where) => console.error(`[xagentconnect] ${where}: ${e.message}`) } = options;
   const proofs = options.experimental?.approvalProofs || undefined;
   const messageProofs = options.experimental?.messageProofs || undefined;
   const receipts = !!options.experimental?.receipts, versions = versionsFor(options.experimental), retired = options.retiredKeys ?? [];
+  const bell = !!options.experimental?.bell, notices = !!options.experimental?.revocationNotices, accepted = [...(bell ? [TASK_UPDATED] : []), ...(notices ? [REVOKED] : [])];
   const clientId = `${origin}/.well-known/agent-client/client.json`, redirectUri = `${origin}/agent/callback`, mcpUrl = origin + mcpPath, eventsUrl = `${origin}/agent/events`, pageOrigin = local?.browserOrigin ?? origin;
   const metadata = { client_id: clientId, client_name: name, redirect_uris: [redirectUri], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"],
-    token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}), ...(playbook ? { agent_playbook_url: `${origin}/.well-known/agent-client/playbook.json` } : {}), ...(proofs ? { agent_approval_proof: proofs } : {}), ...(receipts ? { agent_execution_receipts: ["execution-1"] } : {}), ...(messageProofs === "promise" ? { agent_message_proofs: [MESSAGE_1] } : {}), ...(options.field ? { agent_rules_url: origin + RULES_PATH } : {}), ...(retired.length ? { agent_retired_keys_url: origin + RETIRED_PATH } : {}), ...(options.experimental?.bell ? { agent_events_url: eventsUrl, agent_events_accepted: [TASK_UPDATED] } : {}) };
+    token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}), ...(playbook ? { agent_playbook_url: `${origin}/.well-known/agent-client/playbook.json` } : {}), ...(proofs ? { agent_approval_proof: proofs } : {}), ...(receipts ? { agent_execution_receipts: ["execution-1"] } : {}), ...(messageProofs === "promise" ? { agent_message_proofs: [MESSAGE_1] } : {}), ...(options.field ? { agent_rules_url: origin + RULES_PATH } : {}), ...(retired.length ? { agent_retired_keys_url: origin + RETIRED_PATH } : {}), ...(accepted.length ? { agent_events_url: eventsUrl, agent_events_accepted: accepted } : {}) };
   const jwks = { keys: keys.map(publicPart) };
 
   const door = options.experimental?.door ? doorFor({ origin, clientId, versions }) : undefined;
@@ -119,14 +123,15 @@ export function createSiteKit(options) {
     return { status: res.status, headers: res.headers, text, json };
   }
 
-  const discovery = createDiscovery({ fetch: fetcher, versions }), connections = createConnections({ store, now });
-  const oauth = createOAuth({ store, connections, discovery, fetch: fetcher, now, wait, clientId, redirectUri, signingKey: keys[0], wantsActions: actions.length > 0, proofs, localOrigins: Object.values(local?.origins ?? {}), onError });
+  const discovery = createDiscovery({ fetch: fetcher, versions }), grants = notices ? createGrants({ store, now }) : undefined, connections = createConnections({ store, now, ended: grants?.end });
+  const oauth = createOAuth({ store, connections, discovery, fetch: fetcher, now, wait, clientId, redirectUri, signingKey: keys[0], wantsActions: actions.length > 0, proofs, grants, localOrigins: Object.values(local?.origins ?? {}), onError });
   const trust = createTrust({ discovery, connections, now });
   const field = options.field ? createField({ store, connections, now, wait, origin, clientId, pageOrigin, signingKey: keys[0], onError, options: options.field }) : undefined;
-  const mcp = createActions({ store, connections, trust, now, clientId, url: mcpUrl, actions, proofs, receipts, signingKey: keys[0], onError, field, patience: options.patience });
+  const mcp = createActions({ store, connections, trust, now, clientId, url: mcpUrl, actions, proofs, receipts, signingKey: keys[0], onError, field, grants, patience: options.patience });
   const lent = createLent({ store, connections, now });
   const inbox = createInbox({ store, connections, oauth, trust, fetch: fetcher, now, wait, actionProblem: mcp.problemOf, playbook, lent, clientId, ...(messageProofs ? { messageKey: keys[0] } : {}) });
-  const eventOf = options.experimental?.bell ? createEvents({ store, connections, trust, now, clientId }) : undefined;
+  const endings = notices ? createEndings({ store, connections, grants, now, clientId, signingKey: keys[0], onEnded, onError }) : undefined;
+  const eventOf = accepted.length ? createEvents({ store, connections, trust, now, clientId, bell, endings }) : undefined;
 
   // --- HTTP ---------------------------------------------------------------------------------------------
   const cookie = local ? "xac-signin" : "__Host-xac-signin";
@@ -236,10 +241,12 @@ export function createSiteKit(options) {
   // code, and a failure here is yours, not its. The answer to what is not accepted is one for every reason (RFC 8935, 2.3).
   if (eventOf) ROUTES["POST /agent/events"] = async (req, res) => {
     const body = (await read(req, 16 * 1024)).toString("utf8");
-    let event; try { event = await eventOf(req.headers["content-type"], body); }
+    // The end of a connection is answered after it, with what stopped: a 202 would say only that the notice arrived (0003, section 6).
+    let event, ack; try { event = await eventOf(req.headers["content-type"], body); if (event?.notice) ack = await endings.answer(event); }
     // Something here is out of reach: the event is not at fault, and the provider may come again (2.3).
     catch (e) { if (!e.quiet) onError(e, "events"); return json(res, 503, { error: "temporarily_unavailable" }, { "retry-after": String(e.retryAfter || 10) }); }
     if (!event) return json(res, 400, { err: "invalid_request" });
+    if (ack) return reply(res, 200, ack, `application/${ACK}`);
     reply(res, 202, "");
     try {
       const news = await inbox.rung(event.held, event.task);
@@ -302,7 +309,7 @@ export function createSiteKit(options) {
   }
 
   return {
-    node, providers, disconnect, tick, start, clientId, ...(door ? { poppyExtension: structuredClone(door.extension) } : {}), send: inbox.send, replies: inbox.replies, ...(playbook ? { ...inbox.moves, lent: lent.of, forget: lent.forget } : {}), unsettled: mcp.unsettled, settle: mcp.settle, ...(field ? { field: { ...field.team, erase: field.erase } } : {}),
+    node, providers, disconnect, tick, start, clientId, ...(door ? { poppyExtension: structuredClone(door.extension) } : {}), send: inbox.send, replies: inbox.replies, ...(playbook ? { ...inbox.moves, lent: lent.of, forget: lent.forget } : {}), confirm: mcp.confirm, unsettled: mcp.unsettled, settle: mcp.settle, ...(field ? { field: { ...field.team, erase: field.erase } } : {}),
     async connection(who) {
       const v = (await connections.ofAccount(who))?.value;
       return v ? { handle: v.handle, issuer: v.iss, scopes: v.scopes.filter(s => s !== "openid"), connectedAt: v.connectedAt, version: v.version ?? "0.1", ...(v.addressChanged ? { addressChanged: true } : {}), ...(proofs ? { approvalProof: !!v.approvalKey } : {}), suspended: suspendedNow(v, now()) ?? null } : null;

@@ -4,6 +4,10 @@
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+### Website kit: fixes for the end of a connection (in the repository; on npm with its next release)
+
+- **The site can know at once that the owner ended the connection** (proposal 0003, optional, draft). With `experimental: { revocationNotices: true }` and `onEnded`, the kit announces that it takes the provider's signed notice, checks it, ends that connection and no other, deletes what was lent and answers with a signed statement of what became of each action. `stillConnected()` in `run` and `agents.confirm()` keep an action from taking effect after the end. Off by default: without it nothing changes. The specification is unchanged.
+
 ### Names that stay as they are in a translated page
 
 - A browser's translation can turn “handle” into a tool part and a brand into other words. These pages now mark names, terms, @addresses and code `translate="no"`. The screens of both starter kits do the same for names, handles, action names and the exact values being approved: in the repository now, and in the npm packages from their next release.

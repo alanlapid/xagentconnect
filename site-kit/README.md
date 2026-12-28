@@ -122,6 +122,26 @@ const agents = createSiteKit({ ..., experimental: { bell: true }, onUpdate: ({ a
 
 A provider that supports it rings at `/agent/events` when your message has a reply or the person lent a datum. It works on connections made under version 0.2 ([which one](#which-version)). The kit checks the signature, asks the provider and calls `onUpdate` if there is something new, once. It takes 60 rings a minute for each connection, in each process, and tells a provider that sends more to wait; it says the same if your store cannot be reached. Showing it in an open browser page is your side. Keep calling `replies` as before: a ring can be lost, and other providers do not ring. The kit answers the provider before your function runs, so it needs a server that keeps running.
 
+### Know at once when the person ends the connection (proposal 0003, a draft)
+
+Without it your site finds out at its next request to the provider, so until then it goes on showing the agent as connected and keeps what was lent. Off unless you pass `experimental: { revocationNotices: true }` and `onEnded`. It is a [proposal for v0.2](../proposals/0003-revocation-acknowledgement.md) and works on connections of either version, made after you turn it on, with providers that support it.
+
+```js
+const agents = createSiteKit({ ..., experimental: { revocationNotices: true },
+  async onEnded({ account, handle, actions, reconnected }) {   // actions: [{ approvalId, status }]
+    await myQueue.cancel(actions.map(a => a.approvalId));      // what you do later because of the agent
+    await myTables.deleteCopiedFromAgent(account);             // and what you copied
+  } });
+```
+
+When the person disconnects, blocks your site or deletes their account, the provider sends a signed notice to `/agent/events`. The kit checks the signature with the keys it pinned for that connection, the site it is for, the time and that it was not used before. Then it ends that connection and no other, deletes what was lent, calls `onEnded` and answers with a signed statement of what became of each action: `stopped`, `already_executed`, or `received` while something is not settled. A notice that is not good changes nothing and gets one answer for every reason.
+
+- **The provider shows that statement to the person, so it has to be true.** If `onEnded` throws, takes over 5 seconds or answers `false` (something still runs), the kit says `received`, and the provider comes again for a day. Your function can therefore be called more than once: make a repeat harmless. `reconnected: true` says that the account already has a newer connection: leave that one alone.
+- **In `run`, ask just before the effect**: `if (!await stillConnected()) return;`. It is in the second argument. After `false`, do nothing: the kit records that nothing was done. An action that is running and never asks is `received` until it returns.
+- **Return only when the effect has happened.** An action that hands its work to a queue and returns counts as done.
+- **An action that waits for the person on your own page** says so with `ran({ status: "awaiting_confirmation", arguments, recipients: [] })`. When the person confirms, call `await agents.confirm(account, approvalId)` first and go on only if it is `true`. It is `true` once, for 31 days, and `false` when the connection has ended.
+- The kit keeps the name of an ended connection, its account, its handle, the pinned keys and the outcome of its actions for about two days, only to answer repeats.
+
 ### A playbook (proposal 0007, a draft)
 
 Off unless you pass `experimental: { playbook: true }` and a `playbook`. It is a [proposal for v0.2](../proposals/0007-site-playbook.md), not part of v0.1, and can still change.
@@ -148,7 +168,7 @@ await agents.inform(account, { category: "booking_status", subject: "R-20", text
 - **You ask, and that is all.** If the owner approves an option at their provider, your `run` is called as for any other action. If not, you hear nothing. No answer says whether the owner allows this, saw it or refused it, so never make a service depend on it.
 - **Only about something the person already has with you.** No advertising, offers, prices or payments, and no questions for passwords, card or health data. Three in a row that are refused or left alone turn it off for you.
 - **To change a proposal**, call it again with the same `operationId` and a higher `revision`. A newer one about the same `subject` replaces the older one too.
-- **What is lent has an end.** The kit deletes it from its store when its time ends and when the connection ends. If the person ends it at their provider, the kit finds out within about a day. All of this needs `agents.start()`, or `tick()` at least hourly: `lent()` stops answering a datum the moment its time ends, and the next `tick` removes the record. Read it with `lent()` each time and **do not copy it** into your own tables or logs: a copy is yours to delete, at the same moment. `agents.forget(account, operationId)` deletes it earlier.
+- **What is lent has an end.** The kit deletes it from its store when its time ends and when the connection ends. If the person ends it at their provider, the kit finds out within about a day, or at once with [notices](#know-at-once-when-the-person-ends-the-connection-proposal-0003-a-draft). All of this needs `agents.start()`, or `tick()` at least hourly: `lent()` stops answering a datum the moment its time ends, and the next `tick` removes the record. Read it with `lent()` each time and **do not copy it** into your own tables or logs: a copy is yours to delete, at the same moment. `agents.forget(account, operationId)` deletes it earlier.
 - `form` is `"less"` when the person gave the coarser form.
 - An error with the code `not_supported` means that the provider does not read playbooks and nothing was sent: use `send`. After `unknown`, `busy` or `unavailable`, repeat the same call with the `messageId`, `operationId` and `revision` of the error.
 - If you change an entry of the playbook, everybody who had turned it on has to do so again.
@@ -293,6 +313,7 @@ Call it once. Without `ran` an action that ran gets no receipt, and the provider
 | `page(req, res, { status, code, message })` | your own error page |
 | `onConnected({ account, handle, issuer, sub })`, `onError(error, where)` | to know what happens. `addressChanged: true` comes with it when [another agent has the address](#an-address-is-not-an-identity) |
 | `retiredKeys` | `[{ key, from, until }]`: the **public** parts of keys you do not sign with any more, and from when to when you did, in seconds. The kit publishes them apart from the keys that sign ([0004, section 6.1](../proposals/0004-execution-receipts.md)), for whoever checks an old receipt. Never list a key that may have been stolen |
+| `onEnded` | what your code does when the provider says that a connection ended, with `experimental.revocationNotices` ([above](#know-at-once-when-the-person-ends-the-connection-proposal-0003-a-draft)) |
 | `field` | your rules, with `experimental.field` ([above](#rules-in-the-open-proposal-0010-a-draft)) |
 | `experimental`, `playbook` | `{ playbook: true }` with your playbook adds `inform`, `ask`, `propose`, `withdraw`, `lent` and `forget`. Off by default |
 | `fetch` | a replacement for `safeFetch`, if your server reaches the internet through a proxy. **It must keep the same rules**: https only, public addresses only, no redirects, limits |
@@ -305,7 +326,7 @@ The kit answers at `/.well-known/agent-client/client.json`, `/agent/jwks.json`, 
 
 ## Which version
 
-The kit speaks `0.1`, and also `0.2` once you turn on something that needs it: the playbook or the bell. It takes the highest that the person's provider also announces, and keeps it for that connection: `agents.connection(account).version`. Without one in common the connection does not start. `0.2` is v0.1 plus optional modules, still a draft: [proposal 0013](../proposals/0013-version-0.2.md) says which. The provider confirms the version in the signed ID token, and the kit refuses a connection where the two differ. Turn the modules on after your people's providers speak `0.2`: on a connection made under `0.1`, `inform`, `ask`, `propose` and `withdraw` fail with the code `not_supported` and send nothing, and you can still `send` a message. Someone who connected before has to connect again. Signed approvals, receipts, rules and the door work under both.
+The kit speaks `0.1`, and also `0.2` once you turn on something that needs it: the playbook or the bell. It takes the highest that the person's provider also announces, and keeps it for that connection: `agents.connection(account).version`. Without one in common the connection does not start. `0.2` is v0.1 plus optional modules, still a draft: [proposal 0013](../proposals/0013-version-0.2.md) says which. The provider confirms the version in the signed ID token, and the kit refuses a connection where the two differ. Turn the modules on after your people's providers speak `0.2`: on a connection made under `0.1`, `inform`, `ask`, `propose` and `withdraw` fail with the code `not_supported` and send nothing, and you can still `send` a message. Someone who connected before has to connect again. Signed approvals, receipts, rules, notices of the end and the door work under both.
 
 ## The agent door (draft)
 
@@ -322,7 +343,7 @@ The kit then serves `/.well-known/agent-client/door.json`. Publish it at the hos
 
 - **Signing in with an agent**: it connects an agent to an account that is signed in already.
 - **More than one agent for each account**: a new one replaces the one before.
-- **Proposals for v0.2**, except 0001, 0004, 0007, 0009, 0010, 0011 and 0012 if you turn them on.
+- **Proposals for v0.2**, except 0001, 0003, 0004, 0007, 0009, 0010, 0011 and 0012 if you turn them on.
 - **Event streams**: it answers every call as JSON.
 - **Very many connections**: `start()` renews 200 an hour, about 33,000 in the 7 days between two renewals. With more, call `agents.tick(limit)` yourself.
 - **Look-ups are limited per process** (10 a minute for each account), not across instances.
