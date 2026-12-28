@@ -3,7 +3,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readers } from "./module-readers.mjs";
 import { validate } from "../lib/validate.mjs";
@@ -145,6 +147,23 @@ test("a program in any language runs them: one that agrees, one that does not, a
   const always = run("--module", "0013", "--kind", "module", "--", process.execPath, "-e", 'console.log(JSON.stringify({ works: true }))'); assert.equal(always[0], 1); assert.match(always[1], /FAIL 0013-\d+ module: 0007 on a connection of 0\.1\n     works is true, expected false/);
   assert.match(run("--module", "0013", "--kind", "module", "--", process.execPath, "-e", "console.log(null)")[1], /it did not answer with a JSON object/);
   for (const args of [[], ["--module", "0099", "--", "x"], ["--module", "0009"], ["--module", "0009", "--kind", "none", "--", "x"], ["--module", "0009", "--", "no-such-program-here"], ["--module", "0009", "--vectors", reader, "--", "x"]]) assert.equal(run(...args)[0], 2, args.join(" "));
+});
+
+test("the runner takes no silence, no crash and no empty file for agreement", { timeout: 90_000 }, () => {
+  const folder = mkdtempSync(join(tmpdir(), "xac-run-")), put = (name, v, mode) => { const f = join(folder, name); writeFileSync(f, typeof v === "string" ? v : JSON.stringify(v), { mode }); return f; }, one = (more = {}) => ({ module: "0013", cases: [{ id: "a", kind: "module", name: "n", input: {}, expected: { works: true }, ...more }] });
+  const run = (bin, file, ...program) => { const r = spawnSync(process.execPath, [fileURLToPath(new URL(`../${bin}.mjs`, import.meta.url)), ...(bin === "module-vectors" ? ["--module", "0013"] : []), "--vectors", file, "--", ...program], { encoding: "utf8" }); return [r.status, r.stdout + r.stderr]; }, js = code => [process.execPath, "-e", code], yes = 'console.log(JSON.stringify({ works: true }))';
+  try {
+    for (const bin of ["module-vectors", "case-vectors"]) {
+      assert.equal(run(bin, put("one.json", one()), ...js(yes))[0], 0);
+      for (const bad of [{ module: "0013" }, { module: "0013", cases: [] }, { module: "0013", cases: {} }, null, [], { module: "0013", cases: [null] }, one({ expected: undefined }), one({ expected: {} })]) { const [code, said] = run(bin, put("bad.json", bad), ...js(yes)); assert.equal(code, 2, `${bin} ${JSON.stringify(bad)}`); assert.match(said, /^these are not vectors: .*\n$/); }
+      const crash = run(bin, put("one.json", one()), ...js(`${yes}; process.exitCode = 3`)); assert.equal(crash[0], 1); assert.match(crash[1], /exit code 3/);
+      const list = run(bin, put("list.json", one({ expected: { length: 1 } })), ...js("console.log('[1]')")); assert.equal(list[0], 1); assert.match(list[1], /not answer with a JSON object/);
+      const id = run(bin, put("id.json", one({ id: "a\u001b[2J\nPASS b" })), ...js(yes)); assert.ok(!id[1].includes("\u001b") && !/^PASS b/m.test(id[1]), id[1]);
+      const none = run(bin, put("one.json", one()), put("plain.txt", "x", 0o644)); assert.equal(none[0], 2, none[1]); assert.match(none[1], /may not be run/);
+    }
+    // It ignores the polite signal and would go on for a minute.
+    const from = Date.now(), deaf = run("module-vectors", put("one.json", one()), ...js("process.on('SIGTERM', () => {}); setTimeout(() => {}, 60000)")); assert.equal(deaf[0], 1); assert.match(deaf[1], /30 seconds/); assert.ok(Date.now() - from < 45_000);
+  } finally { rmSync(folder, { recursive: true }); }
 });
 
 test("the schemas of 0.2 take the examples of the text, and not what the text forbids", () => {

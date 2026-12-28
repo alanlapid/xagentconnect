@@ -152,6 +152,16 @@ line, so it takes about the room that it came with. Larger bodies have
 the limits of before. If a model of yours reads messages
 (<code>draft</code>, <code>messages.untrustedText</code>), a text can
 now have some 64,000 characters.</li>
+<li>Checker 0.10.0 waits when an inbox answers <code>429</code>, as 7.1
+lets it, and repeats the same message. A limit that stays makes the
+result <code>incomplete</code>, not a <code>FAIL</code>. After a
+revocation it tries every access token of the connection, not only the
+last one: before, a provider that answered a refresh without
+<code>resource</code> with a token that never worked could hide that the
+earlier one still did.</li>
+<li>The programs that run vectors take less for agreement: a program
+that ends with an error, answers with a list, or never ends does not
+agree, and a file without cases is exit code 2.</li>
 <li>Checker 0.10.0, for providers: one message more, with a body of
 almost 64 KB (7.1), and one refresh without <code>resource</code>, where
 the report says what the provider did and both answers of today pass
@@ -170,9 +180,6 @@ connection of 0.1 whose ID token names another version fails.</li>
 <h2 id="a-complete-operator-optional-draft">A complete operator
 (optional, draft)</h2>
 <ul>
-<li>Provider kit 0.1.0-preview.8: it accepts any message body of 64 KB,
-as v0.1 section 7.1 asks. Before, a message with a large data part (21
-KB was enough) was refused.</li>
 <li>Provider kit 0.1.0-preview.7 and checker 0.8.0. They have what this
 section says, and proposals 0010 and 0011 with what the reviews below
 found.</li>

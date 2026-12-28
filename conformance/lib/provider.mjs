@@ -42,10 +42,11 @@ async function unknownHandles(c, host, hostForm) {
 /**
  * Proposal 0013, section 6: an address is given out once, so one whose account was deleted is answered as one that never
  * was. Only you know which those are. Under 0.1 there is no such rule: then it is a warning.
+ * The address that never was is a name below the same host: a bare handle can be a whole domain, and its neighbours are others'.
  */
 async function retiredHandle(c, input, meta) {
   const { handle, host, resource } = normalizeHandle(input), level = [].concat(meta?.agent_profile_versions_supported ?? []).includes("0.2") ? "FAIL" : "WARN", name = "a deleted address is answered as one that never was";
-  const other = resource.startsWith("acct:") ? `acct:${randomName()}@${host}` : `https://${randomName()}.${host.slice(host.indexOf(".") + 1)}`, finger = r => c.request(`https://${host}/.well-known/webfinger?resource=${encodeURIComponent(r)}`);
+  const other = resource.startsWith("acct:") ? `acct:${randomName()}@${host}` : `https://${randomName()}.${host}`, finger = r => c.request(`https://${host}/.well-known/webfinger?resource=${encodeURIComponent(r)}`);
   try {
     const [gone, never] = await Promise.all([finger(resource), finger(other)]);
     c.ok("0013", name, gone.status === 404 && gone.text === never.text, gone.status === 200 ? `${handle} has an agent again` : `status ${gone.status}, and ${never.status} for an address that never was`, level);
@@ -109,8 +110,8 @@ async function provider(c, input, options, found) {
     c.ok("4.3", "authorization_servers contains the issuer", Array.isArray(prm.json.authorization_servers) && prm.json.authorization_servers.includes(issuer), Array.isArray(prm.json.authorization_servers) ? "issuer missing" : "it is not a list");
   }
 
-  const rpc = async (method, params, token) => c.request(iface.url, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: iface.tenant ? { tenant: iface.tenant, ...params } : params }),
-    headers: { "content-type": "application/json", "a2a-version": "1.0", ...(token ? { authorization: `Bearer ${token}` } : {}) } });
+  const rpc = async (method, params, token) => c.patiently(() => c.request(iface.url, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: iface.tenant ? { tenant: iface.tenant, ...params } : params }),
+    headers: { "content-type": "application/json", "a2a-version": "1.0", ...(token ? { authorization: `Bearer ${token}` } : {}) } }));
   for (const [label, token] of [["no token", undefined], ["an invalid token", randomToken()]]) {
     for (const [method, params] of [["SendMessage", message(randomUUID())], ["GetTask", { id: randomUUID() }]]) {
       try {
@@ -199,9 +200,9 @@ const message = (id, parts = [{ text: "xAgentConnect conformance check." }]) => 
 /** Sections 7.1, 7.2 and 7.4 with a token. Sends one message, and answers its Task and the message. */
 export async function checkMessaging(c, { rpc }, token, text) {
   try {
-    const first = message(randomUUID(), text && [{ text }]), started = Date.now(), sent = await rpc("SendMessage", first, token);
+    const first = message(randomUUID(), text && [{ text }]), sent = await rpc("SendMessage", first, token);
     c.shape("7.1", "SendMessage returns a Task with a reply window", "send-message-response", sent.json ?? {});
-    c.ok("7.1", "SendMessage does not wait for a reply", Date.now() - started < 10_000, "took 10 s or more");
+    c.ok("7.1", "SendMessage does not wait for a reply", sent.took < 10_000, "took 10 s or more");
     const task = sent.json?.result?.task;
     if (!task) return;
     const until = Date.parse(task.metadata?.agent_reply_until);

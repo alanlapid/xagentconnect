@@ -91,6 +91,10 @@ test("the same of a provider", async () => {
   const at = "/.well-known/agent-retired-keys.json", old = newKey(); let live;
   const listing = (issuer, key) => (p, t) => { if (p === "/jwks.json") live = JSON.parse(t).keys[0]; return p === "/.well-known/openid-configuration" ? { text: JSON.stringify({ ...JSON.parse(t), agent_retired_keys_url: `${ISSUER}${at}` }) } : p === at ? { status: 200, text: JSON.stringify({ issuer, retired_keys: [{ key: key(), from: 1, until: 2 }] }) } : undefined; };
   assert.deepEqual(bad(await run(listing(ISSUER, () => publicPart(old)))), []); assert.match(bad(await run(listing(ISSUER, () => old))).join(), /no retired key has a private member/); assert.match(bad(await run(listing(ISSUER, () => live))).join(), /among those that sign now/); assert.match(bad(await run(listing("https://other.example", () => publicPart(old)))).join(), /names whose they are/);
+  // The private half beside the key, or beside the list, is as public as inside it.
+  const beside = spread => async () => bad(await run((p, t) => { const x = listing(ISSUER, () => publicPart(old))(p, t); if (p !== at) return x; const v = JSON.parse(x.text), { d } = old; return { ...x, text: JSON.stringify(spread === "entry" ? { ...v, retired_keys: [{ ...v.retired_keys[0], d }] } : { ...v, d }) }; })).join();
+  for (const where of ["entry", "document"]) assert.match(await beside(where)(), /no retired key has a private member/, where);
+  for (const status of [503, 429]) assert.match((await run(p => p === "/decisions" ? { status, text: "" } : undefined)).join("\n"), new RegExp(`WARN agent_decisions_url answers a decision`), String(status));
 });
 
 test("a program in any language runs the vectors of a case: one that agrees, and one that does not", () => {

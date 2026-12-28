@@ -43,10 +43,14 @@ const WITHOUT_ACTIONS = ["Everything about actions (8): the document this run re
 export const notChecked = (kind, missing, results = []) => [...(kind === "provider" && missing.includes("connection") ? WITHOUT_CONNECTION : []), ...(withoutActions(kind, results) ? WITHOUT_ACTIONS : []), ...NOT_CHECKED[kind]];
 
 const NETWORK = new Set(["timeout", "not_public", "EREFUSED", "ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "EHOSTUNREACH", "ENETUNREACH"]);
+/** 429 at the inbox (7.1, 7.4): how often a request is repeated, and the longest waits, one by one and in the whole run. */
+const REPEATS = 4, LONGEST = 120_000, ALL = 15 * 60_000;
+/** Retry-After in milliseconds, as seconds or as a date (RFC 9110, 10.2.3), or undefined if it cannot be read. */
+export const retryAfter = (value, now = Date.now()) => { const v = value?.trim(); if (!v) return undefined; const ms = /^\d+$/.test(v) ? Number(v) * 1000 : /[A-Za-z]/.test(v) ? Date.parse(v) - now : NaN; return Number.isNaN(ms) ? undefined : Math.max(0, ms); };
 const unreachable = e => NETWORK.has(e.code ?? e.cause?.code) || e.name === "TimeoutError";
 
 export function context(options) {
-  const results = [], missing = [], map = options.map ?? {}, startedAt = Date.now();
+  const results = [], missing = [], map = options.map ?? {}, startedAt = Date.now(); let waited = 0;
   const add = (status, section, name, detail = "", error) => results.push({ id: resultId(section, printable(name)), status, section, name: printable(name), detail: printable(detail), ...(error ? { error } : {}) });
   const ctx = {
     results, map, missing,
@@ -56,7 +60,11 @@ export function context(options) {
     /** A word about the last check, also when it passed. */
     note(text) { results.at(-1).detail = printable(text); },
     /** A check that an exception stopped. Out of reach is told apart from wrong. */
-    broke(section, name, e, level = "FAIL") { const code = e.code ?? e.cause?.code; add(level, section, name, code && !e.message.includes(code) ? `${e.message} (${code})` : e.message, unreachable(e) ? "unreachable" : undefined); return false; },
+    broke(section, name, e, level = "FAIL") {
+      // A limit is allowed (7.1), so it is no fault. What it stopped was not seen, so it is no pass either.
+      if (e.code === "rate_limited") { ctx.lacks("rate-limited"); add("SKIP", section, name, e.message); return false; }
+      const code = e.code ?? e.cause?.code; add(level, section, name, code && !e.message.includes(code) ? `${e.message} (${code})` : e.message, unreachable(e) ? "unreachable" : undefined); return false;
+    },
     skip: (section, name, detail) => add("SKIP", section, name, detail),
     shape(section, name, schemaName, value) {
       const errors = validate(schema(schemaName), value);
@@ -83,6 +91,19 @@ export function context(options) {
         try { r.json = JSON.parse(r.text); } catch { /* not JSON */ }
       }
       return stream(r.headers) ? { ...r, json: sseResponse(r.text, rpcId) } : r;
+    },
+    /**
+     * Sends a request to the inbox, and after a 429 the very same one again, with the same messageId, once the delay of
+     * Retry-After has passed (7.1, 7.4). If the limit stays, or the delay is longer than this run can wait, it throws
+     * "rate_limited". took: how long the last answer took, without the waits.
+     */
+    async patiently(send) {
+      for (let n = 0; ; n++) {
+        const at = Date.now(), r = await send(); r.took = Date.now() - at; if (r.status !== 429) return r;
+        const ms = Math.max(1000, retryAfter(r.headers.get("retry-after")) ?? 2000 * 2 ** n), late = options.maxTime && Date.now() + ms - startedAt > options.maxTime;
+        if (n === REPEATS || ms > LONGEST || waited + ms > ALL || late) throw Object.assign(new Error(`rate limited: the provider answered 429 (7.1)${n ? `, also after ${n} ${n === 1 ? "wait" : "waits"}` : ""}, and this run cannot wait longer. Repeat it later, or with a higher limit for the test`), { code: "rate_limited" });
+        waited += ms; options.connect?.say?.(`The provider asks for a pause (429). Going on in ${Math.ceil(ms / 1000)} seconds.`); await new Promise(done => setTimeout(done, ms));
+      }
     },
     async document(section, name, url) {
       try {

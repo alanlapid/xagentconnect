@@ -125,6 +125,42 @@ test("a refresh without resource: a provider may refuse it, and the report says 
   }
 });
 
+const STOPS = "6.5/revoking-the-refresh-token-stops-the-access-token-at-once";
+test("a refresh without resource hides no token that outlives the revocation: neither the earlier one nor the new one", { timeout: 60_000 }, async () => {
+  // It answers with a token that never worked. The revocation ends the refresh token only: the access token of before goes on.
+  const ended = new Set(); let junk = 0;
+  const first = await broken(behind((url, body) => { const f = new URLSearchParams(body); if (url.startsWith("/revoke")) { ended.add(f.get("token")); return [200, {}]; }
+    if (url.startsWith("/token") && ended.has(f.get("refresh_token"))) return [400, { error: "invalid_grant" }]; if (bare(url, body)) { junk++; return [200, { access_token: "never-worked", token_type: "Bearer", expires_in: 3600, refresh_token: "never-worked-either" }]; } }));
+  assert.equal(junk, 1); assert.deepEqual([first.code, first.r.verdict, first.failed], [1, "fail", [STOPS]]); assert.equal(first.r.results.find(x => x.id === NO_RESOURCE).status, "WARN");
+  // It gives a good token, and the revocation ends that one and forgets the one of before.
+  const issued = []; let late = false, over = false, used = 0;
+  const second = await broken(listener => behind((url, body) => { late ||= bare(url, body); over ||= late && url.startsWith("/revoke"); })((req, res) => {
+    if (req.url.startsWith("/token")) { const end = res.end.bind(res); res.end = body => { try { issued.push(JSON.parse(body).access_token ?? issued.at(-1)); } catch { /* no JSON */ } return end(body); }; }
+    if (over && req.url.endsWith("/a2a") && req.headers.authorization === `Bearer ${issued.filter((t, i) => issued.indexOf(t) === i).at(-2)}`) { used++; req.resume(); return res.writeHead(200, { "content-type": "application/json" }).end('{"jsonrpc":"2.0","id":1,"error":{"code":-32001,"message":"Task not found"}}'); }
+    return listener(req, res);
+  }));
+  assert.ok(used > 0); assert.deepEqual([second.code, second.failed], [1, [STOPS]]);
+});
+
+/** Before the kit, a limit of messages: allow(n, id) says whether the n-th SendMessage with a token is taken. */
+const limited = (seen, allow, headers) => listener => async (req, res) => {
+  if (req.method !== "POST" || !req.url.endsWith("/a2a") || !req.headers.authorization) return listener(req, res);
+  const chunks = []; for await (const c of req) chunks.push(c); const raw = Buffer.concat(chunks), m = JSON.parse(raw), id = m.params?.message?.messageId;
+  if (m.method === "SendMessage") { const ok = allow(seen.length, id); seen.push({ id, raw: raw.toString(), ok, at: Date.now() }); if (!ok) return res.writeHead(429, headers).end(); }
+  return listener(Object.assign(Readable.from([raw]), { method: req.method, url: req.url, headers: req.headers, rawHeaders: req.rawHeaders, socket: req.socket, httpVersion: req.httpVersion }), res);
+};
+test("a provider that limits messages as 7.1 asks passes: the check waits and repeats the same message", { timeout: 60_000 }, async () => {
+  const seen = [], tried = new Set(), { code, r, failed } = await broken(limited(seen, (_, id) => tried.has(id) || !tried.add(id), { "retry-after": "1" })); // the first try of each message is one too many
+  assert.deepEqual([code, r.verdict, failed, r.missing], [0, "pass", [], []]); const held = seen.filter(x => !x.ok); assert.ok(held.length >= 5);
+  for (const h of held) { const next = seen[seen.indexOf(h) + 1]; assert.ok(next.ok && next.id && next.raw === h.raw, "the same request"); assert.ok(next.at - h.at >= 990, "not before Retry-After"); }
+});
+test("a limit that does not end, or that asks for more time than there is, is incomplete and not a fault", { timeout: 60_000 }, async () => {
+  for (const [headers, tries] of [[{ "retry-after": "1" }, 5], [{ "retry-after": "86400" }, 1]]) {
+    const seen = [], { code, r, failed } = await broken(limited(seen, n => n < 2, headers)); assert.deepEqual([code, r.verdict, failed], [3, "incomplete", []], JSON.stringify(headers));
+    assert.equal(seen.filter(x => !x.ok).length, tries); assert.ok(r.missing.includes("rate-limited") && r.missing.includes("connection.tokens"), r.missing.join()); assert.ok(r.results.some(x => x.status === "SKIP" && /rate limited/.test(x.detail)));
+  }
+});
+
 for (const [fault, edit] of [["iss", u => u.searchParams.delete("iss")], ["state", u => u.searchParams.set("state", "another")]]) test(`an answer with the wrong ${fault} fails, and its code is never used`, { timeout: 60_000 }, async () => {
   let exchanged = 0, back = false; const { code, r, failed } = await broken(listener => (req, res) => {
     if (back && req.url.startsWith("/token")) exchanged++; // before that, the check tries the address without a connection

@@ -16,7 +16,8 @@ export async function checkRetired(c, at, { u, of: [member, owner], live }) {
   if (!c.ok("0010", "agent_retired_keys_url is an address of its own origin, without query, fragment or credentials", ownAddress(at, u), String(at))) return;
   const doc = await c.document("0010", "list of retired keys", at); if (!doc) return;
   // First, and by itself: a private key in public is worse than a wrong shape, and the shape would hide it.
-  const listed = Array.isArray(doc.json?.retired_keys) ? doc.json.retired_keys.map(r => r?.key).filter(k => k && typeof k === "object") : [];
+  // It is looked for in each key, and beside it, in its entry and in the document.
+  const listed = [doc.json, ...(Array.isArray(doc.json.retired_keys) ? doc.json.retired_keys.flatMap(r => [r, r?.key]) : [])].filter(k => k && typeof k === "object");
   if (!c.ok("0010", "no retired key has a private member", noPrivate(listed), "a private member is there")) return;
   if (!c.shape("0010", "list of retired keys has the shape of the draft schema", "../drafts/v0.2/schemas/retired-keys", doc.json)) return;
   const keys = doc.json.retired_keys.map(r => r.key);
@@ -29,9 +30,10 @@ function strangers() {
   const jwk = generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" }), t = Math.floor(Date.now() / 1000), who = `https://${randomName()}.example`;
   return signJwt({ typ: "agent-hold-decision+jwt", alg: "ES256", kid: randomToken(8) }, { iss: who, aud: who, sub: randomToken(16), iat: t, jti: randomToken(16), case_id: `c-${randomToken(18)}`, outcome: "lifted", reason: "A test of the conformance checker.", decided_by: "person", until: t + 86400 }, jwk);
 }
-/** Where a side takes the decision of an arbiter: one answer for all that does not count, and it takes nothing on trust. */
+/** Where a side takes the decision of an arbiter: one answer for all that does not count, and it takes nothing on trust.
+ *  503 and 429 say "not now": then this run has seen nothing. */
 export async function checkDecisions(c, name, at) {
   const say = `${name} answers a decision that nobody knows with 400 and invalid_request`;
-  try { const r = await c.request(at, { method: "POST", headers: { "content-type": "application/jwt" }, body: strangers() }); c.ok("0010", say, r.status === 400 && r.json?.error === "invalid_request", `status ${r.status}`); }
+  try { const r = await c.request(at, { method: "POST", headers: { "content-type": "application/jwt" }, body: strangers() }); c.ok("0010", say, r.status === 400 && r.json?.error === "invalid_request", `status ${r.status}`, [429, 503].includes(r.status) ? "WARN" : "FAIL"); }
   catch (e) { c.broke("0010", say, e); }
 }

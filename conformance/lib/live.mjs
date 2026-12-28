@@ -215,7 +215,8 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     tx = await connect(undefined, "Connect again, for the tokens", again, CLIENT);
     return { tx, r: await exchange(tx, CLIENT) };
   }
-  const dead = async (token, name, section = "6.5") => { const r = await rpc("GetTask", { id: randomUUID() }, token); c.ok(section, name, r.status === 401, `status ${r.status}; expected 401`); };
+  /** One token, or several that have to be dead together. */
+  const dead = async (tokens, name, section = "6.5") => { const got = []; for (const t of [tokens].flat()) got.push((await rpc("GetTask", { id: randomUUID() }, t)).status); c.ok(section, name, got.every(s => s === 401), `status ${got.join(" and ")}; expected 401`); };
   /**
    * The version belongs to the grant (2.1). A site that starts something, proposal 0007, is a thing of 0.2: in v0.1 a site
    * message never originates a proposal (8.2, rule 7), and the member that carries it is one more unknown member. So under
@@ -248,7 +249,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
 
   try {
     onReady?.(link); say(`Open this link in the browser where you use your agent:\n\n  ${link}\n`);
-    let live, sent;
+    let live, sent; const leave = async () => { if (live) await post(meta.revocation_endpoint, { token: live.refresh, ...auth(CLIENT) }).catch(() => {}); }; // leave nothing behind
     await part("connection.codes", "authorization codes", async () => {
       const first = await connect(1, "Connect your agent", `Press the button, sign in to your provider as the owner of ${handle}, and allow the connection. This first answer is used up on purpose.`, CLIENT);
       // The wrong verifier is the first use of this code, so a refusal can only be about PKCE: a provider that spends a code
@@ -319,7 +320,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       const elsewhere = await rpc("GetTask", { id: sent.task.id, tenant: randomName() }, live.access); c.ok("6.4", "a tenant that is not the owner's is refused", elsewhere.status === 403 || !!elsewhere.json?.error, `status ${elsewhere.status}`);
     });
 
-    if (!live || !sent) { c.lacks("connection"); return; }
+    if (!live || !sent) { c.lacks("connection"); await leave(); return; }
     await part("connection.reply", "a reply", async () => {
       const read = async () => (await rpc("GetTask", { id: sent.task.id }, live.access)).json?.result; let timer, stopped, task = await read();
       const before = noticeOf(task);
@@ -390,21 +391,24 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       const tx = await connect(actions ? 6 : 5, "The last connection", "This time the site has no key of its own, so it may only send messages. Allow it. The check ends it at once.", PUBLIC);
       const r = await exchange(tx, PUBLIC), open = await accept(r, tx, PUBLIC);
       c.ok("5", "agent:act is not granted to a site without private_key_jwt", !open.scope.includes("agent:act"), "it was granted");
-      const next = await refresh(open.refresh, PUBLIC); c.ok("6.4", "refresh tokens of a public client are rotated", next.status === 200 && next.json?.refresh_token && next.json.refresh_token !== open.refresh, `${told(next)}, or the same token`);
-      let token = next.json?.refresh_token ?? open.refresh, access = next.json?.access_token ?? open.access;
+      const end = t => post(meta.revocation_endpoint, { token: t, ...auth(PUBLIC) }), next = await refresh(open.refresh, PUBLIC); c.ok("6.4", "refresh tokens of a public client are rotated", next.status === 200 && next.json?.refresh_token && next.json.refresh_token !== open.refresh, `${told(next)}, or the same token`);
+      let token = next.json?.refresh_token ?? open.refresh, issued = [open.access, next.json?.access_token].filter(Boolean);
       // A site sends resource in every token request (6.1). The text does not say what a provider does without it, so tokens for
       // this inbox and an OAuth error are both right, and the report says which it was. Here, where the connection ends anyway.
       const bare = await post(meta.token_endpoint, { grant_type: "refresh_token", refresh_token: token, ...auth(PUBLIC) }), given = bare.status === 200 && !!bare.json?.access_token;
-      if (given) { token = bare.json.refresh_token ?? token; access = bare.json.access_token; }
-      const usable = given && ![401, 403].includes((await rpc("GetTask", { id: randomUUID() }, access)).status);
+      // The new access token is one more, and takes the place of none: one that never worked would be refused after the
+      // revocation too, and would hide that the earlier one still works. The same for the refresh token.
+      const usable = given && await rpc("GetTask", { id: randomUUID() }, bare.json.access_token).then(r => r.status === 200, async e => { await end(bare.json.refresh_token ?? token); throw e; }), earlier = token;
+      if (given) { issued.push(bare.json.access_token); token = bare.json.refresh_token ?? token; }
       if (c.ok("6.1", "a refresh without resource gets tokens for this inbox, or an OAuth error", usable || (!given && refusedWith(bare) && typeof bare.json?.error === "string"), given ? "the token does not work at the inbox" : told(bare), "WARN"))
         c.note(given ? "it gave tokens. Another provider may refuse this, so sites must always send resource" : `it was refused: ${told(bare)}`);
-      const gone = await post(meta.revocation_endpoint, { token, ...auth(PUBLIC) });
+      if (!usable && token !== earlier) await end(earlier); // which of the two is good, nobody knows
+      const gone = await end(token);
       c.ok("6.5", "the revocation endpoint accepts the site's refresh token", gone.status === 200, told(gone));
-      await dead(access, "revoking the refresh token stops the access token at once");
+      await dead(issued, "revoking the refresh token stops the access token at once");
       const after = await refresh(token, PUBLIC); c.ok("6.5", "a revoked refresh token is refused with invalid_grant", refusedWith(after, "invalid_grant"), told(after));
     });
-    if (live) await post(meta.revocation_endpoint, { token: live.refresh, ...auth(CLIENT) }).catch(() => {}); // leave nothing behind
+    await leave();
   } finally {
     show({ title: "The check is finished", text: "The result is in the terminal. You can close this page." }); say("Finished.");
     await sleep(300); server.closeAllConnections(); await new Promise(done => server.close(done));

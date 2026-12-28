@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { main, runProvider } from "../xac-check.mjs";
 import { validate } from "../lib/validate.mjs";
+import { retryAfter } from "../lib/context.mjs";
 import { report } from "../lib/report.mjs";
 import { createProvider } from "../../examples/provider.mjs";
 
@@ -39,6 +40,15 @@ test("--retired-handle: an address that was deleted has no agent again, a FAIL u
   const next = said => http.createServer((q, s) => { s.setHeader("content-type", "application/json"); s.setHeader("access-control-allow-origin", "*"); if (q.url.includes("openid-configuration")) return s.end(JSON.stringify({ issuer: "https://provider.test", agent_profile_versions_supported: ["0.1", "0.2"] })); return /gone/.test(q.url) ? said(s) : s.writeHead(404).end(); });
   for (const said of [s => s.end(JSON.stringify({ subject: "acct:gone@provider.test" })), s => s.writeHead(404).end('{"error":"retired"}'), s => s.writeHead(410).end()]) await serving(next(said), async map => assert.equal((await look(map, "gone@provider.test"))[1], "FAIL"));
   await serving(next(s => s.writeHead(404).end()), async map => assert.equal((await look(map, "gone@provider.test"))[1], "PASS")); assert.equal((await run("--site", "https://a.example/x", "--retired-handle", "a@b.example")).code, 2);
+});
+test("--retired-handle with a whole domain asks about no other domain (0013)", async () => {
+  const asked = []; await serving(http.createServer((q, s) => { asked.push(new URL(q.url, "https://x.test").searchParams.get("resource")); s.writeHead(404).end(); }), async map => {
+    const { out } = await run("--provider", "provider.test", "--retired-handle", "ana.example", "--map", map, "--map", map.replace("provider.test", "ana.example"), "--json");
+    assert.equal(JSON.parse(out).results.find(x => x.id === "0013/a-deleted-address-is-answered-as-one-that-never-was").status, "PASS"); });
+  const other = asked.filter(r => r?.startsWith("https://") && r !== "https://ana.example"); assert.equal(other.length, 1); assert.match(other[0], /^https:\/\/[a-z0-9-]+\.ana\.example$/);
+});
+test("Retry-After is read as seconds or as a date, and nothing else", () => {
+  const now = Date.parse("2027-01-01T00:00:00Z"); for (const [value, ms] of [["7", 7000], ["0", 0], ["Fri, 01 Jan 2027 00:01:00 GMT", 60_000], ["Thu, 31 Dec 2026 00:00:00 GMT", 0], ["soon", undefined], ["-3", undefined], ["", undefined], [null, undefined]]) assert.equal(retryAfter(value, now), ms, String(value));
 });
 test("out of reach is its own verdict", async () => {
   let map; await serving(http.createServer(), async m => { map = m; }); // a port where nobody listens any more

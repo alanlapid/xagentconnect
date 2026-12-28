@@ -134,7 +134,19 @@ of the last connection leaves it out. Both answers pass, and
 <code>detail</code> says which it was; anything else is a warning. If
 yours accepts it, a site that forgets <code>resource</code> works with
 you and fails elsewhere. A code exchange without <code>resource</code>
-is not tried.</p>
+is not tried. If it gets tokens, every access token of that connection,
+earlier or new, has to stop when the connection is revoked (6.5).</p>
+<p><strong>Limits.</strong> A provider has to limit messages, and says
+so with <code>429</code> and <code>Retry-After</code> (7.1, 7.4). The
+checker then waits as long as it says and sends the same request again,
+with the same <code>messageId</code>, up to four times. It waits at most
+2 minutes at once and 15 in all, or what is left of 90 seconds without
+<code>--connect</code>. Without a <code>Retry-After</code> that it can
+read it waits 2, 4, 8 and 16 seconds. If the limit stays, that is no
+<code>FAIL</code>: the step is <code>SKIP</code>, <code>missing</code>
+holds <code>rate-limited</code>, and the result is
+<code>INCOMPLETE</code>. This is about the inbox. A <code>429</code> of
+the token or revocation endpoint is not repeated.</p>
 <p>A code is tried with a wrong PKCE verifier as its first use, and then
 without any <code>code_verifier</code>: PKCE is for every client type
 (6.1), and a provider that compares the verifier only when one is sent
@@ -402,8 +414,8 @@ report says nothing about the public service.</li>
 <code>connection.reply</code>, <code>connection.notice</code>,
 <code>connection.reconnect</code>, <code>connection.public</code>),
 <code>actions</code>, <code>actions.repeat</code> (the stored result of
-a repeated call was not seen) or <code>rate-limited</code> (the site
-kept answering <code>429</code>).</li>
+a repeated call was not seen) or <code>rate-limited</code> (the site, or
+the inbox of the provider, kept answering <code>429</code>).</li>
 <li>Checks <code>0007/…</code> run only for a site that names a playbook
 (a draft for v0.2). They look at the shape of the document, not at every
 rule of the proposal. The two <code>0007/…</code> checks of a provider
