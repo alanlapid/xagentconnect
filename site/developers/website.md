@@ -1,6 +1,25 @@
 # What a website builds.
 
-Your visitor types a handle and your site finds the provider from it. No list of provider buttons and no registration with each one. This is the site side of v0.1.
+Your visitor types a handle and your site finds the provider from it. One button for every provider, and no registration with each one. This is the site side of v0.1.
+
+## Put it in your site
+
+The [website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit) does the site side for a Node server that you already have (Node 20 or later, no dependencies). It is a preview, not yet for production use. In your project:
+
+**Terminal**
+
+``` sh
+npm install xagentconnect-site-kit@preview
+
+# Your site's private key. Keep it in your secret manager, never in the repository
+npx xac-site-keys create site-keys.json
+```
+
+Then add the kit to your server, put the button on a page and give it a store. [The guide](https://github.com/alanlapid/xagentconnect/tree/main/site-kit#put-it-in-your-site) has two files that run as they are, with a sign-in, a page and one action, and says what your own accounts and database have to do.
+
+**For visitors without an agent**, you can offer the providers of your choice inside the same button, under “No agent yet?”. It is optional and off until you name them (`providers`), and the kit shows those that say they can create an agent. The address field comes first, and an agent at any other provider works all the same.
+
+## Test it on your machine
 
 **Done when** your site holds a real connection to the local provider, the checker reports `0 failed` with `--connection`, and you have reviewed by hand what it lists as not checked.
 
@@ -22,7 +41,7 @@ node conformance/xac-check.mjs site \
 
 Open your site at `http://localhost:3000` while you test. In its test configuration your site sends requests for `https://provider.test` to `http://127.0.0.1:4101`, and the browser to `http://provider.localhost:4101`. [The steps in full](https://xagentconnect.com/examples/demo/README.md). `--call` runs a real action: use test data.
 
-You do not start from zero. The [website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit) (preview, not yet for production use) is on npm (`npm install xagentconnect-site-kit@preview`) and in this download, for a Node server. `npm run dev --prefix site-kit` starts an example shop built on it at that address, and `--call hold_order --args '{"order_id":"A-101"}'` tries one of its actions. `site-kit/README.md` puts it in your site.
+The same download has an example shop, built on the website starter kit. `npm run dev --prefix site-kit` starts it at that address, and `--call hold_order --args '{"order_id":"A-101"}'` tries one of its actions.
 
 To see how the pieces fit, read `examples/demo/site.mjs` in the [kit](https://xagentconnect.com/developers/kit.md): a readable walkthrough of the site side, for learning.
 

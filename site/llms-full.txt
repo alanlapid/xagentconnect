@@ -914,7 +914,26 @@ Source: https://xagentconnect.com/developers/website.md
 
 # What a website builds.
 
-Your visitor types a handle and your site finds the provider from it. No list of provider buttons and no registration with each one. This is the site side of v0.1.
+Your visitor types a handle and your site finds the provider from it. One button for every provider, and no registration with each one. This is the site side of v0.1.
+
+## Put it in your site
+
+The [website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit) does the site side for a Node server that you already have (Node 20 or later, no dependencies). It is a preview, not yet for production use. In your project:
+
+**Terminal**
+
+``` sh
+npm install xagentconnect-site-kit@preview
+
+# Your site's private key. Keep it in your secret manager, never in the repository
+npx xac-site-keys create site-keys.json
+```
+
+Then add the kit to your server, put the button on a page and give it a store. [The guide](https://github.com/alanlapid/xagentconnect/tree/main/site-kit#put-it-in-your-site) has two files that run as they are, with a sign-in, a page and one action, and says what your own accounts and database have to do.
+
+**For visitors without an agent**, you can offer the providers of your choice inside the same button, under “No agent yet?”. It is optional and off until you name them (`providers`), and the kit shows those that say they can create an agent. The address field comes first, and an agent at any other provider works all the same.
+
+## Test it on your machine
 
 **Done when** your site holds a real connection to the local provider, the checker reports `0 failed` with `--connection`, and you have reviewed by hand what it lists as not checked.
 
@@ -936,7 +955,7 @@ node conformance/xac-check.mjs site \
 
 Open your site at `http://localhost:3000` while you test. In its test configuration your site sends requests for `https://provider.test` to `http://127.0.0.1:4101`, and the browser to `http://provider.localhost:4101`. [The steps in full](https://xagentconnect.com/examples/demo/README.md). `--call` runs a real action: use test data.
 
-You do not start from zero. The [website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit) (preview, not yet for production use) is on npm (`npm install xagentconnect-site-kit@preview`) and in this download, for a Node server. `npm run dev --prefix site-kit` starts an example shop built on it at that address, and `--call hold_order --args '{"order_id":"A-101"}'` tries one of its actions. `site-kit/README.md` puts it in your site.
+The same download has an example shop, built on the website starter kit. `npm run dev --prefix site-kit` starts it at that address, and `--call hold_order --args '{"order_id":"A-101"}'` tries one of its actions.
 
 To see how the pieces fit, read `examples/demo/site.mjs` in the [kit](https://xagentconnect.com/developers/kit.md): a readable walkthrough of the site side, for learning.
 
@@ -6243,7 +6262,7 @@ The run sends some 50 requests in a few seconds. If your site answers `429`, the
 node conformance/xac-check.mjs --site <client_id> --connection conn.json --call cancel_order --args '{"order_id":"TEST-1"}'
 ```
 
-`conn.json` is `{"iss": "...", "sub": "...", "privateJwk": {... "kid": "..."}}`, a P-256 private key in JWK form. Never use a production key or connection. `--call` **runs that action**. It also sends that call twice with a wrong or missing `Mcp-Name`, each with an `approval_id` of its own: a conforming site answers `400` and runs nothing, and a site that does not compare the header runs the action again.
+`conn.json` is `{"iss": "...", "sub": "...", "privateJwk": {... "kid": "..."}}`, a P-256 private key in JWK form. A site that takes a call only with the owner's own proof (0001, a draft) also needs `"approvalKey": {"credential_id": "...", "rp_id": "...", "origin": "https://...", "privateJwk": {...}}`: the private half of the `agent_approval_key` that the site recorded for this connection. The local provider makes such a test key and writes it in the file when a site asks for proofs. Never use a production key or connection. `--call` **runs that action**. It also sends that call twice with a wrong or missing `Mcp-Name`, each with an `approval_id` of its own: a conforming site answers `400` and runs nothing, and a site that does not compare the header runs the action again.
 
 The call is then repeated, to see the stored result. A site that keeps answering `409` with `approval_in_progress` for 5 seconds after its first answer gets a warning as before, and the result is `INCOMPLETE` with `actions.repeat` in `missing`: the stored result was never seen. If the document the checker receives has no `agent_actions_mcp_url` although you passed `--connection` or `--call`, nothing of what you asked for was tested: `missing` holds `actions` and the result is `INCOMPLETE`, not `pass`.
 
@@ -6303,7 +6322,7 @@ node conformance/xac-check.mjs --provider your-provider.example \
 {
   "report": "xagentconnect-conformance",
   "reportVersion": 1,
-  "tool": { "name": "xac-check", "version": "0.11.0" },
+  "tool": { "name": "xac-check", "version": "0.12.0" },
   "specification": "0.1",
   "kind": "provider",
   "target": "you@your-provider.example",
@@ -6327,7 +6346,7 @@ node conformance/xac-check.mjs --provider your-provider.example \
 - Checks `0007/…` run only for a site that names a playbook (a draft for v0.2). They look at the shape of the document, not at every rule of the proposal. The two `0007/…` checks of a provider run only with `--profile-version 0.2`.
 - Checks `0010/…` run only for a site that names a rules file (a draft for v0.2). They read the file, its earlier versions and whether the page of appeals answers without a connection. No hold is provoked and no appeal is sent. If the list of tools or the answer to `--call` carries a hold of the test connection, its form, its signature and its dates are checked, and it may not be about an action for leaving. A decision about a case that does not exist, signed by nobody known, must get `400` with `invalid_request` at the `appeal_url` of a site and at the `agent_decisions_url` of a provider; the list of retired keys, if there is one, is read; and the arbiter of the rules may not have a key of the site. `0010/…` and `0011/…` of a provider look at `agent_contact` and `agent_message_proofs_supported` if it names them; with `--profile-version 0.2`, four wrong message proofs must each get `-32602`.
 - Checks `0009/…`, `0003/…` and `0002/…` of a site read `agent_events_url`, `agent_events_accepted` and `agent_revocation_url`, if it names them. One event goes to each address, and four more to one that takes rings: another content type, no token, no event and two events, which must all get the same answer. The first is in good form, about nobody, of a provider that does not exist, signed with a key that nobody knows. It must get `400`, and for a ring always `invalid_request` (0009, section 4). `503` and `429` are a warning: the site did not say. With `--connection`, the key of the test connection signs a few events with one fault each (`typ`, `aud`, `sub`, `iat`), and each must be refused. No event that a site should accept is sent.
-- The check `0001/…` runs with `--call` at a site whose `agent_approval_proof` is `required`: a call without the owner's proof, and one with a false proof, must be refused. This tool has no passkey of an owner, so the action does not run and `missing` holds `actions`.
+- Checks `0001/…` run with `--call` at a site whose `agent_approval_proof` is `required` or `requested` ([proposal 0001](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0001-verifiable-owner-approval.md), a draft for v0.2). At a site that requires the proof, a call without one, and one with a false one, must be refused. **With `approvalKey` in the connection file the checker signs a proof itself**: seventeen proofs with one fault each must be refused, and the call with a right one must run. At a site that only requests proofs, a fault that goes through is a warning. Without a key that can sign, a refusal is right and shows nothing more: the call is `SKIP` with the reason, `missing` holds `actions` and the result is `INCOMPLETE`, never `pass`.
 - Checks `0012/…` run only for a site that has `/.well-known/agent-client/door.json`. They look at the file, at the same file with a cookie, and at where the address of the door leads. The page itself is not opened.
 - With `--connect`, a provider that names `agent_bell_supported` or `agent_revocation_notices_supported` finds an address for them at the test site. What it sends there must be in form, no ring may come on a connection of 0.1, and each code exchange has an `agent_connection` of its own. A ring that never comes is a warning.
 - The check `0013/…members…` looks at the form of the other members that the drafts for 0.2 add to the metadata of either side, if there are any. A provider that names a module that needs 0.2 and does not list `0.2` gets a warning. On a connection of 0.1, an ID token that names another version is a `FAIL`.
@@ -6582,6 +6601,27 @@ What changed in the specification, the schemas and the tools.
 ## 0.1: open for review
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
+
+## Website kit: fixes for the end of a connection (in the repository; on npm with its next release)
+
+- **The site can know at once that the owner ended the connection** (proposal 0003, optional, draft). With `experimental: { revocationNotices: true }` and `onEnded`, the kit announces that it takes the provider's signed notice, checks it, ends that connection and no other, deletes what was lent and answers with a signed statement of what became of each action. `stillConnected()` in `run` and `agents.confirm()` keep an action from taking effect after the end. Off by default: without it nothing changes. The specification is unchanged.
+- **An end that the provider did not confirm is not forgotten.** When a person disconnects at the site and the provider does not answer, the kit still stops using the connection at once, and now goes on asking the provider until it confirms or the token is too old to count. The person sees a page that says so. Before, it tried twice, told only the log, and the grant stayed at the provider.
+- **A signed-out person who opens the link of the door has a way on.** With the new option `signIn`, the kit sends them to the site's sign-in, which brings them back to connect. It is a fixed address that no link can change. Without it, the page says what to do, with links. Before, it ended at “Sign in first”.
+
+## Checker 0.12.0: a site that requires the owner's proof can pass
+
+- **The checker signs an approval proof of proposal 0001** if the connection file has `approvalKey`, the test key that the site recorded for that connection. A right proof has to run the action; seventeen proofs with one fault each, a call without a proof and one with a false proof have to be refused. Without such a key the call is skipped with the reason and the result is `incomplete`, never `pass`, also at a site that only requests proofs and answers `403`.
+- The local demo provider makes such a test key with `--save`, for a site that asks for proofs, and signs approved calls with it. It is not an owner's passkey.
+
+## The fair-field example
+
+- After the owner ends the connection at their provider, the restaurant no longer says “Connected”: it says that the connection ended and shows Connect Agent again.
+
+## The website guide runs as it is written
+
+- Step 2 of the [website kit's guide](https://github.com/alanlapid/xagentconnect/blob/main/site-kit/README.md) is now two whole files with a session, a page, orders and a provider on your machine. A test takes them out of the packed npm package, installs it in an empty folder and connects, approves and runs an action with them.
+- It says what a store that lasts has to do, with the one for Postgres; the playbook example has its `move_booking` action; and the parts that need the whole repository say so.
+- The page [Website side](https://xagentconnect.com/developers/website) says how to install the kit in your site, and that you can offer providers to visitors without an agent.
 
 ## Names that stay as they are in a translated page
 

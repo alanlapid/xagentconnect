@@ -286,9 +286,14 @@ if it were a connected provider:</p>
 <pre translate="no" tabindex="0" role="region" aria-label="Example: Site (2)"><code translate="no">node conformance/xac-check.mjs --site &lt;client_id&gt; --connection conn.json --call cancel_order --args &#39;{&quot;order_id&quot;:&quot;TEST-1&quot;}&#39;</code></pre>
 <p><code translate="no">conn.json</code> is
 <code translate="no">{"iss": "...", "sub": "...", "privateJwk": {... "kid": "..."}}</code>,
-a P-256 private key in JWK form. Never use a production key or
-connection. <code translate="no">--call</code> <strong>runs that action</strong>. It
-also sends that call twice with a wrong or missing
+a P-256 private key in JWK form. A site that takes a call only with the
+owner's own proof (0001, a draft) also needs
+<code translate="no">"approvalKey": {"credential_id": "...", "rp_id": "...", "origin": "https://...", "privateJwk": {...}}</code>:
+the private half of the <code translate="no">agent_approval_key</code> that the site
+recorded for this connection. The local provider makes such a test key
+and writes it in the file when a site asks for proofs. Never use a
+production key or connection. <code translate="no">--call</code> <strong>runs that
+action</strong>. It also sends that call twice with a wrong or missing
 <code translate="no">Mcp-Name</code>, each with an <code translate="no">approval_id</code> of its own:
 a conforming site answers <code translate="no">400</code> and runs nothing, and a site
 that does not compare the header runs the action again.</p>
@@ -402,7 +407,7 @@ run it:</p>
 <pre translate="no" tabindex="0" role="region" aria-label="Example: The report (2)"><code translate="no">{
   &quot;report&quot;: &quot;xagentconnect-conformance&quot;,
   &quot;reportVersion&quot;: 1,
-  &quot;tool&quot;: { &quot;name&quot;: &quot;xac-check&quot;, &quot;version&quot;: &quot;0.11.0&quot; },
+  &quot;tool&quot;: { &quot;name&quot;: &quot;xac-check&quot;, &quot;version&quot;: &quot;0.12.0&quot; },
   &quot;specification&quot;: &quot;0.1&quot;,
   &quot;kind&quot;: &quot;provider&quot;,
   &quot;target&quot;: &quot;you@your-provider.example&quot;,
@@ -468,11 +473,20 @@ test connection signs a few events with one fault each
 (<code translate="no">typ</code>, <code translate="no">aud</code>, <code translate="no">sub</code>,
 <code translate="no">iat</code>), and each must be refused. No event that a site should
 accept is sent.</li>
-<li>The check <code translate="no">0001/…</code> runs with <code translate="no">--call</code> at a
-site whose <code translate="no">agent_approval_proof</code> is <code translate="no">required</code>: a
-call without the owner's proof, and one with a false proof, must be
-refused. This tool has no passkey of an owner, so the action does not
-run and <code translate="no">missing</code> holds <code translate="no">actions</code>.</li>
+<li>Checks <code translate="no">0001/…</code> run with <code translate="no">--call</code> at a site
+whose <code translate="no">agent_approval_proof</code> is <code translate="no">required</code> or
+<code translate="no">requested</code> (<a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0001-verifiable-owner-approval.md">proposal
+0001</a>, a draft for v0.2). At a site that requires the proof, a call
+without one, and one with a false one, must be refused. <strong>With
+<code translate="no">approvalKey</code> in the connection file the checker signs a
+proof itself</strong>: seventeen proofs with one fault each must be
+refused, and the call with a right one must run. At a site that only
+requests proofs, a fault that goes through is a warning. Without a key
+that can sign, a refusal is right and shows nothing more: the call is
+<code translate="no">SKIP</code> with the reason, <code translate="no">missing</code> holds
+<code translate="no">actions</code> and the result is <code translate="no">INCOMPLETE</code>, never
+<code translate="no">pass</code>.</li>
 <li>Checks <code translate="no">0012/…</code> run only for a site that has
 <code translate="no">/.well-known/agent-client/door.json</code>. They look at the file,
 at the same file with a cookie, and at where the address of the door
