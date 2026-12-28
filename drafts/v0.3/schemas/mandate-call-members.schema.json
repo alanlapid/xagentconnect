@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Members of params._meta in the call of a use",
+  "$comment": "Proposal 0016, section 8.2. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "type": "object",
+  "required": [
+    "com.xagentconnect/mandate-use",
+    "com.xagentconnect/receipt-request",
+    "com.xagentconnect/nonce"
+  ],
+  "properties": {
+    "com.xagentconnect/mandate-use": {
+      "type": "object",
+      "required": [
+        "type",
+        "mandate",
+        "use"
+      ],
+      "properties": {
+        "type": {
+          "const": "mandate-1"
+        },
+        "mandate": {
+          "type": "object",
+          "required": [
+            "statement",
+            "authenticatorData",
+            "clientDataJSON",
+            "signature"
+          ],
+          "properties": {
+            "statement": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "maxLength": 43691
+            },
+            "authenticatorData": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "clientDataJSON": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "signature": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "use": {
+          "type": "object",
+          "required": [
+            "statement",
+            "signature"
+          ],
+          "properties": {
+            "statement": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "maxLength": 5462
+            },
+            "signature": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{86}$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "com.xagentconnect/receipt-request": {
+      "const": "execution-1"
+    },
+    "com.xagentconnect/nonce": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "minLength": 22
+    }
+  }
+}

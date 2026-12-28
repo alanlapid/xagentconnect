@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Question of a holder about its mandate, decoded",
+  "$comment": "Proposal 0016, section 7.2. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "type": "object",
+  "required": [
+    "header",
+    "claims"
+  ],
+  "properties": {
+    "header": {
+      "type": "object",
+      "required": [
+        "typ",
+        "alg"
+      ],
+      "properties": {
+        "typ": {
+          "const": "agent-holder-status+jwt"
+        },
+        "alg": {
+          "const": "ES256"
+        }
+      }
+    },
+    "claims": {
+      "type": "object",
+      "required": [
+        "iss",
+        "aud",
+        "iat",
+        "exp",
+        "jti"
+      ],
+      "properties": {
+        "iss": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{22,64}$"
+        },
+        "aud": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "iat": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "exp": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "jti": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Answer to the registration of a key",
+  "$comment": "Proposal 0016, section 7.1. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "type": "object",
+  "required": [
+    "holder_id",
+    "check"
+  ],
+  "properties": {
+    "holder_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{22,64}$"
+    },
+    "check": {
+      "type": "string",
+      "pattern": "^[0-9]{6}$"
+    }
+  }
+}
