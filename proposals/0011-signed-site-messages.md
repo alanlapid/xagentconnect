@@ -1,6 +1,6 @@
 # Proposal 0011: signed site messages
 
-**Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1. Both starter kits implement it behind an option that is off by default. Changed on 28 December 2026, while open for comments: a provider need not keep the proof of a repeat, and looks at the key again when a proof is used, not when a message is opened; and section 5 says that the rule about another content under one `messageId` is also for messages without a proof.
+**Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1. Both starter kits implement it behind an option that is off by default. Changed on 28 December 2026, while open for comments: a provider need not keep the proof of a repeat, and looks at the key again when a proof is used, not when a message is opened; and section 5 says that the rule about another content under one `messageId` is also for messages without a proof; section 4 says when a number is an integer.
 
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 11 January 2027. Comments: [issue 14](https://github.com/alanlapid/xagentconnect/issues/14).
 
@@ -59,7 +59,7 @@ A JWS signed with ES256 and a key of the site's `jwks` or `jwks_uri` (v0.1, 5), 
 | `message_id` | the `messageId` of the message |
 | `content_sha256` | base64url without padding of the SHA-256 of the **content** |
 
-**The content** is a JSON object with the member `parts`, as in the message, and the member `agent_move`, as in its metadata, if there is one. It is written in the canonical form of [RFC 8785]. Elsewhere this project signs the bytes as they are sent (0001, 0004). That does not work here: the proof travels inside the request, and a provider stores a message as values and not as bytes. To keep the canonical form safe, a message with a proof MUST be I-JSON ([RFC 7493]): no duplicate keys, no lone surrogates, and integers within ±(2^53 - 1).
+**The content** is a JSON object with the member `parts`, as in the message, and the member `agent_move`, as in its metadata, if there is one. It is written in the canonical form of [RFC 8785]. Elsewhere this project signs the bytes as they are sent (0001, 0004). That does not work here: the proof travels inside the request, and a provider stores a message as values and not as bytes. To keep the canonical form safe, a message with a proof MUST be I-JSON ([RFC 7493]): no duplicate keys, no lone surrogates, and integers within ±(2^53 - 1). **What counts is the value and not how it is written**: after reading a number as an IEEE 754 double, it is an integer if it has no fraction. So `1e21` and `9007199254740993.0` are integers beyond the limit and are refused, `1e3` and `1000.0` are the integer 1000 and are signed as `1000`, and `0.5` is no integer and is allowed. A number too large for a double is refused. A larger number goes as a text.
 
 The hash above is that of this content, which is also the first case of [the vectors](../drafts/v0.2/vectors/README.md):
 
@@ -131,7 +131,7 @@ Both kits are run against each other in `site-kit/test/message-proof.test.mjs`. 
 | 8 | The same message again, with a new proof; with the first proof, an hour later | the same Task, both times |
 | 9 | The same `messageId` with other content, with a good proof of it or without one | on 0.2 `-32602`, on 0.1 the first Task; the first message stays as it was |
 | 10 | The same content with its keys in another order and other spaces | accepted: the canonical form is the same |
-| 11 | A duplicate key, a lone surrogate, an integer of 2^53 | `-32602` |
+| 11 | A duplicate key, a lone surrogate, an integer of 2^53, also written as `1e21` | `-32602` |
 | 12 | The site's keys out of reach | `503` with `Retry-After`; nothing stored |
 | 13 | A move with a good proof on a connection of 0.1 | an ordinary message, with the ordinary answer: the proof does not turn anything on |
 | 14 | The key was withdrawn as stolen after the message | the message stays; when the proof is used in a case, it is found not usable |

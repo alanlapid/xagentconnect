@@ -14,6 +14,15 @@
       "kid": "site-1",
       "use": "sig",
       "alg": "ES256"
+    },
+    {
+      "kty": "EC",
+      "crv": "P-256",
+      "x": "Ypifni2edIilz1fOeMJdrQo7VZaazawl3lJI6qvB0nc",
+      "y": "guwthQEWzVm2NZM0vjTylKcnTd-DsoYkxULEqc2pyiY",
+      "kid": "site-2",
+      "use": "sig",
+      "alg": "ES256"
     }
   ],
   "retired_keys": {
@@ -345,6 +354,64 @@
       "expected": {
         "holds": false,
         "failed_check": "signature"
+      }
+    },
+    {
+      "id": "26",
+      "of": 11,
+      "name": "an integer written as 1e21",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"data\":{\"n\":1e21}}]}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0yIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiI5b3JhVWNncVJZLUFPM0xvWGNUNFBocDlGcERLVXVZS080RkxnT1N1RlA0In0.yST5SVN-Wjqc7mTZfiVI62H8HrFctdpuM3htHkR4CxRFtD4FRllz9OSegWKOl_zJ-PbReuCrXUivUKUc6c-Vmg",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "i-json"
+      }
+    },
+    {
+      "id": "27",
+      "of": 11,
+      "name": "an integer beyond the limit written with a fraction of zero",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"data\":{\"n\":9007199254740993.0}}]}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0yIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJkeEd1c1lPSWRZdkFvZ1daTnNKNE5GMlgtMDVEV3htX3NFbU05NzVGTEs4In0.ZaPczez58aI3p_MeX2pP6navUdjarWIZ18zMbKUZVK881-bv4vUszMfJBHNwnCJSNarBJFLkujFmxU84HETY6g",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "i-json"
+      }
+    },
+    {
+      "id": "28",
+      "of": 11,
+      "name": "a number too large for a double",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"data\":{\"n\":1e400}}]}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0yIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJZeWJjMmN5eWdSU1BnY0pQeUZBa3JjbDFlV2sxUDhYX1hpZG1IWVdzX0JjIn0.63wMaAfWfvnGKg9jQtz8aDwi5Ws6V4cLiUoUQ0kM-oQFTsmOxGr_ZI6j3mDS_WHUFHSfiauUIVwbITkiL_zFGQ",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "i-json"
+      }
+    },
+    {
+      "id": "29",
+      "of": 10,
+      "name": "the integer 1000 written as 1e3",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"data\":{\"n\":1e3}}]}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0yIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJLdVJpTkZpYmhTZXp3d1ZtejY5T2VwcE5oN21aQVJJTGNLWndZNmFicS04In0.62rSnsD1LW5MhV3g9wmFzMIgkfsg1PgUH5GhS0Sx2Le6G4a8e5Z8gtjSTyV9LuL43xrcTxVa-eDfyaw0MmZc1A",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": true
+      }
+    },
+    {
+      "id": "30",
+      "of": 10,
+      "name": "the integer 1000 written as 1000.0",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"data\":{\"n\":1000.0}}]}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0yIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJLdVJpTkZpYmhTZXp3d1ZtejY5T2VwcE5oN21aQVJJTGNLWndZNmFicS04In0.zqgyHDNOpxSys-DGFdWQC-JewS4RmvyuW8cZ8bLF1OMIJDP4pnwji0RKZYzvwcv0df8KYBr9DNj9WK61sMHONw",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": true
       }
     }
   ]
