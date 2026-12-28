@@ -20,7 +20,7 @@ const OTHER = { name: "clear_note", title: "Clear the note", description: "Clear
  * c: the checker's context. found: what discovery found. site: this website's origin on the wire; browser: where the person's
  * browser finds it. browserOf(url): where the browser finds an address of the provider. say(line): progress for the terminal.
  */
-export async function runConnection({ c, found, checkMessaging, site, browser, browserOf, port, say, pollEvery = 30_000, patience = 15 * 60_000, onReady, profileVersion = "0.1" }) {
+export async function runConnection({ c, found, checkMessaging, site, browser, browserOf, port, say, pollEvery = 30_000, patience = 15 * 60_000, repeatWait = 90_000, onReady, profileVersion = "0.1" }) {
   const pair = generateKeyPairSync("ec", { namedCurve: "P-256" }), kid = rand(9);
   const privateJwk = { ...pair.privateKey.export({ format: "jwk" }), kid }, publicJwk = { ...pair.publicKey.export({ format: "jwk" }), kid, alg: "ES256", use: "sig" };
   const { handle, issuer, meta, inbox, rpc } = found, REDIRECT = `${site}/agent/callback`, MCP_URL = `${site}/mcp`;
@@ -110,7 +110,9 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
 
   /** Waits for something the person does, with a way out. */
   const wait = (v, start) => new Promise((done, failed) => {
-    const timer = setTimeout(() => failed(new Skipped("nobody did this step in time")), patience), end = f => x => { clearTimeout(timer); pressed = skipped = undefined; onCall = () => {}; f(x); };
+    let over = false; // a step ends once, however it ends: a late timer of it must not touch the next step
+    const end = f => x => { if (over) return; over = true; clearTimeout(timer); pressed = skipped = undefined; onCall = () => {}; f(x); };
+    const timer = setTimeout(() => end(failed)(new Skipped("nobody did this step in time")), patience);
     skipped = () => end(failed)(new Skipped("the person skipped this step"));
     start(end(done)); show({ skip: "Skip this step", ...v }); say(`${v.step ? `Step ${v.step}: ` : ""}${v.title}`);
   });
@@ -313,15 +315,15 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
 
     if (!live || !sent) { c.lacks("connection"); return; }
     await part("connection.reply", "a reply", async () => {
-      const read = async () => (await rpc("GetTask", { id: sent.task.id }, live.access)).json?.result; let timer, task = await read();
+      const read = async () => (await rpc("GetTask", { id: sent.task.id }, live.access)).json?.result; let timer, stopped, task = await read();
       const before = noticeOf(task);
       c.ok("7.2", "no reply arrives before the owner sends one", !task?.artifacts?.length && !elsewhere(task, sent.word).length, task?.artifacts?.length ? "there is an artifact already" : `the agent's words are in ${elsewhere(task, sent.word).join(" and ")}`);
       // A text that is there before any reply and is not the text asked for: a notice of the provider, or an automatic reply (7.2 allows none).
       if (!c.ok("7.2", "status.message holds no words of the provider", before === undefined, "the Task has a text in status.message before the owner replied. A fixed notice of the provider is not ruled out by 7.2, and an automatic reply is. This run cannot tell which, so the reply step counts as not done: read that text by hand", "WARN")) c.lacks("connection.notice");
       try {
         task = await wait({ step: 3, title: "Reply to the newest message", text: "In your agent’s own screens, open the newest message from this site. It begins “Please reply with this text”; the one that begins “Length test” needs no answer. Reply with exactly the text below, and approve it. This page looks for it every 30 seconds.", copy: sent.word },
-          done => { const look = async () => { try { const t = await read(); if (t?.artifacts?.length) return done(t); } catch { /* the next look */ } timer = setTimeout(look, pollEvery); }; timer = setTimeout(look, pollEvery); });
-      } finally { clearTimeout(timer); }
+          done => { const look = async () => { try { const t = await read(); if (t?.artifacts?.length) return done(t); } catch { /* the next look */ } if (!stopped) timer = setTimeout(look, pollEvery); }; timer = setTimeout(look, pollEvery); });
+      } finally { stopped = true; clearTimeout(timer); }
       c.shape("7.2", "the Task with a reply is well formed", "get-task-response", { jsonrpc: "2.0", id: 1, result: task });
       const parts = task.artifacts.flatMap(a => a.parts ?? []);
       // A part is a text, or a file or data: one that has text and also names a file is not a text part.
@@ -344,7 +346,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
         plan = [({ req }) => req.socket.destroy(), // the answer is lost
           ({ reply }) => reply(409, { error: { code: 40902, message: "The first request is still running", data: { reason: "approval_in_progress" } } }),
           ({ stream }) => { stream({ resultType: "complete", content: [{ type: "text", text: "The note was saved." }] }); done(); }];
-        onCall = x => { if (x.method === "tools/call") { show({ title: "The action arrived", text: "This site now pretends that its answer was lost, to see your provider repeat the call. It takes a few seconds." }); setTimeout(done, Math.min(patience, 90_000)).unref(); } };
+        onCall = x => { if (x.method === "tools/call") { show({ title: "The action arrived", text: "This site now pretends that its answer was lost, to see your provider repeat the call. It takes a few seconds." }); setTimeout(done, Math.min(patience, repeatWait)).unref(); } };
       });
       const runs = calls.filter(x => x.method === "tools/call"), first = runs[0], list = calls.slice(0, calls.indexOf(first)).filter(x => x.method === "tools/list");
       c.ok("8.3", "every call token of the provider is valid, and its headers match the body", calls.every(x => !x.bad.length), [...new Set(calls.flatMap(x => x.bad))].join("; "));

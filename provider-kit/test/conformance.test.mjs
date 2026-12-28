@@ -15,13 +15,14 @@ const wait = ms => new Promise(done => setTimeout(done, ms));
 export async function signUp(dev, person) { return person.submit(await person.go(`${dev.browserOrigin}/account/setup`), { change: { code: dev.code } }); }
 
 /** Does what the checker's page asks, until it says that it is finished. */
-async function follow(link, person, dev) {
+async function follow(link, person, dev, slow = 0) {
   let page = await person.go(link);
   for (let n = 0; n < 400; n++) {
     const title = unescape(/<h1>(.*?)<\/h1>/.exec(page.text)?.[1] ?? "");
     if (/finished/.test(title)) return;
     if (wayBack(page)) { page = await person.go(wayBack(page)); continue; }
     if (/^Connect|^The last connection/.test(title)) {
+      if (title === "Connect a third time" && slow) { await wait(slow); follow.slowed = true; }
       page = await person.submit(page);
       assert.match(page.text, /Connect this site to your agent\?/, page.text.slice(-400));
       assert.match(page.text, /site\.<\/?|<mark>site\.test<\/mark>/);
@@ -67,6 +68,18 @@ for (const inboxOnly of [false, true]) test(`the kit passes the whole check with
     if (!inboxOnly) { const file = new URL("../../conformance/checks.json", import.meta.url), ids = [...new Set(r.results.map(x => x.id))].sort(); if (process.env.UPDATE_CHECKS) writeFileSync(file, JSON.stringify({ reportVersion: 1, provider: ids }, null, 2) + "\n"); assert.deepEqual(ids, JSON.parse(readFileSync(file, "utf8")).provider); }
     assert.ok(r.counts.pass > (inboxOnly ? 75 : 90), String(r.counts.pass));
   } finally { console.log = log; await dev.close(); rmSync(dir, { recursive: true }); }
+});
+
+// Step 4 starts a wait for the provider's repeat at each call. One that fires late must not take the next step's buttons.
+test("a person who is slow at the step after the action can still go on", { timeout: 60_000 }, async () => {
+  const sitePort = await freePort(), dev = await startDev({ port: 0, sitePort }), person = browser(), log = console.log, lines = []; let walk; follow.asked = follow.slowed = false;
+  try {
+    await signUp(dev, person); console.log = l => lines.push(l);
+    const code = await main(["--provider", "provider.test", "--handle", HANDLE, "--map", `https://provider.test=${dev.browserOrigin}`, "--connect", "--listen", String(sitePort), "--json"],
+      { say: () => {}, hooks: { pollEvery: 100, patience: 20_000, repeatWait: 5_000, onReady: link => { walk = follow(link, person, dev, 7_000); walk.catch(() => {}); } } });
+    console.log = log; await walk;
+    assert.deepEqual([follow.slowed, JSON.parse(lines.join("\n")).verdict, code], [true, "pass", 0]);
+  } finally { console.log = log; await dev.close(); }
 });
 
 /** A run against a provider with faults, and the ids of what failed. */
