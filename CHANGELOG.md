@@ -10,6 +10,11 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - **An end that the provider did not confirm is not forgotten.** When a person disconnects at the site and the provider does not answer, the kit still stops using the connection at once, and now goes on asking the provider until it confirms or the token is too old to count. The person sees a page that says so. Before, it tried twice, told only the log, and the grant stayed at the provider.
 - **A signed-out person who opens the link of the door has a way on.** With the new option `signIn`, the kit sends them to the site's sign-in, which brings them back to connect. It is a fixed address that no link can change. Without it, the page says what to do, with links. Before, it ended at “Sign in first”.
 
+### Checker 0.12.0: a site that requires the owner's proof can pass
+
+- **The checker signs an approval proof of proposal 0001** if the connection file has `approvalKey`, the test key that the site recorded for that connection. A right proof has to run the action; seventeen proofs with one fault each, a call without a proof and one with a false proof have to be refused. Without such a key the call is skipped with the reason and the result is `incomplete`, never `pass`, also at a site that only requests proofs and answers `403`.
+- The local demo provider makes such a test key with `--save`, for a site that asks for proofs, and signs approved calls with it. It is not an owner's passkey.
+
 ### Names that stay as they are in a translated page
 
 - A browser's translation can turn “handle” into a tool part and a brand into other words. These pages now mark names, terms, @addresses and code `translate="no"`. The screens of both starter kits do the same for names, handles, action names and the exact values being approved: in the repository now, and in the npm packages from their next release.

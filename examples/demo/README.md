@@ -107,4 +107,4 @@ A fixed rule. It looks for the word `hold` or `cancel`, takes an order number th
 - **Access and erasure requests (11).** None. Nothing is stored beyond the running process, and no request logs are kept.
 - **SHOULDs left out**, among others: suspending a connection not refreshed for 30 days, DPoP.
 
-The call still proves only that the provider sent it. The shop cannot verify that you approved anything (section 9). [Proposal 0001](../../proposals/0001-verifiable-owner-approval.md) is about that; the demo does not implement it.
+The call still proves only that the provider sent it. The shop cannot verify that you approved anything (section 9). [Proposal 0001](../../proposals/0001-verifiable-owner-approval.md) is about that. The demo does not implement it for an owner. Only with `--save`, and only for a site that asks for proofs, it signs each approved call with a **test key of its own**, which it also writes in the file, so that you and the checker can test your side. It is not the owner's passkey: a real provider never holds that key, and such a proof shows nothing about an owner.

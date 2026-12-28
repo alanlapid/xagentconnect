@@ -4,7 +4,8 @@ import { signJwt, signingKeys, sha256, randomUUID, randomName, randomToken } fro
 import { challenge, noPrivate, publicEs256 } from "./keys.mjs";
 import { context } from "./context.mjs";
 import { checkDecisions, checkRetired, ownAddress, sameKey } from "./case-checks.mjs";
-import { checkDoor, checkEventFaults, checkHolds, checkProofRequired, checkStranger, drafts, ENDED, RING, STANDING } from "./module-checks.mjs";
+import { approvalProof, keyProblem, PROOF } from "./approval-proof.mjs";
+import { checkDoor, checkEventFaults, checkHolds, checkProofFaults, checkProofRequired, checkStranger, drafts, ENDED, FAULTS, RING, STANDING } from "./module-checks.mjs";
 
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 /** The site answered 429 to a request again and again: its limit, not a fault. waited: every wait was kept in full, the
@@ -349,20 +350,34 @@ async function site(c, clientId, options) {
   if (!options.call) { c.lacks("actions"); c.skip("8.3", "tools/call and approval_id", "pass --call and --args to run a real action on your test deployment"); return; }
   const call = args => body("tools/call", { name: options.call, arguments: args });
   const raw = call(options.args ?? {});
+  // Proposal 0001: a site that asks for the owner's proof gets one, if the test connection holds the key that it recorded.
+  const wants = ["requested", "required"].includes(m.agent_approval_proof) ? m.agent_approval_proof : undefined, tool = tools.find(t => t.name === options.call);
+  const cannot = wants && (keyProblem(conn.approvalKey) ?? (tool ? undefined : "tools/list has no action of the name in --call"));
+  const about = args => ({ iss: conn.iss, aud: clientId, sub: conn.sub, tool, args });
+  const withProof = (text, proof) => { const j = JSON.parse(text); j.params._meta[PROOF] = proof; return JSON.stringify(j); };
+  /** The bytes of one approved call: with the owner's proof for these arguments, if the site takes one. */
+  const approved = (args, approvalId) => { const b = call(args); return wants && !cannot ? withProof(b, approvalProof(conn.approvalKey, { ...about(args), approvalId })) : b; };
   await rejected("rejects tools/call without approval_id", raw, "tools/call", token(raw), "FAIL", options.call);
   // 8.1: the site compares Mcp-Name with the signed body before it acts. Each of these has an approval_id of its own, so a
   // site that runs one by mistake does not confuse the call below.
   for (const [what, name] of [["tools/call with another tool in Mcp-Name is 400 with code -32020", randomName()], ["tools/call without the Mcp-Name header is 400 with code -32020", undefined]]) {
-    try { const r = await post(raw, "tools/call", () => token(raw, { claims: { approval_id: randomUUID() } }), name); c.ok("8.1", what, r.status === 400 && r.json?.error?.code === -32020, `status ${r.status}, code ${r.json?.error?.code}`); }
+    try { const id = randomUUID(), b = approved(options.args ?? {}, id), r = await post(b, "tools/call", () => token(b, { claims: { approval_id: id } }), name); c.ok("8.1", what, r.status === 400 && r.json?.error?.code === -32020, `status ${r.status}, code ${r.json?.error?.code}`); }
     catch (e) { if (e instanceof Limited) throw e; c.broke("8.1", what, e); }
   }
-  if (m.agent_approval_proof === "required") {
-    try { await checkProofRequired(c, raw, b => post(b, "tools/call", () => token(b, { claims: { approval_id: randomUUID() } }), options.call)); } catch (e) { if (e instanceof Limited) throw e; c.broke("0001", "a site that requires the owner's proof refuses a call without one, and one with a false proof", e); }
-    // To run the action it needs the passkey of an owner, which this tool does not have. A refusal is right, and is no fault.
-    c.lacks("actions"); c.skip("8.3", "an approved tools/call and its repeat", "this site takes a call only with the owner's own proof (0001), which this run cannot make"); return;
+  let soft = false; // a refusal came as isError, which is also what an action that ran may answer
+  if (wants === "required") {
+    try { soft = await checkProofRequired(c, raw, b => post(b, "tools/call", () => token(b, { claims: { approval_id: randomUUID() } }), options.call)); } catch (e) { if (e instanceof Limited) throw e; c.broke("0001", "a site that requires the owner's proof refuses a call without one, and one with a false proof", e); }
+    // Without the key a refusal is right, and is no fault: nothing more can be seen.
+    if (cannot) { c.lacks("actions"); c.skip("8.3", "an approved tools/call and its repeat", `this site takes a call only with the owner's own proof (0001), which this run cannot make: ${cannot}`); return; }
+  }
+  if (wants && !cannot) {
+    try { soft = await checkProofFaults(c, conn.approvalKey, about(options.args ?? {}), (proof, id) => { const b = withProof(raw, proof); return post(b, "tools/call", () => token(b, { claims: { approval_id: id } }), options.call); }, wants === "required" ? "FAIL" : "WARN") || soft; }
+    catch (e) { if (e instanceof Limited) throw e; c.broke("0001", FAULTS, e); }
   }
   try {
     const approval = randomUUID();
+    // A repeat sends the same bytes, with the same proof under a new call token (0001, 6.3).
+    const right = approved(options.args ?? {}, approval);
     const send = b => post(b, "tools/call", () => token(b, { claims: { approval_id: approval } }), options.call);
     // A repeat of a finished call gets the stored result, and a call with other arguments gets a refusal. A 429 says
     // that the request was not run, and 8.5 sets no end to a limit and asks for no Retry-After: a site that keeps
@@ -375,12 +390,15 @@ async function site(c, clientId, options) {
       authorization: `Bearer ${token(raw, { claims: { approval_id: randomUUID() } })}` } }, 1); return r.status === 429 ? true : (other = r.status, false); };
     let other;
     const repeat = async b => { try { return await send(b); } catch (e) { if (e instanceof Limited && e.waited && !await limitsCalls()) return e.answer; throw e; } };
-    const first = await send(raw);
-    if (!c.ok("8.3", "accepts an approved tools/call", first.status === 200 && first.json?.result, `status ${first.status}`)) return;
+    const first = await send(right);
+    // It asks for proofs, and has to refuse a call without one if the provider gave it a key. This run cannot tell.
+    if (wants === "requested" && cannot && first.status === 403) { c.lacks("actions"); c.skip("8.3", "an approved tools/call and its repeat", `status 403 to a call without the owner's proof. That is right if the provider gave this site a key for the connection (0001), and this run cannot make a proof: ${cannot}`); return; }
+    if (!c.ok("8.3", "accepts an approved tools/call", first.status === 200 && first.json?.result, `status ${first.status}${wants && !cannot ? ". It carried an owner's proof signed with the approvalKey of --connection: that has to be the key that the site recorded when this connection was made" : ""}`)) return;
+    if (soft && first.json.result.isError) { c.lacks("actions"); c.skip("0001", "what the site refuses without a right proof", "the right call was answered with isError too, so this run cannot tell a refusal from an action that ran. Pass --args of an action that works"); }
     checkHolds(c, first.json.result, { ...holder, called: options.call });
     const reason = r => r.json?.error?.data?.reason;
-    let retry = await repeat(raw);
-    for (let n = 0; n < 5 && retry.status === 409 && reason(retry) === "approval_in_progress"; n++) { await sleep(1000); retry = await repeat(raw); }
+    let retry = await repeat(right);
+    for (let n = 0; n < 5 && retry.status === 409 && reason(retry) === "approval_in_progress"; n++) { await sleep(1000); retry = await repeat(right); }
     const stored = retry.status === 200 && JSON.stringify(retry.json?.result) === JSON.stringify(first.json.result);
     const inProgress = retry.status === 409 && reason(retry) === "approval_in_progress";
     c.ok("8.3", "a retry returns the stored result or an in-progress error", stored, retry.status === 429 ? `status 429 to 4 repeats, after every wait, while another tools/call got status ${other}: no limit of requests, and not the stored result` : inProgress ? "the first call ended with a result, and 6 repeats over 5 s were all answered approval_in_progress: the stored result was never seen, so this part counts as not done" : `status ${retry.status}, not the stored result`, inProgress ? "WARN" : "FAIL");
@@ -391,7 +409,7 @@ async function site(c, clientId, options) {
     if (!k) c.skip("8.3", "same approval_id with other arguments", "--args has no member to change");
     else {
       changed[k] = typeof changed[k] === "number" ? changed[k] + 1 : typeof changed[k] === "boolean" ? !changed[k] : `${changed[k]}-${randomName(4)}`;
-      const r = await repeat(call(changed));
+      const r = await repeat(approved(changed, approval));
       // 401, 429 and server errors say nothing about the replay record.
       const refused = r.status === 200 ? !!(r.json?.error || r.json?.result?.isError) : r.status >= 400 && r.status < 500 && r.status !== 401 && r.status !== 429;
       c.ok("8.3", "rejects the same approval_id with other arguments", refused, r.status === 429 ? `status 429 to 4 attempts, after every wait, while another tools/call got status ${other}; expected a rejection other than 401 or 429` : `status ${r.status}; expected a rejection other than 401 or 429`);

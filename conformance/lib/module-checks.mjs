@@ -3,6 +3,7 @@
 import { generateKeyPairSync } from "node:crypto";
 import { decodeJwt, randomName, randomToken, signingKeys, signJwt, verifyEs256 } from "./jwt.mjs";
 import { schema } from "./context.mjs";
+import { approvalProof, PROOF } from "./approval-proof.mjs";
 import { CONNECT, DOOR, readDoor } from "./door.mjs";
 import { validate } from "./validate.mjs";
 
@@ -60,19 +61,42 @@ export async function checkEventFaults(c, at, kind, { clientId, iss, sub, key })
   } catch (e) { c.broke(section, name, e); }
 }
 
-const PROOF = "com.xagentconnect/approval-proof";
 /**
  * Proposal 0001, section 7: a site that says "required" refuses a call without the owner's proof, or with a false one, also
  * from a provider that it trusts. raw: the body of a call that is right in everything else. send(body): that call, signed by
- * the test connection under a new approval_id. This run has no passkey of an owner, so a right proof is not tried.
+ * the test connection under a new approval_id.
  */
 export async function checkProofRequired(c, raw, send) {
-  const name = "a site that requires the owner's proof refuses a call without one, and one with a false proof", wrong = [], call = JSON.parse(raw), junk = () => randomToken(48);
+  const name = "a site that requires the owner's proof refuses a call without one, and one with a false proof", wrong = [], call = JSON.parse(raw), junk = () => randomToken(48); let soft = false;
   call.params._meta[PROOF] = { type: "webauthn-1", statement: junk(), authenticatorData: junk(), clientDataJSON: junk(), signature: junk() };
   for (const [what, body] of [["without", raw], ["false", JSON.stringify(call)]]) {
-    const r = await send(body), refused = r.status === 200 ? !!(r.json?.error || r.json?.result?.isError) : r.status >= 400 && r.status < 500; if (!refused) wrong.push(`${what}: status ${r.status}`);
+    const r = await send(body); if (!refusedCall(r)) wrong.push(`${what}: status ${r.status}`); else if (r.status === 200 && !r.json.error) soft = true;
   }
   c.ok("0001", name, !wrong.length, wrong.join("; "));
+  return soft;
+}
+/** A call that did not run, as far as its answer says. An action that runs and answers isError looks the same: both checks answer true if they saw one. */
+const refusedCall = r => r.status === 200 ? !!(r.json?.error || r.json?.result?.isError) : r.status >= 400 && r.status < 500;
+export const FAULTS = "a proof with one fault is refused: another key, connection, approval, action, arguments, time, page, RP ID, statement, or no user verification";
+/**
+ * The same section, point by point, with the key that the site recorded for the test connection: each proof has one fault
+ * and is right in everything else, so a site that runs the action did not look at that point. about: iss, aud, sub, tool and
+ * args of a right call. send(proof, approvalId): that call with this proof. level: a site that only asks for proofs may
+ * still take calls as v0.1 does, so there a fault that goes through is a warning.
+ */
+export async function checkProofFaults(c, key, about, send, level) {
+  const wrong = [], t = seconds(); let soft = false;
+  const other = generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" });
+  for (const [what, change] of [["key", { key: other }], ["iss", { statement: { iss: `https://${randomName()}.invalid` } }], ["aud", { statement: { aud: `https://${randomName()}.invalid/.well-known/agent-client/client.json` } }], ["sub", { statement: { sub: randomToken(16) } }],
+    ["approval_id", { statement: { approval_id: randomToken(16) } }], ["tool", { statement: { tool: { ...about.tool, description: `${about.tool.description ?? ""} ${randomName()}` } } }], ["arguments", { statement: { arguments: { ...about.args, [randomName()]: randomName() } } }],
+    ["expired", { statement: { iat: t - 1000, exp: t - 100 } }], ["not yet valid", { statement: { iat: t + 100, exp: t + 1000 } }], ["over 900 seconds", { statement: { exp: t + 1800 } }],
+    ["another statement", { swap: true }], ["origin", { client: { origin: `https://${randomName()}.invalid` } }], ["type", { client: { type: "webauthn.create" } }], ["crossOrigin", { client: { crossOrigin: true } }],
+    ["RP ID", { rpId: `${randomName()}.invalid` }], ["no user verification", { flags: 0x01 }], ["no user presence", { flags: 0x04 }]]) {
+    const approvalId = randomToken(16), r = await send(approvalProof(key, { ...about, approvalId }, change), approvalId);
+    if (!refusedCall(r)) wrong.push(`${what}: status ${r.status}`); else if (r.status === 200 && !r.json.error) soft = true;
+  }
+  c.ok("0001", FAULTS, !wrong.length, wrong.join("; "), level);
+  return soft;
 }
 
 /**

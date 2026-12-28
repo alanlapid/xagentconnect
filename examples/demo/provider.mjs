@@ -94,6 +94,23 @@ export function createProvider({ transport, setupToken = rand(), now = () => Dat
   const sessions = new Map(), challenges = new Map(), transactions = new Map(), codes = new Map(), grants = new Map(),
     accessTokens = new Map(), refreshTokens = new Map(), assertionIds = new Map(), clientCache = new Map(),
     tasks = new Map(), byMessage = new Map(), proposals = new Map(), windows = new Map();
+  // Proposal 0001, a draft for v0.2, for testing a site only (run.mjs --save): one key for each site that asks for proofs.
+  // It lies in this process and in the saved file, so that the checker can sign with it too. It is NOT the owner's passkey:
+  // a real provider never has the key, and a proof made like this shows nothing about an owner.
+  const proofKeys = new Map();
+  const proofKeyFor = (clientId, m) => {
+    if (!onConnection || !["requested", "required"].includes(m.agent_approval_proof)) return;
+    if (!proofKeys.has(clientId)) proofKeys.set(clientId, { rp_id: new URL(ISSUER).hostname, origin: ISSUER, credential_id: rand(16), key: newKey() });
+    return proofKeys.get(clientId);
+  };
+  function proofOf(grant, tool, args, approvalId) {
+    const k = grant.proofKey, iat = Math.floor(now() / 1000);
+    const statement = Buffer.from(JSON.stringify({ type: "urn:agent-handle:approval:1", iss: ISSUER, aud: grant.clientId, sub: grant.sub, approval_id: approvalId, tool, arguments: args, iat, exp: iat + 900, nonce: rand(16) }));
+    const client = Buffer.from(JSON.stringify({ type: "webauthn.get", challenge: b64(sha(Buffer.concat([Buffer.from("xac-approval-v1\0"), statement]))), origin: k.origin, crossOrigin: false }));
+    const auth = Buffer.concat([sha(k.rp_id), Buffer.from([0x05, 0, 0, 0, 0])]);
+    return { "com.xagentconnect/approval-proof": { type: "webauthn-1", statement: b64(statement), authenticatorData: b64(auth), clientDataJSON: b64(client),
+      signature: b64(sign("sha256", Buffer.concat([auth, sha(client)]), k.key.privateKey)) } };
+  }
   let base = ""; // the origin the owner's browser uses, set after listen
 
   const limit = (key, max, ms = 60_000) => {
@@ -195,19 +212,21 @@ export function createProvider({ transport, setupToken = rand(), now = () => Dat
   }
 
   // --- Tokens (6.4) -----------------------------------------------------------------------------
+  /** Only with a code, never with a refresh (0001, section 5). */
+  const approvalKey = ({ proofKey: k }) => { if (!k) return {}; const { kty, crv, x, y, alg } = k.key.publicJwk; return { agent_approval_key: { type: "webauthn-1", rp_id: k.rp_id, origin: k.origin, credential_id: k.credential_id, jwk: { kty, crv, alg, x, y } } }; };
   function tokens(grant, nonce) {
     const access = rand(32), refresh = rand(32), t = Math.floor(now() / 1000);
     accessTokens.set(access, { grant, until: now() + 3600_000 });
     refreshTokens.set(refresh, { grant, used: 0 });
     return { access_token: access, token_type: "Bearer", expires_in: 3600, refresh_token: refresh, scope: grant.scopes.join(" "),
-      id_token: jws(signing, "JWT", { iss: ISSUER, sub: grant.sub, aud: grant.clientId, iat: t, exp: t + 600, agent_handle: handle, ...(nonce ? { nonce } : {}) }) };
+      id_token: jws(signing, "JWT", { iss: ISSUER, sub: grant.sub, aud: grant.clientId, iat: t, exp: t + 600, agent_handle: handle, ...(nonce ? { nonce, ...approvalKey(grant) } : {}) }) };
   }
 
   // --- MCP client (8.1, 8.3) --------------------------------------------------------------------
   /** One signed request. A retry is a new request with a new jti and the same approval_id. */
   async function sendMcp(grant, method, params, extraClaims) {
     const url = grant.mcpUrl, t = Math.floor(now() / 1000);
-    const body = Buffer.from(JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: { ...params, _meta: {
+    const body = Buffer.from(JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: { ...params, _meta: { ...params._meta,
       "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "DemoProvider", version: "0.1" },
       "io.modelcontextprotocol/clientCapabilities": {} } } }));
     const token = jws(signing, "agent-call+jwt", { iss: ISSUER, aud: grant.clientId, sub: grant.sub, iat: t, exp: t + 60, jti: randomUUID(),
@@ -309,7 +328,7 @@ export function createProvider({ transport, setupToken = rand(), now = () => Dat
     const keyed = m.token_endpoint_auth_methods_supported.includes("private_key_jwt");
     const scopes = ["openid", "agent:inbox", ...(asked.includes("agent:act") && keyed && m.agent_actions_mcp_url ? ["agent:act"] : [])];
     const tx = { id: rand(), session: s.id, clientId, redirectUri, scopes, state: q.get("state"), nonce: q.get("nonce"), pkce: q.get("code_challenge"),
-      mcpUrl: scopes.includes("agent:act") ? m.agent_actions_mcp_url : undefined, back };
+      mcpUrl: scopes.includes("agent:act") ? m.agent_actions_mcp_url : undefined, proofKey: scopes.includes("agent:act") ? proofKeyFor(clientId, m) : undefined, back };
     transactions.set(tx.id, tx);
     const host = new URL(clientId).host, labels = host.split(".");
     // Demo shortcut: the registrable domain is taken as the last two labels (a real provider needs the Public Suffix List).
@@ -394,7 +413,8 @@ export function createProvider({ transport, setupToken = rand(), now = () => Dat
     }
     grant.active = true;
     if (grant.mcpUrl) scheduleTools(grant);
-    onConnection?.({ iss: ISSUER, sub: grant.sub, privateJwk: { ...signing.privateKey.export({ format: "jwk" }), kid: signing.kid } });
+    onConnection?.({ iss: ISSUER, sub: grant.sub, privateJwk: { ...signing.privateKey.export({ format: "jwk" }), kid: signing.kid },
+      approvalKey: grant.proofKey && { rp_id: grant.proofKey.rp_id, origin: grant.proofKey.origin, credential_id: grant.proofKey.credential_id, privateJwk: grant.proofKey.key.privateKey.export({ format: "jwk" }) } });
   }
 
   async function tokenEndpoint(req, res) {
@@ -445,6 +465,7 @@ export function createProvider({ transport, setupToken = rand(), now = () => Dat
     token_endpoint_auth_methods_supported: ["private_key_jwt", "none"], token_endpoint_auth_signing_alg_values_supported: ["ES256"],
     // RS256 is listed because OpenID Connect Discovery requires it. Clients must register ES256 here (spec 5), so it is never used.
     id_token_signing_alg_values_supported: ["ES256", "RS256"], agent_profile_versions_supported: ["0.1"],
+    ...(onConnection ? { agent_approval_proofs_supported: ["webauthn-1"] } : {}),
     ...(endorsements.length ? { agent_key_endorsements: endorsements } : {}) });
 
   async function route(req, res) {
@@ -510,7 +531,7 @@ export function createProvider({ transport, setupToken = rand(), now = () => Dat
       if (form.get("decision") !== "approve") return tx.back(res, { error: "access_denied" });
       verifyAssertion(form.get("assertion"), "grant", [tx.id, tx.clientId, handle, tx.scopes]);
       const host = new URL(tx.clientId).host;
-      const grant = { id: randomUUID(), clientId: tx.clientId, host, scopes: tx.scopes, mcpUrl: tx.mcpUrl, thread: randomUUID(), active: false, revoked: false,
+      const grant = { id: randomUUID(), clientId: tx.clientId, host, scopes: tx.scopes, mcpUrl: tx.mcpUrl, proofKey: tx.proofKey, thread: randomUUID(), active: false, revoked: false,
         sub: createHmac("sha256", pairwiseSecret).update(`${localName} ${host}`).digest("base64url") };
       grants.set(grant.id, grant);
       const code = rand(32);
@@ -567,7 +588,7 @@ export function createProvider({ transport, setupToken = rand(), now = () => Dat
       try {
         if (!sameTool(p)) { p.status = "cancelled (the site changed the tool)"; return redirect(res, `/proposal/${p.id}`); }
         if (p.grant.revoked) { p.status = "cancelled (access revoked)"; return redirect(res, `/proposal/${p.id}`); }
-        const result = await mcp(p.grant, "tools/call", { name: p.tool.name, arguments: p.args }, { approval_id: approvalId }, ready);
+        const result = await mcp(p.grant, "tools/call", { name: p.tool.name, arguments: p.args, ...(p.grant.proofKey ? { _meta: proofOf(p.grant, p.tool, p.args, approvalId) } : {}) }, { approval_id: approvalId }, ready);
         p.result = (result.content ?? []).map(c => c.type === "text" ? c.text : `[${c.type}]`).join("\n");
         p.status = result.isError ? "sent, the site reported an error" : "sent";
       } catch (e) { p.status = e.unknown ? "outcome unknown" : e.late ? "expired (the approval ran out)" : "refused by the site"; p.result = e.message; }

@@ -25,7 +25,8 @@ const USAGE = `xAgentConnect v0.1 partial conformance check
 --report <file>    also writes the JSON report to a file.
 --map https://host=http://localhost:PORT    sends the requests for an https origin to a server of yours. Local testing only.
 --connection file  describes a TEST connection. For a site: {"iss","sub","privateJwk"}, a key that your test deployment
-                   trusts. For a provider: {"inbox","accessToken"}; it sends a real message, and tests less than --connect.
+                   trusts, and "approvalKey" if the site asks for the owner's proof (0001). For a provider:
+                   {"inbox","accessToken"}; it sends a real message, and tests less than --connect.
                    "npm run demo -- --save conn.json" writes it when the connection is made.
 XAC_ACCESS_TOKEN   with --inbox, the same for a provider without a file. The token goes only to that inbox URL.
 --call             runs a real action. Use only test data.
