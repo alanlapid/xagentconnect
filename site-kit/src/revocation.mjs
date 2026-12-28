@@ -36,7 +36,8 @@ export function createGrants({ store, now }) {
     }
     throw new Error("the record of a connection is changing too often");
   }
-  const fresh = ({ iss, sub, ref, grant, account, handle, pinned }) => ({ iss, sub, ref, grant, account, handle, pinned, open: {} });
+  // The version only where something may still ask for it after the end (0016, 9.3).
+  const fresh = ({ iss, sub, ref, grant, account, handle, pinned, version }) => ({ iss, sub, ref, grant, account, handle, pinned, ...(version === "0.3" ? { version } : {}), open: {} });
   return {
     idOf,
     get: async id => (await store.get("grant", id))?.value ?? null,

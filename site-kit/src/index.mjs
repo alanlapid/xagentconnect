@@ -13,6 +13,9 @@ import { commonToolProblems } from "./common-schema.mjs";
 import { actionProblems, createActions } from "./actions.mjs";
 import { createLent } from "./lent.mjs";
 import { createEvents, TASK_UPDATED } from "./events.mjs";
+import { MANDATE } from "./mandate.mjs";
+import { DELEGATION } from "./delegation.mjs";
+import { createStanding } from "./standing.mjs";
 import { ACK, createEndings, createGrants, REVOKED } from "./revocation.mjs";
 import { known, playbookProblem } from "./playbook.mjs";
 import { CONNECT_PATH, DOOR_PATH, doorFor } from "./door.mjs";
@@ -23,7 +26,7 @@ import { retiredProblems, RETIRED_PATH, retiredDocument } from "./retired.mjs";
 import { versionsFor } from "./versions.mjs";
 import { SiteKitError, refuse, unavailable } from "./errors.mjs";
 
-export { ActionRefused } from "./actions.mjs";
+export { ActionNeedsPerson, ActionRefused } from "./actions.mjs";
 export { rulesFile } from "./field.mjs";
 export { SiteKitError } from "./errors.mjs";
 export { createMemoryStore, checkStore } from "./store.mjs";
@@ -35,8 +38,8 @@ const SECURITY = { "cache-control": "no-store", "x-content-type-options": "nosni
 const BUTTON = readFileSync(new URL("../assets/connect-agent.js", import.meta.url), "utf8");
 const LOOPBACK = /^(127\.0\.0\.1|([a-z0-9-]+\.)*localhost)$/;
 const HOUR = 3600_000;
-/** Drafts for v0.2 that are on or off; approvalProofs and messageProofs have values of their own. */
-const SWITCHES = ["playbook", "bell", "door", "receipts", "field", "revocationNotices"];
+/** Drafts for v0.2, and the last two for v0.3, that are on or off; approvalProofs and messageProofs have values of their own. */
+const SWITCHES = ["playbook", "bell", "door", "receipts", "field", "revocationNotices", "mandates", "delegates"];
 
 /** Text for HTML. Control, bidirectional and invisible characters are written out, so that a text hides nothing. */
 export const inert = v => String(v).replace(/(?![ \n])[\p{C}\p{Z}\p{Default_Ignorable_Code_Point}]/gu, c => `\\u{${c.codePointAt(0).toString(16)}}`)
@@ -74,6 +77,11 @@ function problems(o) {
   need(o.experimental === undefined || (o.experimental !== null && typeof o.experimental === "object" && Object.entries(o.experimental).every(([k, v]) => SWITCHES.includes(k) ? typeof v === "boolean" : ({ approvalProofs: [undefined, false, "requested", "required"], messageProofs: [undefined, false, "sign", "promise"] })[k]?.includes(v))), `experimental: true or false for ${SWITCHES.join(", ")}; "requested" or "required" for approvalProofs; "sign" or "promise" for messageProofs`);
   need(!o.experimental?.approvalProofs || o.actions?.length > 0, "approvalProofs: it needs actions");
   need(!o.experimental?.receipts || o.actions?.length > 0, "receipts: it needs actions");
+  for (const k of ["mandates", "delegates"].filter(k => o.experimental?.[k] === true)) {
+    const x = o.experimental; need(x.approvalProofs === "required" && x.receipts === true && x.revocationNotices === true && (k === "delegates" || x.field === true), `${k}: it needs approvalProofs: "required", receipts: true, revocationNotices: true${k === "mandates" ? " and field: true, with your rules" : ""}`);
+    if (k === "mandates") need(Array.isArray(o.actions) && o.actions.some(a => a?.mandate !== undefined), "mandates: none of your actions has mandate: { undo }, so there is nothing to give one for");
+  }
+  for (const [k, on] of [["onMandate", "mandates"], ["onDelegation", "delegates"]]) need(o[k] === undefined || (o.experimental?.[on] === true && typeof o[k] === "function"), `${k}: a function, together with experimental.${on}: true`);
   // A proof carries the whole definition and the arguments in 32 KB (0001, 6.1).
   if (o.experimental?.approvalProofs && Array.isArray(o.actions)) for (const a of o.actions) need(Buffer.byteLength(JSON.stringify([a?.title, a?.description, a?.inputSchema]) ?? "") <= 20 * 1024, `approvalProofs: ${a?.name}: title, description and inputSchema are too long to be signed (20 KB at most)`);
   need(o.experimental?.playbook === true ? o.playbook !== undefined && o.actions?.length > 0 : o.playbook === undefined, "playbook: it goes with experimental.playbook: true, and it needs actions");
@@ -83,7 +91,7 @@ function problems(o) {
     const p = playbookProblem({ ...o.playbook, client_id: "" }, ""); need(!p, `playbook: ${p}`);
     if (!p) for (const t of known(o.playbook).flatMap(e => e.tools ?? [])) need(Array.isArray(o.actions) && o.actions.some(a => a?.name === t), `playbook: ${t} is not one of your actions`);
   }
-  if (o.actions !== undefined) list.push(...actionProblems(o.actions));
+  if (o.actions !== undefined) list.push(...actionProblems(o.actions, { mandates: o.experimental?.mandates === true, delegates: o.experimental?.delegates === true }));
   need(o.experimental?.bell === true ? typeof o.onUpdate === "function" : o.onUpdate === undefined, "onUpdate: a function, together with experimental.bell: true");
   need(o.experimental?.revocationNotices === true ? typeof o.onEnded === "function" : o.onEnded === undefined, "onEnded: a function, together with experimental.revocationNotices: true");
   // Safe unless you say otherwise: a server that forgot to set NODE_ENV is still a real one.
@@ -104,6 +112,8 @@ function problems(o) {
  *   inform, ask, propose, withdraw, lent, forget   the moves of your playbook. Only with experimental.playbook
  *   disconnect(account)      ends the connection here and at the provider. { revoked: false }: the provider did not confirm yet, and tick() goes on asking
  *   field                    hold, confirm, lift, appeals, answer, file, of, erase: your rules (proposal 0010). Only with experimental.field
+ *   mandates, delegates      list, end, refuseAll, allow, refusesAll, file, erase: what the owner signed for a machine, an agent or another
+ *                            person (proposals 0016 and 0014). Only with experimental.mandates or experimental.delegates
  *   confirm(account, approvalId)   the person confirmed at your site what an agent asked for: may it still be done?
  *   unsettled, settle        actions whose outcome nobody recorded
  *   tick(), start()          keeps idle connections alive, repeats the ends that no provider confirmed, and looks which of your `providers` can make an agent
@@ -116,10 +126,11 @@ export function createSiteKit(options) {
   const proofs = options.experimental?.approvalProofs || undefined;
   const messageProofs = options.experimental?.messageProofs || undefined;
   const receipts = !!options.experimental?.receipts, versions = versionsFor(options.experimental), retired = options.retiredKeys ?? [];
-  const bell = !!options.experimental?.bell, notices = !!options.experimental?.revocationNotices, accepted = [...(bell ? [TASK_UPDATED] : []), ...(notices ? [REVOKED] : [])];
+  const bell = !!options.experimental?.bell, notices = !!options.experimental?.revocationNotices, ons = [...(options.experimental?.mandates ? [MANDATE] : []), ...(options.experimental?.delegates ? [DELEGATION] : [])],
+    accepted = [...(bell ? [TASK_UPDATED] : []), ...(notices ? [REVOKED] : []), ...ons.flatMap(on => [on.created, on.ended])], BIG = ons.length ? 128 * 1024 : 0; // the largest objects of both have to fit (0016, section 4)
   const clientId = `${origin}/.well-known/agent-client/client.json`, redirectUri = `${origin}/agent/callback`, mcpUrl = origin + mcpPath, eventsUrl = `${origin}/agent/events`, pageOrigin = local?.browserOrigin ?? origin;
   const metadata = { client_id: clientId, client_name: name, redirect_uris: [redirectUri], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"],
-    token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}), ...(playbook ? { agent_playbook_url: `${origin}/.well-known/agent-client/playbook.json` } : {}), ...(proofs ? { agent_approval_proof: proofs } : {}), ...(receipts ? { agent_execution_receipts: ["execution-1"] } : {}), ...(messageProofs === "promise" ? { agent_message_proofs: [MESSAGE_1] } : {}), ...(options.field ? { agent_rules_url: origin + RULES_PATH } : {}), ...(retired.length ? { agent_retired_keys_url: origin + RETIRED_PATH } : {}), ...(accepted.length ? { agent_events_url: eventsUrl, agent_events_accepted: accepted } : {}) };
+    token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}), ...(playbook ? { agent_playbook_url: `${origin}/.well-known/agent-client/playbook.json` } : {}), ...(proofs ? { agent_approval_proof: proofs } : {}), ...(receipts ? { agent_execution_receipts: ["execution-1"] } : {}), ...(messageProofs === "promise" ? { agent_message_proofs: [MESSAGE_1] } : {}), ...(options.field ? { agent_rules_url: origin + RULES_PATH } : {}), ...(retired.length ? { agent_retired_keys_url: origin + RETIRED_PATH } : {}), ...(ons.includes(MANDATE) ? { agent_mandates: ["mandate-1"] } : {}), ...(ons.includes(DELEGATION) ? { agent_delegates: ["delegation-1"] } : {}), ...(accepted.length ? { agent_events_url: eventsUrl, agent_events_accepted: accepted } : {}) };
   const jwks = { keys: keys.map(publicPart) };
   // An action that some provider would leave out without a word (proposal 0013, section 9). It is offered all the same: to others it is good.
   for (const { name: action, problem } of commonToolProblems(actions.map(({ name, title, description, inputSchema }) => ({ name, title, description, inputSchema })))) onError(new Error(`${problem}. Some providers will not offer ${action === undefined ? "some of your actions" : "this action"}: use only the common set of proposal 0013, section 9`), action === undefined ? "actions" : `action ${action}`);
@@ -138,15 +149,16 @@ export function createSiteKit(options) {
     return { status: res.status, headers: res.headers, text, json };
   }
 
-  const discovery = createDiscovery({ fetch: fetcher, versions }), grants = notices ? createGrants({ store, now }) : undefined, connections = createConnections({ store, now, ended: grants?.end });
+  const discovery = createDiscovery({ fetch: fetcher, versions }), grants = notices ? createGrants({ store, now }) : undefined, standings = [], connections = createConnections({ store, now, ended: ons.length ? async v => { await grants.end(v); for (const s of standings) await s.closed(v); } : grants?.end });
   const oauth = createOAuth({ store, connections, discovery, fetch: fetcher, now, wait, clientId, redirectUri, signingKey: keys[0], wantsActions: actions.length > 0, proofs, grants, localOrigins: Object.values(local?.origins ?? {}), onError });
   const trust = createTrust({ discovery, connections, now });
   const field = options.field ? createField({ store, connections, now, wait, origin, clientId, pageOrigin, signingKey: keys[0], onError, options: options.field }) : undefined;
-  const mcp = createActions({ store, connections, trust, now, clientId, url: mcpUrl, actions, proofs, receipts, signingKey: keys[0], onError, field, grants, patience: options.patience });
+  for (const on of ons) standings.push(createStanding({ on, module: on === MANDATE ? "mandates" : "delegates", store, connections, grants, trust, now, clientId, siteKeys: [...keys, ...retired.map(r => r.key)], signingKey: keys[0], exits: () => field?.exitTools(), onChange: on === MANDATE ? options.onMandate : options.onDelegation, onError, tools: () => mcp.tools }));
+  const mcp = createActions({ store, connections, trust, now, clientId, url: mcpUrl, actions, proofs, receipts, signingKey: keys[0], onError, field, grants, optIn: ons.includes(MANDATE), standings, v03: ons.length > 0, patience: options.patience });
   const lent = createLent({ store, connections, now });
   const inbox = createInbox({ store, connections, oauth, trust, fetch: fetcher, now, wait, actionProblem: mcp.problemOf, playbook, lent, clientId, ...(messageProofs ? { messageKey: keys[0] } : {}) });
   const endings = notices ? createEndings({ store, connections, grants, now, clientId, signingKey: keys[0], onEnded, onError, paid: oauth.paid }) : undefined;
-  const eventOf = accepted.length ? createEvents({ store, connections, trust, now, clientId, bell, endings }) : undefined;
+  const eventOf = accepted.length ? createEvents({ store, connections, trust, now, clientId, bell, endings, standings }) : undefined;
 
   // --- HTTP ---------------------------------------------------------------------------------------------
   const cookie = local ? "xac-signin" : "__Host-xac-signin";
@@ -247,7 +259,7 @@ export function createSiteKit(options) {
       html(res, 200, "Disconnected here. Your provider has not confirmed yet", `<p>${inert(name)} no longer uses the connection with <b translate="no">${inert(held.value.handle)}</b>: it takes nothing more from that agent and sends it nothing.</p><p>Your agent’s provider, <b translate="no">${inert(host)}</b>, did not answer when we told it, so it may still list ${inert(name)} as connected. ${held.value.refreshedAt + 90 * 86_400_000 > Date.now() ? "We keep telling it until it confirms, or until the key of this connection runs out. " : ""}To be sure, open your provider and end the connection there too.</p><p><a href="${after}">Continue</a></p>`);
     },
     [`POST ${mcpPath}`]: async (req, res) => {
-      const a = await mcp.answer({ method: "POST", headers: req.headers, body: await read(req, 64 * 1024) });
+      const a = await mcp.answer({ method: "POST", headers: req.headers, body: await read(req, BIG || 64 * 1024) });
       json(res, a.status, a.value, a.headers);
     },
   };
@@ -268,19 +280,21 @@ export function createSiteKit(options) {
   // The one address for what a provider tells this site. Answered before the look: the provider does not wait for your
   // code, and a failure here is yours, not its. The answer to what is not accepted is one for every reason (RFC 8935, 2.3).
   if (eventOf) ROUTES["POST /agent/events"] = async (req, res) => {
-    const body = (await read(req, 16 * 1024)).toString("utf8");
+    const body = (await read(req, BIG || 16 * 1024)).toString("utf8");
     // The end of a connection is answered after it, with what stopped: a 202 would say only that the notice arrived (0003, section 6).
-    let event, ack; try { event = await eventOf(req.headers["content-type"], body); if (event?.notice) ack = await endings.answer(event); }
+    let event, ack; try { event = await eventOf(req.headers["content-type"], body); if (event?.of) { if (event.notice) ack = await event.of.answer(event); else if (!await event.of.created(event.held, event.made)) event = null; } else if (event?.notice) { ack = await endings.answer(event); for (const x of standings) await x.closed(event.held.value); } }
     // Something here is out of reach: the event is not at fault, and the provider may come again (2.3).
     catch (e) { if (!e.quiet) onError(e, "events"); return json(res, 503, { error: "temporarily_unavailable" }, { "retry-after": String(e.retryAfter || 10) }); }
     if (!event) return json(res, 400, { err: "invalid_request" });
-    if (ack) return reply(res, 200, ack, `application/${ACK}`);
-    reply(res, 202, "");
+    if (ack) return reply(res, 200, ack, `application/${event.of?.on.ack ?? ACK}`);
+    reply(res, 202, ""); if (event.of) return;
     try {
       const news = await inbox.rung(event.held, event.task);
       if (news) await onUpdate(news);
     } catch (e) { onError(e, "events"); }
   };
+  // One step to end one of them, or all, from a form on the page of the account. No passkey, and no question why (0016, 9.2; 0014, 8).
+  for (const s of standings) ROUTES[`POST /agent/${s.module}`] = async (req, res) => { const f = await form(req); await s.byForm(await signedIn(req), f); redirect(res, after); };
   const paths = new Set(Object.keys(ROUTES).map(k => k.split(" ")[1]));
 
   async function fail(req, res, path, e) {
@@ -340,7 +354,7 @@ export function createSiteKit(options) {
   }
 
   return {
-    node, providers, disconnect, tick, start, clientId, ...(door ? { poppyExtension: structuredClone(door.extension) } : {}), send: inbox.send, replies: inbox.replies, ...(playbook ? { ...inbox.moves, lent: lent.of, forget: lent.forget } : {}), confirm: mcp.confirm, unsettled: mcp.unsettled, settle: mcp.settle, ...(field ? { field: { ...field.team, erase: field.erase } } : {}),
+    node, providers, disconnect, tick, start, clientId, ...(door ? { poppyExtension: structuredClone(door.extension) } : {}), send: inbox.send, replies: inbox.replies, ...(playbook ? { ...inbox.moves, lent: lent.of, forget: lent.forget } : {}), confirm: mcp.confirm, unsettled: mcp.unsettled, settle: mcp.settle, ...Object.fromEntries(standings.map(s => [s.module, s.page])), ...(field ? { field: { ...field.team, erase: field.erase } } : {}),
     async connection(who) {
       const v = (await connections.ofAccount(who))?.value;
       return v ? { handle: v.handle, issuer: v.iss, scopes: v.scopes.filter(s => s !== "openid"), connectedAt: v.connectedAt, version: v.version ?? "0.1", ...(v.addressChanged ? { addressChanged: true } : {}), ...(proofs ? { approvalProof: !!v.approvalKey } : {}), suspended: suspendedNow(v, now()) ?? null } : null;

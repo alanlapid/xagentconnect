@@ -423,6 +423,59 @@ run: async ({ booking_id, slot }, { account, ran, evidence }) => {
 
 Call it once. Without `ran` an action that ran gets no receipt, and the provider tells the owner that none came. A refusal (`ActionRefused`, or arguments that do not fit) is signed as `not_done`; if `ran` was called before the refusal, nothing is signed. When you [change the key](#the-options), list the old one in `retiredKeys`, or nobody else can check the receipts it signed. An answer longer than 256 KB with its receipt loses its text, not the receipt. A status of `"awaiting_confirmation"` can be given in `ran`. A receipt is your own statement: it does not prove that it is true.
 
+### Mandates: an action nobody approves one by one (proposal 0016, a draft for v0.3)
+
+The owner signs once, with their passkey, what a machine or an agent may order at your site: which actions, with which arguments, how many times and until when. The holder signs each use with its own key, and the kit checks both signatures and counts. Off unless you turn it on. It needs signed approvals, receipts, notices of the end and your rules.
+
+```js
+const agents = createSiteKit({ ..., field: rules,
+  experimental: { mandates: true, approvalProofs: "required", receipts: true, revocationNotices: true, field: true },
+  actions: [
+    { name: "reserve_slot", ..., mandate: { undo: "release_slot" }, run },  // may be put in a mandate
+    { name: "release_slot", ..., run },                                     // undoes it: it has to be in exit_tools of your rules
+    { name: "change_owner", ..., personOnly: true, run },                   // needs the person each time
+  ],
+  async onMandate({ event, account, id }) { await mail.tell(account, event); },  // event: "created" or "ended"
+});
+```
+
+- **Choose only actions that can be undone and that move no money.** `undo` names the action that undoes it. The kit does not start if it is not one of your actions, or not in the `exit_tools` of your rules.
+- **Call `ran()` in every action you allow.** Each use needs a [receipt](#a-receipt-for-each-action-proposal-0004-a-draft). Without it the use stays counted and the provider tells the owner that none came.
+- **`ActionNeedsPerson`**: throw it from `run`, before any effect, when this case needs the person. The use is not counted. An action that answers `awaiting_confirmation` does the same.
+- `run` gets `mandate: { id, holder }` and `approval: "mandate-1"`. Never write that the person approved that action: they signed the mandate, and something else asked for this.
+- **Ask `stillConnected()` just before the effect.** It is also `false` once the mandate ended.
+- The kit counts a use before `run` starts, one at a time, also with several processes on the same store. It gives it back only when nothing was done and a receipt says so.
+
+### Delegated approvers: another person approves (proposal 0014, a draft for v0.3)
+
+The owner names somebody else, with their own passkey, who may approve some of the actions. It needs the same options as mandates, without the rules.
+
+```js
+createSiteKit({ ..., experimental: { delegates: true, approvalProofs: "required", receipts: true, revocationNotices: true },
+  onDelegation({ event, account, id }) { /* tell the account holder */ } });
+```
+
+`run` gets `delegation: { id, delegate }` and `approval: "delegated-webauthn-1"`. `personOnly: true` keeps an action for the owner. Say "approved with the passkey of the delegate that the owner named", never "approved by the owner".
+
+### The list on the account page
+
+Your account page has to show each mandate and each delegation, also one that was never used and for 30 days after its end, with a way to end it in one step. `agents.mandates` and `agents.delegates` have the same functions:
+
+| Function | What it does |
+|---|---|
+| `list(account)` | what to show: `short` (the first 8 characters of its id), `provider`, who holds it, the actions, `since`, `until`, `calls`, and `ended`, which is `null` or `{ at, by }` |
+| `end(account, id)` | ends it for good, without a passkey and without asking why. It undoes nothing that was done |
+| `refuseAll(account)`, `allow(account)`, `refusesAll(account)` | ends all and takes no new ones; takes that back; says which |
+| `file(account, id)` | your half of the evidence: what was signed, the key, the receipts and the notice of the end |
+| `erase(account)` | deletes the evidence of those that ended, and answers how many |
+
+```html
+<form method="post" action="/agent/mandates"><input type="hidden" name="id" value="..."><button>End it</button></form>
+<form method="post" action="/agent/mandates"><button name="all" value="refuse">End all, and take no more</button></form>
+```
+
+For delegations the address is `/agent/delegates`. The arguments in the list were written by somebody else: escape them. If your rules have an `exit_url`, show the list there too. Tell the account holder about each new one by a way the provider does not control, such as your own e-mail.
+
 ## What stays your job
 
 - **Authorization.** `run` gets the account the agent is connected to. Check that what it asks for belongs to that account.
@@ -450,6 +503,7 @@ Call it once. Without `ran` an action that ran gets no receipt, and the provider
 | `onConnected({ account, handle, issuer, sub })`, `onError(error, where)` | to know what happens. `addressChanged: true` comes with it when [another agent has the address](#an-address-is-not-an-identity) |
 | `retiredKeys` | `[{ key, from, until }]`: the **public** parts of keys you do not sign with any more, and from when to when you did, in seconds. The kit publishes them apart from the keys that sign ([0004, section 6.1](../proposals/0004-execution-receipts.md)), for whoever checks an old receipt. Never list a key that may have been stolen |
 | `onEnded` | what your code does when the provider says that a connection ended, with `experimental.revocationNotices` ([above](#know-at-once-when-the-person-ends-the-connection-proposal-0003-a-draft)) |
+| `onMandate`, `onDelegation` | what your code does when a mandate or a delegation is recorded or ends, with `experimental.mandates` or `experimental.delegates` ([above](#mandates-an-action-nobody-approves-one-by-one-proposal-0016-a-draft-for-v03)) |
 | `field` | your rules, with `experimental.field` ([above](#rules-in-the-open-proposal-0010-a-draft)) |
 | `experimental`, `playbook` | `{ playbook: true }` with your playbook adds `inform`, `ask`, `propose`, `withdraw`, `lent` and `forget`. Off by default |
 | `fetch` | a replacement for `safeFetch`, if your server reaches the internet through a proxy. **It must keep the same rules**: https only, public addresses only, no redirects, limits |
@@ -464,7 +518,7 @@ The kit answers at `/.well-known/agent-client/client.json`, `/agent/jwks.json`, 
 
 ## Which version
 
-The kit speaks `0.1`, and also `0.2` once you turn on something that needs it: the playbook or the bell. It takes the highest that the person's provider also announces, and keeps it for that connection: `agents.connection(account).version`. Without one in common the connection does not start. `0.2` is v0.1 plus optional modules, still a draft: [proposal 0013](../proposals/0013-version-0.2.md) says which. The provider confirms the version in the signed ID token, and the kit refuses a connection where the two differ. Turn the modules on after your people's providers speak `0.2`: on a connection made under `0.1`, `inform`, `ask`, `propose` and `withdraw` fail with the code `not_supported` and send nothing, and you can still `send` a message. Someone who connected before has to connect again. Signed approvals, receipts, rules, notices of the end and the door work under both.
+The kit speaks `0.1`, and also `0.2` once you turn on something that needs it: the playbook or the bell. It takes the highest that the person's provider also announces, and keeps it for that connection: `agents.connection(account).version`. Without one in common the connection does not start. `0.2` is v0.1 plus optional modules, still a draft: [proposal 0013](../proposals/0013-version-0.2.md) says which. The provider confirms the version in the signed ID token, and the kit refuses a connection where the two differ. Turn the modules on after your people's providers speak `0.2`: on a connection made under `0.1`, `inform`, `ask`, `propose` and `withdraw` fail with the code `not_supported` and send nothing, and you can still `send` a message. Someone who connected before has to connect again. Signed approvals, receipts, rules, notices of the end and the door work under both. `0.3` is added once you turn on mandates or delegated approvers, and those two need a connection made under it. Everything of `0.2` goes on working there.
 
 ## The agent door (draft)
 
@@ -488,6 +542,7 @@ The kit sends them there, and your page brings them back to `/agent/connect`. Th
 - **Signing in with an agent**: it connects an agent to an account that is signed in already.
 - **More than one agent for each account**: a new one replaces the one before.
 - **Proposals for v0.2**, except 0001, 0003, 0004, 0007, 0009, 0010, 0011 and 0012 if you turn them on.
+- **Proposals for v0.3**, except 0014 and 0016 if you turn them on.
 - **Event streams**: it answers every call as JSON.
 - **Very many connections**: `start()` renews 200 an hour, about 33,000 in the 7 days between two renewals. With more, call `agents.tick(limit)` yourself.
 - **Look-ups are limited per process** (10 a minute for each account), not across instances.

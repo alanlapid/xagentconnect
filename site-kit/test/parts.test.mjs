@@ -74,7 +74,9 @@ test("the highest version both speak, number by number; none in common is no ver
   for (const [on, versions] of [[undefined, ["0.1"]], [{}, ["0.1"]], [{ receipts: true, door: true, approvalProofs: "required" }, ["0.1"]], [{ playbook: true }, VERSIONS], [{ bell: true }, VERSIONS]]) assert.deepEqual(versionsFor(on), versions);
   for (const [offered, version] of [[["0.1"], "0.1"], [["0.2"], "0.2"], [["0.1", "0.2"], "0.2"], [["0.2", "0.1", "0.3"], "0.2"], [["0.3"], undefined], [[], undefined], [undefined, undefined], ["0.2", undefined], [[0.2], undefined], [["0.20"], undefined], [{ 0: "0.2" }, undefined]]) assert.equal(highestCommon(offered, VERSIONS), version, JSON.stringify(offered));
   assert.equal(highestCommon(["0.9", "0.10"], ["0.10", "0.9"]), "0.10"); assert.equal(highestCommon(["0.9", "1.0"], ["1.0", "0.9"]), "1.0");
-  for (const c of [undefined, null, {}, { version: "0.1" }, { version: 0.2 }, { version: "0.3" }]) for (const module of ["playbook", "bell"]) { assert.equal(allows(c, module), false); assert.equal(allows({ version: "0.2" }, module), true); }
+  for (const c of [undefined, null, {}, { version: "0.1" }, { version: 0.2 }, { version: "0.4" }]) for (const module of ["playbook", "bell", "mandates", "delegates"]) assert.equal(allows(c, module), false);
+  // 0.3 is 0.2 and two modules (proposal 0016, section 4): it was added to each on purpose.
+  for (const module of ["playbook", "bell"]) for (const version of ["0.2", "0.3"]) assert.equal(allows({ version }, module), true); for (const module of ["mandates", "delegates"]) { assert.equal(allows({ version: "0.2" }, module), false); assert.equal(allows({ version: "0.3" }, module), true); }
   assert.equal(highestCommon(["0.1", "0.2"], ["0.1"]), "0.1"); assert.equal(highestCommon(["0.2"], ["0.1"]), undefined);
 });
 
