@@ -1,6 +1,6 @@
 # Proposal 0010: field rules, holds and appeals
 
-**Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1. Both starter kits implement it behind an option that is off by default, except what section 11 names. It has had no legal review.
+**Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1. Both starter kits implement it behind an option that is off by default, except what section 11 names. It has had no legal review. Changed on 28 December 2026, while open for comments, with what building and reviewing it showed: which facts and rules a hold may rest on (sections 4 and 5), what the provider does with a notice that it cannot check (6), appeals after the end of a hold (7), and the decision, the file of a case and the arbiter (7.1 to 8.2).
 
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 11 January 2027. Comments: [issue 13](https://github.com/alanlapid/xagentconnect/issues/13).
 

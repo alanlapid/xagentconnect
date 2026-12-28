@@ -1,6 +1,6 @@
 # Proposal 0013: what version 0.2 is
 
-**Status:** proposal for v0.2, a draft for comments. Nothing here changes v0.1. Both starter kits implement it.
+**Status:** proposal for v0.2, a draft for comments. Nothing here changes v0.1. Both starter kits implement it. Changed on 28 December 2026, while open for comments: section 6 is new, a rule for whoever announces 0.2 that an address is given out once.
 
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 11 January 2027. Comments: [issue 16](https://github.com/alanlapid/xagentconnect/issues/16).
 

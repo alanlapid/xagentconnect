@@ -204,8 +204,8 @@ createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revo
 | `checkTime` | The call of an approved action states from when the provider's check of the grant counts (`authority_checked_at`). The provider's word, not evidence. Your `store` and `agents.byId` must read the current data, not a cache or a lagging replica, or the time overstates how fresh the check is. From 0.1.0-preview.5 | [0006](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0006-owner-approved-payments.md) |
 | `playbook` | A site may start a few known moves: inform, ask for one datum, propose 2 or 3 of its actions, withdraw. The owner turns each one on for each site with the passkey, and approves each action and each datum. From 0.1.0-preview.5 | [0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md) |
 | `bell` | When the owner sends a reply or lends a datum, a site that takes the event `urn:agent-handle:event:task-updated` at its `agent_events_url` is told, with no content: at once on a server that keeps running, and otherwise at your next `tick()`. If the site asks to wait (`Retry-After`), the kit waits, up to an hour. Nothing rings for a refusal. The site still polls. From 0.1.0-preview.6 | [0009](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md) |
-| `field` | A site can say why it stops an action, for how long and where to object. The kit checks the signature, the published rule and the time, and shows it before the owner approves | [0010](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0010-field-rules-and-holds.md) |
-| `messageProofs` | The site's signature on a message is checked and kept with it, for the owner to download | [0011](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0011-signed-site-messages.md) |
+| `field` | A site can say why it stops an action, for how long and where to object. The kit checks the signature, the published rule and the time, and shows it before the owner approves. From 0.1.0-preview.7 | [0010](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0010-field-rules-and-holds.md) |
+| `messageProofs` | The site's signature on a message is checked and kept with it, for the owner to download. From 0.1.0-preview.7 | [0011](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0011-signed-site-messages.md) |
 
 - The kit keeps the passkeys made for sites. Your sign-in never gets them, and must refuse a passkey it does not know, as it does today.
 - The signature does not prove that the owner saw or read the text. Say "signed with the passkey registered for this connection". A receipt or an acknowledgement is the site's own statement.
@@ -288,7 +288,7 @@ Send the key as `Authorization: Bearer ...`, and bodies as JSON.
 
 ## Agents that ask (proposal 0005, experimental)
 
-Off unless you pass `starts`. It works only on connections made under 0.2. An agent of the owner (an assistant, a coordinator, a tool of your MCP server) asks for an action. The owner gets a link, sees the exact call and approves it with the passkey, or not. **Assume that the agent asks on behalf of an attacker**: it reads pages and mail that others wrote.
+From `0.1.0-preview.7`. Off unless you pass `starts`. It works only on connections made under 0.2. An agent of the owner (an assistant, a coordinator, a tool of your MCP server) asks for an action. The owner gets a link, sees the exact call and approves it with the passkey, or not. **Assume that the agent asks on behalf of an attacker**: it reads pages and mail that others wrote.
 
 You write the catalogue, after reading the definition of each action. Do not put payments in it.
 
@@ -326,7 +326,7 @@ createProvider({ ...options, starts: { catalogue: [{
 
 ## Addresses are given out once
 
-Whoever held an address first is its only holder ([proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 6). From the day that you announce 0.2 the kit applies it: an address of your domains that belonged to another `ownerId` is answered as one that does not exist. `eraseOwner` deletes the person's data and keeps the mark, which names nobody.
+Whoever held an address first is its only holder ([proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 6). From `0.1.0-preview.7`, and from the day that you announce 0.2, the kit applies it: an address of your domains that belonged to another `ownerId` is answered as one that does not exist. `eraseOwner` deletes the person's data and keeps the mark, which names nobody.
 
 - `ownerId` must stay the same for a person for as long as the account exists.
 - **Before you turn 0.2 on**, call `provider.addresses.reserve([...])` with the addresses that you have deleted.

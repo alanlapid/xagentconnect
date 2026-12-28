@@ -20,6 +20,7 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 ### A complete operator (optional, draft)
 
+- Provider kit 0.1.0-preview.7 and checker 0.8.0. They have what this section says, and proposals 0010 and 0011 with what the reviews below found.
 - **An address is given out once** (proposal 0013, section 6): a rule for every provider that announces 0.2. The provider kit applies it by itself from then on. Use `provider.addresses.reserve([...])` for the addresses that you deleted before, and `claim` or `free` in your sign-up. **If you gave a deleted address to somebody else, the kit serves it for whoever has it when you turn 0.2 on**, and for nobody after.
 - Proposal 0005 in the provider kit, option `starts`: an agent of the owner asks for an action of a catalogue that you write, with closed values, and gets a link and a state. The link approves nothing. `unknown` is never told as a "no", and the same is not asked for twice after it. Helpers have less than their agent, one level, and end with it. The proposal has a new state, `not_run`.
 - Provider kit: the end of an operator (`provider.closing`), with 30 days of notice, no new connections meanwhile, and a notice to each site. `provider.exportOwner(ownerId)`, and a page to download it with the passkey. `recordDays` keeps approved actions and their receipts for longer than 30 days, and `provider.actions.receipts(ownerId)` lists what each site signed.

@@ -108,7 +108,7 @@ node conformance/xac-check.mjs --provider your-provider.example \
 {
   "report": "xagentconnect-conformance",
   "reportVersion": 1,
-  "tool": { "name": "xac-check", "version": "0.7.0" },
+  "tool": { "name": "xac-check", "version": "0.8.0" },
   "specification": "0.1",
   "kind": "provider",
   "target": "you@your-provider.example",
