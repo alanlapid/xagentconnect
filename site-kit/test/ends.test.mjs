@@ -18,7 +18,7 @@ test("the provider is out of reach: the person is told, nothing is used, and the
   assert.equal(r.status, 200); assert.match(html, /Your provider has not confirmed yet/); assert.ok(html.includes(HANDLE) && html.includes(new URL(ISSUER).host)); assert.match(html, /We keep telling it/); assert.match(html, /<a href="\/">Continue/); assert.ok(!html.includes(token));
   assert.equal(await w.shop.connection("me"), null); await assert.rejects(w.shop.send("me", "Hello"), e => e.code === "not_connected"); assert.equal((await w.grants()).length, 1, "it still stands at the provider");
   const { id } = await w.own(); await w.approve(id); assert.equal(w.runs.length, 0, "and nothing runs here for it");
-  const [owed] = await w.owed(); assert.deepEqual(Object.keys(owed).sort(), ["endpoints", "grant", "iss", "refresh", "tries", "until"], "no account and no name");
+  const [owed] = await w.owed(); assert.deepEqual(Object.keys(owed).sort(), ["endpoints", "grant", "iss", "refresh", "since", "tries", "until"], "no account and no name");
   const before = w.asked.length; await w.shop.tick(); assert.equal(w.asked.length, before, "not before a minute"); w.skip(MINUTE + 1000); await w.shop.tick(); assert.equal(w.asked.length, before + 1); await w.shop.tick(); assert.equal(w.asked.length, before + 1, "and then later");
   w.down = null; w.skip(2 * MINUTE); await w.shop.tick(); assert.equal((await w.grants()).length, 0); assert.deepEqual(await w.owed(), []); const n = w.asked.length; w.skip(DAY); await w.shop.tick(); assert.equal(w.asked.length, n);
   assert.deepEqual(w.toProvider.filter(x => x.method), []);

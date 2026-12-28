@@ -34,12 +34,12 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
   // An end that the provider has not confirmed: one record for each agent, with the refresh token and nothing about the
   // account. It is only ever used to end that grant. A new connection of the same agent replaces the grant at the provider
   // (6.5), so there is nothing left to end then, and the record goes.
-  const owe = (id, { iss, endpoints, refresh, refreshedAt, grant }, at) => overwrite(id, { iss, endpoints: { revocation: endpoints.revocation }, refresh, grant, tries: 0, until: refreshedAt + TOKEN_LIFE }, { at, expiresAt: refreshedAt + TOKEN_LIFE });
+  const owe = (id, { iss, endpoints, refresh, refreshedAt, grant, connectedAt }, at) => overwrite(id, { iss, endpoints: { revocation: endpoints.revocation }, refresh, grant, since: connectedAt, tries: 0, until: refreshedAt + TOKEN_LIFE }, { at, expiresAt: refreshedAt + TOKEN_LIFE });
   async function overwrite(id, value, options) {
     for (let n = 0; n < 20; n++) {
       const held = await store.get("revoke", id);
       // A newer end of this agent stays: a very slow answer about an older grant must not take its place.
-      if (held && held.value.grant !== value.grant && held.value.until > value.until) return;
+      if (held && held.value.grant !== value.grant && held.value.since > value.since) return;
       if (held ? await store.replace("revoke", id, held.version, value, options) : await store.create("revoke", id, value, options)) return;
     }
     throw new Error("a record is changing too often");
