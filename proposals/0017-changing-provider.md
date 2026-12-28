@@ -1,6 +1,6 @@
 # Proposal 0017: changing provider
 
-**Status:** a first draft of an optional module for a version after 0.2. Not published for comments, and not reviewed for security. It is not part of v0.1 nor of 0.2, and changes no text and no schema of either. Both starter kits have it, off by default (`experimental.providerChange`).
+**Status:** a first draft of an optional module for a version after 0.2. Not published for comments. One review for security was made of the draft and of the kits, by the project itself and by nobody outside. It is not part of v0.1 nor of 0.2, and changes no text and no schema of either. Both starter kits have it, off by default (`experimental.providerChange`).
 
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.
 
@@ -47,6 +47,7 @@ So a connection is **not** kept with a site of v0.1 or of 0.2. It is made again.
 | A thief of a session at the old provider | A signed-in browser session, and not the passkey |
 | A thief of the file | The list and its statements |
 | A thief of a session at a site | A signed-in session of the person's account there |
+| A thief of a session at the new provider | A signed-in browser session, and not the passkey |
 | A site | Its own connection, and what the two providers tell it |
 | Somebody on the way | What passes through the person's browser |
 
@@ -70,15 +71,18 @@ So a connection is **not** kept with a site of v0.1 or of 0.2. It is made again.
 | T10 | The new provider claims that a connection of somebody else moved to it | As T1 |
 | T11 | The new provider makes connections from the list by itself | It cannot. A site starts a connection only from its own page, in the person's session (v0.1, 6.4), and there is no token in the list |
 | T12 | Something allowed at the old provider works at the new one | No message carries a permission. The list has none, and a member that looks like one is not read. The site gives the new connection only what the new consent says, and ends everything that hung on the old one (section 8) |
-| T13 | A link starts a connection without the person, or fills the box with the address of a stranger's agent, which a provider of the attacker would connect with no consent of anybody | Nothing starts before the person presses the button on the site's page (v0.1, 6.4). The link fills the box only with the address that the account has connected now (section 6). Any other address the person types |
+| T13 | A link starts a connection without the person, or fills the box with the address of a stranger's agent, which a provider of the attacker would connect with no consent of anybody | Nothing starts before the person presses the button on the site's page (v0.1, 6.4). The link of the new provider carries no address and nothing else about the person, and the page takes no address from a link (0012, sections 4 and 5; section 6 here). The person types it |
 | T14 | A site learns from the statement where else the person has accounts | A statement holds the `sub` that this site already knows, the site's own `client_id` and the new address, which the site gets anyway |
 | T15 | Somebody on the way swaps or removes the statement | It travels inside the ID token of the code exchange, from the provider to the site. Removed, the connection is a new one |
 | T16 | A person under a hold of a site (0010) changes provider to shed it | The site MUST keep against the new connection what it held against the old one (section 8). See the open questions: connecting another agent without any statement sheds it today |
+| T17 | A thief of a session at the new provider puts a list of their own there, with sites that look like the person's | A list makes no connection and carries no address to open: each line is a host that the new provider read itself. The page says that a line can name a site the person never used. At a site that the person does open, linking an agent takes their session there, and the consent of the new provider takes the passkey. What is left is a lure to a site that looks like another: section 3.5 |
 
 ### 3.5 What this module does not solve
 
 - **A site where the agent is the only way in.** A site MAY sign a person in by their agent (v0.1, 6.4). If the old provider is gone and the site has no second way in, the person cannot open a session there, and nothing here opens one. v0.1 already says that such a site SHOULD offer a second way in.
 - **An old provider that lies while it is still trusted.** It can sign ID tokens for the `sub` of any of its people, with or without this module.
+- **A line that lures.** The old provider, or a thief of a session at the new one, can put a real site into the list that the person never used, with a host that looks like one they know. The new provider shows the host and nothing else of it, but it cannot know which sites the person had. A person who opens it is at a stranger's site.
+- **A stolen file together with the person's own domain.** Whoever has the file and makes the person's own domain answer for them within the 7 days has a statement that holds. They still need the person, signed in at the site, to connect that address. The site then does not tell the person that another agent has the address.
 - **A new address for contacts.** People and agents that wrote to the old address are not told. Nothing forwards.
 - **What the old provider keeps.** That it deletes the person's data is between the two of them, and the law.
 
@@ -146,12 +150,13 @@ The person gives the list to the new provider. A new provider:
 - MUST take a list only from the owner, in an authenticated session, and only if `to` is the address of an agent of that owner at this provider;
 - MUST treat every member as written by somebody who may lie. It reads each site again from the site's own `client_id` (v0.1, 5), shows the host that it worked out itself, and MUST NOT show or open an address that the list gives;
 - MUST NOT make a connection, a permission, a standing permission, a switch of a playbook or an approval from the list. The only thing a list becomes is a line on the person's page;
-- sends the person, when they press the line of a site, to that site: to `https://{site host}/.well-known/agent-client/connect` if the site has the door of proposal 0012, with the query parameter `agent_handle` set to `to`, and otherwise to the site's front page;
+- sends the person, when they press the line of a site, to that site: to `https://{site host}/.well-known/agent-client/connect` if the site has the door of proposal 0012, and otherwise to the site's front page. The address has no query and no fragment: nothing about the person goes along, not even `to` (0012, section 5, rule 4);
+- shows `to` on its own page, for the person to copy;
 - runs the consent of v0.1, 6.3 for each site, in full, one site at a time. There is no "approve all";
 - puts the statement of a site into the ID token of the code exchange, as the claim `agent_provider_change`, only when the site says that it takes one, the new connection is for the address `to`, and the statement has not run out. It MAY send it again at a later connection of the same site: the site takes it once;
 - SHOULD delete the list 30 days after it came, and when the person says so.
 
-A site that takes statements MAY fill the address box of its page from `agent_handle`, after normalizing it, **only if it equals the address of the agent that the signed-in account has connected now**. That is the case of a domain of the person's own. It MUST NOT fill the box with any other address from a link, and MUST NOT start anything from a link (v0.1, 6.4). A link is written by anybody: a box that holds the address of an attacker's agent is one press away from that agent in the person's account, because the attacker's provider asks nobody for consent.
+**The person types the address at the site.** This module adds no way for a link to fill the address box, and relaxes nothing of proposal 0012: the query of the door's address does not reach the page (0012, section 4), and the page takes no address from its own address (0012, section 5, rule 7). A link is written by anybody: a box that holds the address of an attacker's agent is one press away from that agent in the person's account, because the attacker's provider asks nobody for consent. That holds also for the address that the account has now, when it is in a domain of the person's own: whoever makes that domain answer for them would need one press of the person in place of the typing. A site without a door SHOULD NOT fill the box from a link either, though v0.1, 6.4 lets it.
 
 ## 7. The site
 
@@ -167,8 +172,8 @@ A site that gets `agent_provider_change` in the ID token of a code exchange firs
 If every step holds, the new connection **takes the place of** the old one:
 
 - the site links the new connection to the account and ends the old one at once, as for any second agent of an account (v0.1, 6.5);
-- it does not tell the person that a known address has another agent behind (0013, 6), because the person moved it;
-- it MAY tell the person "your agent moved from old.example".
+- it does not tell the person that a known address has another agent behind, because the person moved it. That notice is a SHOULD of 0013, 6, and this is the one case where a site that takes this module leaves it out. With a statement that does not hold, the notice is given as always;
+- it SHOULD tell the person instead "your agent moved from old.example", with the way to disconnect it. The kits give the site `changedFrom` for that, and show no page of their own.
 
 If any step fails, the site MUST go on as if there were no statement: the connection is a new one. It MUST NOT fail the connection, and MUST NOT tell the browser or the new provider which step failed, nor whether the old connection exists.
 
@@ -218,9 +223,9 @@ A site MUST NOT give the new connection anything that needs the owner's approval
 9. A stolen list: statements are refused for any other address, in any account.
 10. A statement is taken once, not for a connection made again after it, and not after `exp`.
 11. Each failure of section 7, steps 1 to 6: the connection is made as a new one.
-12. A link fills the address box only with the address that the signed-in account has connected now, and asks no provider anything.
+12. The link of the new provider has no query. A link with an address in it fills no box at the site, for any account and any address, and asks no provider anything.
 
-Schemas and vectors are in [`drafts/later/`](../drafts/later/README.md). The kits run cases 1 to 12 in `site-kit/test/change.test.mjs`.
+Schemas and vectors are in [`drafts/later/`](../drafts/later/README.md). The kits run cases 1 to 12 in `site-kit/test/change.test.mjs` and `site-kit/test/change-attacks.test.mjs`. **The kits do not carry a hold to the new connection (section 8, T16).**
 
 ## 12. Open questions
 
@@ -228,5 +233,6 @@ Schemas and vectors are in [`drafts/later/`](../drafts/later/README.md). The kit
 2. **A site where the agent is the only way in, and an old provider that is gone.** A key of the person that no provider holds could open the account. It is a larger change, and not proposed here.
 3. **Should the old provider be told?** Today it learns of the move from each site that ends its connection. A notice of proposal 0003 in the other direction is not defined.
 4. **Should a site wait before it takes a statement?** A delay with a notice to the person, as for a lost phone (v0.1, 8.2), would give time to object. It also makes every honest move slower.
-5. **Several agents.** One list is for one agent. A person with several makes one for each.
-6. **The claim in the ID token or a member of the token response.** The claim is signed by the new provider, which says nothing about the statement. A plain member would do.
+5. **A notice in place of the one of 0013, 6.** Section 7 leaves out "another agent has this address" when a statement holds. Whoever has a stolen file and the person's own domain (section 3.5) is then not announced by the site. Should the words "your agent moved from old.example" be a MUST, on a page of the site that the person cannot miss?
+6. **Several agents.** One list is for one agent. A person with several makes one for each.
+7. **The claim in the ID token or a member of the token response.** The claim is signed by the new provider, which says nothing about the statement. A plain member would do.

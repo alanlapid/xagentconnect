@@ -20,6 +20,8 @@ const shaped = async r => { const text = await r.text(); let json; try { json = 
 /**
  * site, a, b: what each has on under experimental. w.own: which provider the person's own domain points to, "a" or "b".
  * w.idTokens: the claims of each ID token that the site got.
+ * w.elsewhere(url, init): a provider that is not one of the two, for a run against another implementation.
+ * w.siteSays(which, path, answer): what a provider is made to read in place of an answer of the site.
  * w.down: the providers that do not answer the site. w.block(which, path): a request of the site that never arrives.
  */
 export async function changeWorld({ site = { providerChange: true, door: true, playbook: true }, a = { providerChange: true, playbook: true }, b = { providerChange: true, playbook: true }, siteMore } = {}) {
@@ -32,7 +34,7 @@ export async function changeWorld({ site = { providerChange: true, door: true, p
   w.shop = createSiteKit({ origin: SITE, name: "Shop", keys: { keys: [newKey()] }, store: w.siteStore, account: q => q.headers["x-account"] ?? null, now, experimental: site, ...(site.playbook ? { playbook: PLAYBOOK } : {}),
     onError: (e, where) => w.siteErrors.push(`${where}: ${e.message}`), onConnected: c => { w.connected.push(c); },
     fetch: async (url, init = {}) => {
-      const u = new URL(url), p = whose(u.origin); assert.ok(p, `the site asked ${u.origin}`); w.asked.push(`${p} ${u.pathname}`);
+      const u = new URL(url), p = whose(u.origin); if (!p && w.elsewhere) return w.elsewhere(u, init); assert.ok(p, `the site asked ${u.origin}`); w.asked.push(`${p} ${u.pathname}`);
       if (w.down.has(p) || w.block?.(p, u.pathname)) throw new Error("it does not answer");
       const r = await shaped(await fetch(at[p] + u.pathname + u.search, { method: init.method, headers: init.headers, body: init.body, redirect: "manual" }));
       if (u.pathname === "/token" && r.json?.id_token) w.idTokens.push(JSON.parse(Buffer.from(r.json.id_token.split(".")[1], "base64url")));
@@ -46,7 +48,7 @@ export async function changeWorld({ site = { providerChange: true, door: true, p
     const served = () => agents.filter(x => x.handle !== OWN || w.own === which);
     p.provider = kit.createProvider({ issuer, name: which === "a" ? "Agents" : "Other", store, keys, pairwiseSecret: which.repeat(40), registrableDomain: h => h.split(".").slice(-2).join("."), now, development: true, reuseAddresses: true, experimental,
       limits: { perConnection: 1000, perOwner: 2000, perDomain: 2000, polls: 1000 }, domainProven: async agent => agent.handle === OWN && w.own === which,
-      fetch: async (url, init = {}) => { const u = new URL(url); assert.equal(u.origin, SITE, `${which} asked ${u.origin}`); w.toSite.push(`${which} ${u.pathname}`); return shaped(await fetch(S.at + u.pathname + u.search, { method: init.method, headers: init.headers, body: init.body, redirect: "manual" })); },
+      fetch: async (url, init = {}) => { const u = new URL(url); assert.equal(u.origin, SITE, `${which} asked ${u.origin}`); w.toSite.push(`${which} ${u.pathname}${u.search}`); const r = await shaped(await fetch(S.at + u.pathname + u.search, { method: init.method, headers: init.headers, body: init.body, redirect: "manual" })); return w.siteSays?.(which, u.pathname, r) ?? r; },
       agents: { byHandle: async h => served().find(x => x.handle === h) ?? null, byId: async id => served().find(x => x.id === id) ?? null, ofOwner: async o => served().filter(x => x.ownerId === o) },
       // The cookie says who is signed in; the passkey is another thing, and a thief of the cookie does not have it.
       auth: { owner: async r => { const s = /s=(\w+)/.exec(r.headers.get("cookie") ?? "")?.[1]; return s ? { id: s.startsWith("eve") ? "e" : "a", session: s } : null; }, signInUrl: () => "/login", passkeys: async id => [{ id: people[id].key[which].id, publicKey: people[id].key[which].publicKey }] },

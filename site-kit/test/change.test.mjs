@@ -52,10 +52,10 @@ test("a person moves from one provider to another: the list, one site after the 
     assert.equal((await w.b.arrive(JSON.stringify(list))).status, 303);
     assert.deepEqual((await w.b.provider.change.waiting("a")).sites, [{ host: "shop.example", connected: false, statement: true }]);
     assert.equal((await w.b.connections()).length, 0, "the list connects nothing");
-    const to = await w.b.open(0); assert.equal(to, `${SITE}/.well-known/agent-client/connect?agent_handle=${encodeURIComponent(AT_B)}`, "the door of the site itself");
+    const to = await w.b.open(0); assert.equal(to, `${SITE}/.well-known/agent-client/connect`, "the door of the site itself, and nothing about the person in the link");
 
     // 3. At the site: the person types the new address. A link never fills the box with an address that the account does not have.
-    const asked = w.asked.length, door = await fetch(w.siteAt + new URL(to).pathname + new URL(to).search, { redirect: "manual" }); assert.equal(door.status, 303);
+    const asked = w.asked.length, door = await fetch(w.siteAt + new URL(to).pathname + new URL(to).search, { redirect: "manual" }); assert.equal(door.status, 303); assert.equal(door.headers.get("location"), "/agent/connect");
     const page = await (await fetch(w.siteAt + door.headers.get("location"), { headers: { "x-account": "me" } })).text(); assert.match(page, /name="handle"/); assert.ok(!page.includes("other.test")); assert.equal(w.asked.length, asked, "no provider was asked anything");
     const back = await w.connect(w.b, AT_B); assert.equal(back.status, 303, back.text); assert.match(back.page.html, /Connect with passkey/, "the consent of a new connection, in full");
 
@@ -76,10 +76,9 @@ test("a person moves from one provider to another: the list, one site after the 
 test("an address in a domain of the person's own stays, and the site does not take the new agent for a stranger", async () => {
   const w = await changeWorld(); try {
     assert.equal((await w.connect(w.a, OWN)).status, 303);
-    // The link of the new provider fills the box in, because it is the address that this account has. For nobody else, and no other address.
+    // No link fills the box in, not even with the address that this account has (0012, section 5, rule 7): the person types it.
     const page = async (handle, account) => (await fetch(`${w.siteAt}/agent/connect?agent_handle=${encodeURIComponent(handle)}`, { headers: { "x-account": account } })).text(), asked = w.asked.length;
-    assert.match(await page(OWN, "me"), /name="handle"[^>]* value="ana@ana\.example"/); assert.match(await page("@Ana@Ana.Example", "me"), / value="ana@ana\.example"/);
-    for (const [handle, account] of [[OWN, "eve"], [EVE_AT_B, "me"], [AT_A, "me"], ['"><script>', "me"]]) { const html = await page(handle, account); assert.ok(!/name="handle"[^>]* value=/.test(html), handle); assert.ok(!html.includes("<script>")); }
+    for (const [handle, account] of [[OWN, "me"], ["@Ana@Ana.Example", "me"], [OWN, "eve"], [EVE_AT_B, "me"], [AT_A, "me"], ['"><script>', "me"]]) { const html = await page(handle, account); assert.ok(!/name="handle"[^>]* value=/.test(html), handle); assert.ok(!html.includes("<script>")); }
     assert.equal(w.asked.length, asked, "and a link asks no provider anything");
     const { back } = await moved(w, { address: OWN, to: OWN }), c = await w.connection();
     assert.deepEqual([c.issuer, c.handle, c.changedFrom, c.addressChanged], [B, OWN, A, undefined]); assert.equal(back.location, "/"); assert.deepEqual(told(w), []);
@@ -153,7 +152,7 @@ test("the provider before lies in the list: no address of the list is opened, an
     list.connections.push({ client_id: "https://evil.test/login", statement: list.connections[0].statement }, { client_id: "http://shop.example/.well-known/agent-client/client.json" }, { client_id: CLIENT }, "words", null);
     assert.equal((await w.b.arrive(JSON.stringify(list))).status, 303);
     assert.deepEqual((await w.b.provider.change.waiting("a")).sites.map(s => s.host), ["shop.example"], "only what can be the address of a site, once");
-    assert.equal(await w.b.open(0), `${SITE}/.well-known/agent-client/connect?agent_handle=${encodeURIComponent(AT_B)}`);
+    assert.equal(await w.b.open(0), `${SITE}/.well-known/agent-client/connect`);
     assert.equal((await w.b.connections()).length, 0); assert.equal((await w.b.provider.actions.list("a")).length, 0);
     assert.equal((await w.connect(w.b, AT_B)).status, 303); const [c] = await w.b.connections();
     assert.deepEqual((await w.b.provider.playbook.state("a", c.id)).filter(m => m.on), [], "what the site may start is off, whatever the list said");

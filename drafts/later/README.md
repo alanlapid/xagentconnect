@@ -31,7 +31,7 @@ Both kits have it off. It is not in their guides yet, because those are publishe
 - The client metadata says `agent_provider_change: ["change-1"]`.
 - A statement that holds: `connection(account)` and `onConnected` have `changedFrom`, the issuer of the provider before, and the person is not told that "another agent has this address".
 - A statement that does not hold changes nothing. The connection is made as a new one, and `onError` gets one word under `change`.
-- `/agent/connect?agent_handle=…` fills the address box in. Nothing starts until the person presses the button.
+- No link fills the address box in: the person types the address, and the door of 0012 passes no query on, as without this module.
 - **Not built:** the holds and counts of `experimental.field` are kept for each connection, so they do not follow the person to the new one, as section 8 asks.
 
 **Provider kit:** `createProvider({ ..., experimental: { providerChange: true } })`. The metadata says `agent_provider_change_supported: ["change-1"]`. Two pages, which your own pages link to:
@@ -39,6 +39,6 @@ Both kits have it off. It is not in their guides yet, because those are publishe
 | Page | Who uses it | What it does |
 |---|---|---|
 | `/connections/leave` | a person who leaves you | With the passkey, the file of section 5. Nothing ends. `onEvent` gets `connection_list_made`: tell the person on every channel you have |
-| `/connections/arrive` | a person who comes to you | They paste the file. Each site gets one button, which opens the site's own page to connect again |
+| `/connections/arrive` | a person who comes to you | They paste the file. Each site gets one button, which opens the site's own page to connect again. The link carries nothing about the person: they type their address there |
 
 `provider.change.take(ownerId, text)`, `waiting(ownerId)` and `forget(ownerId)` do the second page from your own screens. No call makes the file: that takes the passkey.

@@ -25,7 +25,6 @@ import { appealRoutes } from "./appeals.mjs";
 import { retiredProblems, RETIRED_PATH, retiredDocument } from "./retired.mjs";
 import { versionsFor } from "./versions.mjs";
 import { CHANGE, createChange } from "./change.mjs";
-import { normalizeHandle } from "./handle.mjs";
 import { SiteKitError, refuse, unavailable } from "./errors.mjs";
 
 export { ActionNeedsPerson, ActionRefused } from "./actions.mjs";
@@ -225,29 +224,16 @@ export function createSiteKit(options) {
     return { revoked: !held || await oauth.end(held, endings && { before: endings.leaving, after: endings.left }) };
   }
 
-  /**
-   * The address that a provider wrote into the link to the page with the button (proposal 0017, section 6). It fills the
-   * box only when it is the address that this account has connected now: a link is written by anybody, and a box filled
-   * with the address of a stranger's agent is one press away from that agent in this person's account.
-   */
-  const prefill = async (query, who) => {
-    if (!options.experimental?.providerChange || !who) return;
-    let typed; try { typed = normalizeHandle(query.get("agent_handle") ?? "").handle; } catch { return; }
-    return (await connections.ofAccount(who))?.value.handle === typed ? typed : undefined;
-  };
   const ROUTES = {
     "GET /.well-known/agent-client/client.json": (req, res) => json(res, 200, metadata),
     "GET /agent/jwks.json": (req, res) => json(res, 200, jwks),
     "GET /agent/connect-agent.js": (req, res) => reply(res, 200, BUTTON, "text/javascript; charset=utf-8", { "cache-control": "public, max-age=3600" }),
     // The page behind the link for browsers without scripts (Appendix A).
-    "GET /agent/connect": async (req, res, query) => {
+    "GET /agent/connect": async (req, res) => {
       if (options.connectPage) return redirect(res, options.connectPage);
-      const who = await anybody(req);
-      // Only to fill the box in: nothing starts until the person presses the button (v0.1, 6.4).
-      const typed = await prefill(query, who);
-      if (!who) return options.signIn ? redirect(res, options.signIn) : askToSignIn(req, res);
+      if (!await anybody(req)) return options.signIn ? redirect(res, options.signIn) : askToSignIn(req, res);
       const list = (await providers()).map(p => `<p><button name="provider" value="${inert(p.issuer)}">${inert(p.name)}</button> <small>${inert(new URL(p.issuer).host)}</small></p>`).join("");
-      html(res, 200, "Connect your agent", '<form method="post" action="/agent/connect"><p><label>Your agent’s address <input name="handle" translate="no" required maxlength="320"' + (typed ? ` value="${inert(typed)}"` : "") + ' placeholder="@name.provider.example" autocapitalize="none" autocomplete="off" spellcheck="false"></label></p>' + (door ? '<button translate="no">Connect Agent' : "<button>Continue") + '</button></form><p>An agent at any provider that speaks <span translate="no">xAgentConnect</span> works. Your provider asks you to approve the connection, on its own page.</p>' +
+      html(res, 200, "Connect your agent", '<form method="post" action="/agent/connect"><p><label>Your agent’s address <input name="handle" translate="no" required maxlength="320" placeholder="@name.provider.example" autocapitalize="none" autocomplete="off" spellcheck="false"></label></p>' + (door ? '<button translate="no">Connect Agent' : "<button>Continue") + '</button></form><p>An agent at any provider that speaks <span translate="no">xAgentConnect</span> works. Your provider asks you to approve the connection, on its own page.</p>' +
         (list ? `<h2>No agent yet?</h2><p>Get one at a provider you choose. You can also use any other provider.</p><form method="post" action="/agent/connect">${list}</form>` : ""));
     },
     "POST /agent/connect": async (req, res) => {
@@ -289,8 +275,7 @@ export function createSiteKit(options) {
   // Public, and the same for everybody: looking for the door tells the site nothing about a person.
   if (door) {
     ROUTES[`GET ${DOOR_PATH}`] = (req, res) => json(res, 200, door.door);
-    // To a page of your own nothing is passed on: what fills a box there is yours to decide.
-    ROUTES[`GET ${CONNECT_PATH}`] = (req, res, query) => { const typed = options.experimental?.providerChange && !options.connectPage ? query.get("agent_handle") : null; redirect(res, options.connectPage ?? `/agent/connect${typed && typed.length <= 320 ? `?agent_handle=${encodeURIComponent(typed)}` : ""}`); };
+    ROUTES[`GET ${CONNECT_PATH}`] = (req, res) => redirect(res, options.connectPage ?? "/agent/connect");
   }
   if (!actions.length) delete ROUTES[`POST ${mcpPath}`];
   // The one address for what a provider tells this site. Answered before the look: the provider does not wait for your

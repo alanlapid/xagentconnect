@@ -80,7 +80,7 @@ export function createChange({ store, issuer, name, now, keys, sites, connection
   }
   async function leavePage(owner) {
     const all = await mine(owner.id);
-    return respond.page(pages.layout("Take your connections to another provider", `<p>You get one file with the sites that your agent is connected to. Your new provider reads it and sends you to each site, to connect it again there.</p>
+    return respond.page(pages.layout("Change provider: the list of your sites", `<p>You get one file with the sites that your agent is connected to. Your new provider reads it and sends you to each site, to connect it again there.</p>
 <ul><li>Nothing ends here when you make the file. End each connection, or close your account, when the new one works.</li><li>No permission moves. At the new provider you approve each site again, and what you had allowed here stays here.</li><li>The file says where you have accounts. Give it to your new provider and to nobody else.</li></ul>
 ${all.length ? `<form method="post" action="${path}/leave/review">${hidden({ csrf: csrf(owner) })}<p><label>The agent that moves <select name="address">${all.map(a => `<option translate="no">${esc(a.handle)}</option>`).join("")}</select></label></p>
 <p><label>Its address at the new provider <input name="to" translate="no" required maxlength="320" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="name@provider.example"></label></p><p class="soft">If the address is in a domain of your own and stays the same, type it as it is.</p><button class="main">Continue</button></form>` : '<p class="soft">You have no agent here.</p>'}<p><a href="${path}/">Back to your agent</a></p>`));
@@ -122,8 +122,8 @@ ${all.length ? `<form method="post" action="${path}/leave/review">${hidden({ csr
   const forget = async ownerId => { const r = await held(ownerId); return !!r && !!await store.take("arrival", idOf(ownerId)); };
   async function arrivePage(owner) {
     const w = await waiting(owner.id), token = hidden({ csrf: csrf(owner) });
-    return respond.page(pages.layout("Bring your connections from another provider", `<p>Your old provider gives you a file with the sites that your agent was connected to. Paste it here. Then open each site from this page and connect your agent again there.</p>
-<ul><li>Nothing is connected by the file. You approve each site here, as a new connection.</li><li>No permission comes with it: what you had allowed at the old provider is not allowed here.</li><li>The file was written by your old provider, and ${esc(name)} does not take its word: each site is read again from its own address.</li></ul>
+    return respond.page(pages.layout("Change provider: connect your sites again", `<p>Your old provider gives you a file with the sites that your agent was connected to. Paste it here. Then open each site from this page and connect your agent again there.</p>
+<ul><li>Nothing is connected by the file. You approve each site here, as a new connection.</li><li>No permission comes with it: what you had allowed at the old provider is not allowed here.</li><li>The file was written by your old provider, and ${esc(name)} does not take its word: each site is read again from its own address.</li><li>The file can name a site that you never used. Read each host letter by letter, and do not open one that you do not know.</li><li>At each site you type the address of your agent yourself: <b translate="no">${w ? inert(w.to) : "the one you have here"}</b>. A site that asks you for a password of ${esc(name)} is not the site you think.</li></ul>
 ${w ? `<section><p>From <span class="host" translate="no">${inert(new URL(w.from).host)}</span>, for <b translate="no">${inert(w.to)}</b></p>${w.sites.length ? `<table>${w.sites.map((s, i) => `<tr><td><span class="host" translate="no">${inert(s.host)}</span></td><td>${s.connected ? "Connected here." : `<form method="post" action="${path}/arrive/${i}/go">${token}<button>Open it to connect again</button></form>`}</td></tr>`).join("")}</table>` : '<p class="soft">It names no site.</p>'}
 <form method="post" action="${path}/arrive/all/forget">${token}<button>Forget this list</button></form></section>` : ""}
 <form method="post" action="${path}/arrive">${token}<p><label>The file of your old provider<br><textarea name="list" rows="6" cols="40" required spellcheck="false" autocomplete="off"></textarea></label></p><button class="main">${w ? "Replace the list" : "Keep the list"}</button></form><p><a href="${path}/">Back to your agent</a></p>`));
@@ -133,11 +133,13 @@ ${w ? `<section><p>From <span class="host" translate="no">${inert(new URL(w.from
    * the list: the door of proposal 0012 if the site has one, and its front page if not.
    */
   async function go(owner, index) {
-    const v = (await held(owner.id))?.value, e = v?.entries[Number(index)];
+    const v = (await held(owner.id))?.value, e = /^\d{1,3}$/.test(index) ? v?.entries[Number(index)] : undefined;
     if (!e) throw refuse(404, "That site is not on your list any more.");
+    if (!await limit(`arrive-go:${owner.id}`, 60, HOUR)) throw refuse(429, "You opened many sites in the last hour. Wait before you open another.");
     const s = await sites.site(e.clientId, { by: owner.id }); let door = false;
-    try { const r = await fetch(s.origin + DOOR, { headers: { accept: "application/json" } }); door = r.status === 200 && r.json?.client_id === e.clientId; } catch { /* no door */ }
-    return respond.redirect(door ? `${s.origin}${CONNECT}?agent_handle=${encodeURIComponent(v.to)}` : `${s.origin}/`);
+    try { const r = await fetch(s.origin + DOOR, { timeout: 5000, limit: 5 * 1024, headers: { accept: "application/json" } }); door = r.status === 200 && r.json?.client_id === e.clientId; } catch { /* no door */ }
+    // Nothing about the person goes along, not even the address: the page with the button takes none from a link (0012, sections 4 and 5).
+    return respond.redirect(door ? `${s.origin}${CONNECT}` : `${s.origin}/`);
   }
 
   /**
