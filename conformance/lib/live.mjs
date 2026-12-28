@@ -220,6 +220,12 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
    */
   async function moves(live, plain, ordinary) {
     const send = move => { const p = plain("Version test. No answer needed."); p.message.metadata = { agent_move: move }; return rpc("SendMessage", p, live.access); };
+    // A proof of another content and for another person, signed with this site's own key (0011): refused, whatever the owner allows.
+    if (profileVersion !== "0.1" && [].concat(meta.agent_message_proofs_supported ?? []).includes("message-1")) {
+      const p = plain("Version test. No answer needed."), iat = Math.floor(Date.now() / 1000), sign = claims => signJwt({ typ: "agent-message+jwt", alg: "ES256", kid }, { iss: CLIENT, aud: issuer, sub, iat, message_id: p.message.messageId, content_sha256: sha256(JSON.stringify({ parts: p.message.parts })), ...claims }, privateJwk), codes = [];
+      for (const proof of [sign({ content_sha256: sha256("other") }), sign({ sub: rand(9) }), sign({ iat: iat - 600 }), 7]) codes.push((await rpc("SendMessage", { ...p, message: { ...p.message, metadata: { agent_message_proof: proof } } }, live.access)).json?.error?.code);
+      c.ok("0011", "a message with a wrong agent_message_proof gets -32602", codes.every(x => x === -32602), `codes ${codes.join(" ")}`);
+    }
     const good = await send({ move: "inform", category: "check", subject: "check" }), bad = await send({ move: "none-of-these" });
     const known = profileVersion !== "0.1" && [].concat(meta.agent_playbook_versions_supported ?? []).includes("1") && live.scope.includes("agent:act");
     const got = r => `status ${r.status}, code ${r.json?.error?.code}, metadata ${Object.keys(r.json?.result?.task?.metadata ?? {}).join(" ")}`;

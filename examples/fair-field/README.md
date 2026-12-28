@@ -1,0 +1,16 @@
+# A fair field
+
+A restaurant with a rule, and a person who breaks it by mistake. It shows [proposal 0010](../../proposals/0010-field-rules-and-holds.md) (rules in public, holds, appeals) and [0011](../../proposals/0011-signed-site-messages.md) (signed messages), drafts for v0.2, with both starter kits on this machine. Not production-safe.
+
+```sh
+npm ci --prefix provider-kit                     # once
+node examples/fair-field/run.mjs                 # plays both sides and tells each step
+node examples/fair-field/run.mjs --stay          # starts them, for you to use in a browser
+```
+
+1. The person connects and books twice. The third booking is over the limit, so the site holds `book_table` for at most a day, with a signed notice.
+2. The provider checks the notice against the rules that the site published, explains it, and stops offering that action. `cancel_booking` and messages go on.
+3. The person disconnects and objects at the site, without an account or an agent. A person of the restaurant lifts the hold.
+4. Later another hold ends by itself, and one more booking over the limit starts no hold, because an old booking never counts twice.
+
+[`restaurant.mjs`](restaurant.mjs) is the part to copy: the rules, how many bookings are open, and who of the team decides. In the demo, "I work here" is a button that anybody can press. A real team signs in.

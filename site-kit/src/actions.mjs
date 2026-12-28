@@ -34,7 +34,7 @@ export function actionProblems(actions) {
   return list;
 }
 
-export function createActions({ store, connections, trust, now, clientId, url, actions, proofs, receipts, signingKey, onError, patience = 25_000 }) {
+export function createActions({ store, connections, trust, now, clientId, url, actions, proofs, receipts, signingKey, onError, field, patience = 25_000 }) {
   // Through JSON, so that what a proof is compared with is what was served.
   const tools = JSON.parse(JSON.stringify(actions.map(({ name, title, description, inputSchema }) => ({ name, ...(title ? { title } : {}), description, inputSchema }))));
 
@@ -81,7 +81,11 @@ export function createActions({ store, connections, trust, now, clientId, url, a
     const action = actions.find(a => a.name === name);
     if (!action) return say("There is no such action.", true);
     const problem = Buffer.byteLength(JSON.stringify(args) ?? "") > 8192 ? "arguments: too large" : argumentProblem(action.inputSchema, args);
+    // The rules of the site (proposal 0010). What they stop did not run, so a receipt may say so.
+    const gate = await field?.enter(held.value, { name, approvalId: claims.approval_id, body: claims.body_sha256, what: sha256(stable([name, args])), ...(problem ? { problem: problem === "arguments: too large" ? "size" : "schema" } : {}) });
+    if (gate?.stop) return sealed(gate.stop, () => ({ status: "not_done", arguments: args, recipients: [] }));
     if (problem) return sealed(say(`The action was not run. ${problem}.`, true), () => ({ status: "not_done", arguments: args, recipients: [] }));
+    let ran = true; // also if it throws: then it may have
     const facts = [], before = structuredClone(args); // the action may change what it was given
     const context = { account: held.value.account, handle: held.value.handle, approvalId: claims.approval_id, approval,
       // The owner's half, for the site to keep: without it the site has nothing of its own to show in a dispute.
@@ -95,11 +99,12 @@ export function createActions({ store, connections, trust, now, clientId, url, a
       return sealed(say(size(text) > MAX ? tooLong(false) : text), facts.length ? () => { if (facts.length > 1) throw new Error("ran(): call it once, with every recipient"); return { status: "done", ...facts[0] }; } : null);
     } catch (e) {
       if (!(e instanceof ActionRefused)) throw e;
+      ran = false;
       const why = size(e.message) > MAX ? tooLong(true) : e.message;
       // "Refused" and "this took effect" cannot both be signed: then nothing is.
       if (asked && facts.length) { note(new Error("ran() was called and the action was then refused"), `receipt of ${name}`); return say(why, true); }
       return sealed(say(why, true), () => ({ status: "not_done", arguments: before, recipients: [] }));
-    }
+    } finally { await gate?.left(ran).catch(e => note(e, "field")); }
 
     /** The answer with the site's signed receipt, if one was asked for and the fact can be signed. Never changes the outcome. */
     function sealed(result, what) {
@@ -109,7 +114,7 @@ export function createActions({ store, connections, trust, now, clientId, url, a
         const jws = signJwt(signingKey, "agent-receipt+jwt", { iss: clientId, aud: claims.iss, sub: claims.sub, iat: Math.floor(now() / 1000), jti: randomUUID(), approval_id: claims.approval_id, asked: asked.request,
           approved: asked.approved, ...signed });
         if (jws.length > 64 * 1024) throw new Error("the receipt is larger than 64 KB");
-        return { ...result, _meta: { [RECEIPT]: jws } };
+        return { ...result, _meta: { ...result._meta, [RECEIPT]: jws } };
       } catch (e) { note(e, `receipt of ${name}`); return result; }
     }
   }
@@ -131,16 +136,17 @@ export function createActions({ store, connections, trust, now, clientId, url, a
     if (headers["mcp-protocol-version"] !== version || headers["mcp-method"] !== m.method || (m.method === "tools/call" && headers["mcp-name"] !== m.params.name)) return refuse(400, -32020, "Header mismatch");
     if (version !== MCP) return refuse(400, -32022, "Unsupported protocol version", { supported: [MCP], requested: version });
     if (m.method === "server/discover") return reply({ supportedVersions: [MCP], capabilities: { tools: {} }, ttlMs: 0, cacheScope: "private" });
-    if (m.method === "tools/list") return reply({ tools, ttlMs: 0, cacheScope: "private" });
+    if (m.method === "tools/list") { const _meta = await field?.listed(who.held.value); return reply({ tools, ttlMs: 0, cacheScope: "private", ...(_meta ? { _meta } : {}) }); }
     if (m.method !== "tools/call") return refuse(404, -32601, "Method not found");
 
     // One execution for each (iss, sub, approval_id): whoever creates the record runs the action (8.3).
     const { held, claims } = who, name = m.params.name, args = m.params.arguments ?? {};
     const wanted = !!receipts && meta[RECEIPT_REQUEST] === "execution-1", outcome = r => {
-      const { _meta, ...rest } = r, whole = reply(wanted ? r : rest);
+      // Without a request there is no receipt. The notice of a hold is always there.
+      const { [RECEIPT]: _, ...marks } = r._meta ?? {}, { _meta, ...rest } = r, shown = wanted ? r : { ...rest, ...(Object.keys(marks).length ? { _meta: marks } : {}) }, whole = reply(shown);
       // The provider reads 256 KB of the whole answer, receipt included, and takes a longer one for no answer (8.4). What
       // gives way is the text: a receipt never changes what the owner is told about the call (0004, section 5).
-      return size(whole.value) <= MAX ? whole : reply({ ...(wanted ? r : rest), ...say(tooLong(!!r.isError), r.isError) });
+      return size(whole.value) <= MAX ? whole : reply({ ...shown, ...say(tooLong(!!r.isError), r.isError) });
     };
     if (deeper(args, 16)) return reply(say("The action was not run. arguments: too many levels.", true)); // no definition here allows it
     // Before anything runs or is answered from the record (0001, section 7). No fallback to the call token alone.

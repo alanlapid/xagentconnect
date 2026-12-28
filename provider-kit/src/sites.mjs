@@ -1,5 +1,6 @@
 // Sites: client metadata documents (section 5), client authentication (6.1), and limits by site.
 import { decodeJwt, sha256, signingKeys, verifiedBy } from "./jose.mjs";
+import { MESSAGE_1 } from "./i-json.mjs";
 
 const FRESH = 10 * 60_000, OLDEST = 24 * 3600_000; // no copy older than 24 hours is ever used
 const METHODS = ["private_key_jwt", "none"];
@@ -62,6 +63,8 @@ export function createSites({ store, fetch, now, limit, onError, issuer, registr
       mcpUrl: keyed && held.metadata.agent_actions_mcp_url !== undefined ? new URL(held.metadata.agent_actions_mcp_url).href : undefined, // actions need private_key_jwt
       // Proposals 0001, 0003 and 0004. A value that is not usable counts as absent, so that it cannot break a v0.1 connection.
       approvalProof: keyed && ["requested", "required"].includes(held.metadata.agent_approval_proof), receipts: keyed && [].concat(held.metadata.agent_execution_receipts ?? []).includes("execution-1"),
+      messageProofs: keyed && [].concat(held.metadata.agent_message_proofs ?? []).includes(MESSAGE_1), // proposal 0011
+      rulesUrl: ownAddress(u, held.metadata.agent_rules_url), // proposal 0010
       playbookUrl: keyed ? ownAddress(u, held.metadata.agent_playbook_url) : undefined, // proposal 0007
       revocationUrl: keyed ? eventAddress(u, held.metadata, EVENT.ended) : undefined, // its answer is signed
       bellUrl: eventAddress(u, held.metadata, EVENT.task) }; // proposal 0009

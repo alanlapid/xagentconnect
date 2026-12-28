@@ -17,6 +17,8 @@ import { createEvents } from "./events.mjs";
 import { createMoves } from "./moves.mjs";
 import { createBell } from "./bell.mjs";
 import { createAsks } from "./asks.mjs";
+import { createField } from "./field.mjs";
+import { MESSAGE_1 } from "./i-json.mjs";
 import { VERSION as PLAYBOOK } from "./playbook.mjs";
 import { createRevocations } from "./revocation.mjs";
 import { createStanding, standingProblems } from "./standing.mjs";
@@ -30,8 +32,8 @@ export { safeFetch, isPublicAddress } from "./safe-fetch.mjs";
 export { normalizeHandle } from "./handle.mjs";
 
 const SECURITY = { "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "same-origin" };
-/** Drafts for v0.2, all off unless you ask for them: proposals 0001, 0004 and 0003, the check time of 0006, 0007 (playbook) and 0009 (bell). */
-const EXPERIMENTS = ["approvalProofs", "receipts", "revocationNotices", "checkTime", "playbook", "bell"];
+/** Drafts for v0.2, all off unless you ask for them: proposals 0001, 0004 and 0003, the check time of 0006, 0007 (playbook), 0009 (bell), 0010 (field) and 0011 (messageProofs). */
+const EXPERIMENTS = ["approvalProofs", "receipts", "revocationNotices", "checkTime", "playbook", "bell", "field", "messageProofs"];
 const isFunction = v => typeof v === "function";
 
 // The body of a node:http request, touched only when somebody reads it. Given req itself, Node 26 starts reading it as
@@ -57,6 +59,7 @@ function problems(o) {
   need(["byHandle", "byId", "ofOwner"].every(k => isFunction(o.agents?.[k])), "agents: byHandle, byId and ofOwner");
   need(["owner", "signInUrl", "passkeys"].every(k => isFunction(o.auth?.[k])), "auth: owner, signInUrl and passkeys");
   need(o.experimental === undefined || (o.experimental !== null && typeof o.experimental === "object" && Object.entries(o.experimental).every(([k, v]) => EXPERIMENTS.includes(k) && typeof v === "boolean")), `experimental: true or false for ${EXPERIMENTS.join(", ")}`);
+  need(o.contact === undefined || (Array.isArray(o.contact) && o.contact.length >= 1 && o.contact.length <= 3 && o.contact.every(v => /^mailto:[^\s@?]+@[^\s@?]+$/.test(v) || (/^https:\/\//.test(v) && URL.canParse(v)))), "contact: 1 to 3 addresses, each mailto: or https:, that a person of yours reads");
   need(o.handleDomains === undefined || Array.isArray(o.handleDomains), "handleDomains: a list of domains");
   // Safe unless you say otherwise: a server that forgot to set NODE_ENV is still a real one.
   const trying = o.development === true && process.env.NODE_ENV !== "production", only = "only with development: true, and never in production";
@@ -86,7 +89,7 @@ export function createProvider(options) {
   const s = options.store, readable = id => !id.includes("\0");
   const store = { get: async (kind, id) => readable(id) ? s.get(kind, id) : null, take: async (kind, id) => readable(id) ? s.take(kind, id) : null, create: (kind, id, value, o) => s.create(kind, id, storable(value), o), replace: (kind, id, version, value, o) => s.replace(kind, id, version, storable(value), o),
     list: (...a) => s.list(...a), due: (...a) => s.due(...a), count: (...a) => s.count(...a) };
-  const experimental = { ...options.experimental, ...(options.inboxOnly ? { approvalProofs: false, receipts: false, playbook: false } : {}) };
+  const experimental = { ...options.experimental, ...(options.inboxOnly ? { approvalProofs: false, receipts: false, playbook: false, field: false } : {}) };
   const path = "/connections", host = new URL(issuer).hostname;
   const limits = { perConnection: 20, perDomain: 1200, perOwner: 100, polls: 120, ...options.limits };
   const derive = use => Buffer.from(hkdfSync("sha256", options.pairwiseSecret, "", `xagentconnect ${use}`, 32));
@@ -200,7 +203,8 @@ export function createProvider(options) {
   const standingPages = standing && createStandingPages({ path, now, pages, respond, standing, connections, csrf, topics: options.standing.topics });
   Object.assign(base, { standing });
   const moves = experimental.playbook ? createMoves(base) : undefined, asks = moves && createAsks({ ...base, moves });
-  const actions = createActions({ ...base, moves, asks });
+  const field = experimental.field ? createField(base) : undefined;
+  const actions = createActions({ ...base, moves, asks, field });
   const oauth = createOAuth(base), inbox = createInbox({ ...base, ...(moves ? { siteMoves: actions.siteMoves, siteAsked: actions.siteAsked, lentOf: asks.lentOf } : {}) }), revocations = createRevocations({ ...base, approvalsOf: actions.approvalsOf });
 
   const metadata = () => ({ issuer, authorization_endpoint: `${issuer}/authorize`, token_endpoint: `${issuer}/token`, revocation_endpoint: `${issuer}/revoke`, jwks_uri: `${issuer}/jwks.json`,
@@ -213,7 +217,8 @@ export function createProvider(options) {
     id_token_signing_alg_values_supported: ["ES256", "RS256"], agent_profile_versions_supported: versions, ...(standing ? { agent_standing_replies_supported: true } : {}),
     ...(keys.endorsements().length ? { agent_key_endorsements: keys.endorsements() } : {}),
     // Drafts for v0.2: optional members, which a v0.1 site ignores (2.1).
-    ...(experimental.approvalProofs ? { agent_approval_proofs_supported: ["webauthn-1"] } : {}), ...(experimental.receipts ? { agent_execution_receipts_supported: ["execution-1"] } : {}), ...(experimental.revocationNotices ? { agent_revocation_notices_supported: true } : {}), ...(moves ? { agent_playbook_versions_supported: [PLAYBOOK] } : {}), ...(bell ? { agent_bell_supported: true } : {}) });
+    ...(experimental.approvalProofs ? { agent_approval_proofs_supported: ["webauthn-1"] } : {}), ...(experimental.receipts ? { agent_execution_receipts_supported: ["execution-1"] } : {}), ...(experimental.revocationNotices ? { agent_revocation_notices_supported: true } : {}), ...(moves ? { agent_playbook_versions_supported: [PLAYBOOK] } : {}), ...(bell ? { agent_bell_supported: true } : {}),
+    ...(experimental.messageProofs ? { agent_message_proofs_supported: [MESSAGE_1] } : {}), ...(field && options.contact ? { agent_contact: options.contact } : {}) });
 
   const card = handle => ({ name: handle, description: "Agent inbox", version: "1", supportedInterfaces: [{ url: inboxUrl(handle), protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
     capabilities: { streaming: false, pushNotifications: false }, securitySchemes: { oauth: { httpAuthSecurityScheme: { scheme: "Bearer" } } }, securityRequirements: [{ schemes: { oauth: { list: [] } } }],
@@ -264,7 +269,7 @@ export function createProvider(options) {
     if (typeof owner.id !== "string" || typeof owner.session !== "string") throw new Error("auth.owner must answer { id, session }");
     const [, kind, id, what] = p.slice(path.length).split("/"), form = post ? new URLSearchParams(await respond.form(request)) : null;
     const own = () => { if (form.get("csrf") !== csrf(owner)) throw refuse(403, "That page was too old. Open it again."); };
-    if (get && !kind) return respond.page(pages.home({ agents: await agents.ofOwner(owner.id), connections: await connections.list(owner.id), messages: await inbox.list(owner.id), proposals: inboxOnly ? [] : await actions.list(owner.id), ended: experimental.revocationNotices ? await revocations.list(owner.id) : undefined, csrf: csrf(owner), standing: !!standing, asks: moves ? await asks.list(owner.id) : undefined }));
+    if (get && !kind) return respond.page(pages.home({ agents: await agents.ofOwner(owner.id), connections: await connections.list(owner.id), messages: await inbox.list(owner.id), proposals: inboxOnly ? [] : await actions.list(owner.id), ended: experimental.revocationNotices ? await revocations.list(owner.id) : undefined, csrf: csrf(owner), standing: !!standing, asks: moves ? await asks.list(owner.id) : undefined, holds: !!field }));
     if (post && kind === "consent" && !id) return oauth.consent(owner, form);
     if (post && kind === "consent" && id === "passkey" && !what) return oauth.sitePasskey(owner, form);
     if (get && kind === "proposals" && id && what === "record" && !inboxOnly) return respond.json(await actions.record(owner.id, id), 200, { "content-disposition": 'attachment; filename="action-record.json"' });
@@ -281,7 +286,9 @@ export function createProvider(options) {
       if (post && what === "review") { own(); return asks.review(owner, id, form); }
       if (post && what === "decline") { own(); return asks.decline(owner, id); }
     }
+    if (get && kind === "holds" && !id && field) return field.page(owner);
     if (kind === "messages" && id) {
+      if (get && what === "proof" && experimental.messageProofs) return respond.json(await inbox.proof(owner.id, id), 200, { "content-disposition": 'attachment; filename="signed-message.json"' });
       if (get && !what) return inbox.page(owner, id);
       if (post && what === "review") { own(); return inbox.review(owner, id, form); }
       if (post && what === "draft") { own(); return inbox.suggest(owner, id); }
@@ -356,10 +363,12 @@ export function createProvider(options) {
     ...(standing ? { standing: { endRun: standing.endRun, revoke: standing.revoke, records: standing.records } } : {}),
     /** Only with experimental.playbook. Your own software may look, and turn moves off. Turning one on, and giving a datum, take the owner's passkey on the kit's pages. */
     ...(moves ? { playbook: { state: moves.state, stop: async (ownerId, id, { move, category } = {}) => actions.stopSite(ownerId, id, move === undefined ? undefined : `${move}:${category}`) }, asks: { list: asks.list, get: asks.get } } : {}),
+    /** Only with experimental.field. The holds of sites from the last 30 days: identifiers, dates and closed values, no text of a site. */
+    ...(field ? { holds: { list: field.list } } : {}),
     /** Ends every connection and deletes what the kit holds about a person. */
     async eraseOwner(ownerId) {
       for (const c of await connections.list(ownerId)) await connections.end(c.id, "owner");
-      for (const kind of ["task", "proposal", "suggestion", "site-proposal", "ask", "site-no", "tools", "connection", "event", "revocation", "standing", "standing-record", "standing-job", "bell", "instruction", "api-key"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) {
+      for (const kind of ["task", "proposal", "suggestion", "site-proposal", "ask", "site-no", "tools", "connection", "event", "revocation", "standing", "standing-record", "standing-job", "bell", "hold", "instruction", "api-key"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) {
         // A mark without a name stays, so that whoever gets this agent id later is not taken for this person (6.4).
         if (kind === "connection") await subjects.keep(r.value.agentId, r.value.clientId, ownerId);
         await store.take(kind, r.id);

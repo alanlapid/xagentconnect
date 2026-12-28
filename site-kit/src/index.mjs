@@ -14,11 +14,15 @@ import { createLent } from "./lent.mjs";
 import { createEvents, TASK_UPDATED } from "./events.mjs";
 import { known, playbookProblem } from "./playbook.mjs";
 import { CONNECT_PATH, DOOR_PATH, doorFor } from "./door.mjs";
+import { createField, fieldProblems, RULES_PATH } from "./field.mjs";
+import { MESSAGE_1 } from "./i-json.mjs";
+import { appealRoutes } from "./appeals.mjs";
 import { retiredProblems, RETIRED_PATH, retiredDocument } from "./retired.mjs";
 import { versionsFor } from "./versions.mjs";
 import { SiteKitError, refuse, unavailable } from "./errors.mjs";
 
 export { ActionRefused } from "./actions.mjs";
+export { rulesFile } from "./field.mjs";
 export { SiteKitError } from "./errors.mjs";
 export { createMemoryStore, checkStore } from "./store.mjs";
 export { normalizeHandle } from "./handle.mjs";
@@ -29,8 +33,8 @@ const SECURITY = { "cache-control": "no-store", "x-content-type-options": "nosni
 const BUTTON = readFileSync(new URL("../assets/connect-agent.js", import.meta.url), "utf8");
 const LOOPBACK = /^(127\.0\.0\.1|([a-z0-9-]+\.)*localhost)$/;
 const HOUR = 3600_000;
-/** Drafts for v0.2 that are on or off; approvalProofs has values of its own. */
-const SWITCHES = ["playbook", "bell", "door", "receipts"];
+/** Drafts for v0.2 that are on or off; approvalProofs and messageProofs have values of their own. */
+const SWITCHES = ["playbook", "bell", "door", "receipts", "field"];
 
 /** Text for HTML. Control, bidirectional and invisible characters are written out, so that a text hides nothing. */
 export const inert = v => String(v).replace(/(?![ \n])[\p{C}\p{Z}\p{Default_Ignorable_Code_Point}]/gu, c => `\\u{${c.codePointAt(0).toString(16)}}`)
@@ -53,13 +57,13 @@ function problems(o) {
   need(o.fetch === undefined || typeof o.fetch === "function", "fetch: a function with the interface and the rules of safeFetch");
   need(o.after === undefined || isPath(o.after), "after: a path of your site");
   need(o.providers === undefined || (Array.isArray(o.providers) && o.providers.every(p => typeof p?.name === "string" && p.name.trim() && /^https:\/\/[^?#]+$/.test(p.issuer))), "providers: a list of { name, issuer }, each issuer an https address");
-  need(o.experimental === undefined || (o.experimental !== null && typeof o.experimental === "object" && Object.entries(o.experimental).every(([k, v]) => SWITCHES.includes(k) ? typeof v === "boolean" : k === "approvalProofs" && [undefined, false, "requested", "required"].includes(v))), `experimental: true or false for ${SWITCHES.join(", ")}; "requested" or "required" for approvalProofs`);
+  need(o.experimental === undefined || (o.experimental !== null && typeof o.experimental === "object" && Object.entries(o.experimental).every(([k, v]) => SWITCHES.includes(k) ? typeof v === "boolean" : ({ approvalProofs: [undefined, false, "requested", "required"], messageProofs: [undefined, false, "sign", "promise"] })[k]?.includes(v))), `experimental: true or false for ${SWITCHES.join(", ")}; "requested" or "required" for approvalProofs; "sign" or "promise" for messageProofs`);
   need(!o.experimental?.approvalProofs || o.actions?.length > 0, "approvalProofs: it needs actions");
   need(!o.experimental?.receipts || o.actions?.length > 0, "receipts: it needs actions");
   // A proof carries the whole definition and the arguments in 32 KB (0001, 6.1).
   if (o.experimental?.approvalProofs && Array.isArray(o.actions)) for (const a of o.actions) need(Buffer.byteLength(JSON.stringify([a?.title, a?.description, a?.inputSchema]) ?? "") <= 20 * 1024, `approvalProofs: ${a?.name}: title, description and inputSchema are too long to be signed (20 KB at most)`);
   need(o.experimental?.playbook === true ? o.playbook !== undefined && o.actions?.length > 0 : o.playbook === undefined, "playbook: it goes with experimental.playbook: true, and it needs actions");
-  list.push(...retiredProblems(o.retiredKeys, keys));
+  list.push(...retiredProblems(o.retiredKeys, keys), ...fieldProblems(o));
   need(o.connectPage === undefined || (o.experimental?.door === true && isPath(o.connectPage) && o.connectPage !== "/agent/connect" && !o.connectPage.startsWith("/.well-known/")), "connectPage: with experimental.door: true, the path of your own page with the button, not one of the kit");
   if (o.playbook !== undefined) {
     const p = playbookProblem({ ...o.playbook, client_id: "" }, ""); need(!p, `playbook: ${p}`);
@@ -84,6 +88,7 @@ function problems(o) {
  *   send, replies            messages to the agent
  *   inform, ask, propose, withdraw, lent, forget   the moves of your playbook. Only with experimental.playbook
  *   disconnect(account)      ends the connection here and at the provider
+ *   field                    hold, confirm, lift, appeals, answer, of: your rules (proposal 0010). Only with experimental.field
  *   unsettled, settle        actions whose outcome nobody recorded
  *   tick(), start()          keeps idle connections alive, and looks which of your `providers` can make an agent
  */
@@ -93,10 +98,11 @@ export function createSiteKit(options) {
   const { origin, name, keys: { keys }, store, account, actions = [], mcpPath = "/mcp", after = "/", local, playbook, now = Date.now, wait = ms => new Promise(done => setTimeout(done, ms)), onConnected, onUpdate, page, providers: offered = [],
     onError = (e, where) => console.error(`[xagentconnect] ${where}: ${e.message}`) } = options;
   const proofs = options.experimental?.approvalProofs || undefined;
+  const messageProofs = options.experimental?.messageProofs || undefined;
   const receipts = !!options.experimental?.receipts, versions = versionsFor(options.experimental), retired = options.retiredKeys ?? [];
   const clientId = `${origin}/.well-known/agent-client/client.json`, redirectUri = `${origin}/agent/callback`, mcpUrl = origin + mcpPath, eventsUrl = `${origin}/agent/events`, pageOrigin = local?.browserOrigin ?? origin;
   const metadata = { client_id: clientId, client_name: name, redirect_uris: [redirectUri], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"],
-    token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}), ...(playbook ? { agent_playbook_url: `${origin}/.well-known/agent-client/playbook.json` } : {}), ...(proofs ? { agent_approval_proof: proofs } : {}), ...(receipts ? { agent_execution_receipts: ["execution-1"] } : {}), ...(retired.length ? { agent_retired_keys_url: origin + RETIRED_PATH } : {}), ...(options.experimental?.bell ? { agent_events_url: eventsUrl, agent_events_accepted: [TASK_UPDATED] } : {}) };
+    token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}), ...(playbook ? { agent_playbook_url: `${origin}/.well-known/agent-client/playbook.json` } : {}), ...(proofs ? { agent_approval_proof: proofs } : {}), ...(receipts ? { agent_execution_receipts: ["execution-1"] } : {}), ...(messageProofs === "promise" ? { agent_message_proofs: [MESSAGE_1] } : {}), ...(options.field ? { agent_rules_url: origin + RULES_PATH } : {}), ...(retired.length ? { agent_retired_keys_url: origin + RETIRED_PATH } : {}), ...(options.experimental?.bell ? { agent_events_url: eventsUrl, agent_events_accepted: [TASK_UPDATED] } : {}) };
   const jwks = { keys: keys.map(publicPart) };
 
   const door = options.experimental?.door ? doorFor({ origin, clientId, versions }) : undefined;
@@ -116,9 +122,10 @@ export function createSiteKit(options) {
   const discovery = createDiscovery({ fetch: fetcher, versions }), connections = createConnections({ store, now });
   const oauth = createOAuth({ store, connections, discovery, fetch: fetcher, now, wait, clientId, redirectUri, signingKey: keys[0], wantsActions: actions.length > 0, proofs, localOrigins: Object.values(local?.origins ?? {}), onError });
   const trust = createTrust({ discovery, connections, now });
-  const mcp = createActions({ store, connections, trust, now, clientId, url: mcpUrl, actions, proofs, receipts, signingKey: keys[0], onError, patience: options.patience });
+  const field = options.field ? createField({ store, connections, now, wait, origin, clientId, pageOrigin, signingKey: keys[0], onError, options: options.field }) : undefined;
+  const mcp = createActions({ store, connections, trust, now, clientId, url: mcpUrl, actions, proofs, receipts, signingKey: keys[0], onError, field, patience: options.patience });
   const lent = createLent({ store, connections, now });
-  const inbox = createInbox({ store, connections, oauth, trust, fetch: fetcher, now, wait, actionProblem: mcp.problemOf, playbook, lent });
+  const inbox = createInbox({ store, connections, oauth, trust, fetch: fetcher, now, wait, actionProblem: mcp.problemOf, playbook, lent, clientId, ...(messageProofs ? { messageKey: keys[0] } : {}) });
   const eventOf = options.experimental?.bell ? createEvents({ store, connections, trust, now, clientId }) : undefined;
 
   // --- HTTP ---------------------------------------------------------------------------------------------
@@ -213,6 +220,11 @@ export function createSiteKit(options) {
   // For everybody alike: a playbook says what the site may start with any agent (proposal 0007).
   if (playbook) ROUTES["GET /.well-known/agent-client/playbook.json"] = (req, res) => json(res, 200, { ...playbook, client_id: clientId });
   if (retired.length) ROUTES[`GET ${RETIRED_PATH}`] = (req, res) => json(res, 200, retiredDocument(clientId, retired));
+  // The exact bytes of each version, for everybody alike: a notice names their hash (proposal 0010, section 4).
+  if (field) {
+    for (const [path, text] of field.texts) ROUTES[`GET ${path}`] = async (req, res) => { await field.publish(); reply(res, 200, text, "application/json"); };
+    Object.assign(ROUTES, appealRoutes({ field, html, form, reply, name }));
+  }
   // Public, and the same for everybody: looking for the door tells the site nothing about a person.
   if (door) {
     ROUTES[`GET ${DOOR_PATH}`] = (req, res) => json(res, 200, door.door);
@@ -262,6 +274,7 @@ export function createSiteKit(options) {
   /** Renews the tokens and the pinned keys of connections nobody used for 7 days (8.3). Answers how many were looked at. */
   async function tick(limit = 200) {
     try { await lookAtProviders(); } catch (e) { onError(e, "providers"); }
+    try { await field?.publish(); } catch (e) { onError(e, "field"); }
     await lent.tick(limit, oauth.refresh, onError);
     const due = await store.due("connection", now(), limit);
     for (const { id, value } of due) {
@@ -288,7 +301,7 @@ export function createSiteKit(options) {
   }
 
   return {
-    node, providers, disconnect, tick, start, clientId, ...(door ? { poppyExtension: structuredClone(door.extension) } : {}), send: inbox.send, replies: inbox.replies, ...(playbook ? { ...inbox.moves, lent: lent.of, forget: lent.forget } : {}), unsettled: mcp.unsettled, settle: mcp.settle,
+    node, providers, disconnect, tick, start, clientId, ...(door ? { poppyExtension: structuredClone(door.extension) } : {}), send: inbox.send, replies: inbox.replies, ...(playbook ? { ...inbox.moves, lent: lent.of, forget: lent.forget } : {}), unsettled: mcp.unsettled, settle: mcp.settle, ...(field ? { field: field.team } : {}),
     async connection(who) {
       const v = (await connections.ofAccount(who))?.value;
       return v ? { handle: v.handle, issuer: v.iss, scopes: v.scopes.filter(s => s !== "openid"), connectedAt: v.connectedAt, version: v.version ?? "0.1", ...(proofs ? { approvalProof: !!v.approvalKey } : {}), suspended: suspendedNow(v, now()) ?? null } : null;

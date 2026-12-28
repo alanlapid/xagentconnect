@@ -5,12 +5,14 @@ import { storable } from "./store.mjs";
 import { depth } from "./schema.mjs";
 import { readMove, STATE } from "./moves.mjs";
 import { allows } from "./versions.mjs";
+import { contentOf, proofOf, readProof, signerOf } from "./message-proof.mjs";
+import { publicPart } from "./keys.mjs";
 
 const DAY = 24 * 3600_000, MAX_BODY = 256 * 1024, MAX_TEXT = 20_000;
 const OTHER_A2A = ["SendStreamingMessage", "SubscribeToTask", "ListTasks", "CancelTask", "GetExtendedAgentCard"];
 const PUSH = /^(Create|Get|List|Delete)TaskPushNotificationConfigs?$/;
 
-export function createInbox({ path, store, now, connections, pages, respond, limit, limits, replyDays, keepDays, resourceMetadata, verify, emit, draft, csrf, standing, siteMoves, siteAsked, lentOf, bell }) {
+export function createInbox({ path, store, now, connections, pages, respond, limit, limits, replyDays, keepDays, resourceMetadata, verify, emit, draft, csrf, standing, siteMoves, siteAsked, lentOf, bell, sites, issuer, experimental }) {
   const taskOptions = t => ({ group: t.ownerId, expiresAt: t.until + keepDays * DAY });
   const open = t => t.until > now();
 
@@ -53,13 +55,27 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
     let what; if (siteMoves && allows(c, "playbook")) try { what = readMove(msg, body, c.act); } catch (e) { return error(-32602, e.message); }
     // The id comes from the messageId, so the same message can only ever be one task, also when it arrives twice at once.
     const id = sha256(`${c.thread}\n${msg.messageId}`), again = await store.get("task", id);
-    if (again) return answer({ result: { task: await seen(id, again.value, c) } });
+    // Proposal 0011. Under 0.2 a wrong proof is refused; under 0.1 the message is taken, as v0.1 says, and kept as without proof.
+    const proofs = !!experimental.messageProofs, strict = proofs && allows(c, "messageProofs"), content = proofs ? contentOf(msg, body) : undefined;
+    const repeated = async first => strict && first.content && first.content !== content?.sha256 ? error(-32602, "This messageId was used for another message") : answer({ result: { task: await seen(id, first, c) } });
+    if (again) return repeated(again.value);
+    let proof; const later = () => respond.empty(503, { "retry-after": "30" });
+    if (proofs && proofOf(msg) !== undefined) try { proof = readProof(msg, content, { clientId: c.clientId, issuer, sub: c.sub, now: now() }); } catch (e) { if (strict) return error(-32602, e.message); }
+    else if (strict && what) {
+      let site; try { site = await sites.site(c.clientId); } catch (e) { if (!e.expected) throw e; return later(); }
+      if (site.messageProofs) return error(-32602, "agent_message_proof: this site says that it signs its moves, and this one is not signed");
+    }
     // In this order, and stopping at the first: what one site sends in excess does not use up the owner's allowance.
     // No grant and no registrable domain gets more than half of it (7.1).
     for (const [key, max] of [[`send:${connectionId}`, limits.perConnection], [`send:${c.domain}:${c.ownerId}`, limits.perOwner / 2], [`send:${c.domain}`, limits.perDomain], [`send:${c.ownerId}`, limits.perOwner]])
       if (!await limit(key, max)) return respond.empty(429, { "retry-after": "60" });
-    const t = { connection: connectionId, ownerId: c.ownerId, thread: c.thread, host: c.host, clientId: c.clientId, at: now(), until: now() + replyDays * DAY, text, replies: [], ...(what ? { move: what.move } : {}) };
-    if (!await store.create("task", id, t, taskOptions(t))) return answer({ result: { task: await seen(id, (await store.get("task", id)).value, c) } });
+    if (proof) {
+      let key; try { key = signerOf(proof, await sites.keys(await sites.site(c.clientId), proof.kid)); } catch (e) { if (!e.expected) throw e; if (strict) return later(); }
+      if (!key && strict) return error(-32602, "agent_message_proof: it is not signed by a key of this site");
+      proof = key && { jws: proof.jws, key: publicPart(key), at: now(), content: content.text };
+    }
+    const t = { connection: connectionId, ownerId: c.ownerId, thread: c.thread, host: c.host, clientId: c.clientId, at: now(), until: now() + replyDays * DAY, text, replies: [], ...(what ? { move: what.move } : {}), ...(content ? { content: content.sha256 } : {}), ...(proof ? { proof } : {}) };
+    if (!await store.create("task", id, t, taskOptions(t))) return repeated((await store.get("task", id)).value);
     // Queued before the site is answered. The decision itself is not waited for.
     await standing?.received(id, t, text, !!what || parts.some(x => x.data !== undefined));
     // What a site starts disturbs nobody unless the owner turned that move on: siteMoves decides, after the answer.
@@ -87,8 +103,13 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
     const t = held.value, c = (await connections.get(t.connection))?.value;
     return { t, version: held.version, c, open: open(t) && connections.live(c) && c.thread === t.thread };
   }
+  /** What the site signed, for the owner to keep. Nobody is asked because it is opened: a key that was withdrawn is looked for when the proof is used. */
+  async function proof(ownerId, id) {
+    const { t } = await mine({ id: ownerId }, id); if (!t.proof) throw refuse(404, "This message has no proof.");
+    return { note: "The holder of this key signed this content for this provider and this connection. It does not prove that it is true, when it was sent, or that anybody read it.", message: JSON.parse(t.proof.content), proof: t.proof.jws, site_key: t.proof.key, checked_at: new Date(t.proof.at).toISOString() };
+  }
   const answered = async (id, t) => { const s = await standing?.replyOf(id, t); return s ? [s, ...t.replies] : t.replies; };
-  const page = async (owner, id) => { const { t, open } = await mine(owner, id); return respond.page(pages.message({ id, siteHost: t.host, at: t.at, text: t.text, replies: await answered(id, t), open, draft: t.draft, csrf: csrf(owner), asked: t.move && siteAsked ? { move: t.move, ...await siteAsked(id) } : undefined, connection: t.connection, canDraft: open && !!draft && !t.draft })); };
+  const page = async (owner, id) => { const { t, open } = await mine(owner, id); return respond.page(pages.message({ id, siteHost: t.host, at: t.at, text: t.text, replies: await answered(id, t), open, draft: t.draft, csrf: csrf(owner), asked: t.move && siteAsked ? { move: t.move, ...await siteAsked(id) } : undefined, connection: t.connection, proof: !!t.proof, canDraft: open && !!draft && !t.draft })); };
   const cleanReply = text => { const v = storable(String(text ?? "").replace(/\r\n?/g, "\n")); if (!v.trim() || [...v].length > 10_000) throw refuse(400, "A reply needs some text, and at most 10,000 characters."); return v; };
   /** Written with AI: there is a draft, the form was filled with one, or the text is that of an earlier one. */
   const isAi = (t, form, reply) => !!t.draft || form.get("ai") === "1" || !!t.drafts?.includes(sha256(reply.trim()));
@@ -154,5 +175,5 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
   }
 
   const list = async ownerId => Promise.all((await store.list("task", ownerId, 100)).map(async ({ id, value: t }) => ({ id, connectionId: t.connection, host: t.host, at: t.at, open: open(t), replies: (await answered(id, t)).length })));
-  return { rpc, page, review, sendReply, suggest, setDraft, list, mine };
+  return { rpc, proof, page, review, sendReply, suggest, setDraft, list, mine };
 }

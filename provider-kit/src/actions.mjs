@@ -9,6 +9,7 @@ import { refuse } from "./sites.mjs";
 import { publicPart } from "./keys.mjs";
 import { LIMITS } from "./moves.mjs";
 import { keyOf, MOST } from "./playbook.mjs";
+import { HELD } from "./field-rules.mjs";
 import { MAX_RECEIPT, readReceipt, RECEIPT, RECEIPT_REQUEST } from "./receipts.mjs";
 
 const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
@@ -21,7 +22,7 @@ const SAY = { pending: "Waiting for you", approved: "Approved, being sent", sent
 /** Has a value an integer that JSON parsers do not keep exactly? It may not be signed (0001, section 7). */
 const inexact = v => typeof v === "number" ? Number.isInteger(v) && !Number.isSafeInteger(v) : v !== null && typeof v === "object" && Object.values(v).some(inexact);
 
-const WHY = { tool_changed: "the site changed this action", connection_ended: "the connection ended", late: "the approval ran out", list_failed: "the site’s actions could not be read again", proposals_off: "this site may no longer propose it", replaced: "the site sent a newer one", withdrawn: "the site took it back", made_room: "it made room for an action you asked for" };
+const WHY = { tool_changed: "the site changed this action", connection_ended: "the connection ended", late: "the approval ran out", list_failed: "the site’s actions could not be read again", proposals_off: "this site may no longer propose it", replaced: "the site sent a newer one", withdrawn: "the site took it back", held: "the site holds this action for now. See the page of holds", made_room: "it made room for an action you asked for" };
 export const say = p => p.status === "sent" && p.receipt?.state === "valid" && p.receipt.status === "awaiting_confirmation" ? "Not done yet. The site waits for a confirmation there." : SAY[p.status] + (!p.why ? "." : p.status === "unknown" ? `. It was not sent again, because ${WHY[p.why]}.` : `: ${WHY[p.why]}.`);
 
 /** The JSON-RPC response to request 1, in a JSON body or an event stream. undefined: it did not arrive. */
@@ -50,7 +51,7 @@ export function meaning(r) {
   return status === 429 || status >= 500 ? { again: true } : { final: "refused" };
 }
 
-export function createActions({ path, store, issuer, name, now, keys, sites, connections, fetch, pages, respond, verify, emit, limit, allowTool, onError, experimental, moves, asks }) {
+export function createActions({ path, store, issuer, name, now, keys, sites, connections, fetch, pages, respond, verify, emit, limit, allowTool, onError, experimental, moves, asks, field }) {
   // --- one signed request (8.1, 8.3) ----------------------------------------------------------------
   const bodyOf = (method, params, meta) => Buffer.from(JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: { ...params, _meta: { [`${META}protocolVersion`]: MCP, [`${META}clientInfo`]: { name, version: "0.1" }, [`${META}clientCapabilities`]: {}, ...meta } } }));
   // Proposal 0006: from when the check of the grant counts. The read below comes after t and before the request, so no token that leaves overstates how fresh it is.
@@ -74,13 +75,13 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
   /** Reads every page and keeps the copy. Never called because a proposal was made, shown or refused: the site would learn of it. */
   async function readTools(id, grantId) {
     const c = await connections.usable(id, grantId); if (!c) throw new Error("the connection ended");
-    const all = [], stop = now() + MINUTE; let cursor, length = 0;
+    const all = [], stop = now() + MINUTE; let cursor, length = 0, said;
     for (let page = 0; page < 50 && all.length < 50; page++) {
       if (now() > stop) throw new Error("the site takes too long");
       const r = await call(id, c, "tools/list", cursor === undefined ? {} : { cursor }), { final, result } = meaning(r);
       if ((length += r.length) > MAX_LIST) throw new Error("the site’s list is too long");
       if (final !== "sent" || !Array.isArray(result.tools)) throw Object.assign(new Error("the site did not answer with its tools"), { after: r.after });
-      all.push(...result.tools);
+      all.push(...result.tools); if (!page) said = result._meta;
       cursor = result.nextCursor; // an empty string is a cursor like any other
       if (cursor === undefined || cursor === null) break;
     }
@@ -91,9 +92,15 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
       return text.length <= 64 * 1024 && isStorable(text) && depth(whole, 33) <= 32 ? { hash: sha256(text), tool, whole } : null;
     }).filter(Boolean);
     await connections.keepTools(id, c, tools);
+    // The list that was just read says which holds there are (proposal 0010). While there is one, it is read every hour.
+    if ((await field?.take(id, c, said))?.fresh) await sooner(id, grantId);
     // A proposal made from a definition that is no longer there cannot be approved any more (8.2 rule 3).
     for (const p of await store.list("proposal", c.ownerId, 200)) if (p.value.connection === id && p.value.status === "pending" && (p.value.options ?? [p.value]).some(o => !tools.some(t => t.hash === o.toolHash))) await settle(p.id, "pending", "cancelled", { why: "tool_changed" });
     return tools;
+  }
+  async function sooner(id, grantId) {
+    const key = `tools:${id}:${grantId}`, held = await store.get("job", key); if (!held) return;
+    const { lease: _, ...job } = held.value; await store.replace("job", key, held.version, { ...job }, { at: now() + HOUR }); // if somebody else wrote it, it is read soon anyway
   }
   const hashOf = ({ name, title, description, inputSchema, outputSchema, annotations }) => sha256(JSON.stringify([name, title ?? null, description ?? null, inputSchema, outputSchema ?? null, annotations ?? null]));
 
@@ -127,7 +134,7 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     if (!c || c.ownerId !== ownerId || !await connections.usable(connectionId, c.grantId) || !c.act) throw refuse(404, "There is no such connection with actions.");
     if (typeof instruction !== "string" || !instruction.trim() || instruction.length > 4000) throw refuse(400, "An instruction of the owner is needed, of at most 4,000 characters.");
     if (by !== undefined && (typeof by !== "string" || !/^[\w .-]{1,40}$/.test(by))) throw refuse(400, "by: a name of at most 40 letters, digits, spaces, dots, - and _.");
-    const { found, value } = await fit(c, connectionId, toolName, args);
+    const { found, value } = await fit(c, connectionId, toolName, args), hold = await field?.stops(connectionId, c, toolName); if (hold) throw field.refuseHeld(hold);
     const waiting = await undecided(c, connectionId);
     if (waiting.length >= 10) {
       // What a site proposed never keeps the owner from asking for something.
@@ -253,15 +260,21 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
   }
 
   async function page(owner, id) {
-    const p = await current(owner.id, id), ask = o => p.proofKey ? verify.statement(owner, "approve", binding(id, p, o), p.proofKey, ...statement(p, o)) : verify.options(owner, "approve", binding(id, p, o));
+    const p = await current(owner.id, id), holds = p.status === "pending" ? await heldOf(p) : new Map(), ask = o => p.proofKey ? verify.statement(owner, "approve", binding(id, p, o), p.proofKey, ...statement(p, o)) : verify.options(owner, "approve", binding(id, p, o));
     if (p.options && !p.option) { // a choice between actions of the site: one passkey button for each
-      const options = []; for (const o of p.options) options.push({ ...o, passkey: p.status === "pending" ? await ask(o) : undefined });
+      const options = []; for (const o of p.options) options.push({ ...o, held: holds.get(o.tool), passkey: p.status === "pending" && !holds.has(o.tool) ? await ask(o) : undefined });
       return respond.page(pages.choice({ id, siteHost: p.host, site: p.site, options, until: p.until, say: say(p), open: p.status === "pending" }));
     }
     return respond.page(pages.proposal({ id, siteHost: p.host, origin: new URL(p.clientId).origin, tool: p.tool, title: p.title, description: p.description, args: p.args, typed: p.site ? () => false : typedBy(p.instruction), instruction: p.instruction, by: p.by, site: p.site,
-      say: say(p), result: p.result, whole: p.whole, receipt: p.receipt, record: recorded && !!(p.proof || p.receipt?.jws), fields: {}, options: p.status === "pending" ? await ask() : undefined }));
+      say: say(p), result: p.result, whole: p.whole, receipt: p.receipt, record: recorded && !!(p.proof || p.receipt?.jws), fields: {}, held: holds.get(p.tool), rules: p.status === "pending" ? await field?.about(p.clientId, p.tool) : undefined, options: p.status === "pending" && !holds.has(p.tool) ? await ask() : undefined }));
   }
 
+  /** The actions of this proposal that the site holds now, from the copy already here: nobody is asked because the owner looks. */
+  async function heldOf(p) {
+    const c = field && (await connections.get(p.connection))?.value, found = new Map(); if (!c) return found;
+    for (const tool of p.option || !p.options ? [p.tool] : p.options.map(o => o.tool)) { const h = await field.stops(p.connection, c, tool); if (h) found.set(tool, h); }
+    return found;
+  }
   /** What the owner decided on does not come back within a day, in whatever choice the site puts it. */
   async function decided(p, options) { for (const o of options) await store.create("site-proposal", markOf(p.connection, o), {}, { group: p.ownerId, expiresAt: now() + DAY }); }
 
@@ -275,6 +288,7 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
       await settle(id, "pending", "rejected"); return there;
     }
     const chosen = p.options?.find(o => o.id === form.get("option")); if (p.options && !chosen) throw refuse(400, "Choose one of the options.");
+    const hold = (await heldOf(p)).get((chosen ?? p).tool); if (hold) throw field.refuseHeld(hold);
     const signed = await verify.check(owner, "approve", binding(id, p, chosen), form.get("assertion"), p.proofKey);
     if (p.site && (await current(owner.id, id)).status !== "pending") return there; // turned off while the passkey was asked
     let more = { approvalId: random(18) };
@@ -312,6 +326,8 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     if (!tools.some(t => t.hash === p.toolHash)) return over(p.attempts ? "unknown" : "cancelled", { why: "tool_changed" });
     // Of a choice, the other options count too before the first request: the owner chose among them as they were (0007, section 8).
     if (!p.attempts && p.options?.some(o => !tools.some(t => t.hash === o.toolHash))) return over("cancelled", { why: "tool_changed" });
+    // The list that was just read has a hold: what would be refused is not sent (0010, 5.2). After a first request only an answer counts.
+    if (!p.attempts && await field?.stops(p.connection, c, p.tool)) return over("not_sent", { why: "held" });
     const params = { name: p.tool, arguments: p.args }, meta = { ...(p.proof ? { [PROOF]: p.proof } : {}), ...(experimental.receipts ? { [RECEIPT_REQUEST]: "execution-1" } : {}) };
     // Written down before the request leaves: a receipt has to name one of the requests that were sent.
     if (!await settle(id, "approved", "approved", { attempts: p.attempts + 1, ...(experimental.receipts ? { bodies: [...new Set([...(p.bodies ?? []), sha256(bodyOf("tools/call", params, meta))])] } : {}) })) return;
@@ -327,6 +343,7 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     if (m.final) {
       // Whatever is in the answer, it is an answer: nothing in it may stop the outcome from being kept, or the call would go out again.
       let more = {}; if (m.result) try { more = { result: resultText(m.result), ...receiptOf(m.result, r) }; } catch (e) { onError(e, "result"); }
+      if (m.final === "site_error" && m.result._meta?.[HELD] !== undefined && (await field?.take(p.connection, c, m.result._meta, false))?.fresh) await sooner(p.connection, p.grantId);
       return finish(id, m.final === "refused" && p.attempts > (p.notRun ?? 0) ? "unknown" : m.final, more);
     }
     if (r?.status === 429) await settle(id, "approved", "approved", { notRun: (p.notRun ?? 0) + 1 });
@@ -389,9 +406,10 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
   const resultText = r => (Array.isArray(r.content) ? r.content : []).map(x => x?.type === "text" && typeof x.text === "string" ? x.text : `[${typeof x?.type === "string" ? x.type.slice(0, 40) : "unknown"}]`).join("\n").slice(0, 256 * 1024);
 
   async function stepTools(job) {
-    if (!await connections.usable(job.connection, job.grantId)) return;
+    const c = await connections.usable(job.connection, job.grantId); if (!c) return;
+    await field?.refresh(c.clientId); // like the playbook: for every connection alike
     await moves?.refresh(job.connection, job.grantId); // for every connection alike: that it is read says nothing about the owner
-    try { await readTools(job.connection, job.grantId); return { at: now() + DAY, attempt: 1 }; }
+    try { await readTools(job.connection, job.grantId); return { at: now() + (await field?.waiting(job.connection, c) ? HOUR : DAY), attempt: 1 }; }
     // The first list can come before the site has finished its side: a few tries, then daily.
     catch { return { at: now() + (job.attempt < 7 ? 2 ** job.attempt * SECOND : DAY), attempt: job.attempt + 1 }; }
   }

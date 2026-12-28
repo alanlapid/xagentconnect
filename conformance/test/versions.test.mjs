@@ -66,6 +66,13 @@ test("under 0.2 the answers are those of 0007 if the provider announces it, and 
   const silent = await run({ version: "0.2", ...PLAYBOOK, wrap: onMoves(j => { if (j.result) delete j.result.task.metadata.agent_move_state; return j; }) }); assert.deepEqual(silent.failed, ["0007/a-message-with-a-well-formed-agent-move-is-answered-with-agent-move-state-received"]);
 });
 
+test("under 0.2 a wrong message proof is refused by a provider that says that it checks them (0011)", { timeout: 90_000 }, async () => {
+  const on = { experimental: { playbook: true, messageProofs: true } }, name = "0011/a-message-with-a-wrong-agent-message-proof-gets-32602";
+  const good = await run({ version: "0.2", ...on }); assert.deepEqual(good.failed, []); assert.ok(good.of("0011").includes(`PASS ${name}`), good.of("0011").join()); assert.equal(good.of("0011").length, 2);
+  const lax = await run({ version: "0.2", ...PLAYBOOK, wrap: listener => (req, res) => { if (!req.url.includes("openid-configuration")) return listener(req, res); const end = res.end.bind(res), head = res.writeHead.bind(res); res.writeHead = (st, h = {}) => { const x = { ...h }; delete x["content-length"]; return head(st, x); }; res.end = b => end(JSON.stringify({ ...JSON.parse(b), agent_message_proofs_supported: ["message-1"] })); return listener(req, res); } });
+  assert.deepEqual(lax.failed, [name], "it says so and does not look");
+});
+
 test("a version the provider does not list makes no connection, and versions listed wrong fail", { timeout: 60_000 }, async () => {
   const lists = versions => listener => (req, res) => { const end = res.end.bind(res), head = res.writeHead.bind(res); res.writeHead = (s, h = {}) => { const x = { ...h }; if (req.url.includes("openid-configuration")) delete x["content-length"]; return head(s, x); };
     res.end = body => { if (!req.url.includes("openid-configuration")) return end(body); const j = JSON.parse(body); j.agent_profile_versions_supported = versions; return end(JSON.stringify(j)); }; return listener(req, res); };

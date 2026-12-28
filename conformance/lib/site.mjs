@@ -113,6 +113,46 @@ async function playbook(c, m, u, keyed) {
   c.ok("0007", "playbook has each move once for a category", new Set(keys).size === keys.length, keys.join(" "));
 }
 
+/** Proposal 0010, a draft for v0.2: only for a site that publishes its rules. Answers the file, for what the list of tools says about it. */
+async function rules(c, m, u) {
+  const at = m.agent_rules_url;
+  if (at === undefined) return;
+  if (!c.ok("0010", "agent_rules_url has the client_id origin and is in its normal form, without query, fragment or credentials", ownAddress(at, u), at)) return;
+  const doc = await c.document("0010", "rules file (200, no redirect)", at);
+  if (!doc) return;
+  c.ok("0010", "rules file is served as application/json", /^application\/json\b/i.test(doc.headers.get("content-type") ?? ""), doc.headers.get("content-type"));
+  if (!c.ok("0010", "rules file is no larger than 32 KB", doc.size <= 32 * 1024, `${doc.size} bytes`)) return;
+  if (!c.shape("0010", "rules file has the shape of the draft schema", "../drafts/v0.2/schemas/field-rules", doc.json)) return;
+  const r = doc.json, twice = list => list.length !== new Set(list).size;
+  c.ok("0010", "rules file nests at most 16 levels", depth(r) <= 16, "it is deeper");
+  c.ok("0010", "rules file client_id equals the client_id", r.client_id === m.client_id, `got ${r.client_id}`);
+  c.ok("0010", "each rule has an id of its own", !twice(r.rules.map(x => x.id)), r.rules.map(x => x.id).join(" "));
+  c.ok("0010", "no rule is about an action for leaving", !r.rules.some(x => x.tools.some(t => r.exit_tools.includes(t))), r.exit_tools.join(" "));
+  c.ok("0010", "a site whose rules can hold has an appeal_url", r.appeal_url !== undefined || !r.rules.some(x => x.then === "hold"), "no appeal_url");
+  c.ok("0010", "exit_url and appeal_url have the client_id origin, without query or fragment", ownAddress(r.exit_url, u) && (r.appeal_url === undefined || ownAddress(r.appeal_url, u)), `${r.exit_url} ${r.appeal_url}`);
+  const lists = v => v !== null && typeof v === "object" ? Object.entries(v).flatMap(([k, x]) => [...(/provider|issuer|operator|allow|deny|block/i.test(k) ? [k] : []), ...lists(x)]) : [];
+  c.ok("0010", "no member of the rules file tells providers apart", !lists(r).length, lists(r).join(" "));
+  // The rules that are already there wait for nobody: only a signature or a list can say that a rule was there before a fact.
+  c.ok("0010", "an earlier version is listed for each change of the rules", r.rules_version === 1 || (r.earlier ?? []).length > 0, "rules_version is above 1, and earlier is empty: right only if the last change is over 90 days old", "WARN");
+  for (const e of (r.earlier ?? []).slice(0, 5)) {
+    if (!c.ok("0010", `version ${e.rules_version} of the rules has an address of this origin`, ownAddress(e.url, u) && e.rules_version < r.rules_version, e.url)) continue;
+    try { const old = await c.request(e.url); c.ok("0010", `version ${e.rules_version} of the rules is still served, with the bytes of its hash`, old.status === 200 && sha256(old.text) === e.s256, `status ${old.status}`); }
+    catch (x) { c.broke("0010", `version ${e.rules_version} of the rules is still served, with the bytes of its hash`, x); }
+  }
+  // Asked without a cookie or a token, as somebody who has left would. What the page does with an appeal is not tried.
+  for (const [name, url] of [["exit_url", r.exit_url], ["appeal_url", r.appeal_url]]) if (ownAddress(url, u)) {
+    try { const p = await c.request(url); c.ok("0010", `${name} answers without a connection`, name === "appeal_url" ? p.status === 200 : p.status < 400 || p.status === 401, `status ${p.status}`, name === "appeal_url" ? "FAIL" : "WARN"); }
+    catch (x) { c.broke("0010", `${name} answers without a connection`, x, name === "appeal_url" ? "FAIL" : "WARN"); }
+  }
+  return r;
+}
+/** Proposal 0011, a draft for v0.2: only for a site that says that it signs its moves. */
+function messageProofs(c, m, keyed) {
+  const v = m.agent_message_proofs; if (v === undefined) return;
+  c.ok("0011", "agent_message_proofs is a list with message-1", Array.isArray(v) && v.every(x => typeof x === "string") && v.includes("message-1"), JSON.stringify(v));
+  c.ok("0011", "a site that signs its messages uses private_key_jwt", keyed, "private_key_jwt not listed");
+}
+
 export const checkSite = async (clientId, options) => (await runSite(clientId, options)).results;
 export async function runSite(clientId, options = {}) {
   const c = context(options);
@@ -144,6 +184,7 @@ async function site(c, clientId, options) {
 
   events(c, m, u, keyed);
   await playbook(c, m, u, keyed);
+  messageProofs(c, m, keyed); const field = await rules(c, m, u);
 
   const mcp = m.agent_actions_mcp_url;
   if (mcp === undefined) {
@@ -224,6 +265,7 @@ async function site(c, clientId, options) {
     }
     c.ok("8.1", "at most 50 tools, each name once", tools.length <= 50 && new Set(tools.map(t => t.name)).size === tools.length, `${tools.length} tools`);
   } catch (e) { if (e instanceof Limited) throw e; c.broke("8.3", "accepts a valid call token for tools/list", e); return; }
+  if (field) { const named = [...new Set([...field.exit_tools, ...field.rules.flatMap(r => r.tools)])], gone = named.filter(n => !tools.some(t => t.name === n)); c.ok("0010", "the rules file names only actions of tools/list", !gone.length, gone.join(" "), "WARN"); }
   c.ok("8.1", "tool schemas are at most 16 KB (providers ignore larger)", tools.every(t => Buffer.byteLength(JSON.stringify(t.inputSchema ?? {})) <= 16 * 1024), "a schema is larger");
   c.ok("8.1", "no tool uses x-mcp-header", !JSON.stringify(tools).includes('"x-mcp-header"'), "x-mcp-header present");
   const read = referencesOf(tools);

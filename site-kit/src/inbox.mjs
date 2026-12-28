@@ -1,6 +1,7 @@
 // Writing to the agent and reading the replies the owner authorized: A2A 1.0, two operations (section 7).
 import { randomUUID } from "node:crypto";
-import { random, sha256 } from "./jose.mjs";
+import { random, sha256, signJwt } from "./jose.mjs";
+import { isIJson, MESSAGE_PROOF, MESSAGE_TYPE, messageContent } from "./i-json.mjs";
 import { refuse, retryAfter, unavailable } from "./errors.mjs";
 import { IF_IGNORED, isSummary, isTool, MOST } from "./playbook.mjs";
 import { LENT } from "./lent.mjs";
@@ -13,7 +14,7 @@ const NOTHING = sha256(JSON.stringify([[], false]));
 /** Proposal 0007: the move in the metadata of a message, and how a provider says that it read it. */
 const MOVE = "agent_move", STATE = "agent_move_state";
 
-export function createInbox({ store, connections, oauth, trust, fetch, now, wait, actionProblem, playbook, lent }) {
+export function createInbox({ store, connections, oauth, trust, fetch, now, wait, actionProblem, playbook, lent, clientId, messageKey }) {
   const again = () => refuse("reconnect", "The connection to your agent has ended. Connect it again.", { status: 409 });
   async function mine(account) {
     const held = await connections.ofAccount(account);
@@ -51,7 +52,12 @@ export function createInbox({ store, connections, oauth, trust, fetch, now, wait
   const send = (account, text, { messageId } = {}) => deliver(account, text, messageId);
   async function deliver(account, text, messageId = randomUUID(), metadata = undefined, asked = undefined) {
     if (typeof text !== "string" || !text.trim() || [...text].length > 4000) throw refuse("bad_message", "A message has between 1 and 4,000 characters.");
-    const held = await mine(account), params = { message: { messageId, role: "ROLE_USER", parts: [{ text }], ...(metadata ? { metadata } : {}) }, configuration: { returnImmediately: true } };
+    const held = await mine(account), message = { messageId, role: "ROLE_USER", parts: [{ text }], ...(metadata ? { metadata } : {}) }, params = { message, configuration: { returnImmediately: true } };
+    // Signed for this person and this provider, so that the site cannot deny it and nobody else can write it (proposal 0011).
+    if (messageKey) {
+      if (!isIJson({ parts: message.parts, metadata })) throw refuse("bad_message", "The message has a character or a number that cannot be signed.");
+      message.metadata = { ...metadata, [MESSAGE_PROOF]: signJwt(messageKey, MESSAGE_TYPE, { iss: clientId, aud: held.value.iss, sub: held.value.sub, iat: Math.floor(now() / 1000), message_id: messageId, content_sha256: sha256(messageContent(message)) }) };
+    }
     for (let n = 1; ; n++) {
       try {
         const { task } = await call(held, "SendMessage", params);
