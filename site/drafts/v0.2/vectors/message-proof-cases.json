@@ -1,0 +1,418 @@
+{
+  "about": "Proposal 0011, section 9, as inputs and expected results. A draft: the proposal text prevails.",
+  "connection": {
+    "iss": "https://shop.example/.well-known/agent-client/client.json",
+    "aud": "https://provider.example",
+    "sub": "pairwise-subject"
+  },
+  "site_keys": [
+    {
+      "kty": "EC",
+      "crv": "P-256",
+      "x": "8eN0jfnb8N7_LyqiAepKwKhAN5a_a90GWQN0xsejLk0",
+      "y": "pZvYBWmj-ajPRnRfsgMcsTmr2Ky_DRNcfAv6LtouRB4",
+      "kid": "site-1",
+      "use": "sig",
+      "alg": "ES256"
+    },
+    {
+      "kty": "EC",
+      "crv": "P-256",
+      "x": "Ypifni2edIilz1fOeMJdrQo7VZaazawl3lJI6qvB0nc",
+      "y": "guwthQEWzVm2NZM0vjTylKcnTd-DsoYkxULEqc2pyiY",
+      "kid": "site-2",
+      "use": "sig",
+      "alg": "ES256"
+    }
+  ],
+  "retired_keys": {
+    "client_id": "https://shop.example/.well-known/agent-client/client.json",
+    "retired_keys": [
+      {
+        "key": {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "OHzzYCL9OmR1xAhZFxrJnPYwn1gSfh_VadeGkrWkqwU",
+          "y": "dvd3f1U_4OU2BBOK5ByJAxO-TsTIRkoR5OSJlgxraQc",
+          "kid": "site-0",
+          "use": "sig",
+          "alg": "ES256"
+        },
+        "from": 1782864000,
+        "until": 1798000000
+      }
+    ]
+  },
+  "content": {
+    "canonical": "{\"agent_move\":{\"category\":\"reservations\",\"move\":\"inform\",\"subject\":\"R-20\"},\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}]}",
+    "sha256": "ws-2i_Xgo6tLF1Lr8v029dubQnYJcFCNqnmA_PlHd5M"
+  },
+  "cases": [
+    {
+      "id": "0",
+      "of": 1,
+      "name": "a move with a good proof",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-20\"}}}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJ3cy0yaV9YZ282dExGMUxyOHYwMjlkdWJRbllKY0ZDTnFubUFfUGxIZDVNIn0.HF4_9V-K_rkNw-TxnXbNl__z_Jm52akvCv7feZUwgsAmAr59XY8G4z605kX6d1yuT-Sw4gomusF_GilchwXrqA",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": true
+      }
+    },
+    {
+      "id": "1",
+      "of": 10,
+      "name": "the same values with the keys in another order and other spaces",
+      "message": "{ \"role\": \"ROLE_USER\",\n  \"metadata\": { \"agent_move\": { \"subject\": \"R-20\", \"category\": \"reservations\", \"move\": \"inform\" } }, \"parts\": [ { \"text\": \"Your table for two is held until Friday, 20:00. Caf\\u00e9 Ñandú\" } ], \"messageId\": \"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\" }",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJ3cy0yaV9YZ282dExGMUxyOHYwMjlkdWJRbllKY0ZDTnFubUFfUGxIZDVNIn0.HF4_9V-K_rkNw-TxnXbNl__z_Jm52akvCv7feZUwgsAmAr59XY8G4z605kX6d1yuT-Sw4gomusF_GilchwXrqA",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": true
+      }
+    },
+    {
+      "id": "2",
+      "of": 1,
+      "name": "a message without a move",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}]}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJPQTZXNWdIQVBqLW5HcE0tTHI1bk1CNU5oNU9HdUc2aGF2aldRUkNGWVpzIn0.RC4VLkXrHzy2pRbP_bUapnDeLX-l39W7GGpHN2Jz8FODpo79ajPt9kdnwWOqmMKFbLzjtLsa_2LaNh8w-8EBxg",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": true
+      }
+    },
+    {
+      "id": "3",
+      "of": 10,
+      "name": "numbers, escapes and the order of the keys as RFC 8785 says",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"},{\"data\":{\"€\":333333333.3333333,\"a\":4.5,\"😀\":0,\"B\":[true,null,1e-7],\"\\n\":\"\\u000f€\\\"\\\\/\"}}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-20\"}}}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJNSUF2R0xjSy14bkFzU2lUMy14b3gwekx5V3R1T1ZHQVhpTWhvejNrMjdjIn0.dmwkokucBA45m8MZcOuhaT-7RGAFrqdfkrgbDfcP6cgE7Xwrq1-T5GNZ65DMXqkFgql7zc5pu02Pjq8zIRDB8w",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": true
+      },
+      "canonical": "{\"agent_move\":{\"category\":\"reservations\",\"move\":\"inform\",\"subject\":\"R-20\"},\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"},{\"data\":{\"\\n\":\"\\u000f€\\\"\\\\/\",\"B\":[true,null,1e-7],\"a\":4.5,\"€\":333333333.3333333,\"😀\":0}}]}"
+    },
+    {
+      "id": "4",
+      "of": 1,
+      "name": "another member of metadata is not covered, and changes nothing",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-20\"},\"other\":\"not signed\"}}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJ3cy0yaV9YZ282dExGMUxyOHYwMjlkdWJRbllKY0ZDTnFubUFfUGxIZDVNIn0.HF4_9V-K_rkNw-TxnXbNl__z_Jm52akvCv7feZUwgsAmAr59XY8G4z605kX6d1yuT-Sw4gomusF_GilchwXrqA",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": true
+      }
+    },
+    {
+      "id": "5",
+      "of": 3,
+      "name": "one changed character in parts",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 21:00. Café Ñandú\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-20\"}}}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJ3cy0yaV9YZ282dExGMUxyOHYwMjlkdWJRbllKY0ZDTnFubUFfUGxIZDVNIn0.HF4_9V-K_rkNw-TxnXbNl__z_Jm52akvCv7feZUwgsAmAr59XY8G4z605kX6d1yuT-Sw4gomusF_GilchwXrqA",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "content"
+      }
+    },
+    {
+      "id": "6",
+      "of": 3,
+      "name": "one changed value in agent_move",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-21\"}}}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJ3cy0yaV9YZ282dExGMUxyOHYwMjlkdWJRbllKY0ZDTnFubUFfUGxIZDVNIn0.HF4_9V-K_rkNw-TxnXbNl__z_Jm52akvCv7feZUwgsAmAr59XY8G4z605kX6d1yuT-Sw4gomusF_GilchwXrqA",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "content"
+      }
+    },
+    {
+      "id": "7",
+      "of": 3,
+      "name": "the move taken away",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}]}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJ3cy0yaV9YZ282dExGMUxyOHYwMjlkdWJRbllKY0ZDTnFubUFfUGxIZDVNIn0.HF4_9V-K_rkNw-TxnXbNl__z_Jm52akvCv7feZUwgsAmAr59XY8G4z605kX6d1yuT-Sw4gomusF_GilchwXrqA",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "content"
+      }
+    },
+    {
+      "id": "8",
+      "of": 3,
+      "name": "the hash of nothing",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-20\"}}}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiI0N0RFUXBqOEhCU2EtX1RJbVctNUpDZXVRZVJrbTVOTXBKV1pHM2hTdUZVIn0.2S7u1XcEct9WvCxJIGc6TSuZu2py3RQmCQkE7bY2iZa0x6np7kPWOg4Ws4Rx3ns3vzrm42KnJF-mYamhgH2dlw",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "content"
+      }
+    },
+    {
+      "id": "9",
+      "of": 4,
+      "name": "for another provider",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-20\"}}}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL290aGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJ3cy0yaV9YZ282dExGMUxyOHYwMjlkdWJRbllKY0ZDTnFubUFfUGxIZDVNIn0.e60BcWmEhhE_qhOqenuiPGaeXxxFdIW_qklyuM99qAL4zBmMKHwov10RiSWsujkx_mTuLY2MBAFk_KIz3lTeLQ",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "party"
+      }
+    },
+    {
+      "id": "10",
+      "of": 4,
+      "name": "for another person",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-20\"}}}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJzb21lYm9keS1lbHNlIiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJ3cy0yaV9YZ282dExGMUxyOHYwMjlkdWJRbllKY0ZDTnFubUFfUGxIZDVNIn0.kblLr-s-IU6tsRCuqU0aOprKoYFNyGScW-CBOXSC2xl6dqtfDpRcBbWFKWykawfqmNImKoIFvsEq95R75vgmAA",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "party"
+      }
+    },
+    {
+      "id": "11",
+      "of": 4,
+      "name": "of another site",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-20\"}}}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL290aGVyLmV4YW1wbGUvLndlbGwta25vd24vYWdlbnQtY2xpZW50L2NsaWVudC5qc29uIiwiYXVkIjoiaHR0cHM6Ly9wcm92aWRlci5leGFtcGxlIiwic3ViIjoicGFpcndpc2Utc3ViamVjdCIsImlhdCI6MTc5ODIwMDAwMCwibWVzc2FnZV9pZCI6IjBmOGMyYTVlLTZkMWItNGE1My05ZDBlLTNjMmY3YTFiOWU0NCIsImNvbnRlbnRfc2hhMjU2Ijoid3MtMmlfWGdvNnRMRjFMcjh2MDI5ZHViUW5ZSmNGQ05xbm1BX1BsSGQ1TSJ9.2OHrJqW5Ty1eC1dkhjZb3NBF7R9dTCBZhvQ4rZuaqU0V7HgozJwUfsasZ2rYM705cOdhxql8LrxygGs_Xu44sQ",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "party"
+      }
+    },
+    {
+      "id": "12",
+      "of": 4,
+      "name": "for another message",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-20\"}}}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiYW5vdGhlciIsImNvbnRlbnRfc2hhMjU2Ijoid3MtMmlfWGdvNnRMRjFMcjh2MDI5ZHViUW5ZSmNGQ05xbm1BX1BsSGQ1TSJ9.6rCDmD4pXvwJ1QHIJYTd-kl0Cv1BWaP_9xuPTXjebMhJbYcf0TD0qtJNh-kO3Yrce8GKfaeITy1HfJilFHV0EA",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "message_id"
+      }
+    },
+    {
+      "id": "13",
+      "of": 5,
+      "name": "another key under the same kid",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-20\"}}}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJ3cy0yaV9YZ282dExGMUxyOHYwMjlkdWJRbllKY0ZDTnFubUFfUGxIZDVNIn0.B1wIC3-_HteHfMUs7GvEqUAFXAC5VnotINft15_mZoJAR97hlirPoyluklY3P4EGRQTWYH0TjuzaawubxjJLZA",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "signature"
+      }
+    },
+    {
+      "id": "14",
+      "of": 5,
+      "name": "the provider's own key",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-20\"}}}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoicHJvdmlkZXItMSJ9.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJ3cy0yaV9YZ282dExGMUxyOHYwMjlkdWJRbllKY0ZDTnFubUFfUGxIZDVNIn0.Xlw82BAAIhnnwaxvymJyfbpKkLgCqDyWPyaR1PB2sZaAE2aQCY2Itlibo43JdsZkAY4l4NPYeekmhupP38R3bg",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "signature"
+      }
+    },
+    {
+      "id": "15",
+      "of": 5,
+      "name": "alg none",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-20\"}}}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6Im5vbmUiLCJraWQiOiJzaXRlLTEifQ.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJ3cy0yaV9YZ282dExGMUxyOHYwMjlkdWJRbllKY0ZDTnFubUFfUGxIZDVNIn0.",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "type"
+      }
+    },
+    {
+      "id": "16",
+      "of": 5,
+      "name": "a crit member",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-20\"}}}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIiwiY3JpdCI6WyJ4Il0sIngiOjF9.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJ3cy0yaV9YZ282dExGMUxyOHYwMjlkdWJRbllKY0ZDTnFubUFfUGxIZDVNIn0.PLRNxC9NnaBGihkTrlW_Ucr_AHJdo4aEZEeHDcc_OWqv6IuxolFHqGzWrL8FJJTF7xItljtfpL8QsQDfR1n_Pg",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "type"
+      }
+    },
+    {
+      "id": "17",
+      "of": 6,
+      "name": "the type JWT",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-20\"}}}",
+      "proof": "eyJ0eXAiOiJKV1QiLCJhbGciOiJFUzI1NiIsImtpZCI6InNpdGUtMSJ9.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJ3cy0yaV9YZ282dExGMUxyOHYwMjlkdWJRbllKY0ZDTnFubUFfUGxIZDVNIn0.M3U95Rjyug-Y4X1_ilMtM7s3aYHzKoAefNRE8qdGJtAYEQX7heaB0T5oUztwzNZzruUqSQz7FZEI6dmMY_hwtA",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "type"
+      }
+    },
+    {
+      "id": "18",
+      "of": 6,
+      "name": "the type agent-receipt+jwt",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-20\"}}}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1yZWNlaXB0K2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJ3cy0yaV9YZ282dExGMUxyOHYwMjlkdWJRbllKY0ZDTnFubUFfUGxIZDVNIn0.G8VEGE3C9tuzB9Ab6cd6XKNvlVuQ6rQuqgrCrLm7H7SAwqoJJ0FmgKPWukozgVSu20UL7mT_qzgRHkiP_eVCtw",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "type"
+      }
+    },
+    {
+      "id": "19",
+      "of": 6,
+      "name": "the type agent-call+jwt",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-20\"}}}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1jYWxsK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJ3cy0yaV9YZ282dExGMUxyOHYwMjlkdWJRbllKY0ZDTnFubUFfUGxIZDVNIn0.-HuhvuMXcA-Q-v14CqisUQrs-R-Ypt3AeShFDRe-itStTRKBQMYcnX-k4D0VmEXimCguP203dUUQmLQt5Vb12Q",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "type"
+      }
+    },
+    {
+      "id": "20",
+      "of": 7,
+      "name": "6 minutes old",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-20\"}}}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MTk5NjQwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJ3cy0yaV9YZ282dExGMUxyOHYwMjlkdWJRbllKY0ZDTnFubUFfUGxIZDVNIn0.DgpW4GzG1aHZtqiDmg9i-sLwwhp27htdkRoYAtHzqQqEG0oMU1fVJ9BgpiSXDYAaUxzT7kRFuJpmU2PDx0kO_g",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "time"
+      }
+    },
+    {
+      "id": "21",
+      "of": 7,
+      "name": "one minute ahead",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-20\"}}}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDYyLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJ3cy0yaV9YZ282dExGMUxyOHYwMjlkdWJRbllKY0ZDTnFubUFfUGxIZDVNIn0.pgUhw-bdmweHOlAoqn4EVADPCKHlbP2QLOfBOqH9-15bm_R149o1PwJK_4F4VgEuJcagN7GpOfhLGXRJ4ofNkw",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "time"
+      }
+    },
+    {
+      "id": "22",
+      "of": 11,
+      "name": "a key twice",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-19\",\"subject\":\"R-20\"}}}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJ3cy0yaV9YZ282dExGMUxyOHYwMjlkdWJRbllKY0ZDTnFubUFfUGxIZDVNIn0.HF4_9V-K_rkNw-TxnXbNl__z_Jm52akvCv7feZUwgsAmAr59XY8G4z605kX6d1yuT-Sw4gomusF_GilchwXrqA",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "i-json"
+      }
+    },
+    {
+      "id": "23",
+      "of": 11,
+      "name": "a lone surrogate",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Fri\\ud800day, 20:00. Café Ñandú\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-20\"}}}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJMWEVXUXJjbXNFUUJZbnlwLTZ3eTljaFREN0dRUE1UYkFpV0hGNUlhU0lFIn0.RtpRtqxqpEFTBLkPqXtEEfp_Q7chXzFN7L3vOHkZHuaIfIwZRIGzfnkpkZur5psK_to7aI5c8bDwKXLTdkSqQQ",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "i-json"
+      }
+    },
+    {
+      "id": "24",
+      "of": 11,
+      "name": "an integer of 2^53",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-20\",\"n\":9007199254740992}}}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJMWEVXUXJjbXNFUUJZbnlwLTZ3eTljaFREN0dRUE1UYkFpV0hGNUlhU0lFIn0.d2QXORVJAM4hwxBAJWDNeNkXTLd7IvS8r3qb3wfTAbiKvLZ_MGmwo-qScOpNqJtG132pOmAMNTDWxzwM0QxS8Q",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "i-json"
+      }
+    },
+    {
+      "id": "25",
+      "of": 17,
+      "name": "a key that is only in the list of retired keys",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Your table for two is held until Friday, 20:00. Café Ñandú\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"reservations\",\"subject\":\"R-20\"}}}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0wIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJ3cy0yaV9YZ282dExGMUxyOHYwMjlkdWJRbllKY0ZDTnFubUFfUGxIZDVNIn0.WhL7fqcf9XuzTefIoGucbZxbjGh6WAZyDjX2M6NgCajZiENuG1NCHOj-TasewWtCkSBvidIsBaqJgmKsStSozg",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "signature"
+      }
+    },
+    {
+      "id": "26",
+      "of": 11,
+      "name": "an integer written as 1e21",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"data\":{\"n\":1e21}}]}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0yIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiI5b3JhVWNncVJZLUFPM0xvWGNUNFBocDlGcERLVXVZS080RkxnT1N1RlA0In0.yST5SVN-Wjqc7mTZfiVI62H8HrFctdpuM3htHkR4CxRFtD4FRllz9OSegWKOl_zJ-PbReuCrXUivUKUc6c-Vmg",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "i-json"
+      }
+    },
+    {
+      "id": "27",
+      "of": 11,
+      "name": "an integer beyond the limit written with a fraction of zero",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"data\":{\"n\":9007199254740993.0}}]}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0yIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJkeEd1c1lPSWRZdkFvZ1daTnNKNE5GMlgtMDVEV3htX3NFbU05NzVGTEs4In0.ZaPczez58aI3p_MeX2pP6navUdjarWIZ18zMbKUZVK881-bv4vUszMfJBHNwnCJSNarBJFLkujFmxU84HETY6g",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "i-json"
+      }
+    },
+    {
+      "id": "28",
+      "of": 11,
+      "name": "a number too large for a double",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"data\":{\"n\":1e400}}]}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0yIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJZeWJjMmN5eWdSU1BnY0pQeUZBa3JjbDFlV2sxUDhYX1hpZG1IWVdzX0JjIn0.63wMaAfWfvnGKg9jQtz8aDwi5Ws6V4cLiUoUQ0kM-oQFTsmOxGr_ZI6j3mDS_WHUFHSfiauUIVwbITkiL_zFGQ",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": false,
+        "failed_check": "i-json"
+      }
+    },
+    {
+      "id": "29",
+      "of": 10,
+      "name": "the integer 1000 written as 1e3",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"data\":{\"n\":1e3}}]}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0yIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJLdVJpTkZpYmhTZXp3d1ZtejY5T2VwcE5oN21aQVJJTGNLWndZNmFicS04In0.62rSnsD1LW5MhV3g9wmFzMIgkfsg1PgUH5GhS0Sx2Le6G4a8e5Z8gtjSTyV9LuL43xrcTxVa-eDfyaw0MmZc1A",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": true
+      }
+    },
+    {
+      "id": "30",
+      "of": 10,
+      "name": "the integer 1000 written as 1000.0",
+      "message": "{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"data\":{\"n\":1000.0}}]}",
+      "proof": "eyJ0eXAiOiJhZ2VudC1tZXNzYWdlK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0yIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDAwLCJtZXNzYWdlX2lkIjoiMGY4YzJhNWUtNmQxYi00YTUzLTlkMGUtM2MyZjdhMWI5ZTQ0IiwiY29udGVudF9zaGEyNTYiOiJLdVJpTkZpYmhTZXp3d1ZtejY5T2VwcE5oN21aQVJJTGNLWndZNmFicS04In0.zqgyHDNOpxSys-DGFdWQC-JewS4RmvyuW8cZ8bLF1OMIJDP4pnwji0RKZYzvwcv0df8KYBr9DNj9WK61sMHONw",
+      "received_at": 1798200002,
+      "expected": {
+        "holds": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Acknowledgement of a revocation, decoded",
+  "$comment": "Proposal 0003, section 6. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "type": "object",
+  "required": [
+    "header",
+    "claims"
+  ],
+  "properties": {
+    "header": {
+      "type": "object",
+      "required": [
+        "typ",
+        "alg",
+        "kid"
+      ],
+      "properties": {
+        "typ": {
+          "const": "agent-revocation-ack+jwt"
+        },
+        "alg": {
+          "const": "ES256"
+        },
+        "kid": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "claims": {
+      "type": "object",
+      "required": [
+        "iss",
+        "aud",
+        "sub",
+        "iat",
+        "jti",
+        "connection",
+        "revocation_id",
+        "notice",
+        "status",
+        "actions"
+      ],
+      "properties": {
+        "iss": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "aud": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "sub": {
+          "type": "string",
+          "minLength": 1
+        },
+        "iat": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "jti": {
+          "type": "string",
+          "minLength": 1
+        },
+        "connection": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revocation_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "notice": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "received",
+            "stopped",
+            "already_executed"
+          ]
+        },
+        "actions": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "required": [
+              "approval_id",
+              "status"
+            ],
+            "properties": {
+              "approval_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "enum": [
+                  "received",
+                  "stopped",
+                  "already_executed"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

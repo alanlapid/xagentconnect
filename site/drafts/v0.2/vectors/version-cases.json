@@ -1,0 +1,2237 @@
+{
+  "about": "Proposal 0013: sections 2, 3, 4, 6 and 9. A draft: the proposal text prevails. The form of the file is in README.md, and conformance/module-vectors.mjs runs it.",
+  "module": "0013",
+  "given": {
+    "provider_domains": [
+      "provider.example"
+    ],
+    "versions_spoken": [
+      "0.1",
+      "0.2"
+    ]
+  },
+  "cases": [
+    {
+      "id": "0013-1",
+      "of": 1,
+      "kind": "announce",
+      "name": "no module",
+      "input": {
+        "modules_on": []
+      },
+      "expected": {
+        "versions": [
+          "0.1"
+        ]
+      }
+    },
+    {
+      "id": "0013-2",
+      "of": 1,
+      "kind": "announce",
+      "name": "modules that work under 0.1",
+      "input": {
+        "modules_on": [
+          "0001",
+          "0003",
+          "0004",
+          "0010",
+          "0012"
+        ]
+      },
+      "expected": {
+        "versions": [
+          "0.1"
+        ]
+      }
+    },
+    {
+      "id": "0013-3",
+      "of": 3,
+      "kind": "announce",
+      "name": "0002 is on",
+      "input": {
+        "modules_on": [
+          "0002"
+        ]
+      },
+      "expected": {
+        "versions": [
+          "0.1",
+          "0.2"
+        ]
+      }
+    },
+    {
+      "id": "0013-4",
+      "of": 3,
+      "kind": "announce",
+      "name": "0005 is on",
+      "input": {
+        "modules_on": [
+          "0005"
+        ]
+      },
+      "expected": {
+        "versions": [
+          "0.1",
+          "0.2"
+        ]
+      }
+    },
+    {
+      "id": "0013-5",
+      "of": 3,
+      "kind": "announce",
+      "name": "0007 is on",
+      "input": {
+        "modules_on": [
+          "0007"
+        ]
+      },
+      "expected": {
+        "versions": [
+          "0.1",
+          "0.2"
+        ]
+      }
+    },
+    {
+      "id": "0013-6",
+      "of": 3,
+      "kind": "announce",
+      "name": "0009 is on",
+      "input": {
+        "modules_on": [
+          "0009"
+        ]
+      },
+      "expected": {
+        "versions": [
+          "0.1",
+          "0.2"
+        ]
+      }
+    },
+    {
+      "id": "0013-7",
+      "of": 3,
+      "kind": "announce",
+      "name": "one of each kind",
+      "input": {
+        "modules_on": [
+          "0003",
+          "0009"
+        ]
+      },
+      "expected": {
+        "versions": [
+          "0.1",
+          "0.2"
+        ]
+      }
+    },
+    {
+      "id": "0013-8",
+      "of": 1,
+      "kind": "common",
+      "name": "neither side",
+      "input": {
+        "provider": [
+          "0.1"
+        ],
+        "site": [
+          "0.1"
+        ]
+      },
+      "expected": {
+        "version": "0.1"
+      }
+    },
+    {
+      "id": "0013-9",
+      "of": 2,
+      "kind": "common",
+      "name": "only the provider",
+      "input": {
+        "provider": [
+          "0.1",
+          "0.2"
+        ],
+        "site": [
+          "0.1"
+        ]
+      },
+      "expected": {
+        "version": "0.1"
+      }
+    },
+    {
+      "id": "0013-10",
+      "of": 2,
+      "kind": "common",
+      "name": "only the site",
+      "input": {
+        "provider": [
+          "0.1"
+        ],
+        "site": [
+          "0.1",
+          "0.2"
+        ]
+      },
+      "expected": {
+        "version": "0.1"
+      }
+    },
+    {
+      "id": "0013-11",
+      "of": 3,
+      "kind": "common",
+      "name": "both",
+      "input": {
+        "provider": [
+          "0.1",
+          "0.2"
+        ],
+        "site": [
+          "0.1",
+          "0.2"
+        ]
+      },
+      "expected": {
+        "version": "0.2"
+      }
+    },
+    {
+      "id": "0013-12",
+      "of": "3",
+      "kind": "common",
+      "name": "the order of a list says nothing",
+      "input": {
+        "provider": [
+          "0.2",
+          "0.1"
+        ],
+        "site": [
+          "0.1",
+          "0.2"
+        ]
+      },
+      "expected": {
+        "version": "0.2"
+      }
+    },
+    {
+      "id": "0013-13",
+      "of": "3",
+      "kind": "common",
+      "name": "a later version that only one side speaks",
+      "input": {
+        "provider": [
+          "0.1",
+          "0.2",
+          "0.3"
+        ],
+        "site": [
+          "0.1",
+          "0.2"
+        ]
+      },
+      "expected": {
+        "version": "0.2"
+      }
+    },
+    {
+      "id": "0013-14",
+      "of": "3",
+      "kind": "common",
+      "name": "numbers, not letters: 0.10 is higher than 0.2",
+      "input": {
+        "provider": [
+          "0.1",
+          "0.2",
+          "0.10"
+        ],
+        "site": [
+          "0.1",
+          "0.2",
+          "0.10"
+        ]
+      },
+      "expected": {
+        "version": "0.10"
+      }
+    },
+    {
+      "id": "0013-15",
+      "of": "3",
+      "kind": "common",
+      "name": "none in common: no connection starts",
+      "input": {
+        "provider": [
+          "0.3"
+        ],
+        "site": [
+          "0.1",
+          "0.2"
+        ]
+      },
+      "expected": {
+        "version": null
+      }
+    },
+    {
+      "id": "0013-16",
+      "of": "3",
+      "kind": "common",
+      "name": "the provider published something else than a list",
+      "input": {
+        "provider": "0.2",
+        "site": [
+          "0.1",
+          "0.2"
+        ]
+      },
+      "expected": {
+        "version": null
+      }
+    },
+    {
+      "id": "0013-17",
+      "of": 1,
+      "kind": "id_token",
+      "name": "asked for 0.1, without the claim",
+      "input": {
+        "asked": "0.1",
+        "claims": {}
+      },
+      "expected": {
+        "connects": true,
+        "version": "0.1",
+        "revoke_tokens": false
+      }
+    },
+    {
+      "id": "0013-18",
+      "of": 1,
+      "kind": "id_token",
+      "name": "asked for 0.1, and it says so",
+      "input": {
+        "asked": "0.1",
+        "claims": {
+          "agent_profile_version": "0.1"
+        }
+      },
+      "expected": {
+        "connects": true,
+        "version": "0.1",
+        "revoke_tokens": false
+      }
+    },
+    {
+      "id": "0013-19",
+      "of": 3,
+      "kind": "id_token",
+      "name": "asked for 0.2",
+      "input": {
+        "asked": "0.2",
+        "claims": {
+          "agent_profile_version": "0.2"
+        }
+      },
+      "expected": {
+        "connects": true,
+        "version": "0.2",
+        "revoke_tokens": false
+      }
+    },
+    {
+      "id": "0013-20",
+      "of": 4,
+      "kind": "id_token",
+      "name": "changed down on the way: without the claim",
+      "input": {
+        "asked": "0.2",
+        "claims": {}
+      },
+      "expected": {
+        "connects": false,
+        "version": null,
+        "revoke_tokens": true
+      }
+    },
+    {
+      "id": "0013-21",
+      "of": 4,
+      "kind": "id_token",
+      "name": "changed down on the way: 0.1",
+      "input": {
+        "asked": "0.2",
+        "claims": {
+          "agent_profile_version": "0.1"
+        }
+      },
+      "expected": {
+        "connects": false,
+        "version": null,
+        "revoke_tokens": true
+      }
+    },
+    {
+      "id": "0013-22",
+      "of": 4,
+      "kind": "id_token",
+      "name": "changed up on the way",
+      "input": {
+        "asked": "0.1",
+        "claims": {
+          "agent_profile_version": "0.2"
+        }
+      },
+      "expected": {
+        "connects": false,
+        "version": null,
+        "revoke_tokens": true
+      }
+    },
+    {
+      "id": "0013-23",
+      "of": "4",
+      "kind": "id_token",
+      "name": "a number in place of a text",
+      "input": {
+        "asked": "0.2",
+        "claims": {
+          "agent_profile_version": 0.2
+        }
+      },
+      "expected": {
+        "connects": false,
+        "version": null,
+        "revoke_tokens": true
+      }
+    },
+    {
+      "id": "0013-24",
+      "of": 5,
+      "kind": "module",
+      "name": "0001 on a connection of 0.1",
+      "input": {
+        "module": "0001",
+        "version": "0.1"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0013-25",
+      "of": 5,
+      "kind": "module",
+      "name": "0001 on a connection of 0.2",
+      "input": {
+        "module": "0001",
+        "version": "0.2"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0013-26",
+      "of": 5,
+      "kind": "module",
+      "name": "0002 on a connection of 0.1",
+      "input": {
+        "module": "0002",
+        "version": "0.1"
+      },
+      "expected": {
+        "works": false
+      }
+    },
+    {
+      "id": "0013-27",
+      "of": 5,
+      "kind": "module",
+      "name": "0002 on a connection of 0.2",
+      "input": {
+        "module": "0002",
+        "version": "0.2"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0013-28",
+      "of": 5,
+      "kind": "module",
+      "name": "0002 on a connection of 0.3",
+      "input": {
+        "module": "0002",
+        "version": "0.3"
+      },
+      "expected": {
+        "works": false
+      }
+    },
+    {
+      "id": "0013-29",
+      "of": 5,
+      "kind": "module",
+      "name": "0002 on a connection whose version nobody wrote down",
+      "input": {
+        "module": "0002",
+        "version": null
+      },
+      "expected": {
+        "works": false
+      }
+    },
+    {
+      "id": "0013-30",
+      "of": 5,
+      "kind": "module",
+      "name": "0003 on a connection of 0.1",
+      "input": {
+        "module": "0003",
+        "version": "0.1"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0013-31",
+      "of": 5,
+      "kind": "module",
+      "name": "0003 on a connection of 0.2",
+      "input": {
+        "module": "0003",
+        "version": "0.2"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0013-32",
+      "of": 5,
+      "kind": "module",
+      "name": "0004 on a connection of 0.1",
+      "input": {
+        "module": "0004",
+        "version": "0.1"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0013-33",
+      "of": 5,
+      "kind": "module",
+      "name": "0004 on a connection of 0.2",
+      "input": {
+        "module": "0004",
+        "version": "0.2"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0013-34",
+      "of": 5,
+      "kind": "module",
+      "name": "0005 on a connection of 0.1",
+      "input": {
+        "module": "0005",
+        "version": "0.1"
+      },
+      "expected": {
+        "works": false
+      }
+    },
+    {
+      "id": "0013-35",
+      "of": 5,
+      "kind": "module",
+      "name": "0005 on a connection of 0.2",
+      "input": {
+        "module": "0005",
+        "version": "0.2"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0013-36",
+      "of": 5,
+      "kind": "module",
+      "name": "0005 on a connection of 0.3",
+      "input": {
+        "module": "0005",
+        "version": "0.3"
+      },
+      "expected": {
+        "works": false
+      }
+    },
+    {
+      "id": "0013-37",
+      "of": 5,
+      "kind": "module",
+      "name": "0005 on a connection whose version nobody wrote down",
+      "input": {
+        "module": "0005",
+        "version": null
+      },
+      "expected": {
+        "works": false
+      }
+    },
+    {
+      "id": "0013-38",
+      "of": 5,
+      "kind": "module",
+      "name": "0007 on a connection of 0.1",
+      "input": {
+        "module": "0007",
+        "version": "0.1"
+      },
+      "expected": {
+        "works": false
+      }
+    },
+    {
+      "id": "0013-39",
+      "of": 5,
+      "kind": "module",
+      "name": "0007 on a connection of 0.2",
+      "input": {
+        "module": "0007",
+        "version": "0.2"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0013-40",
+      "of": 5,
+      "kind": "module",
+      "name": "0007 on a connection of 0.3",
+      "input": {
+        "module": "0007",
+        "version": "0.3"
+      },
+      "expected": {
+        "works": false
+      }
+    },
+    {
+      "id": "0013-41",
+      "of": 5,
+      "kind": "module",
+      "name": "0007 on a connection whose version nobody wrote down",
+      "input": {
+        "module": "0007",
+        "version": null
+      },
+      "expected": {
+        "works": false
+      }
+    },
+    {
+      "id": "0013-42",
+      "of": 5,
+      "kind": "module",
+      "name": "0009 on a connection of 0.1",
+      "input": {
+        "module": "0009",
+        "version": "0.1"
+      },
+      "expected": {
+        "works": false
+      }
+    },
+    {
+      "id": "0013-43",
+      "of": 5,
+      "kind": "module",
+      "name": "0009 on a connection of 0.2",
+      "input": {
+        "module": "0009",
+        "version": "0.2"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0013-44",
+      "of": 5,
+      "kind": "module",
+      "name": "0009 on a connection of 0.3",
+      "input": {
+        "module": "0009",
+        "version": "0.3"
+      },
+      "expected": {
+        "works": false
+      }
+    },
+    {
+      "id": "0013-45",
+      "of": 5,
+      "kind": "module",
+      "name": "0009 on a connection whose version nobody wrote down",
+      "input": {
+        "module": "0009",
+        "version": null
+      },
+      "expected": {
+        "works": false
+      }
+    },
+    {
+      "id": "0013-46",
+      "of": 5,
+      "kind": "module",
+      "name": "0010 on a connection of 0.1",
+      "input": {
+        "module": "0010",
+        "version": "0.1"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0013-47",
+      "of": 5,
+      "kind": "module",
+      "name": "0010 on a connection of 0.2",
+      "input": {
+        "module": "0010",
+        "version": "0.2"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0013-48",
+      "of": 5,
+      "kind": "module",
+      "name": "0012 on a connection of 0.1",
+      "input": {
+        "module": "0012",
+        "version": "0.1"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0013-49",
+      "of": 5,
+      "kind": "module",
+      "name": "0012 on a connection of 0.2",
+      "input": {
+        "module": "0012",
+        "version": "0.2"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0013-50",
+      "of": "6",
+      "kind": "address",
+      "name": "nobody had it",
+      "input": {
+        "history": [],
+        "asks": {
+          "address": "ana@provider.example",
+          "holder": "h2"
+        }
+      },
+      "expected": {
+        "given": true
+      }
+    },
+    {
+      "id": "0013-51",
+      "of": 6,
+      "kind": "address",
+      "name": "somebody has it",
+      "input": {
+        "history": [
+          {
+            "event": "given",
+            "address": "ana@provider.example",
+            "holder": "h1"
+          }
+        ],
+        "asks": {
+          "address": "ana@provider.example",
+          "holder": "h2"
+        }
+      },
+      "expected": {
+        "given": false
+      }
+    },
+    {
+      "id": "0013-52",
+      "of": 6,
+      "kind": "address",
+      "name": "its account was deleted",
+      "input": {
+        "history": [
+          {
+            "event": "given",
+            "address": "ana@provider.example",
+            "holder": "h1"
+          },
+          {
+            "event": "account_deleted",
+            "address": "ana@provider.example"
+          }
+        ],
+        "asks": {
+          "address": "ana@provider.example",
+          "holder": "h2"
+        }
+      },
+      "expected": {
+        "given": false
+      }
+    },
+    {
+      "id": "0013-53",
+      "of": 6,
+      "kind": "address",
+      "name": "everything about the person was erased",
+      "input": {
+        "history": [
+          {
+            "event": "given",
+            "address": "ana@provider.example",
+            "holder": "h1"
+          },
+          {
+            "event": "account_deleted",
+            "address": "ana@provider.example"
+          },
+          {
+            "event": "data_erased",
+            "address": "ana@provider.example"
+          }
+        ],
+        "asks": {
+          "address": "ana@provider.example",
+          "holder": "h2"
+        }
+      },
+      "expected": {
+        "given": false
+      }
+    },
+    {
+      "id": "0013-54",
+      "of": 6,
+      "kind": "address",
+      "name": "its other form",
+      "input": {
+        "history": [
+          {
+            "event": "given",
+            "address": "ana@provider.example",
+            "holder": "h1"
+          },
+          {
+            "event": "account_deleted",
+            "address": "ana@provider.example"
+          }
+        ],
+        "asks": {
+          "address": "ana.provider.example",
+          "holder": "h2"
+        }
+      },
+      "expected": {
+        "given": false
+      }
+    },
+    {
+      "id": "0013-55",
+      "of": 6,
+      "kind": "address",
+      "name": "the other form was the one given",
+      "input": {
+        "history": [
+          {
+            "event": "given",
+            "address": "ana.provider.example",
+            "holder": "h1"
+          },
+          {
+            "event": "account_deleted",
+            "address": "ana.provider.example"
+          }
+        ],
+        "asks": {
+          "address": "ana@provider.example",
+          "holder": "h2"
+        }
+      },
+      "expected": {
+        "given": false
+      }
+    },
+    {
+      "id": "0013-56",
+      "of": "6",
+      "kind": "address",
+      "name": "another name",
+      "input": {
+        "history": [
+          {
+            "event": "given",
+            "address": "ana@provider.example",
+            "holder": "h1"
+          }
+        ],
+        "asks": {
+          "address": "eva@provider.example",
+          "holder": "h2"
+        }
+      },
+      "expected": {
+        "given": true
+      }
+    },
+    {
+      "id": "0013-57",
+      "of": 7,
+      "kind": "address",
+      "name": "a person's own domain, and the new holder proved nothing",
+      "input": {
+        "history": [
+          {
+            "event": "given",
+            "address": "ana.example",
+            "holder": "h1"
+          },
+          {
+            "event": "account_deleted",
+            "address": "ana.example"
+          }
+        ],
+        "asks": {
+          "address": "ana.example",
+          "holder": "h2"
+        }
+      },
+      "expected": {
+        "given": false
+      }
+    },
+    {
+      "id": "0013-58",
+      "of": 7,
+      "kind": "address",
+      "name": "a person's own domain, and the new holder proved control anew",
+      "input": {
+        "history": [
+          {
+            "event": "given",
+            "address": "ana.example",
+            "holder": "h1"
+          },
+          {
+            "event": "account_deleted",
+            "address": "ana.example"
+          },
+          {
+            "event": "control_proved",
+            "address": "ana.example",
+            "holder": "h2"
+          }
+        ],
+        "asks": {
+          "address": "ana.example",
+          "holder": "h2"
+        }
+      },
+      "expected": {
+        "given": true
+      }
+    },
+    {
+      "id": "0013-59",
+      "of": "6",
+      "kind": "address",
+      "name": "a proof does not open an address of the provider's own domain",
+      "input": {
+        "history": [
+          {
+            "event": "given",
+            "address": "ana@provider.example",
+            "holder": "h1"
+          },
+          {
+            "event": "account_deleted",
+            "address": "ana@provider.example"
+          },
+          {
+            "event": "control_proved",
+            "address": "ana@provider.example",
+            "holder": "h2"
+          }
+        ],
+        "asks": {
+          "address": "ana@provider.example",
+          "holder": "h2"
+        }
+      },
+      "expected": {
+        "given": false
+      }
+    },
+    {
+      "id": "0013-60",
+      "of": 9,
+      "kind": "schema",
+      "name": "the example shop: a text with a pattern",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "order_id": {
+              "type": "string",
+              "pattern": "^A-[0-9]{1,6}$",
+              "maxLength": 8
+            }
+          },
+          "required": [
+            "order_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "expected": {
+        "offered": true
+      }
+    },
+    {
+      "id": "0013-61",
+      "of": 9,
+      "kind": "schema",
+      "name": "no arguments at all",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      "expected": {
+        "offered": true
+      }
+    },
+    {
+      "id": "0013-62",
+      "of": 9,
+      "kind": "schema",
+      "name": "every keyword of a value, a text and a number",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "size": {
+              "type": "string",
+              "enum": [
+                "S",
+                "M"
+              ]
+            },
+            "kind": {
+              "const": "gift"
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9
+            },
+            "weight": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 10,
+              "multipleOf": 0.5
+            },
+            "wrap": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1,
+          "maxProperties": 6
+        }
+      },
+      "expected": {
+        "offered": true
+      }
+    },
+    {
+      "id": "0013-63",
+      "of": 9,
+      "kind": "schema",
+      "name": "lists",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "days": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 10
+              },
+              "minItems": 1,
+              "maxItems": 7,
+              "uniqueItems": true
+            },
+            "pair": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer"
+                }
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "expected": {
+        "offered": true
+      }
+    },
+    {
+      "id": "0013-64",
+      "of": 9,
+      "kind": "schema",
+      "name": "$ref and $defs",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "$ref": "#/$defs/place"
+            },
+            "to": {
+              "$ref": "#/$defs/place"
+            }
+          },
+          "additionalProperties": false,
+          "$defs": {
+            "place": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "city"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      },
+      "expected": {
+        "offered": true
+      }
+    },
+    {
+      "id": "0013-65",
+      "of": 9,
+      "kind": "schema",
+      "name": "allOf, anyOf, oneOf and not",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "allOf": [
+            {
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "not": {
+                    "const": ""
+                  }
+                }
+              }
+            }
+          ],
+          "anyOf": [
+            {
+              "properties": {
+                "day": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "day"
+              ]
+            },
+            {
+              "required": [
+                "id"
+              ]
+            }
+          ],
+          "oneOf": [
+            {
+              "required": [
+                "id"
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "offered": true
+      }
+    },
+    {
+      "id": "0013-66",
+      "of": 9,
+      "kind": "schema",
+      "name": "every note, and the name of the dialect",
+      "input": {
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "$comment": "c",
+          "title": "t",
+          "description": "d",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "type": "string",
+              "format": "date-time",
+              "default": "x",
+              "examples": [
+                "y"
+              ],
+              "deprecated": false,
+              "readOnly": false,
+              "writeOnly": false,
+              "contentEncoding": "base64",
+              "contentMediaType": "text/plain"
+            }
+          }
+        }
+      },
+      "expected": {
+        "offered": true
+      }
+    },
+    {
+      "id": "0013-67",
+      "of": 9,
+      "kind": "schema",
+      "name": "a pattern with every part of the set",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "t": {
+              "type": "string",
+              "maxLength": 60,
+              "pattern": "^(?:\\d{2,}|[^\\W_]+?|(\\s*[a-z\\-]?){0,3}|\\u{1F600}\\x41\\u00e9\\/.)$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "expected": {
+        "offered": true
+      }
+    },
+    {
+      "id": "0013-68",
+      "of": 9,
+      "kind": "schema",
+      "name": "a pattern of 400 elements",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "t": {
+              "type": "string",
+              "maxLength": 400,
+              "pattern": "^[a-z]{398}$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "expected": {
+        "offered": true
+      }
+    },
+    {
+      "id": "0013-69",
+      "of": 9,
+      "kind": "schema",
+      "name": "fifteen levels",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "object",
+              "properties": {
+                "a": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "object",
+                      "properties": {
+                        "a": {
+                          "type": "object",
+                          "properties": {
+                            "a": {
+                              "type": "object",
+                              "properties": {
+                                "a": {
+                                  "type": "object",
+                                  "properties": {
+                                    "a": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "additionalProperties": false
+                                }
+                              },
+                              "additionalProperties": false
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "expected": {
+        "offered": true
+      }
+    },
+    {
+      "id": "0013-70",
+      "of": 9,
+      "kind": "schema",
+      "name": "a $ref to another document",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "a": {
+              "$ref": "https://shop.example/schema.json"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "expected": {
+        "offered": false
+      }
+    },
+    {
+      "id": "0013-71",
+      "of": 9,
+      "kind": "schema",
+      "name": "a $ref that leads back to itself",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "a": {
+              "$ref": "#/properties/a"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "expected": {
+        "offered": false
+      }
+    },
+    {
+      "id": "0013-72",
+      "of": 9,
+      "kind": "schema",
+      "name": "x-mcp-header",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string",
+              "x-mcp-header": "X-A"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "expected": {
+        "offered": false
+      }
+    },
+    {
+      "id": "0013-73",
+      "of": 9,
+      "kind": "schema",
+      "name": "more than 16 levels",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "object",
+              "properties": {
+                "a": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "object",
+                      "properties": {
+                        "a": {
+                          "type": "object",
+                          "properties": {
+                            "a": {
+                              "type": "object",
+                              "properties": {
+                                "a": {
+                                  "type": "object",
+                                  "properties": {
+                                    "a": {
+                                      "type": "object",
+                                      "properties": {
+                                        "a": {
+                                          "type": "object",
+                                          "properties": {
+                                            "a": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "additionalProperties": false
+                                }
+                              },
+                              "additionalProperties": false
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "expected": {
+        "offered": false
+      }
+    },
+    {
+      "id": "0013-74",
+      "of": 9,
+      "kind": "schema",
+      "name": "larger than 16 KB",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string",
+              "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "expected": {
+        "offered": false
+      }
+    },
+    {
+      "id": "0013-75",
+      "of": 9,
+      "kind": "arguments",
+      "name": "a text that fits its pattern",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "order_id": {
+              "type": "string",
+              "pattern": "^A-[0-9]{1,6}$",
+              "maxLength": 8
+            }
+          },
+          "required": [
+            "order_id"
+          ],
+          "additionalProperties": false
+        },
+        "arguments": {
+          "order_id": "A-101"
+        }
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0013-76",
+      "of": 9,
+      "kind": "arguments",
+      "name": "one that does not",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "order_id": {
+              "type": "string",
+              "pattern": "^A-[0-9]{1,6}$",
+              "maxLength": 8
+            }
+          },
+          "required": [
+            "order_id"
+          ],
+          "additionalProperties": false
+        },
+        "arguments": {
+          "order_id": "B-101"
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-77",
+      "of": 9,
+      "kind": "arguments",
+      "name": "a member that is missing",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "order_id": {
+              "type": "string",
+              "pattern": "^A-[0-9]{1,6}$",
+              "maxLength": 8
+            }
+          },
+          "required": [
+            "order_id"
+          ],
+          "additionalProperties": false
+        },
+        "arguments": {}
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-78",
+      "of": 9,
+      "kind": "arguments",
+      "name": "a member that nobody declared",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "order_id": {
+              "type": "string",
+              "pattern": "^A-[0-9]{1,6}$",
+              "maxLength": 8
+            }
+          },
+          "required": [
+            "order_id"
+          ],
+          "additionalProperties": false
+        },
+        "arguments": {
+          "order_id": "A-101",
+          "note": "n"
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-79",
+      "of": 9,
+      "kind": "arguments",
+      "name": "not declared, and JSON Schema alone would take it",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "object",
+              "properties": {
+                "b": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "arguments": {
+          "c": 1
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-80",
+      "of": 9,
+      "kind": "arguments",
+      "name": "the same one level down",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "object",
+              "properties": {
+                "b": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "arguments": {
+          "a": {
+            "b": "x",
+            "c": 1
+          }
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-81",
+      "of": 9,
+      "kind": "arguments",
+      "name": "a schema that is only true declares nothing",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "a": true
+          }
+        },
+        "arguments": {
+          "a": {
+            "b": 1
+          }
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-82",
+      "of": 9,
+      "kind": "arguments",
+      "name": "declared by the part of anyOf that fits",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "anyOf": [
+            {
+              "properties": {
+                "day": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "day"
+              ]
+            },
+            {
+              "properties": {
+                "week": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "week"
+              ]
+            }
+          ]
+        },
+        "arguments": {
+          "week": 3
+        }
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0013-83",
+      "of": 9,
+      "kind": "arguments",
+      "name": "declared only by a part of anyOf that does not fit",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "anyOf": [
+            {
+              "properties": {
+                "day": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "day"
+              ]
+            },
+            {
+              "properties": {
+                "week": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "week"
+              ]
+            }
+          ]
+        },
+        "arguments": {
+          "week": 3,
+          "day": 4
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-84",
+      "of": 9,
+      "kind": "arguments",
+      "name": "oneOf: one part fits",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "oneOf": [
+            {
+              "properties": {
+                "id": {
+                  "minLength": 2
+                }
+              }
+            },
+            {
+              "properties": {
+                "id": {
+                  "maxLength": 3
+                }
+              }
+            }
+          ]
+        },
+        "arguments": {
+          "id": "a"
+        }
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0013-85",
+      "of": 9,
+      "kind": "arguments",
+      "name": "oneOf: two fit",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "oneOf": [
+            {
+              "properties": {
+                "id": {
+                  "minLength": 2
+                }
+              }
+            },
+            {
+              "properties": {
+                "id": {
+                  "maxLength": 3
+                }
+              }
+            }
+          ]
+        },
+        "arguments": {
+          "id": "abc"
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-86",
+      "of": 9,
+      "kind": "arguments",
+      "name": "through a $ref",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "to": {
+              "$ref": "#/$defs/place"
+            }
+          },
+          "required": [
+            "to"
+          ],
+          "additionalProperties": false,
+          "$defs": {
+            "place": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "city"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "arguments": {
+          "to": {
+            "city": "Sitges"
+          }
+        }
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0013-87",
+      "of": 9,
+      "kind": "arguments",
+      "name": "through a $ref, of another type",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "to": {
+              "$ref": "#/$defs/place"
+            }
+          },
+          "required": [
+            "to"
+          ],
+          "additionalProperties": false,
+          "$defs": {
+            "place": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "city"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "arguments": {
+          "to": {
+            "city": 7
+          }
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-88",
+      "of": 9,
+      "kind": "arguments",
+      "name": "length counts code points",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "t": {
+              "type": "string",
+              "maxLength": 2
+            }
+          },
+          "additionalProperties": false
+        },
+        "arguments": {
+          "t": "😀😀"
+        }
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0013-89",
+      "of": 9,
+      "kind": "arguments",
+      "name": "a pattern reads code points",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "t": {
+              "type": "string",
+              "pattern": "^.$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "arguments": {
+          "t": "😀"
+        }
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0013-90",
+      "of": 9,
+      "kind": "arguments",
+      "name": "a pattern without ^ and $ matches anywhere",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "t": {
+              "type": "string",
+              "pattern": "b"
+            }
+          },
+          "additionalProperties": false
+        },
+        "arguments": {
+          "t": "abc"
+        }
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0013-91",
+      "of": 9,
+      "kind": "arguments",
+      "name": "1.0 is an integer",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "n": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        },
+        "arguments": {
+          "n": 1.0
+        }
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0013-92",
+      "of": 9,
+      "kind": "arguments",
+      "name": "a list with the same value twice",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "l": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "uniqueItems": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "arguments": {
+          "l": [
+            1,
+            1
+          ]
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-93",
+      "of": 9,
+      "kind": "arguments",
+      "name": "prefixItems, and items for the rest",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "l": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer"
+                }
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "arguments": {
+          "l": [
+            1,
+            "a"
+          ]
+        }
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0013-94",
+      "of": 9,
+      "kind": "arguments",
+      "name": "format rejects nothing",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "additionalProperties": false
+        },
+        "arguments": {
+          "at": "tomorrow"
+        }
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0013-95",
+      "of": 9,
+      "kind": "arguments",
+      "name": "not",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "t": {
+              "type": "string",
+              "not": {
+                "enum": [
+                  "all"
+                ]
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "arguments": {
+          "t": "all"
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-96",
+      "of": 10,
+      "kind": "arguments",
+      "name": "a keyword outside the set is never skipped: patternProperties",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "a1": {
+              "type": "string"
+            }
+          },
+          "patternProperties": {
+            "^a": {
+              "maxLength": 1
+            }
+          }
+        },
+        "arguments": {
+          "a1": "xx"
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-97",
+      "of": 10,
+      "kind": "arguments",
+      "name": "a keyword outside the set is never skipped: if and then",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "integer"
+            },
+            "b": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false,
+          "if": {
+            "required": [
+              "a"
+            ]
+          },
+          "then": {
+            "required": [
+              "b"
+            ]
+          }
+        },
+        "arguments": {
+          "a": 1
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-98",
+      "of": 10,
+      "kind": "arguments",
+      "name": "a pattern outside the set is never skipped: look-ahead",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "t": {
+              "type": "string",
+              "pattern": "^(?!all$)"
+            }
+          },
+          "additionalProperties": false
+        },
+        "arguments": {
+          "t": "all"
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    }
+  ]
+}

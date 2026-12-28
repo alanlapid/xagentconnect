@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The claims that version 0.2 adds to the ID token of a code exchange",
+  "$comment": "Proposals 0001 (section 4), 0003 (section 4) and 0013 (section 4). On a connection of 0.1 agent_profile_version is absent or \"0.1\". That the version is the one asked for, and that rp_id belongs to the origin, cannot be expressed here. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "type": "object",
+  "required": [],
+  "properties": {
+    "agent_profile_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+    },
+    "agent_connection": {
+      "type": "string",
+      "minLength": 1
+    },
+    "agent_approval_key": {
+      "type": "object",
+      "required": [
+        "type",
+        "rp_id",
+        "origin",
+        "credential_id",
+        "jwk"
+      ],
+      "properties": {
+        "type": {
+          "const": "webauthn-1"
+        },
+        "rp_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "origin": {
+          "type": "string",
+          "pattern": "^https://[^/?#@]+$"
+        },
+        "credential_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "jwk": {
+          "type": "object",
+          "required": [
+            "kty",
+            "crv",
+            "x",
+            "y"
+          ],
+          "properties": {
+            "kty": {
+              "const": "EC"
+            },
+            "crv": {
+              "const": "P-256"
+            },
+            "alg": {
+              "const": "ES256"
+            },
+            "x": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$"
+            },
+            "y": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$"
+            }
+          },
+          "not": {
+            "required": [
+              "d"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

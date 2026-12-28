@@ -1,0 +1,2173 @@
+{
+  "about": "Proposal 0007: sections 4, 5, 6, 7 and 9. A draft: the proposal text prevails. The form of the file is in README.md, and conformance/module-vectors.mjs runs it.",
+  "module": "0007",
+  "given": {
+    "client_id": "https://restaurant.example/.well-known/agent-client/client.json"
+  },
+  "cases": [
+    {
+      "id": "0007-1",
+      "of": 23,
+      "kind": "playbook",
+      "name": "the one of the text",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"arrival_time\",\"label\":\"The time you will arrive\",\"type\":\"time\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\",\"Later\"]}},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[\"move_booking\"],\"limits\":{\"pending\":1,\"per_day\":2,\"max_days\":7}}]}"
+      },
+      "expected": {
+        "accepted": true,
+        "offered": [
+          "inform:booking_status",
+          "ask:arrival_time",
+          "propose:slot_released"
+        ]
+      }
+    },
+    {
+      "id": "0007-2",
+      "of": 25,
+      "kind": "playbook",
+      "name": "with a move that nobody knows: it is not shown",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"arrival_time\",\"label\":\"The time you will arrive\",\"type\":\"time\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\",\"Later\"]}},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[\"move_booking\"],\"limits\":{\"pending\":1,\"per_day\":2,\"max_days\":7}},{\"move\":\"charge\",\"category\":\"deposit\",\"title\":\"Charge a deposit\"}]}"
+      },
+      "expected": {
+        "accepted": true,
+        "offered": [
+          "inform:booking_status",
+          "ask:arrival_time",
+          "propose:slot_released"
+        ]
+      }
+    },
+    {
+      "id": "0007-3",
+      "of": "4",
+      "kind": "playbook",
+      "name": "with a member that nobody knows",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"arrival_time\",\"label\":\"The time you will arrive\",\"type\":\"time\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\",\"Later\"]}},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[\"move_booking\"],\"limits\":{\"pending\":1,\"per_day\":2,\"max_days\":7}}],\"colour\":\"blue\"}"
+      },
+      "expected": {
+        "accepted": true,
+        "offered": [
+          "inform:booking_status",
+          "ask:arrival_time",
+          "propose:slot_released"
+        ]
+      }
+    },
+    {
+      "id": "0007-4",
+      "of": "4",
+      "kind": "playbook",
+      "name": "a datum under an HTML name",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"given-name\",\"label\":\"The time you will arrive\",\"type\":\"time\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\",\"Later\"]}},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[\"move_booking\"],\"limits\":{\"pending\":1,\"per_day\":2,\"max_days\":7}}]}"
+      },
+      "expected": {
+        "accepted": true,
+        "offered": [
+          "inform:booking_status",
+          "ask:arrival_time",
+          "propose:slot_released"
+        ]
+      }
+    },
+    {
+      "id": "0007-5",
+      "of": 24,
+      "kind": "playbook",
+      "name": "of another site",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://shop.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"arrival_time\",\"label\":\"The time you will arrive\",\"type\":\"time\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\",\"Later\"]}},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[\"move_booking\"],\"limits\":{\"pending\":1,\"per_day\":2,\"max_days\":7}}]}"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-6",
+      "of": 24,
+      "kind": "playbook",
+      "name": "another version",
+      "input": {
+        "document": "{\"playbook_version\":\"2\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"arrival_time\",\"label\":\"The time you will arrive\",\"type\":\"time\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\",\"Later\"]}},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[\"move_booking\"],\"limits\":{\"pending\":1,\"per_day\":2,\"max_days\":7}}]}"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-7",
+      "of": 24,
+      "kind": "playbook",
+      "name": "without moves",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[]}"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-8",
+      "of": 24,
+      "kind": "playbook",
+      "name": "21 moves",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"c0\",\"title\":\"News\"},{\"move\":\"inform\",\"category\":\"c1\",\"title\":\"News\"},{\"move\":\"inform\",\"category\":\"c2\",\"title\":\"News\"},{\"move\":\"inform\",\"category\":\"c3\",\"title\":\"News\"},{\"move\":\"inform\",\"category\":\"c4\",\"title\":\"News\"},{\"move\":\"inform\",\"category\":\"c5\",\"title\":\"News\"},{\"move\":\"inform\",\"category\":\"c6\",\"title\":\"News\"},{\"move\":\"inform\",\"category\":\"c7\",\"title\":\"News\"},{\"move\":\"inform\",\"category\":\"c8\",\"title\":\"News\"},{\"move\":\"inform\",\"category\":\"c9\",\"title\":\"News\"},{\"move\":\"inform\",\"category\":\"c10\",\"title\":\"News\"},{\"move\":\"inform\",\"category\":\"c11\",\"title\":\"News\"},{\"move\":\"inform\",\"category\":\"c12\",\"title\":\"News\"},{\"move\":\"inform\",\"category\":\"c13\",\"title\":\"News\"},{\"move\":\"inform\",\"category\":\"c14\",\"title\":\"News\"},{\"move\":\"inform\",\"category\":\"c15\",\"title\":\"News\"},{\"move\":\"inform\",\"category\":\"c16\",\"title\":\"News\"},{\"move\":\"inform\",\"category\":\"c17\",\"title\":\"News\"},{\"move\":\"inform\",\"category\":\"c18\",\"title\":\"News\"},{\"move\":\"inform\",\"category\":\"c19\",\"title\":\"News\"},{\"move\":\"inform\",\"category\":\"c20\",\"title\":\"News\"}]}"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-9",
+      "of": 24,
+      "kind": "playbook",
+      "name": "the same move and category twice",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"arrival_time\",\"label\":\"The time you will arrive\",\"type\":\"time\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\",\"Later\"]}},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[\"move_booking\"],\"limits\":{\"pending\":1,\"per_day\":2,\"max_days\":7}},{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"}]}"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-10",
+      "of": 24,
+      "kind": "playbook",
+      "name": "an objective in two lines",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Fill tables.\\nQuickly.\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"arrival_time\",\"label\":\"The time you will arrive\",\"type\":\"time\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\",\"Later\"]}},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[\"move_booking\"],\"limits\":{\"pending\":1,\"per_day\":2,\"max_days\":7}}]}"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-11",
+      "of": 24,
+      "kind": "playbook",
+      "name": "an objective of 281 characters",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"arrival_time\",\"label\":\"The time you will arrive\",\"type\":\"time\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\",\"Later\"]}},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[\"move_booking\"],\"limits\":{\"pending\":1,\"per_day\":2,\"max_days\":7}}]}"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-12",
+      "of": 24,
+      "kind": "playbook",
+      "name": "a title of 81 characters",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"arrival_time\",\"label\":\"The time you will arrive\",\"type\":\"time\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\",\"Later\"]}},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[\"move_booking\"],\"limits\":{\"pending\":1,\"per_day\":2,\"max_days\":7}}]}"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-13",
+      "of": 24,
+      "kind": "playbook",
+      "name": "a category with capital letters",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"Status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"arrival_time\",\"label\":\"The time you will arrive\",\"type\":\"time\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\",\"Later\"]}},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[\"move_booking\"],\"limits\":{\"pending\":1,\"per_day\":2,\"max_days\":7}}]}"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-14",
+      "of": 24,
+      "kind": "playbook",
+      "name": "a question without a purpose",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"arrival_time\",\"label\":\"The time you will arrive\",\"type\":\"time\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\",\"Later\"]}},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[\"move_booking\"],\"limits\":{\"pending\":1,\"per_day\":2,\"max_days\":7}}]}"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-15",
+      "of": 24,
+      "kind": "playbook",
+      "name": "a question that keeps for 31 days",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"arrival_time\",\"label\":\"The time you will arrive\",\"type\":\"time\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\",\"Later\"]}},\"max_keep_days\":31,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[\"move_booking\"],\"limits\":{\"pending\":1,\"per_day\":2,\"max_days\":7}}]}"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-16",
+      "of": 24,
+      "kind": "playbook",
+      "name": "a question for a type that nobody knows",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"arrival_time\",\"label\":\"The time you will arrive\",\"type\":\"file\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\",\"Later\"]}},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[\"move_booking\"],\"limits\":{\"pending\":1,\"per_day\":2,\"max_days\":7}}]}"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-17",
+      "of": 24,
+      "kind": "playbook",
+      "name": "a choice of one",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"arrival_time\",\"label\":\"The time you will arrive\",\"type\":\"time\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\"]}},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[\"move_booking\"],\"limits\":{\"pending\":1,\"per_day\":2,\"max_days\":7}}]}"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-18",
+      "of": 24,
+      "kind": "playbook",
+      "name": "a text of 201 characters allowed",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"note\",\"label\":\"A note\",\"type\":\"text\",\"max_length\":201},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[\"move_booking\"],\"limits\":{\"pending\":1,\"per_day\":2,\"max_days\":7}}]}"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-19",
+      "of": 24,
+      "kind": "playbook",
+      "name": "a proposal without a reason",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"arrival_time\",\"label\":\"The time you will arrive\",\"type\":\"time\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\",\"Later\"]}},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"tools\":[\"move_booking\"],\"limits\":{\"pending\":1,\"per_day\":2,\"max_days\":7}}]}"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-20",
+      "of": 24,
+      "kind": "playbook",
+      "name": "a proposal without tools",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"arrival_time\",\"label\":\"The time you will arrive\",\"type\":\"time\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\",\"Later\"]}},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[],\"limits\":{\"pending\":1,\"per_day\":2,\"max_days\":7}}]}"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-21",
+      "of": 24,
+      "kind": "playbook",
+      "name": "11 tools",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"arrival_time\",\"label\":\"The time you will arrive\",\"type\":\"time\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\",\"Later\"]}},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[\"t0\",\"t1\",\"t2\",\"t3\",\"t4\",\"t5\",\"t6\",\"t7\",\"t8\",\"t9\",\"t10\"],\"limits\":{\"pending\":1,\"per_day\":2,\"max_days\":7}}]}"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-22",
+      "of": 24,
+      "kind": "playbook",
+      "name": "a limit of zero",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"arrival_time\",\"label\":\"The time you will arrive\",\"type\":\"time\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\",\"Later\"]}},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[\"move_booking\"],\"limits\":{\"pending\":0,\"per_day\":2,\"max_days\":7}}]}"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-23",
+      "of": 24,
+      "kind": "playbook",
+      "name": "a limit of 1,001",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"arrival_time\",\"label\":\"The time you will arrive\",\"type\":\"time\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\",\"Later\"]}},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[\"move_booking\"],\"limits\":{\"pending\":1,\"per_day\":1001,\"max_days\":7}}]}"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-24",
+      "of": 24,
+      "kind": "playbook",
+      "name": "a key twice",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"other\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"arrival_time\",\"label\":\"The time you will arrive\",\"type\":\"time\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\",\"Later\"]}},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[\"move_booking\"],\"limits\":{\"pending\":1,\"per_day\":2,\"max_days\":7}}]}"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-25",
+      "of": 24,
+      "kind": "playbook",
+      "name": "larger than 16 KB",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"arrival_time\",\"label\":\"The time you will arrive\",\"type\":\"time\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\",\"Later\"]}},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[\"move_booking\"],\"limits\":{\"pending\":1,\"per_day\":2,\"max_days\":7}}],\"x\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-26",
+      "of": 24,
+      "kind": "playbook",
+      "name": "17 levels",
+      "input": {
+        "document": "{\"playbook_version\":\"1\",\"client_id\":\"https://restaurant.example/.well-known/agent-client/client.json\",\"sector\":\"reservations\",\"objective\":\"Keep bookings accurate and fill tables that become free.\",\"moves\":[{\"move\":\"inform\",\"category\":\"booking_status\",\"title\":\"News about a booking you have\"},{\"move\":\"ask\",\"category\":\"arrival_time\",\"title\":\"Ask when you will arrive for a booking you have\",\"purpose\":\"To hold your table\",\"benefit\":\"We do not give your table away if you come late\",\"datum\":{\"name\":\"arrival_time\",\"label\":\"The time you will arrive\",\"type\":\"time\",\"less\":{\"label\":\"Only whether you will be on time\",\"type\":\"choice\",\"choices\":[\"On time\",\"Later\"]}},\"max_keep_days\":2,\"limits\":{\"per_day\":1}},{\"move\":\"propose\",\"category\":\"slot_released\",\"title\":\"Propose other times when a place becomes free\",\"reason\":\"You have a booking and a time near it became free\",\"tools\":[\"move_booking\"],\"limits\":{\"pending\":1,\"per_day\":2,\"max_days\":7}}],\"x\":[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]}"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-27",
+      "of": 24,
+      "kind": "playbook",
+      "name": "not an object",
+      "input": {
+        "document": "[]"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-28",
+      "of": 24,
+      "kind": "playbook",
+      "name": "not JSON",
+      "input": {
+        "document": "{"
+      },
+      "expected": {
+        "accepted": false,
+        "offered": []
+      }
+    },
+    {
+      "id": "0007-29",
+      "of": 1,
+      "kind": "move",
+      "name": "a proposal",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "received"
+      }
+    },
+    {
+      "id": "0007-30",
+      "of": 20,
+      "kind": "move",
+      "name": "a question",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"ask\",\"category\":\"arrival_time\",\"operation_id\":\"r20-arrival\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"When will you arrive?\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"keep_until\":\"2027-01-15T23:00:00Z\"}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "received"
+      }
+    },
+    {
+      "id": "0007-31",
+      "of": 19,
+      "kind": "move",
+      "name": "news",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"booking_status\",\"subject\":\"R-20\"}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "received"
+      }
+    },
+    {
+      "id": "0007-32",
+      "of": 18,
+      "kind": "move",
+      "name": "a withdrawal, of what nobody heard of",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"withdraw\",\"operation_id\":\"r20-free-9\"}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "received"
+      }
+    },
+    {
+      "id": "0007-33",
+      "of": "5",
+      "kind": "move",
+      "name": "a member that nobody knows is ignored",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}],\"colour\":\"blue\"}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "received"
+      }
+    },
+    {
+      "id": "0007-34",
+      "of": 10,
+      "kind": "move",
+      "name": "a time that is past: the form is right",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2020-01-01T00:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "received"
+      }
+    },
+    {
+      "id": "0007-35",
+      "of": "5",
+      "kind": "move",
+      "name": "revision 1,000,000",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1000000,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "received"
+      }
+    },
+    {
+      "id": "0007-36",
+      "of": 4,
+      "kind": "move",
+      "name": "a category that the playbook does not have",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"other\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "received"
+      }
+    },
+    {
+      "id": "0007-37",
+      "of": 7,
+      "kind": "move",
+      "name": "a tool that nobody knows",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"unknown_tool\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "received"
+      }
+    },
+    {
+      "id": "0007-38",
+      "of": 6,
+      "kind": "move",
+      "name": "a move that nobody knows",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"charge\"}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-39",
+      "of": 6,
+      "kind": "move",
+      "name": "not an object",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":\"propose\"}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-40",
+      "of": 6,
+      "kind": "move",
+      "name": "without operation_id",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-41",
+      "of": 31,
+      "kind": "move",
+      "name": "one option, at a provider that does not say that it takes one",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}",
+        "single_option": false
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-42",
+      "of": 6,
+      "kind": "move",
+      "name": "four options",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}},{\"option_id\":\"sat\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-16T20:30\"}},{\"option_id\":\"sun\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-17T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-43",
+      "of": 6,
+      "kind": "move",
+      "name": "two options with one id",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-44",
+      "of": 6,
+      "kind": "move",
+      "name": "two options that are the same",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-45",
+      "of": 6,
+      "kind": "move",
+      "name": "revision 0",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":0,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-46",
+      "of": 6,
+      "kind": "move",
+      "name": "revision 1,000,001",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1000001,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-47",
+      "of": 6,
+      "kind": "move",
+      "name": "revision 1.5",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1.5,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-48",
+      "of": 6,
+      "kind": "move",
+      "name": "a summary in two lines",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Free tables.\\nChoose one.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-49",
+      "of": 6,
+      "kind": "move",
+      "name": "a summary of 201 characters",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-50",
+      "of": 6,
+      "kind": "move",
+      "name": "a time without a zone",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-51",
+      "of": 6,
+      "kind": "move",
+      "name": "if_ignored with another word",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"we_charge_you\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-52",
+      "of": 6,
+      "kind": "move",
+      "name": "a subject with a space",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R 20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-53",
+      "of": 6,
+      "kind": "move",
+      "name": "a question without keep_until",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"ask\",\"category\":\"arrival_time\",\"operation_id\":\"r20-arrival\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"When will you arrive?\",\"expires_at\":\"2027-01-10T18:00:00Z\"}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-54",
+      "of": 6,
+      "kind": "move",
+      "name": "news without a subject",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"inform\",\"category\":\"booking_status\"}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-55",
+      "of": 6,
+      "kind": "move",
+      "name": "a withdrawal without operation_id",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"withdraw\"}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-56",
+      "of": 6,
+      "kind": "move",
+      "name": "a key twice",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"revision\":2,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-57",
+      "of": 6,
+      "kind": "move",
+      "name": "a number that JSON does not keep exactly",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\",\"n\":9007199254740993}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-58",
+      "of": 6,
+      "kind": "move",
+      "name": "arguments larger than 8 KB",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\",\"note\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-59",
+      "of": 6,
+      "kind": "move",
+      "name": "arguments with 17 levels",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\",\"x\":[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-60",
+      "of": 6,
+      "kind": "move",
+      "name": "without a text that makes sense by itself",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"data\":{\"x\":1}}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-61",
+      "of": 6,
+      "kind": "move",
+      "name": "a connection without agent:act",
+      "input": {
+        "version": "0.2",
+        "agent_act": false,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-62",
+      "of": 26,
+      "kind": "move",
+      "name": "a proposal on a connection of 0.1",
+      "input": {
+        "version": "0.1",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "ordinary"
+      }
+    },
+    {
+      "id": "0007-63",
+      "of": 26,
+      "kind": "move",
+      "name": "a malformed one on a connection of 0.1",
+      "input": {
+        "version": "0.1",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\"}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "ordinary"
+      }
+    },
+    {
+      "id": "0007-64",
+      "of": 26,
+      "kind": "move",
+      "name": "a move that nobody knows, on a connection of 0.1",
+      "input": {
+        "version": "0.1",
+        "agent_act": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"charge\"}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "ordinary"
+      }
+    },
+    {
+      "id": "0007-65",
+      "of": 21,
+      "kind": "value",
+      "name": "a time",
+      "input": {
+        "datum": {
+          "label": "A datum",
+          "type": "time"
+        },
+        "value": "20:30"
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0007-66",
+      "of": 21,
+      "kind": "value",
+      "name": "a time that does not exist",
+      "input": {
+        "datum": {
+          "label": "A datum",
+          "type": "time"
+        },
+        "value": "24:00"
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0007-67",
+      "of": 21,
+      "kind": "value",
+      "name": "a time with one digit",
+      "input": {
+        "datum": {
+          "label": "A datum",
+          "type": "time"
+        },
+        "value": "8:30"
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0007-68",
+      "of": 21,
+      "kind": "value",
+      "name": "a date",
+      "input": {
+        "datum": {
+          "label": "A datum",
+          "type": "date"
+        },
+        "value": "2027-01-31"
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0007-69",
+      "of": 21,
+      "kind": "value",
+      "name": "a day that does not exist",
+      "input": {
+        "datum": {
+          "label": "A datum",
+          "type": "date"
+        },
+        "value": "2027-02-30"
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0007-70",
+      "of": 21,
+      "kind": "value",
+      "name": "a whole number",
+      "input": {
+        "datum": {
+          "label": "A datum",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "value": 4
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0007-71",
+      "of": 21,
+      "kind": "value",
+      "name": "a whole number as a text",
+      "input": {
+        "datum": {
+          "label": "A datum",
+          "type": "integer"
+        },
+        "value": "4"
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0007-72",
+      "of": 21,
+      "kind": "value",
+      "name": "over the maximum",
+      "input": {
+        "datum": {
+          "label": "A datum",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "value": 9
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0007-73",
+      "of": 21,
+      "kind": "value",
+      "name": "not whole",
+      "input": {
+        "datum": {
+          "label": "A datum",
+          "type": "integer"
+        },
+        "value": 1.5
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0007-74",
+      "of": 21,
+      "kind": "value",
+      "name": "true",
+      "input": {
+        "datum": {
+          "label": "A datum",
+          "type": "boolean"
+        },
+        "value": true
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0007-75",
+      "of": 21,
+      "kind": "value",
+      "name": "yes, as a text",
+      "input": {
+        "datum": {
+          "label": "A datum",
+          "type": "boolean"
+        },
+        "value": "true"
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0007-76",
+      "of": 21,
+      "kind": "value",
+      "name": "one of the choices",
+      "input": {
+        "datum": {
+          "label": "A datum",
+          "type": "choice",
+          "choices": [
+            "On time",
+            "Later"
+          ]
+        },
+        "value": "Later"
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0007-77",
+      "of": 21,
+      "kind": "value",
+      "name": "none of the choices",
+      "input": {
+        "datum": {
+          "label": "A datum",
+          "type": "choice",
+          "choices": [
+            "On time",
+            "Later"
+          ]
+        },
+        "value": "Never"
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0007-78",
+      "of": 21,
+      "kind": "value",
+      "name": "a text",
+      "input": {
+        "datum": {
+          "label": "A datum",
+          "type": "text",
+          "max_length": 10
+        },
+        "value": "By the bar"
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0007-79",
+      "of": 21,
+      "kind": "value",
+      "name": "a text that is too long",
+      "input": {
+        "datum": {
+          "label": "A datum",
+          "type": "text",
+          "max_length": 9
+        },
+        "value": "By the bar"
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0007-80",
+      "of": 21,
+      "kind": "value",
+      "name": "a text in two lines",
+      "input": {
+        "datum": {
+          "label": "A datum",
+          "type": "text"
+        },
+        "value": "By\nthe bar"
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0007-81",
+      "of": 21,
+      "kind": "value",
+      "name": "an email address",
+      "input": {
+        "datum": {
+          "label": "A datum",
+          "type": "email"
+        },
+        "value": "ana@mail.example"
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0007-82",
+      "of": 21,
+      "kind": "value",
+      "name": "two email addresses",
+      "input": {
+        "datum": {
+          "label": "A datum",
+          "type": "email"
+        },
+        "value": "ana@mail.example,eva@mail.example"
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0007-83",
+      "of": 21,
+      "kind": "value",
+      "name": "a phone number",
+      "input": {
+        "datum": {
+          "label": "A datum",
+          "type": "tel"
+        },
+        "value": "+34600000000"
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0007-84",
+      "of": 21,
+      "kind": "value",
+      "name": "a phone number without its country",
+      "input": {
+        "datum": {
+          "label": "A datum",
+          "type": "tel"
+        },
+        "value": "600000000"
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0007-85",
+      "of": 21,
+      "kind": "value",
+      "name": "a phone number with spaces",
+      "input": {
+        "datum": {
+          "label": "A datum",
+          "type": "tel"
+        },
+        "value": "+34 600 000 000"
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0007-86",
+      "of": 1,
+      "kind": "operations",
+      "name": "one proposal",
+      "input": {
+        "events": [
+          {
+            "move": "propose",
+            "operation_id": "a",
+            "revision": 1,
+            "subject": "R-20"
+          }
+        ]
+      },
+      "expected": {
+        "waiting": [
+          [
+            "a",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "0007-87",
+      "of": 17,
+      "kind": "operations",
+      "name": "a new revision",
+      "input": {
+        "events": [
+          {
+            "move": "propose",
+            "operation_id": "a",
+            "revision": 1,
+            "subject": "R-20"
+          },
+          {
+            "move": "propose",
+            "operation_id": "a",
+            "revision": 2,
+            "subject": "R-20"
+          }
+        ]
+      },
+      "expected": {
+        "waiting": [
+          [
+            "a",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "0007-88",
+      "of": 17,
+      "kind": "operations",
+      "name": "an old revision arrives late",
+      "input": {
+        "events": [
+          {
+            "move": "propose",
+            "operation_id": "a",
+            "revision": 2,
+            "subject": "R-20"
+          },
+          {
+            "move": "propose",
+            "operation_id": "a",
+            "revision": 1,
+            "subject": "R-20"
+          }
+        ]
+      },
+      "expected": {
+        "waiting": [
+          [
+            "a",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "0007-89",
+      "of": 17,
+      "kind": "operations",
+      "name": "the same revision again",
+      "input": {
+        "events": [
+          {
+            "move": "propose",
+            "operation_id": "a",
+            "revision": 1,
+            "subject": "R-20"
+          },
+          {
+            "move": "propose",
+            "operation_id": "a",
+            "revision": 1,
+            "subject": "R-20"
+          }
+        ]
+      },
+      "expected": {
+        "waiting": [
+          [
+            "a",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "0007-90",
+      "of": 17,
+      "kind": "operations",
+      "name": "a newer one on the same subject",
+      "input": {
+        "events": [
+          {
+            "move": "propose",
+            "operation_id": "a",
+            "revision": 5,
+            "subject": "R-20"
+          },
+          {
+            "move": "propose",
+            "operation_id": "b",
+            "revision": 1,
+            "subject": "R-20"
+          }
+        ]
+      },
+      "expected": {
+        "waiting": [
+          [
+            "b",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "0007-91",
+      "of": "6",
+      "kind": "operations",
+      "name": "another subject",
+      "input": {
+        "events": [
+          {
+            "move": "propose",
+            "operation_id": "a",
+            "revision": 1,
+            "subject": "R-20"
+          },
+          {
+            "move": "propose",
+            "operation_id": "b",
+            "revision": 1,
+            "subject": "R-21"
+          }
+        ]
+      },
+      "expected": {
+        "waiting": [
+          [
+            "a",
+            1
+          ],
+          [
+            "b",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "0007-92",
+      "of": "6",
+      "kind": "operations",
+      "name": "a question and a proposal on one subject do not replace each other",
+      "input": {
+        "events": [
+          {
+            "move": "propose",
+            "operation_id": "a",
+            "revision": 1,
+            "subject": "R-20"
+          },
+          {
+            "move": "ask",
+            "operation_id": "b",
+            "revision": 1,
+            "subject": "R-20"
+          }
+        ]
+      },
+      "expected": {
+        "waiting": [
+          [
+            "a",
+            1
+          ],
+          [
+            "b",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "0007-93",
+      "of": 18,
+      "kind": "operations",
+      "name": "taken back",
+      "input": {
+        "events": [
+          {
+            "move": "propose",
+            "operation_id": "a",
+            "revision": 1,
+            "subject": "R-20"
+          },
+          {
+            "move": "withdraw",
+            "operation_id": "a"
+          }
+        ]
+      },
+      "expected": {
+        "waiting": []
+      }
+    },
+    {
+      "id": "0007-94",
+      "of": 18,
+      "kind": "operations",
+      "name": "taken back before it arrives",
+      "input": {
+        "events": [
+          {
+            "move": "withdraw",
+            "operation_id": "a"
+          },
+          {
+            "move": "propose",
+            "operation_id": "a",
+            "revision": 1,
+            "subject": "R-20"
+          }
+        ]
+      },
+      "expected": {
+        "waiting": []
+      }
+    },
+    {
+      "id": "0007-95",
+      "of": 18,
+      "kind": "operations",
+      "name": "taken back, and a later revision",
+      "input": {
+        "events": [
+          {
+            "move": "propose",
+            "operation_id": "a",
+            "revision": 1,
+            "subject": "R-20"
+          },
+          {
+            "move": "withdraw",
+            "operation_id": "a"
+          },
+          {
+            "move": "propose",
+            "operation_id": "a",
+            "revision": 2,
+            "subject": "R-20"
+          }
+        ]
+      },
+      "expected": {
+        "waiting": []
+      }
+    },
+    {
+      "id": "0007-96",
+      "of": "6",
+      "kind": "operations",
+      "name": "refused, and a later revision",
+      "input": {
+        "events": [
+          {
+            "move": "propose",
+            "operation_id": "a",
+            "revision": 1,
+            "subject": "R-20"
+          },
+          {
+            "owner": "refused",
+            "operation_id": "a"
+          },
+          {
+            "move": "propose",
+            "operation_id": "a",
+            "revision": 2,
+            "subject": "R-20"
+          }
+        ]
+      },
+      "expected": {
+        "waiting": []
+      }
+    },
+    {
+      "id": "0007-97",
+      "of": "6",
+      "kind": "operations",
+      "name": "approved, and a later revision",
+      "input": {
+        "events": [
+          {
+            "move": "propose",
+            "operation_id": "a",
+            "revision": 1,
+            "subject": "R-20"
+          },
+          {
+            "owner": "approved",
+            "operation_id": "a"
+          },
+          {
+            "move": "propose",
+            "operation_id": "a",
+            "revision": 2,
+            "subject": "R-20"
+          }
+        ]
+      },
+      "expected": {
+        "waiting": []
+      }
+    },
+    {
+      "id": "0007-98",
+      "of": 12,
+      "kind": "operations",
+      "name": "four at once: three wait",
+      "input": {
+        "events": [
+          {
+            "move": "propose",
+            "operation_id": "a",
+            "revision": 1,
+            "subject": "s1"
+          },
+          {
+            "move": "propose",
+            "operation_id": "b",
+            "revision": 1,
+            "subject": "s2"
+          },
+          {
+            "move": "propose",
+            "operation_id": "c",
+            "revision": 1,
+            "subject": "s3"
+          },
+          {
+            "move": "propose",
+            "operation_id": "d",
+            "revision": 1,
+            "subject": "s4"
+          }
+        ]
+      },
+      "expected": {
+        "waiting": [
+          [
+            "a",
+            1
+          ],
+          [
+            "b",
+            1
+          ],
+          [
+            "c",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "0007-99",
+      "of": "9",
+      "kind": "operations",
+      "name": "two questions at once: one waits",
+      "input": {
+        "events": [
+          {
+            "move": "ask",
+            "operation_id": "a",
+            "revision": 1,
+            "subject": "s1"
+          },
+          {
+            "move": "ask",
+            "operation_id": "b",
+            "revision": 1,
+            "subject": "s2"
+          }
+        ]
+      },
+      "expected": {
+        "waiting": [
+          [
+            "a",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "0007-100",
+      "of": 20,
+      "kind": "lent",
+      "name": "the datum that was asked for",
+      "input": {
+        "asked": {
+          "operation_id": "r20-arrival",
+          "revision": 1,
+          "datum": {
+            "name": "arrival_time",
+            "label": "The time you will arrive",
+            "type": "time",
+            "less": {
+              "label": "Only whether you will be on time",
+              "type": "choice",
+              "choices": [
+                "On time",
+                "Later"
+              ]
+            }
+          },
+          "keep_until": "2027-01-15T23:00:00Z"
+        },
+        "now": 1798200000,
+        "agent_lent_datum": {
+          "operation_id": "r20-arrival",
+          "revision": 1,
+          "datum": "arrival_time",
+          "form": "full",
+          "value": "20:30",
+          "keep_until": "2027-01-15T23:00:00Z"
+        }
+      },
+      "expected": {
+        "kept": true,
+        "delete_at": "2027-01-15T23:00:00Z"
+      }
+    },
+    {
+      "id": "0007-101",
+      "of": 21,
+      "kind": "lent",
+      "name": "less of it",
+      "input": {
+        "asked": {
+          "operation_id": "r20-arrival",
+          "revision": 1,
+          "datum": {
+            "name": "arrival_time",
+            "label": "The time you will arrive",
+            "type": "time",
+            "less": {
+              "label": "Only whether you will be on time",
+              "type": "choice",
+              "choices": [
+                "On time",
+                "Later"
+              ]
+            }
+          },
+          "keep_until": "2027-01-15T23:00:00Z"
+        },
+        "now": 1798200000,
+        "agent_lent_datum": {
+          "operation_id": "r20-arrival",
+          "revision": 1,
+          "datum": "arrival_time",
+          "form": "less",
+          "value": "On time",
+          "keep_until": "2027-01-15T23:00:00Z"
+        }
+      },
+      "expected": {
+        "kept": true,
+        "delete_at": "2027-01-15T23:00:00Z"
+      }
+    },
+    {
+      "id": "0007-102",
+      "of": 20,
+      "kind": "lent",
+      "name": "for a shorter time",
+      "input": {
+        "asked": {
+          "operation_id": "r20-arrival",
+          "revision": 1,
+          "datum": {
+            "name": "arrival_time",
+            "label": "The time you will arrive",
+            "type": "time",
+            "less": {
+              "label": "Only whether you will be on time",
+              "type": "choice",
+              "choices": [
+                "On time",
+                "Later"
+              ]
+            }
+          },
+          "keep_until": "2027-01-15T23:00:00Z"
+        },
+        "now": 1798200000,
+        "agent_lent_datum": {
+          "operation_id": "r20-arrival",
+          "revision": 1,
+          "datum": "arrival_time",
+          "form": "full",
+          "value": "20:30",
+          "keep_until": "2027-01-10T00:00:00Z"
+        }
+      },
+      "expected": {
+        "kept": true,
+        "delete_at": "2027-01-10T00:00:00Z"
+      }
+    },
+    {
+      "id": "0007-103",
+      "of": "7",
+      "kind": "lent",
+      "name": "for longer than was asked: the site keeps to what it asked",
+      "input": {
+        "asked": {
+          "operation_id": "r20-arrival",
+          "revision": 1,
+          "datum": {
+            "name": "arrival_time",
+            "label": "The time you will arrive",
+            "type": "time",
+            "less": {
+              "label": "Only whether you will be on time",
+              "type": "choice",
+              "choices": [
+                "On time",
+                "Later"
+              ]
+            }
+          },
+          "keep_until": "2027-01-15T23:00:00Z"
+        },
+        "now": 1798200000,
+        "agent_lent_datum": {
+          "operation_id": "r20-arrival",
+          "revision": 1,
+          "datum": "arrival_time",
+          "form": "full",
+          "value": "20:30",
+          "keep_until": "2027-01-20T00:00:00Z"
+        }
+      },
+      "expected": {
+        "kept": true,
+        "delete_at": "2027-01-15T23:00:00Z"
+      }
+    },
+    {
+      "id": "0007-104",
+      "of": 20,
+      "kind": "lent",
+      "name": "for another question",
+      "input": {
+        "asked": {
+          "operation_id": "r20-arrival",
+          "revision": 1,
+          "datum": {
+            "name": "arrival_time",
+            "label": "The time you will arrive",
+            "type": "time",
+            "less": {
+              "label": "Only whether you will be on time",
+              "type": "choice",
+              "choices": [
+                "On time",
+                "Later"
+              ]
+            }
+          },
+          "keep_until": "2027-01-15T23:00:00Z"
+        },
+        "now": 1798200000,
+        "agent_lent_datum": {
+          "operation_id": "other",
+          "revision": 1,
+          "datum": "arrival_time",
+          "form": "full",
+          "value": "20:30",
+          "keep_until": "2027-01-15T23:00:00Z"
+        }
+      },
+      "expected": {
+        "kept": false,
+        "delete_at": null
+      }
+    },
+    {
+      "id": "0007-105",
+      "of": 20,
+      "kind": "lent",
+      "name": "for another revision",
+      "input": {
+        "asked": {
+          "operation_id": "r20-arrival",
+          "revision": 1,
+          "datum": {
+            "name": "arrival_time",
+            "label": "The time you will arrive",
+            "type": "time",
+            "less": {
+              "label": "Only whether you will be on time",
+              "type": "choice",
+              "choices": [
+                "On time",
+                "Later"
+              ]
+            }
+          },
+          "keep_until": "2027-01-15T23:00:00Z"
+        },
+        "now": 1798200000,
+        "agent_lent_datum": {
+          "operation_id": "r20-arrival",
+          "revision": 2,
+          "datum": "arrival_time",
+          "form": "full",
+          "value": "20:30",
+          "keep_until": "2027-01-15T23:00:00Z"
+        }
+      },
+      "expected": {
+        "kept": false,
+        "delete_at": null
+      }
+    },
+    {
+      "id": "0007-106",
+      "of": 20,
+      "kind": "lent",
+      "name": "another datum",
+      "input": {
+        "asked": {
+          "operation_id": "r20-arrival",
+          "revision": 1,
+          "datum": {
+            "name": "arrival_time",
+            "label": "The time you will arrive",
+            "type": "time",
+            "less": {
+              "label": "Only whether you will be on time",
+              "type": "choice",
+              "choices": [
+                "On time",
+                "Later"
+              ]
+            }
+          },
+          "keep_until": "2027-01-15T23:00:00Z"
+        },
+        "now": 1798200000,
+        "agent_lent_datum": {
+          "operation_id": "r20-arrival",
+          "revision": 1,
+          "datum": "phone",
+          "form": "full",
+          "value": "20:30",
+          "keep_until": "2027-01-15T23:00:00Z"
+        }
+      },
+      "expected": {
+        "kept": false,
+        "delete_at": null
+      }
+    },
+    {
+      "id": "0007-107",
+      "of": 20,
+      "kind": "lent",
+      "name": "a form that nobody knows",
+      "input": {
+        "asked": {
+          "operation_id": "r20-arrival",
+          "revision": 1,
+          "datum": {
+            "name": "arrival_time",
+            "label": "The time you will arrive",
+            "type": "time",
+            "less": {
+              "label": "Only whether you will be on time",
+              "type": "choice",
+              "choices": [
+                "On time",
+                "Later"
+              ]
+            }
+          },
+          "keep_until": "2027-01-15T23:00:00Z"
+        },
+        "now": 1798200000,
+        "agent_lent_datum": {
+          "operation_id": "r20-arrival",
+          "revision": 1,
+          "datum": "arrival_time",
+          "form": "more",
+          "value": "20:30",
+          "keep_until": "2027-01-15T23:00:00Z"
+        }
+      },
+      "expected": {
+        "kept": false,
+        "delete_at": null
+      }
+    },
+    {
+      "id": "0007-108",
+      "of": 20,
+      "kind": "lent",
+      "name": "a value that is not of its type",
+      "input": {
+        "asked": {
+          "operation_id": "r20-arrival",
+          "revision": 1,
+          "datum": {
+            "name": "arrival_time",
+            "label": "The time you will arrive",
+            "type": "time",
+            "less": {
+              "label": "Only whether you will be on time",
+              "type": "choice",
+              "choices": [
+                "On time",
+                "Later"
+              ]
+            }
+          },
+          "keep_until": "2027-01-15T23:00:00Z"
+        },
+        "now": 1798200000,
+        "agent_lent_datum": {
+          "operation_id": "r20-arrival",
+          "revision": 1,
+          "datum": "arrival_time",
+          "form": "full",
+          "value": "half past eight",
+          "keep_until": "2027-01-15T23:00:00Z"
+        }
+      },
+      "expected": {
+        "kept": false,
+        "delete_at": null
+      }
+    },
+    {
+      "id": "0007-109",
+      "of": 20,
+      "kind": "lent",
+      "name": "the value of the other form",
+      "input": {
+        "asked": {
+          "operation_id": "r20-arrival",
+          "revision": 1,
+          "datum": {
+            "name": "arrival_time",
+            "label": "The time you will arrive",
+            "type": "time",
+            "less": {
+              "label": "Only whether you will be on time",
+              "type": "choice",
+              "choices": [
+                "On time",
+                "Later"
+              ]
+            }
+          },
+          "keep_until": "2027-01-15T23:00:00Z"
+        },
+        "now": 1798200000,
+        "agent_lent_datum": {
+          "operation_id": "r20-arrival",
+          "revision": 1,
+          "datum": "arrival_time",
+          "form": "less",
+          "value": "20:30",
+          "keep_until": "2027-01-15T23:00:00Z"
+        }
+      },
+      "expected": {
+        "kept": false,
+        "delete_at": null
+      }
+    },
+    {
+      "id": "0007-110",
+      "of": 20,
+      "kind": "lent",
+      "name": "already over",
+      "input": {
+        "asked": {
+          "operation_id": "r20-arrival",
+          "revision": 1,
+          "datum": {
+            "name": "arrival_time",
+            "label": "The time you will arrive",
+            "type": "time",
+            "less": {
+              "label": "Only whether you will be on time",
+              "type": "choice",
+              "choices": [
+                "On time",
+                "Later"
+              ]
+            }
+          },
+          "keep_until": "2027-01-15T23:00:00Z"
+        },
+        "now": 1798200000,
+        "agent_lent_datum": {
+          "operation_id": "r20-arrival",
+          "revision": 1,
+          "datum": "arrival_time",
+          "form": "full",
+          "value": "20:30",
+          "keep_until": "2020-01-01T00:00:00Z"
+        }
+      },
+      "expected": {
+        "kept": false,
+        "delete_at": null
+      }
+    },
+    {
+      "id": "0007-111",
+      "of": 29,
+      "kind": "move",
+      "name": "one option, at a provider that says that it takes one",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "single_option": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "received"
+      }
+    },
+    {
+      "id": "0007-112",
+      "of": 31,
+      "kind": "move",
+      "name": "two options, at a provider that does not take one",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "single_option": false,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "received"
+      }
+    },
+    {
+      "id": "0007-113",
+      "of": 6,
+      "kind": "move",
+      "name": "no option, also where one is taken",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "single_option": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-114",
+      "of": 6,
+      "kind": "move",
+      "name": "four options, also where one is taken",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "single_option": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-14T20:30\"}},{\"option_id\":\"fri\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-15T20:30\"}},{\"option_id\":\"sat\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-16T20:30\"}},{\"option_id\":\"sun\",\"tool\":\"move_booking\",\"arguments\":{\"booking_id\":\"R-20\",\"slot\":\"2027-01-17T20:30\"}}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    },
+    {
+      "id": "0007-115",
+      "of": 6,
+      "kind": "move",
+      "name": "one option without arguments",
+      "input": {
+        "version": "0.2",
+        "agent_act": true,
+        "single_option": true,
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"SendMessage\",\"params\":{\"message\":{\"messageId\":\"0f8c2a5e-6d1b-4a53-9d0e-3c2f7a1b9e44\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"Two other tables became free for your booking R-20.\"}],\"metadata\":{\"agent_move\":{\"move\":\"propose\",\"category\":\"slot_released\",\"operation_id\":\"r20-free-1\",\"revision\":1,\"subject\":\"R-20\",\"summary\":\"Two other tables became free for your booking R-20.\",\"expires_at\":\"2027-01-10T18:00:00Z\",\"if_ignored\":\"nothing_changes\",\"options\":[{\"option_id\":\"thu\",\"tool\":\"move_booking\"}]}}},\"configuration\":{\"returnImmediately\":true}}}"
+      },
+      "expected": {
+        "answer": "-32602"
+      }
+    }
+  ]
+}

@@ -477,9 +477,9 @@ href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0006-owner-
 <tr class="odd">
 <td><code translate="no">playbook</code></td>
 <td>A site may start a few known moves: inform, ask for one datum,
-propose 2 or 3 of its actions, withdraw. The owner turns each one on for
-each site with the passkey, and approves each action and each datum.
-From 0.1.0-preview.5</td>
+propose one of its actions (yes or no) or a choice of 2 or 3, withdraw.
+The owner turns each one on for each site with the passkey, and approves
+each action and each datum. From 0.1.0-preview.5</td>
 <td><a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md">0007</a></td>
 </tr>
@@ -1053,9 +1053,15 @@ is.</li>
 <li><strong>Nothing strange is fetched.</strong> Only https and public
 addresses, no redirects, with limits of size and time.</li>
 <li><strong>Tools that cannot be checked in full are dropped</strong>,
-and so are calls whose arguments nobody declared. A tool may have a
-title of 300 characters, a description of 8 KB, schemas of 16 KB each
-and 2 KB of annotations; the tools of one connection, 1 MB.</li>
+and so are calls whose arguments nobody declared. The kit takes every
+schema of the common set of 0.2 (<a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md">proposal
+0013</a>, section 9). If you change <code translate="no">src/schema.mjs</code>, run the
+<code translate="no">schema</code> and <code translate="no">arguments</code> cases of <a
+href="https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/vectors/version-cases.json"><code translate="no">version-cases.json</code></a>
+over it. A tool may have a title of 300 characters, a description of 8
+KB, schemas of 16 KB each and 2 KB of annotations; the tools of one
+connection, 1 MB.</li>
 <li><strong>It does not start half configured</strong>, or with a store
 that forgets, unless you say that you are developing.</li>
 </ul>

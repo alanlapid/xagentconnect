@@ -1,0 +1,271 @@
+{
+ "$comment": "Test vectors for handle normalization, xAgentConnect v0.1 section 3.2. Apache-2.0. valid: normalizing input gives handle, and normalizing handle gives handle again. invalid: a site must reject input.",
+ "valid": [
+  {
+   "input": "alan@provider.example",
+   "handle": "alan@provider.example",
+   "host": "provider.example",
+   "resource": "acct:alan@provider.example"
+  },
+  {
+   "input": " @Alan@Provider.Example ",
+   "handle": "alan@provider.example",
+   "host": "provider.example",
+   "resource": "acct:alan@provider.example"
+  },
+  {
+   "input": "alan.provider.example",
+   "handle": "alan.provider.example",
+   "host": "alan.provider.example",
+   "resource": "https://alan.provider.example"
+  },
+  {
+   "input": "@ALAN.provider.example",
+   "handle": "alan.provider.example",
+   "host": "alan.provider.example",
+   "resource": "https://alan.provider.example"
+  },
+  {
+   "input": "a.b-c_d@provider.example",
+   "handle": "a.b-c_d@provider.example",
+   "host": "provider.example",
+   "resource": "acct:a.b-c_d@provider.example"
+  },
+  {
+   "input": "..@provider.example",
+   "handle": "..@provider.example",
+   "host": "provider.example",
+   "resource": "acct:..@provider.example"
+  },
+  {
+   "input": "alan@b\u00fccher.example",
+   "handle": "alan@xn--bcher-kva.example",
+   "host": "xn--bcher-kva.example",
+   "resource": "acct:alan@xn--bcher-kva.example"
+  },
+  {
+   "input": "alan@B\u00dcCHER.example",
+   "handle": "alan@xn--bcher-kva.example",
+   "host": "xn--bcher-kva.example",
+   "resource": "acct:alan@xn--bcher-kva.example"
+  },
+  {
+   "input": "stra\u00dfe.example",
+   "handle": "xn--strae-oqa.example",
+   "host": "xn--strae-oqa.example",
+   "resource": "https://xn--strae-oqa.example"
+  },
+  {
+   "input": "alan@xn--bcher-kva.example",
+   "handle": "alan@xn--bcher-kva.example",
+   "host": "xn--bcher-kva.example",
+   "resource": "acct:alan@xn--bcher-kva.example"
+  },
+  {
+   "input": "\u24d0lan.provider.example",
+   "handle": "alan.provider.example",
+   "host": "alan.provider.example",
+   "resource": "https://alan.provider.example"
+  },
+  {
+   "input": "alan\u3002provider.example",
+   "handle": "alan.provider.example",
+   "host": "alan.provider.example",
+   "resource": "https://alan.provider.example"
+  },
+  {
+   "input": "soft\u00adhyphen.example",
+   "handle": "softhyphen.example",
+   "host": "softhyphen.example",
+   "resource": "https://softhyphen.example"
+  },
+  {
+   "input": "r3---sn.provider.example",
+   "handle": "r3---sn.provider.example",
+   "host": "r3---sn.provider.example",
+   "resource": "https://r3---sn.provider.example"
+  },
+  {
+   "input": "1.provider.example",
+   "handle": "1.provider.example",
+   "host": "1.provider.example",
+   "resource": "https://1.provider.example"
+  },
+  {
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.provider.example",
+   "handle": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.provider.example",
+   "host": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.provider.example",
+   "resource": "https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.provider.example"
+  },
+  {
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@provider.example",
+   "handle": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@provider.example",
+   "host": "provider.example",
+   "resource": "acct:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@provider.example"
+  },
+  {
+   "input": "alan@provider.xn--p1ai",
+   "handle": "alan@provider.xn--p1ai",
+   "host": "provider.xn--p1ai",
+   "resource": "acct:alan@provider.xn--p1ai"
+  }
+ ],
+ "invalid": [
+  {
+   "input": "",
+   "why": "empty"
+  },
+  {
+   "input": "@",
+   "why": "empty"
+  },
+  {
+   "input": "alan",
+   "why": "single label"
+  },
+  {
+   "input": "localhost",
+   "why": "single label"
+  },
+  {
+   "input": "alan@localhost",
+   "why": "single-label host"
+  },
+  {
+   "input": "https://alan.provider.example",
+   "why": "scheme"
+  },
+  {
+   "input": "acct:alan@provider.example",
+   "why": "scheme"
+  },
+  {
+   "input": "provider.example:443",
+   "why": "port"
+  },
+  {
+   "input": "provider.example/alan",
+   "why": "path"
+  },
+  {
+   "input": "provider.example?x=1",
+   "why": "query"
+  },
+  {
+   "input": "provider.example#x",
+   "why": "fragment"
+  },
+  {
+   "input": "provider.example\\x",
+   "why": "backslash"
+  },
+  {
+   "input": "alan%40provider.example",
+   "why": "percent sign"
+  },
+  {
+   "input": "a@b@provider.example",
+   "why": "two @"
+  },
+  {
+   "input": "@@provider.example",
+   "why": "two leading @"
+  },
+  {
+   "input": "@provider.example@",
+   "why": "empty host"
+  },
+  {
+   "input": "alan+shop@provider.example",
+   "why": "local part"
+  },
+  {
+   "input": "jos\u00e9@provider.example",
+   "why": "local part is ASCII"
+  },
+  {
+   "input": "\u212aim@provider.example",
+   "why": "only A to Z are lower-cased in the local part"
+  },
+  {
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@provider.example",
+   "why": "local part over 64"
+  },
+  {
+   "input": "al an@provider.example",
+   "why": "inner white space"
+  },
+  {
+   "input": "provider.example.",
+   "why": "trailing dot"
+  },
+  {
+   "input": "alan@provider.example\u3002",
+   "why": "trailing dot after mapping"
+  },
+  {
+   "input": "a..example",
+   "why": "empty label"
+  },
+  {
+   "input": "127.0.0.1",
+   "why": "IPv4"
+  },
+  {
+   "input": "alan@127.0.0.1",
+   "why": "IPv4"
+  },
+  {
+   "input": "0x7f.1",
+   "why": "IPv4 in hexadecimal"
+  },
+  {
+   "input": "127.0x1",
+   "why": "IPv4 in hexadecimal"
+  },
+  {
+   "input": "\uff11.2.3.4",
+   "why": "IPv4 after mapping"
+  },
+  {
+   "input": "[::1]",
+   "why": "IPv6"
+  },
+  {
+   "input": "foo.123",
+   "why": "last label is a number"
+  },
+  {
+   "input": "foo.123a",
+   "why": "last label starts with a digit"
+  },
+  {
+   "input": "a_b.provider.example",
+   "why": "underscore in a domain (UseSTD3ASCIIRules)"
+  },
+  {
+   "input": "a*b.provider.example",
+   "why": "not a letter, digit or hyphen"
+  },
+  {
+   "input": "a'b!.provider.example",
+   "why": "not a letter, digit or hyphen"
+  },
+  {
+   "input": "-a.provider.example",
+   "why": "label starts with a hyphen"
+  },
+  {
+   "input": "a-.provider.example",
+   "why": "label ends with a hyphen"
+  },
+  {
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.provider.example",
+   "why": "label over 63"
+  },
+  {
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaa.example",
+   "why": "domain over 253"
+  }
+ ]
+}

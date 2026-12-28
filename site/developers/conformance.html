@@ -407,7 +407,7 @@ run it:</p>
 <pre translate="no" tabindex="0" role="region" aria-label="Example: The report (2)"><code translate="no">{
   &quot;report&quot;: &quot;xagentconnect-conformance&quot;,
   &quot;reportVersion&quot;: 1,
-  &quot;tool&quot;: { &quot;name&quot;: &quot;xac-check&quot;, &quot;version&quot;: &quot;0.13.0&quot; },
+  &quot;tool&quot;: { &quot;name&quot;: &quot;xac-check&quot;, &quot;version&quot;: &quot;0.14.0&quot; },
   &quot;specification&quot;: &quot;0.1&quot;,
   &quot;kind&quot;: &quot;provider&quot;,
   &quot;target&quot;: &quot;you@your-provider.example&quot;,
@@ -440,8 +440,19 @@ report says nothing about the public service.</li>
 answering <code translate="no">429</code>).</li>
 <li>Checks <code translate="no">0007/…</code> run only for a site that names a playbook
 (a draft for v0.2). They look at the shape of the document, not at every
-rule of the proposal. The two <code translate="no">0007/…</code> checks of a provider
-run only with <code translate="no">--profile-version 0.2</code>.</li>
+rule of the proposal. The three <code translate="no">0007/…</code> checks of a provider
+run only with <code translate="no">--profile-version 0.2</code>. One of them sends a
+proposal with a single option: a provider that lists
+<code translate="no">agent_playbook_single_option_supported</code> has to take it, and
+any other has to answer <code translate="no">-32602</code>.</li>
+<li>The check <code translate="no">0013/every-tool-is-in-the-common-set…</code> is a
+warning. It says which action of a site some provider may leave out
+without a word, and why (<a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md">proposal
+0013</a>, section 9, a draft). With <code translate="no">--profile-version 0.2</code>
+the action that the checker offers to your provider uses
+<code translate="no">pattern</code>, <code translate="no">$ref</code> and <code translate="no">$defs</code>, which
+every provider of 0.2 takes.</li>
 <li>Checks <code translate="no">0010/…</code> run only for a site that names a rules
 file (a draft for v0.2). They read the file, its earlier versions and
 whether the page of appeals answers without a connection. No hold is

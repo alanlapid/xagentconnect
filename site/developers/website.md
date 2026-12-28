@@ -110,7 +110,7 @@ Mcp-Name: cancel_order
 
 With [proposal 0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md), an optional extension in draft for v0.2, your site can write first in a form the person answers with one decision. It is not part of v0.1. Today twoyoo, in beta, reads it, and so does the provider starter kit when its option is on. It works on connections made under 0.2.
 
-**Publish a playbook.** What your site may start, in public: news, one question, or 2 or 3 of your own actions. Name it in `agent_playbook_url` in your client metadata.
+**Publish a playbook.** What your site may start, in public: news, one question, or one to three of your own actions. Name it in `agent_playbook_url` in your client metadata.
 
 **The person turns it on.** Everything starts off. They turn on each part, for your site, at their provider.
 

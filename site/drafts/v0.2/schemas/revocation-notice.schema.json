@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Revocation notice, decoded",
+  "$comment": "Proposal 0003, section 5. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "type": "object",
+  "required": [
+    "header",
+    "claims"
+  ],
+  "properties": {
+    "header": {
+      "type": "object",
+      "required": [
+        "typ",
+        "alg",
+        "kid"
+      ],
+      "properties": {
+        "typ": {
+          "const": "secevent+jwt"
+        },
+        "alg": {
+          "const": "ES256"
+        },
+        "kid": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "claims": {
+      "type": "object",
+      "required": [
+        "iss",
+        "aud",
+        "sub",
+        "iat",
+        "jti",
+        "events"
+      ],
+      "properties": {
+        "iss": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "aud": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "sub": {
+          "type": "string",
+          "minLength": 1
+        },
+        "iat": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "jti": {
+          "type": "string",
+          "minLength": 1
+        },
+        "events": {
+          "type": "object",
+          "required": [
+            "urn:agent-handle:event:connection-revoked"
+          ],
+          "properties": {
+            "urn:agent-handle:event:connection-revoked": {
+              "type": "object",
+              "required": [
+                "connection",
+                "revocation_id",
+                "revoked_at",
+                "approvals"
+              ],
+              "properties": {
+                "connection": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "revocation_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "revoked_at": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "approvals": {
+                  "type": "array",
+                  "maxItems": 50,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

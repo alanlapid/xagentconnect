@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Proposal 0009, section 4. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "title": "The doorbell: a Security Event Token that says that one Task has something new to read",
+  "type": "object",
+  "required": ["header", "claims"],
+  "properties": {
+    "header": { "type": "object", "required": ["typ", "alg", "kid"], "properties": { "typ": { "const": "secevent+jwt" }, "alg": { "const": "ES256" }, "kid": { "type": "string", "minLength": 1 } } },
+    "claims": {
+      "type": "object",
+      "required": ["iss", "aud", "sub", "iat", "jti", "events"],
+      "properties": {
+        "iss": { "type": "string", "pattern": "^https://" },
+        "aud": { "type": "string", "pattern": "^https://" },
+        "sub": { "type": "string", "minLength": 1 },
+        "iat": { "type": "integer" },
+        "jti": { "type": "string", "minLength": 1 },
+        "events": {
+          "type": "object",
+          "required": ["urn:agent-handle:event:task-updated"],
+          "properties": { "urn:agent-handle:event:task-updated": { "type": "object", "required": ["task"], "properties": { "task": { "type": "string", "minLength": 1, "maxLength": 200 } } } }
+        }
+      }
+    }
+  }
+}

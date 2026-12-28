@@ -10,7 +10,7 @@ This file is made by `node spec/candidate.mjs` from v0.1, the proposals, `spec/c
 
 ## What 0.2 is
 
-**v0.1, every rule of it, plus optional modules, and one rule about addresses for whoever announces 0.2** (0013.6). A connection of 0.2 in which no module is used behaves as one of v0.1.
+**v0.1, every rule of it, plus optional modules, and two rules for whoever announces 0.2: one about addresses** (0013.6) **and one about the schemas of actions** (0013.9). A connection of 0.2 in which neither side has a module on behaves as one of v0.1.
 
 - **Part 1** is v0.1, byte for byte. Nothing in it is changed.
 - **Part 2** has the modules. Each one is the normative part of a proposal, word for word, with its sections numbered after it: `0009.4` is section 4 of proposal 0009. What a proposal says about its reasons, its alternatives and its open questions is left out and stays in the proposal.
@@ -18,7 +18,7 @@ This file is made by `node spec/candidate.mjs` from v0.1, the proposals, `spec/c
 
 **How to read the numbers.** "v0.1, 7.2" is section 7.2 of Part 1. In a module, a number alone is a section of that module: in module 0009, "section 5" is `0009.5`. Module 0001 is the exception, as its proposal says: there a number alone is a section of Part 1. "Proposal 0009" and "0009, section 3" name the module of that number, if it is in the list below.
 
-**What prevails.** Capitalised key words of a module apply only to whoever adopts that module (0013.6 applies to whoever announces 0.2). Where Part 3 and Part 1 differ, Part 1 prevails. Where a module and Part 1 differ, Part 1 prevails, except for the rule that the module relaxes, on a connection made under 0.2, as the next two tables say.
+**What prevails.** Capitalised key words of a module apply only to whoever adopts that module (0013.6 and 0013.9 apply to whoever announces 0.2). Where Part 3 and Part 1 differ, Part 1 prevails. Where a module and Part 1 differ, Part 1 prevails, except for the rule that the module relaxes, on a connection made under 0.2, as the next two tables say.
 
 **Unknown members.** The rule of v0.1, 2.1, to ignore them, stays for everything that v0.1 defines. An object that a module defines as closed follows its module: there a member that the module does not name makes it one that is refused or does not verify. Such are, among others, the notice of a hold, a decision and the file of a case (0010).
 
@@ -26,7 +26,7 @@ This file is made by `node spec/candidate.mjs` from v0.1, the proposals, `spec/c
 
 | Module | What it adds | Needs a connection of 0.2? |
 |---|---|---|
-| [0013](#module-0013) | What 0.2 is, how it is announced, and that an address is given out once | it is 0.2 |
+| [0013](#module-0013) | What 0.2 is, how it is announced, that an address is given out once, and which schemas of actions every provider takes | it is 0.2 |
 | [0001](#module-0001) | The owner's passkey signs the call for the site | no |
 | [0002](#module-0002) | Standing permissions to reply | **yes** |
 | [0003](#module-0003) | The site acknowledges the end of a connection | no |
@@ -59,7 +59,7 @@ These add something and relax nothing, on any connection: the proof of an approv
 
 ## What a side builds
 
-Nothing is obligatory but v0.1. Whoever announces `0.2` also accepts 0013.3 (it goes on announcing `0.1`), 0013.4 (the ID token names the version, and the site compares it) and 0013.6 (an address is given out once). Then, for each module that it adopts, its sections, its schema and its cases.
+Nothing is obligatory but v0.1. Whoever announces `0.2` also accepts 0013.3 (it goes on announcing `0.1`), 0013.4 (the ID token names the version, and the site compares it), 0013.6 (an address is given out once) and 0013.9 (the schemas of actions that every provider takes). Then, for each module that it adopts, its sections, its schema and its cases.
 
 | Module | Schemas ([drafts/v0.2/schemas](../drafts/v0.2/schemas)) | Vectors ([drafts/v0.2/vectors](../drafts/v0.2/vectors/README.md)) |
 |---|---|---|
@@ -103,7 +103,7 @@ Beside those of v0.1, section 13. All are unregistered.
 | `agent_retired_keys_url` | client metadata (0004) and provider metadata (0010) | 0004, 0010 |
 | `com.xagentconnect/receipt-request`, `com.xagentconnect/receipt`, `agent-receipt+jwt` | `_meta` of `tools/call` and of its result, and type of a token | 0004 |
 | `agent-proposal-request+jwt` | type of a token, between an agent and its provider | 0005 |
-| `agent_playbook_versions_supported` | provider metadata | 0007 |
+| `agent_playbook_versions_supported`, `agent_playbook_single_option_supported` | provider metadata | 0007 |
 | `agent_playbook_url` | client metadata | 0007 |
 | `agent_move`, `agent_move_state`, `agent_lent_datum` | metadata of a message, a Task and an Artifact | 0007 |
 | `agent_bell_supported` | provider metadata | 0009 |
@@ -951,7 +951,7 @@ The site MUST NOT ask for the passkey itself, imitate a provider's page or draw 
 
 ### 0013.1 In one sentence
 
-**Version 0.2 is v0.1, every rule of it, plus optional modules, and one rule about addresses (section 6).** Each module is one proposal. A connection made under 0.2 in which no module is used behaves as one of v0.1.
+**Version 0.2 is v0.1, every rule of it, plus optional modules, and two rules: about addresses (section 6) and about the schemas of actions (section 9).** Each module is one proposal. A connection made under 0.2 in which neither side has a module on behaves as one of v0.1. One thing depends on the provider alone: if it has 0011, another content under a used `messageId` is refused, also from a site that lists nothing (0011, section 5).
 
 The number exists for one reason: some modules allow what v0.1 forbids. A side that agreed to v0.1 has not agreed to that. So those modules work only on a connection that both sides made under 0.2 (v0.1, 2.1).
 
@@ -970,7 +970,7 @@ The number exists for one reason: some modules allow what v0.1 forbids. A side t
 | [0011](#module-0011) | The site signs its messages | For a duty to sign, yes | 7.1: a well-formed message is accepted; and a repeated `messageId` is the same message: another content under it is refused, with a proof or without one (0011, section 5) |
 | [0012](#module-0012) | A public file that leads to the button | No | none |
 
-- **0.2 alone obliges to no module.** Speaking it is not a promise of any. It brings one rule for everybody: an address is given out once (section 6).
+- **0.2 alone obliges to no module.** Speaking it is not a promise of any. It brings two rules: an address is given out once (section 6), and a common set of schemas for actions (section 9).
 - **Each module is agreed by its own members**, on both sides: what the proposal says about the client metadata and the provider metadata. The version says that a module *may* work. The members say that it *does*. Both are needed, with one exception: the rule of 0011 on a repeated `messageId` holds for every message on 0.2.
 - A module that relaxes a rule MUST NOT work on a connection of 0.1, or of a version that the implementation does not know. An implementation asks "may this module work under this version?" for each module, and not "is this the newest version?".
 - A module that relaxes no rule works under 0.1 and 0.2 alike.
@@ -978,6 +978,7 @@ The number exists for one reason: some modules allow what v0.1 forbids. A side t
 ### 0013.3 Announcing it
 
 - A side SHOULD announce `0.2` only when a module that needs it is on. The announcement costs something: once both sides announce it, every new connection is made under it, and a draft can still change.
+- **0011 alone.** Its duty to sign and its rule on a repeated `messageId` hold only under 0.2, so a side whose only such module is 0011 MAY announce `0.2` for it, and need not: under `0.1` its proofs are still checked and kept. The starter kits announce it only for another module.
 - A side that announces `0.2` MUST go on announcing `0.1`.
 - The highest version in common is used (v0.1, 2.1), and it belongs to the connection. Turning a module on later does not change the connections that exist: **the person has to connect that site again.**
 - When the text of 0.2 is final and differs from what a side implemented, that side MUST ask for the connections made under the draft to be made again, or go on treating them as the draft it knows.
@@ -1039,7 +1040,57 @@ A site or a contact cannot find out from outside that a provider broke this rule
 | 7 | A person's own domain with a new holder | nothing until control is proved again; then another `sub`, and no message, proposal or permission of the one before |
 | 8 | A site account connects an address that it knew with another `sub`; another account of that site does | the first is told, the second is not; nothing passes to either |
 
+| 9 | An action whose schema uses only the common set of section 9 | offered, and its arguments checked against all of it |
+| 10 | An action with a keyword or a pattern outside it, beside a good one | applied in full, or that action dropped; the good one stays |
+| 11 | A site about to offer a schema outside the set | its own tools say so, because no provider will |
+
 All of them run in `npm test`, between the two starter kits, both by the same author. Cases 6 and 7 are of the provider starter kit alone, and case 8 of the website starter kit. The checker looks at case 3 with `--profile-version 0.2`, and at case 6 with `--retired-handle`, for an address that you name.
+
+### 0013.9 The schema of an action
+
+A site describes the arguments of each action with a JSON Schema (v0.1, 8.1), and the provider rejects arguments that do not fit (v0.1, 8.2, rule 6). v0.1 names no keywords. So a provider written from the text left out every action of a shop that uses `pattern`, and both sides were right. This section names what every provider takes.
+
+**It binds a provider that announces `0.2`.** It SHOULD do the same on its connections of `0.1`: nothing here contradicts v0.1.
+
+**The dialect** is [JSON Schema 2020-12](https://json-schema.org/draft/2020-12/json-schema-core), as in MCP. A schema without `$schema` is of it. A provider MAY drop an action whose `$schema` names another.
+
+**The common set.** Within the limits of v0.1, 8.1, a provider MUST NOT drop an action because of its `inputSchema` if that uses only what is in this table, and MUST apply all of it:
+
+| For | Keywords |
+|---|---|
+| any value | `type` (one name or a list), `enum`, `const` |
+| an object | `properties`, `required`, `additionalProperties`, `minProperties`, `maxProperties` |
+| a list | `items` (one schema), `prefixItems`, `minItems`, `maxItems`, `uniqueItems` |
+| a text | `minLength`, `maxLength` (in Unicode code points), `pattern`, as below |
+| a number | `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf` |
+| combined | `allOf`, `anyOf`, `oneOf`, `not`, and `$ref` to a JSON Pointer inside the same schema (`#` or `#/...`), with `$defs` |
+| notes, which reject nothing | `$schema`, `$comment`, `title`, `description`, `default`, `examples`, `format`, `deprecated`, `readOnly`, `writeOnly`, `contentEncoding`, `contentMediaType` |
+
+- The schema itself has `"type": "object"`, as MCP asks. One inside it may also be `true` or `false`. With each `$ref` written out, at most 32 schemas are one inside another. No text in it has U+0000 or a lone surrogate.
+- `format` is only a note. A provider MAY show it, and a site MUST NOT count on anybody checking it: `pattern` is what gets checked.
+- For the rest of the action, a provider MUST NOT drop one because of a `title` of up to 300 characters, a `description` of up to 8 KB, `annotations` of up to 2 KB or an `outputSchema` of up to 16 KB and 16 levels, while all the actions of the list are within 1 MB.
+
+**Patterns.** A `pattern` is an ECMA-262 regular expression read by code points, as with the flag `u`, and it matches anywhere in the text unless `^` and `$` say otherwise. In the common set are:
+
+- literal characters, `.`, and classes `[...]` and `[^...]` with ranges;
+- `\d`, `\D`, `\w`, `\W`, `\s`, `\S`, `\n`, `\r`, `\t`, `\f`, `\v`, `\xHH`, `\uHHHH`, `\u{H...}`, a backslash before one of `^ $ \ . * + ? ( ) [ ] { } | /`, and `\-` inside a class. A character beyond U+FFFF is written as itself or as `\u{...}`, not as two `\u`;
+- `^` and `$`, without a quantifier;
+- `|`, and groups `(...)` and `(?:...)`, not empty and at most 5 deep;
+- `*`, `+`, `?`, `{n}`, `{n,}` and `{n,m}`, each also with a `?` after it, with counts of at most 4 digits;
+- a pattern of at most 1,000 characters and **400 elements**. An element is one character or class, one `^` or `$`, one alternative of a `|`, or one `*`, `+`, `?` or optional repeat, counted with every repeat written out: `^[a-z]{2,4}$` has 8, and `a+`, which is `aa*`, has 3. All the patterns of a list have at most 4,000 together.
+
+Not in it: look-ahead and look-behind, back references, named groups, `\b`, `\B`, `\p{...}`, `\c`, `\0` and flags. All of the set can run in time linear in the text (v0.1, 8.1). A site SHOULD give a `maxLength` beside each `pattern`: a provider may refuse arguments that take it too long to check.
+
+**What "undeclared" means** (v0.1, 8.2, rule 6). The provider refuses a member that no part of the schema names, also where JSON Schema alone would let it through:
+
+- A member of an object is **declared** if its name is in `properties` of the schema for that object, of what its `$ref` leads to, of a part of its `allOf`, or of a part of its `anyOf` or `oneOf` that the object fits. `not` declares nothing.
+- Without `additionalProperties`, or with `true`, an undeclared member is refused all the same. If `additionalProperties` is a schema, a member that fits it MAY be refused or taken: a site MUST NOT count on either, and SHOULD write `false`.
+- An element of a list is declared by `items` or by its place in `prefixItems`. A provider MAY refuse any other: a site SHOULD give `items` for every list.
+- If two parts of a schema describe the same nested object, a provider MAY ask each one to declare all its members, also one that only says `additionalProperties: true`. A site SHOULD describe it in one place.
+
+**Outside the set.** A provider MUST either apply a keyword or a pattern in full, or drop that action, and only that one. It MUST NOT offer an action whose schema it checks in part. A word that JSON Schema 2020-12 does not define MAY be ignored, or drop the action. What v0.1, 8.1 drops stays dropped: an external `$ref`, a cycle, `x-mcp-header`.
+
+**The site** SHOULD use only the common set. No provider tells it that an action was dropped, so it has to look at its own schemas before it offers them. The website starter kit does it at the start and says what is outside, and the checker warns.
 
 <a id="module-0001"></a>
 
@@ -1107,6 +1158,9 @@ A site that sets `required` MUST check provider support before authorization, an
 - **A key changes only through a new authorization** started in the owner's authenticated session at the site. There is deliberately no endorsement chain: one signed by the provider would let the provider replace the owner's key, which is the thing being defended against.
 - A site SHOULD treat a changed key on reconnection as a risk event: tell the account holder by a channel the provider does not control, and hold high-risk actions for a while.
 
+- **Connecting again.** The provider MAY give the same key to a new connection of the same owner and site, or make another: both are a new authorization. Credentials for several sites under one `rp_id` need a different user handle each, or the authenticator replaces one with the next.
+- **A site that begins to ask later.** A connection without a recorded key gets none until the person connects again. If the site's metadata now says `required`, the provider SHOULD NOT send a call that the site has to refuse: it tells the owner that this site has to be connected again.
+
 This is **trust on first use**. A lost passkey means reconnecting, and trusting the provider again.
 
 ### 0001.6 Wire format
@@ -1136,6 +1190,8 @@ UTF-8 JSON, at most 32 KB, with no duplicate object keys:
 ```
 
 `tool` is the **whole tool definition** the provider showed, so the signature covers what the tool claimed to do. `exp` is at most 900 s after `iat` (8.2 rule 4).
+
+**The call ends with its statement.** `iat` is set before the owner signs, so `exp` comes a little before the 15 minutes after the approval in which 8.5 lets a provider repeat. A provider MUST NOT send or repeat the call after `exp`: the site would refuse the expired proof, and the owner would read an unknown outcome as a refusal. It stops there, as 8.5 says for its own limit. It SHOULD set `exp` 900 s after `iat`, and make a new statement if the owner leaves the screen open for long.
 
 #### 0001.6.2 The signature
 
@@ -1633,7 +1689,7 @@ It answers `200` with `Content-Type: application/agent-revocation-ack+jwt`. The 
 
 It checks `typ`, the signature with a current key of the site (v0.1, 5), `iss`, `aud`, `sub`, `connection`, `revocation_id`, that `notice` is the `jti` it has just sent, an `iat` within 60 s, and the rules for `actions` and `status`. **Anything else counts as no answer**: another status code, `202`, an empty body, a bad signature, an answer to an earlier notice.
 
-It repeats the notice after no answer or `received`, first after at least 1 second, then doubling each wait up to one hour and honouring a longer `Retry-After`, and stops at a final answer or 24 hours after the end.
+It repeats the notice after no answer or `received`, first after at least 1 second, then doubling each wait up to one hour and honouring a longer `Retry-After`, and stops at a final answer or 24 hours after the end. If the site's metadata cannot be read when the connection ends, the provider does not take that for a site without an address: it looks again at the same pace, within the same 24 hours.
 
 **What the owner sees.** For each ended connection, for at least 30 days: when it ended and one of these.
 
@@ -2038,7 +2094,7 @@ The provider starter kit has a test for each (`provider-kit/test/starts.test.mjs
 |---|---|---|
 | `inform` | sends news about something of the owner's | reads it, or not |
 | `ask` | asks for one datum: what, what for, until when, what the owner gets | gives it, gives less, or declines |
-| `propose` | proposes 2 or 3 of its own actions, complete with their values | approves one, or none |
+| `propose` | proposes one, 2 or 3 of its own actions, complete with their values | approves one, or none. With a single one: yes or no |
 | `withdraw` | takes back a question or a proposal | nothing |
 
 **Not covered, ever, by this proposal:** charging or anything that moves money (v0.1, 8.2 rule 9), negotiating a price, acting under a rule given beforehand ([proposal 0002](#module-0002)), offers and advertising.
@@ -2119,6 +2175,7 @@ All members are new and optional. There is no new endpoint at the provider and n
 |---|---|---|
 | Client metadata | `agent_playbook_url` | where the playbook is |
 | Provider metadata | `agent_playbook_versions_supported` | the versions it reads, `["1"]`. Absent means none |
+| Provider metadata | `agent_playbook_single_option_supported` | `true`: it takes a proposal with one option. Absent, or anything else, means that it takes only 2 or 3 |
 | `SendMessage`, `params.message.metadata` | `agent_move` | the move, below |
 | Task, `metadata` | `agent_move_state` | `"received"`: the provider read the move of this message |
 | Artifact, `metadata` | `agent_lent_datum` | a datum the owner lent (section 7) |
@@ -2157,12 +2214,13 @@ All members are new and optional. There is no new endpoint at the provider and n
 | `expires_at` | | yes | yes | | RFC 3339 with a time zone. The provider shortens it to its limit |
 | `keep_until` | | yes | | | RFC 3339: until when the site wants to keep the datum. The provider shortens it to `max_keep_days` |
 | `if_ignored` | | | yes | | what happens if the owner does nothing: `nothing_changes`, or `site_decides` if the site will then decide by itself |
-| `options` | | | yes | | 2 or 3, different from each other |
+| `options` | | | yes | | 2 or 3, different from each other. **One** only at a provider that lists `agent_playbook_single_option_supported` |
 | `options[].option_id` | | | yes | | `[A-Za-z0-9_-]{1,32}`, unique in the message |
 | `options[].tool`, `.arguments` | | | yes | | what `tools/call` would carry: a tool name `[A-Za-z0-9_.-]{1,64}` and an object of at most 8 KB and 16 levels, integers within ±(2^53 - 1) |
 
 - One move for each message. The message MUST have a `text` part that makes sense without the move.
 - A site MUST NOT send the member on a grant made under `0.1`, nor to a provider whose metadata does not list the version of the playbook. One that does not know it ignores it (v0.1, 2.1) and shows an ordinary message.
+- **One option.** A provider that takes a proposal with a single option says so with `agent_playbook_single_option_supported`. One that does not say so MUST refuse it with `-32602`, like any other wrong number. So a site learns it from the metadata, before it sends anything and without learning anything about the owner. It MUST NOT send one option to a provider that does not list the member. There it can offer 2 or 3 real options, or write an ordinary message. It MUST NOT add an option that it does not mean, only to reach two. Nothing else changes: the version of the playbook stays `"1"`, no entry changes, and no switch has to be turned on again.
 - On a grant made under `0.2`, a provider that supports this MUST refuse with `-32602`, as v0.1, 7.4, a member that breaks the rules of the table, a request with duplicate object keys, and one on a connection without `agent:act`. These checks look only at the request and at what the site knows about its grant. Unknown members are ignored.
 - In **every other case** the Task MUST carry `"agent_move_state": "received"`, in the answer to `SendMessage` and to every `GetTask`: also when the switch is off, the category is not in the playbook, an option does not fit, the revision is old, a limit was reached, or the owner declined. The answer MUST NOT wait for that decision.
 - A repeated `messageId` is the same message (v0.1, 7.1) and the same move.
@@ -2222,6 +2280,12 @@ After storing the message, in this order. **The first step that does not pass en
 
 - Every approval needs fresh user verification (v0.1, 8.2.1), with a challenge bound to that option. The approved option is an ordinary `tools/call` (v0.1, 8.3); the others are never sent. The site is told nothing if the owner chooses none.
 - The screen MUST show every option with all its values, highlighted as written by the site; say that this site proposed them and that the owner did not ask; and show `if_ignored` in the provider's own words and the time left. No option is chosen beforehand.
+- **Nobody chooses for the owner.** Neither the provider nor the owner's agent picks an option. If the agent does not know what the owner prefers, it asks the owner. If the owner has said what they prefer, the provider MAY show it beside an option, in its own words, as what the owner said. That approves nothing, marks nothing as chosen and hides no other option.
+- **With one option the owner answers yes or no**, and a question of that kind is easier to push through than a choice. So, in addition:
+  - "Yes" is the approval above, with its fresh user verification. "No" is one press, on the same screen, without a second question or a reason. It is as easy to see and to reach as "yes": the same size and weight, and no "later" in its place. Neither one is chosen, focused or run beforehand, or by a key or a time that runs out.
+  - The question and both answers are in the provider's own words, and ask about the action: whether this action, with these values, is to be sent. No text of the site is in the question or on a button. A site could word it so that "no" sounds like a loss, or means "yes".
+  - Doing nothing is a "no", never a "yes".
+  - The limits of section 9 are the same, and a "no" counts in them like any other refusal. A site SHOULD put the options of one matter in one proposal, and not offer them one after the other.
 - The `text` and the `summary` are not shown on that screen, which MAY link to the message. The `reason` is, as the site's claim, in the words the owner saw when turning the move on.
 - Lists and notices MUST mark these as the site's. A notice cannot approve one, and carries no text of the site.
 - If the switch is off, the grant has ended, or any option's tool has changed when the owner approves, it is cancelled and nothing is sent.
@@ -2252,7 +2316,8 @@ The limits of v0.1, 7.1 on messages apply as well. A proposal of a site MUST NOT
 | Injected text in any member | **Yes**, for the agent | No model reads it. It is inert text on a screen |
 | A site changes the terms after they were seen | **Yes** | Switches are bound to the entry, approvals to the revision, the option and the tool's definition |
 | A site asks or proposes what the owner would not want | **No** | This is the main new risk. The screen says who asks and shows every value. **A person can still approve without reading** |
-| Three options that are all bad for the owner | **No** | "None" is always there and has no cost at the provider. `site_decides` is the site's own word |
+| One option, or three, that are all bad for the owner | **No** | "No", or "none", is always there and has no cost at the provider. `site_decides` is the site's own word |
+| A yes or no that pushes towards yes | **Limited** | The provider words the question, shows both answers alike and starts from neither (section 8). The `reason`, read when the move was turned on, is still the site's |
 | Approval fatigue | **Limited** | Few, with an end, no bulk approval, off after three refusals |
 | Site learning what the owner allows, saw or refused | **Limited** | Same answer in every case. An approved call or a lent datum tells what it tells. A site that takes an option off its list after it proposed it can work out that the owner approved, from the look at the list that v0.1, 8.1 asks for just before the call ([proposal 0013](#module-0013), section 7) |
 | A site keeps or passes on what was lent | **No** | It is a duty, and a copy cannot be detected. The owner can give less, or nothing |
@@ -2275,7 +2340,7 @@ All of these run in `npm test`, between the two starter kits, both by the same a
 | 3 | Turned off, connection ended or made again with one waiting; turned on with an earlier message | cancelled, and an earlier confirmation is void; none |
 | 4 | Allowed, not allowed, repeated, over a limit, refused | the same answers to the site, and no request to it |
 | 5 | Provider without this | v0.1 behaviour; the site knows from the metadata |
-| 6 | Wrong form, unknown move, one or four options, duplicate key, inexact number, no text | `-32602`, the same whether or not the owner allows it |
+| 6 | Wrong form, unknown move, no option or four, duplicate key, inexact number, no text | `-32602`, the same whether or not the owner allows it |
 | 7 | Unknown tool, arguments that do not fit; tool changed before the approval | none prepared; cancelled |
 | 8 | Markup, instructions and invisible characters | inert on the screen; absent from events and from what agents can read |
 | 9 | Approval without user verification, for another proposal, option or person | refused |
@@ -2298,6 +2363,9 @@ All of these run in `npm test`, between the two starter kits, both by the same a
 | 26 | Any of cases 1 to 25 on a grant made under `0.1`: good, malformed or unknown moves | nothing prepared; the answer is that of an ordinary message, without `agent_move_state` and without `-32602` |
 | 27 | Turning on, or approving something prepared earlier, on a grant of `0.1` | refused; what was pending is cancelled and nothing runs |
 | 28 | Connecting again, from `0.1` to `0.2` and back | every switch off each time; under `0.1` nothing lent before can be read |
+| 29 | One option: yes; no; left alone until its end | it runs once; nothing is sent, and it does not come back that day; the same. The site gets the same answers in the last two |
+| 30 | The screen of one option | the question in the provider's words; "no" as visible as "yes"; nothing chosen beforehand; every value shown |
+| 31 | One option, and a provider that does not list `agent_playbook_single_option_supported` | the site sends nothing, and can use an ordinary message; if it is sent, `-32602` |
 
 <a id="module-0009"></a>
 
@@ -3020,6 +3088,7 @@ It proves what was signed. It does not prove that the content is true, that the 
 | `SendMessage`, `params.message.metadata` | `agent_message_proof` | a compact JWS, at most 4 KB |
 
 - **With a move.** The proof is REQUIRED if three things hold: the connection was made under version `0.2`, the provider lists `message-1`, **and the site lists it too**. Then the site MUST add it to every message with an `agent_move`, and the provider MUST refuse a move without a valid one (section 5).
+- **A move is any message whose `metadata` has the member `agent_move`**, whatever its value, and also at a provider that does not have 0007. So the answer does not depend on what else the provider has on.
 - **If the site does not list it**, its moves work as [proposal 0007](#module-0007) says. The provider keeps and shows them as **without proof**. So a provider can turn this on without breaking the sites that exist, and a site that lists it gets a protection: whoever steals its access token cannot send moves.
 - The provider uses what the site's metadata says when the message arrives, under the rules of v0.1, 5. A site that begins to sign adds the member after its code signs. One that stops takes it away first, and waits until the providers have read it.
 - **Without a move** a site MAY add it, on a connection of either version. A provider that knows it checks it; one that does not ignores it (v0.1, 2.1). Under 0.1 a proof never decides whether a message is taken (section 5).
@@ -3328,7 +3397,26 @@ Cases 2, 3 and 16 run in `npm test` for the website starter kit, and so does the
 
 ### C.19 Testing on one machine (3.2, 4, 10.1)
 
-- **Recommended.** v0.1 has no local mode: everything is `https`, and private addresses are refused. Two ways work without changing a program's rules: an isolated network with a certificate authority and names of its own, and the `--map` option of the checker. A test mode that relaxes 10.1 SHOULD be off by default, and SHOULD NOT exist in a public service.
+- **Already in v0.1.** It has no local mode: everything is `https`, a handle has no port, and private addresses are refused.
+- **Recommended.** Three ways work without changing a public program: an isolated network with a certificate authority and names of its own; the `--map` option of the checker; and a **local map**, which lets two programs of different authors meet if both do the same. In it, every identifier stays as in public, with names of `.test`: the issuer `https://provider.test`, the `client_id` under `https://shop.test`, the handle `ana@provider.test`. Nothing that is published, signed or compared changes. Each program has a table from an `https` origin to an `http` origin of this machine, such as `https://provider.test` to `http://provider.localhost:4000`. It uses it for its own requests, and for the addresses where it sends the browser. Each side has its own loopback name, so that cookies and passkeys stay apart. The one value that cannot stay is the origin of a passkey, which the browser writes: there a test site takes the `http` origin of the map (0001.4 asks for `https`, in public). Both starter kits have this map, as `local`. A test mode SHOULD be off by default, SHOULD accept only loopback addresses in the table, and SHOULD NOT exist in a public service.
+
+### C.20 The registrable domain (5, 7.1, 7.2)
+
+- **Recommended.** v0.1 uses the term and does not define it. It is the public suffix of the host by the [Public Suffix List](https://publicsuffix.org/) and one more label: `shop.example.co.uk` gives `example.co.uk`. A provider SHOULD use the whole list, its private part included, so that two customers of one hosting service are two sites, and SHOULD keep it up to date. For a host that is itself a public suffix, or that has none, it is the whole host. The last two labels of a name are not a substitute: they join every site under `co.uk`. Only the provider works it out, so a site does not need the list. Where a module says "registrable domain" it is this one.
+
+### C.21 Codes and `prompt=none` (6.1, 6.3, 6.4)
+
+- **Already in v0.1.** Granting access takes the owner, so `prompt=none` never makes a grant.
+- **Recommended.** To `prompt=none` a provider SHOULD answer `interaction_required`, `consent_required` or `login_required` of OpenID Connect, and a site SHOULD take the three alike. A code SHOULD live a minute or two, and never more than the 10 minutes of OAuth 2.0. A code that was used SHOULD give `invalid_grant`, and the provider SHOULD then end what the first use gave. A failed exchange MAY use the code up: the site SHOULD start again and not repeat it. A request without `state`, `nonce` or `code_challenge` is one with a parameter missing, as in C.4.
+
+### C.22 No `A2A-Version` (7.4)
+
+- **Recommended.** A2A reads a missing header as its version 0.3. So a provider SHOULD answer a request without `A2A-Version` as one of another version, with `-32009`.
+
+### C.23 Members for generic clients (4.2, 5)
+
+- **Already in v0.1.** The ID token of this profile is always signed with `ES256` (6.4). `RS256` is in the provider's list only because OpenID Connect Discovery asks for it.
+- **Recommended.** A provider SHOULD also publish what that specification requires and 4.2 does not name: `response_types_supported` and `subject_types_supported`, which are `["code"]` and `["pairwise"]` here. A site SHOULD NOT refuse a provider for lacking them. In the client metadata, `token_endpoint_auth_methods_supported` is the member that counts. A site MAY add `token_endpoint_auth_method` of [RFC 7591] with the same value for generic servers, and SHOULD NOT count on a provider of this profile reading it alone.
 
 [RFC 7800]: https://www.rfc-editor.org/rfc/rfc7800
 [RFC 8417]: https://www.rfc-editor.org/rfc/rfc8417

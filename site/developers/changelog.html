@@ -48,7 +48,9 @@
 <details class="kcmenu"><summary><span>Developers</span> Changelog</summary><nav aria-label="Developer pages"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button"><x-t><x-n translate="no">Connect Agent</x-n> button</x-t></a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a translate="no" href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog" aria-current="page">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></details>
 <nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button"><x-t><x-n translate="no">Connect Agent</x-n> button</x-t></a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a translate="no" href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog" aria-current="page">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
 <div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/changelog.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/changelog.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
-<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#the-candidate-of-0-2-fourteen-places-that-could-be-read-in-t">The
+<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#the-candidate-of-0-2-one-option-yes-or-no-and-the-schemas-th">The
+candidate of 0.2: one option, yes or no, and the schemas that every
+provider takes</a></li><li><a href="#the-candidate-of-0-2-fourteen-places-that-could-be-read-in-t">The
 candidate of 0.2: fourteen places that could be read in two ways</a></li><li><a href="#website-kit-0-1-0-preview-2-fixes-for-the-end-of-a-connectio">Website
 kit 0.1.0-preview.2: fixes for the end of a connection</a></li><li><a href="#provider-kit-010-preview10">Provider kit 0.1.0-preview.10</a></li><li><a href="#checker-0-12-0-a-site-that-requires-the-owner-s-proof-can-pa">Checker
 0.12.0: a site that requires the owner's proof can pass</a></li><li><a href="#the-fair-field-example">The fair-field example</a></li><li><a href="#the-website-guide-runs-as-it-is-written">The website guide runs
@@ -73,6 +75,56 @@ three reviews, and corrected in both kits</a></li><li><a href="#a-site-hears-at-
 <p>The first edition, a draft open for comments. Its changes are dated
 below and in the specification (2.2). Once it is final, its text and
 schemas stay as they are (2.1).</p>
+<h2
+id="the-candidate-of-02-one-option-yes-or-no-and-the-schemas-that-every-provider-takes" id="the-candidate-of-0-2-one-option-yes-or-no-and-the-schemas-th">The
+candidate of 0.2: one option, yes or no, and the schemas that every
+provider takes</h2>
+<p>All of it is a draft. v0.1 is unchanged, and nothing that conforms to
+it stops conforming. In the repository now, and in the npm packages from
+their next release.</p>
+<ul>
+<li><strong>A site may propose a single action, answered yes or no
+(0007).</strong> Two or three are still possible. Nobody chooses for the
+person: an agent that does not know what they prefer asks them. The
+question and both answers are in the provider's own words, “no” is one
+press and as easy as “yes”, neither is chosen beforehand, and the site
+is told nothing about a “no”. The limits on what a site may send stay as
+they were. A provider says that it takes one option with
+<code translate="no">agent_playbook_single_option_supported</code>. Without that member
+it takes two or three, as before, and the site knows before it sends
+anything.</li>
+<li><strong>Which schemas every provider of 0.2 takes (0013, section
+9).</strong> A provider written from the text alone offered none of the
+example shop's actions, because they use <code translate="no">pattern</code> and no
+text said which keywords count. Now there is a common set: JSON Schema
+2020-12, a list of keywords, a part of <code translate="no">pattern</code> that always
+runs in linear time, and sizes. A provider of 0.2 takes every action
+inside it and may leave out one outside it.</li>
+<li><strong>Clarifications to v0.1</strong>, without new obligations:
+testing on your own machine, what a registrable domain is, the codes of
+a connection, a missing <code translate="no">A2A-Version</code>, and members for
+clients that are not agents. In the modules: until when a call may be
+repeated (0001), what is done when a provider cannot be read at the end
+of a connection (0003), and which messages are signed (0011).</li>
+<li><strong>Website kit.</strong> At the start it reports through
+<code translate="no">onError</code> each action that is outside the common set, and
+offers it all the same.
+<code translate="no">xagentconnect-site-kit/common-schema</code> checks one schema.
+<code translate="no">propose</code> takes one option, and answers
+<code translate="no">not_supported</code> where the provider does not.</li>
+<li><strong>Provider kit.</strong> The screen for one option. A value
+nested in a property that the schema leaves open (<code translate="no">true</code>) is
+now refused as undeclared, like any other value that nobody
+declared.</li>
+<li><strong>Checker 0.14.0</strong> warns about actions outside the
+common set, checks what a provider does with one option, and offers a
+provider of 0.2 an action with <code translate="no">pattern</code>, <code translate="no">$ref</code>
+and <code translate="no">$defs</code>.</li>
+<li><strong>The draft is on this site too:</strong><x-t> its text, schemas
+and test vectors, with those for <x-n translate="no">handles</x-n>, are in the </x-t><a
+href="https://xagentconnect.com/developers/downloads">downloads</a> and
+in the documents zip.</li>
+</ul>
 <h2
 id="the-candidate-of-02-fourteen-places-that-could-be-read-in-two-ways" id="the-candidate-of-0-2-fourteen-places-that-could-be-read-in-t">The
 candidate of 0.2: fourteen places that could be read in two ways</h2>
@@ -1017,7 +1069,9 @@ announces versions 0.1 and 0.2 (a draft).</li>
 </ul>
 </section>
 <nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/faq"><span>Previous</span>FAQ</a></nav></div>
-<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#the-candidate-of-0-2-fourteen-places-that-could-be-read-in-t">The
+<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#the-candidate-of-0-2-one-option-yes-or-no-and-the-schemas-th">The
+candidate of 0.2: one option, yes or no, and the schemas that every
+provider takes</a></li><li><a href="#the-candidate-of-0-2-fourteen-places-that-could-be-read-in-t">The
 candidate of 0.2: fourteen places that could be read in two ways</a></li><li><a href="#website-kit-0-1-0-preview-2-fixes-for-the-end-of-a-connectio">Website
 kit 0.1.0-preview.2: fixes for the end of a connection</a></li><li><a href="#provider-kit-010-preview10">Provider kit 0.1.0-preview.10</a></li><li><a href="#checker-0-12-0-a-site-that-requires-the-owner-s-proof-can-pa">Checker
 0.12.0: a site that requires the owner's proof can pass</a></li><li><a href="#the-fair-field-example">The fair-field example</a></li><li><a href="#the-website-guide-runs-as-it-is-written">The website guide runs

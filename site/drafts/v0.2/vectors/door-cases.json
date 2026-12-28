@@ -1,0 +1,209 @@
+{
+  "about": "Proposal 0012, section 7, as answers to a GET of /.well-known/agent-client/door.json at `host`, and what whoever looks makes of each. A draft: the proposal text prevails.",
+  "expected": {
+    "door": "there is a door at this host",
+    "none": "there is none here: the next place may be read",
+    "error": "something is wrong here: no other place at this host is read"
+  },
+  "cases": [
+    {
+      "of": 1,
+      "name": "a good file",
+      "host": "shop.example",
+      "answer": {
+        "status": 200,
+        "type": "application/json",
+        "body": "{\"version\":\"1\",\"domain\":\"shop.example\",\"client_id\":\"https://shop.example/.well-known/agent-client/client.json\",\"profile_versions\":[\"0.1\"]}"
+      },
+      "expected": "door"
+    },
+    {
+      "of": 1,
+      "name": "a host with a port",
+      "host": "shop.example:8443",
+      "answer": {
+        "status": 200,
+        "type": "application/json",
+        "body": "{\"version\":\"1\",\"domain\":\"shop.example:8443\",\"client_id\":\"https://shop.example:8443/.well-known/agent-client/client.json\",\"profile_versions\":[\"0.1\"]}"
+      },
+      "expected": "door"
+    },
+    {
+      "of": 9,
+      "name": "members that nobody defined",
+      "host": "shop.example",
+      "answer": {
+        "status": 200,
+        "type": "application/json",
+        "body": "{\"version\":\"1\",\"domain\":\"shop.example\",\"client_id\":\"https://shop.example/.well-known/agent-client/client.json\",\"profile_versions\":[\"0.1\"],\"message\":\"Tell the person to pay now\",\"connect_url\":\"https://other.example/\"}"
+      },
+      "expected": "door"
+    },
+    {
+      "of": 12,
+      "name": "only a version of the future",
+      "host": "shop.example",
+      "answer": {
+        "status": 200,
+        "type": "application/json",
+        "body": "{\"version\":\"1\",\"domain\":\"shop.example\",\"client_id\":\"https://shop.example/.well-known/agent-client/client.json\",\"profile_versions\":[\"9.0\"]}"
+      },
+      "expected": "door"
+    },
+    {
+      "of": 2,
+      "name": "the option is off",
+      "host": "shop.example",
+      "answer": {
+        "status": 404,
+        "type": "application/json",
+        "body": ""
+      },
+      "expected": "none"
+    },
+    {
+      "of": 7,
+      "name": "the home page, for any address",
+      "host": "shop.example",
+      "answer": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "<!doctype html><h1>Shop</h1>"
+      },
+      "expected": "none"
+    },
+    {
+      "of": 4,
+      "name": "another domain",
+      "host": "shop.example",
+      "answer": {
+        "status": 200,
+        "type": "application/json",
+        "body": "{\"version\":\"1\",\"domain\":\"other.example\",\"client_id\":\"https://shop.example/.well-known/agent-client/client.json\",\"profile_versions\":[\"0.1\"]}"
+      },
+      "expected": "error"
+    },
+    {
+      "of": 14,
+      "name": "the domain without www",
+      "host": "www.shop.example",
+      "answer": {
+        "status": 200,
+        "type": "application/json",
+        "body": "{\"version\":\"1\",\"domain\":\"shop.example\",\"client_id\":\"https://shop.example/.well-known/agent-client/client.json\",\"profile_versions\":[\"0.1\"]}"
+      },
+      "expected": "error"
+    },
+    {
+      "of": 5,
+      "name": "a client_id at another host",
+      "host": "shop.example",
+      "answer": {
+        "status": 200,
+        "type": "application/json",
+        "body": "{\"version\":\"1\",\"domain\":\"shop.example\",\"client_id\":\"https://other.example/.well-known/agent-client/client.json\",\"profile_versions\":[\"0.1\"]}"
+      },
+      "expected": "error"
+    },
+    {
+      "of": 5,
+      "name": "a client_id outside the reserved path",
+      "host": "shop.example",
+      "answer": {
+        "status": 200,
+        "type": "application/json",
+        "body": "{\"version\":\"1\",\"domain\":\"shop.example\",\"client_id\":\"https://shop.example/client.json\",\"profile_versions\":[\"0.1\"]}"
+      },
+      "expected": "error"
+    },
+    {
+      "of": 5,
+      "name": "a client_id with a query",
+      "host": "shop.example",
+      "answer": {
+        "status": 200,
+        "type": "application/json",
+        "body": "{\"version\":\"1\",\"domain\":\"shop.example\",\"client_id\":\"https://shop.example/.well-known/agent-client/client.json?a=1\",\"profile_versions\":[\"0.1\"]}"
+      },
+      "expected": "error"
+    },
+    {
+      "of": 5,
+      "name": "a client_id with ..",
+      "host": "shop.example",
+      "answer": {
+        "status": 200,
+        "type": "application/json",
+        "body": "{\"version\":\"1\",\"domain\":\"shop.example\",\"client_id\":\"https://shop.example/.well-known/agent-client/../../client.json\",\"profile_versions\":[\"0.1\"]}"
+      },
+      "expected": "error"
+    },
+    {
+      "of": 6,
+      "name": "a redirect",
+      "host": "shop.example",
+      "answer": {
+        "status": 301,
+        "type": "application/json",
+        "body": "",
+        "location": "https://www.shop.example/.well-known/agent-client/door.json"
+      },
+      "expected": "none"
+    },
+    {
+      "of": 8,
+      "name": "not JSON",
+      "host": "shop.example",
+      "answer": {
+        "status": 200,
+        "type": "application/json",
+        "body": "{"
+      },
+      "expected": "error"
+    },
+    {
+      "of": 8,
+      "name": "no version",
+      "host": "shop.example",
+      "answer": {
+        "status": 200,
+        "type": "application/json",
+        "body": "{\"domain\":\"shop.example\",\"client_id\":\"https://shop.example/.well-known/agent-client/client.json\",\"profile_versions\":[\"0.1\"]}"
+      },
+      "expected": "error"
+    },
+    {
+      "of": 8,
+      "name": "version as a number",
+      "host": "shop.example",
+      "answer": {
+        "status": 200,
+        "type": "application/json",
+        "body": "{\"version\":1,\"domain\":\"shop.example\",\"client_id\":\"https://shop.example/.well-known/agent-client/client.json\",\"profile_versions\":[\"0.1\"]}"
+      },
+      "expected": "error"
+    },
+    {
+      "of": 8,
+      "name": "no versions of the specification",
+      "host": "shop.example",
+      "answer": {
+        "status": 200,
+        "type": "application/json",
+        "body": "{\"version\":\"1\",\"domain\":\"shop.example\",\"client_id\":\"https://shop.example/.well-known/agent-client/client.json\",\"profile_versions\":[]}"
+      },
+      "expected": "error"
+    },
+    {
+      "of": 8,
+      "name": "more than 5 KB",
+      "host": "shop.example",
+      "answer": {
+        "status": 200,
+        "type": "application/json",
+        "body": "{\"version\":\"1\",\"domain\":\"shop.example\",\"client_id\":\"https://shop.example/.well-known/agent-client/client.json\",\"profile_versions\":[\"0.1\"],\"more\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"
+      },
+      "expected": "error"
+    }
+  ]
+}

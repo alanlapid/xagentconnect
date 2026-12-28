@@ -8,13 +8,13 @@ Made by `node drafts/v0.2/coverage.mjs` from the proposals, the vectors and `cov
 
 | Module | Cases | Tests | In part | Only vectors | Nothing | Vectors |
 |---|---|---|---|---|---|---|
-| [0013](#cases-0013) | 8 | 8 | 0 | 0 | 0 | 59 |
+| [0013](#cases-0013) | 11 | 11 | 0 | 0 | 0 | 98 |
 | [0001](#cases-0001) | 9 | 9 | 0 | 0 | 0 |  |
 | [0002](#cases-0002) | 26 | 26 | 0 | 0 | 0 | 114 |
 | [0003](#cases-0003) | 9 | 9 | 0 | 0 | 0 | 61 |
 | [0004](#cases-0004) | 11 | 11 | 0 | 0 | 0 | 14 |
 | [0005](#cases-0005) | 16 | 16 | 0 | 0 | 0 | 36 |
-| [0007](#cases-0007) | 28 | 28 | 0 | 0 | 0 | 110 |
+| [0007](#cases-0007) | 31 | 31 | 0 | 0 | 0 | 115 |
 | [0009](#cases-0009) | 14 | 14 | 0 | 0 | 0 | 50 |
 | [0010](#cases-0010) | 77 | 77 | 0 | 0 | 0 | 119 |
 | [0011](#cases-0011) | 17 | 17 | 0 | 0 | 0 | 31 |
@@ -36,6 +36,9 @@ The cases are those of [section 8 of the proposal](../../proposals/0013-version-
 | 6 | 5 | [addresses](../../provider-kit/test/addresses.test.mjs): E1 and E7: an address that had a holder does not exist for anybody else, and nothing passes over<br>[addresses](../../provider-kit/test/addresses.test.mjs): E2: a deleted address stays deleted, also after everything about the person is erased<br>[addresses](../../provider-kit/test/addresses.test.mjs): E2: also when nobody ever looked at the address, and under 0.1, for the day that 0.2 is turned on<br>[addresses](../../provider-kit/test/addresses.test.mjs): E3: the two forms of a name in your own domain are one address; another name is another |
 | 7 | 2 | [addresses](../../provider-kit/test/addresses.test.mjs): a domain of the person's own can change hands with a new proof, and the new holder inherits nothing |
 | 8 |  | [together](../../site-kit/test/together.test.mjs): an address that this account knew comes with another sub: the person is told, and nothing passes over<br>[together](../../site-kit/test/together.test.mjs): another account hears nothing: that somebody here had this address before is not for it to know |
+| 9 | 36 | [parts](../../provider-kit/test/parts.test.mjs): the common set of 0013, section 9: what is in it, this kit takes, up to every limit<br>[module-vectors](../../conformance/test/module-vectors.test.mjs): 0013: the code of both kits gives what the vectors say |
+| 10 | 3 | [parts](../../provider-kit/test/parts.test.mjs): outside the common set of 0013: said by the reader, applied in full or dropped here, and the others stay |
+| 11 |  | [parts](../../site-kit/test/parts.test.mjs): an action that some providers would leave out is said at the start, and offered all the same (0013, 9)<br>[connected](../../conformance/test/connected.test.mjs): a tool outside the common set of 0013 is a warning that names it, and never a failure |
 
 <a id="cases-0001"></a>
 
@@ -166,7 +169,7 @@ The cases are those of [section 12 of the proposal](../../proposals/0007-site-pl
 | 3 |  | [playbook](../../site-kit/test/playbook.test.mjs): off by default, at the provider and on each connection; the passkey turns it on, one press turns it off (cases 2 and 3)<br>[playbook](../../site-kit/test/playbook.test.mjs): a new grant starts without it, and the end of the connection cancels what waits (case 3)<br>[playbook](../../site-kit/test/playbook.test.mjs): a failure half way leaves no old proposal that can still be approved, and an old job no backlog (cases 3 and 17) |
 | 4 | 1 | [playbook](../../site-kit/test/playbook.test.mjs): the site cannot tell what the owner decided, allowed or saw, and is not contacted because of a proposal (case 4)<br>[playbook](../../site-kit/test/playbook.test.mjs): no move makes the provider read the playbook, or anything else, from the site (case 4) |
 | 5 |  | [playbook](../../site-kit/test/playbook.test.mjs): a provider without the option behaves as in v0.1, and the site knows before it sends (case 5)<br>[playbook](../../site-kit/test/playbook.test.mjs): switching the option off later cancels what waits, and nothing of it breaks (case 5) |
-| 6 | 24 | [playbook](../../site-kit/test/playbook.test.mjs): a form that is wrong is refused before anything about the owner is looked at (case 6) |
+| 6 | 26 | [playbook](../../site-kit/test/playbook.test.mjs): a form that is wrong is refused before anything about the owner is looked at (case 6) |
 | 7 | 1 | [playbook](../../site-kit/test/playbook.test.mjs): only an action of the site's current list, with arguments that fit it; a changed action cancels (case 7)<br>[playbook](../../site-kit/test/playbook.test.mjs): if any option of a choice changed when the owner approves, nothing is sent (case 7) |
 | 8 |  | [playbook](../../site-kit/test/playbook.test.mjs): text and values of the site stay inert, and none of them reaches an event, a list or your agents (case 8) |
 | 9 |  | [playbook](../../site-kit/test/playbook.test.mjs): approval: the passkey, for this proposal, on this screen; a refusal or no answer sends nothing (case 9) |
@@ -189,6 +192,9 @@ The cases are those of [section 12 of the proposal](../../proposals/0007-site-pl
 | 26 | 3 | [playbook](../../site-kit/test/playbook.test.mjs): under 0.1 a move creates nothing: right, wrong or of any kind, it is an ordinary message with the ordinary answer |
 | 27 |  | [playbook](../../site-kit/test/playbook.test.mjs): under 0.1 the owner can turn nothing on: no page, no signature and no list, and the screen says what to do<br>[playbook](../../site-kit/test/playbook.test.mjs): a connection of 0.1 that already had switches and a proposal waiting, from before the versions were apart, loses both |
 | 28 |  | [playbook](../../site-kit/test/playbook.test.mjs): connecting again changes the version, starts with everything off, and going back leaves nothing of 0.2 to read |
+| 29 | 1 | [playbook](../../site-kit/test/playbook.test.mjs): one option is answered yes or no: yes runs it once, and no or silence sends nothing and tells the site nothing (case 29) |
+| 30 |  | [playbook](../../site-kit/test/playbook.test.mjs): the screen of one option asks in the kit's words, shows every value and gives no and yes the same weight (case 30) |
+| 31 | 2 | [playbook](../../site-kit/test/playbook.test.mjs): one option goes only to a provider that says that it takes one, and nothing is sent to the others (case 31)<br>[versions](../../conformance/test/versions.test.mjs): one option at a provider that does not say that it takes one, and one refused at a provider that says so, fail (0007, 5) |
 
 <a id="cases-0009"></a>
 

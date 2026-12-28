@@ -18,12 +18,23 @@ Everything here as files: for your agent, your editor or your archive.
 
 | File                                                                           | What it is                                                                                                                                                                         |
 |--------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [xagentconnect-docs.zip](https://xagentconnect.com/xagentconnect-docs.zip)     | All pages in Markdown, the text files, skill, schemas, examples and kit, with links that work offline                                                                              |
+| [xagentconnect-docs.zip](https://xagentconnect.com/xagentconnect-docs.zip)     | All pages in Markdown, the text files, skill, schemas, examples, kit and the candidate draft of 0.2, with links that work offline                                                  |
 | [xagentconnect-kit.tar.gz](https://xagentconnect.com/xagentconnect-kit.tar.gz) | Checker, provider and website starter kits (previews, not yet for production use), local provider and shop, tests, schemas, examples, the proposals and the candidate draft of 0.2 |
 | [schemas/index.json](https://xagentconnect.com/schemas/index.json)             | The list of schemas and examples, for tools                                                                                                                                        |
+| [handles.json](https://xagentconnect.com/conformance/vectors/handles.json)     | Test vectors for handles (3.2): what to accept, the result, and what to refuse                                                                                                     |
 | [server.mjs](https://xagentconnect.com/examples/connect-agent/server.mjs)      | Link twoyoo, complete in one file                                                                                                                                                  |
 | [package.json](https://xagentconnect.com/examples/connect-agent/package.json)  | Its dependencies                                                                                                                                                                   |
 | [env.example](https://xagentconnect.com/examples/connect-agent/env.example)    | Its settings                                                                                                                                                                       |
+
+## The candidate draft of 0.2
+
+v0.1, unchanged, plus optional modules. It is open for comments and not a version: build on v0.1.
+
+| File                                                             | What it is                                                                                                                                                   |
+|------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [spec.md](https://xagentconnect.com/drafts/v0.2/spec.md)         | The text, in Markdown. [On GitHub](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md) you can read it in the browser |
+| [index.json](https://xagentconnect.com/drafts/v0.2/index.json)   | The list of its JSON Schemas and test vectors, with their addresses                                                                                          |
+| [COVERAGE.md](https://xagentconnect.com/drafts/v0.2/COVERAGE.md) | Each case of each module, where it is tested, and which ones are not                                                                                         |
 
 ## Every page in Markdown
 
