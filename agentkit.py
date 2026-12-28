@@ -68,6 +68,42 @@ def _copy(src, rel):
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(src, dst)
 
+DRAFT = "drafts/v0.2"
+HANDLES = "conformance/vectors/handles.json"  # where the specification says that they are (3.2)
+
+def _draft(origin):
+    """The candidate of 0.2 as files: the text, its table of cases, its schemas and vectors. Not a version: it is
+    not in spec/versions.json and has no address under /spec. Answers the files, for the zip."""
+    shutil.rmtree(OUT / "drafts", ignore_errors=True)
+    shutil.rmtree(OUT / "conformance", ignore_errors=True)
+    place = {"spec/xagentconnect-v0.2-candidate.md": f"{DRAFT}/spec.md", HANDLES: HANDLES}
+    for p in sorted((REPO / DRAFT).rglob("*")):
+        if p.suffix in (".json", ".md") and p.name != "coverage.json":
+            rel = p.relative_to(REPO).as_posix()
+            place[rel] = rel
+    def moved(source, target, text):
+        def swap(m):
+            path, frag = m[1].partition("#")[::2]
+            if not path or re.match(r"[a-z]+:", path):
+                return m[0]
+            path, frag = os.path.normpath(os.path.join(os.path.dirname(source), path)), "#" + frag if frag else ""
+            if path == "spec/xagentconnect-v0.1.md":
+                return f"]({origin}/developers/specification.md{frag})"
+            if path in place:
+                return f"]({os.path.relpath(place[path], os.path.dirname(target))}{frag})"
+            if not (REPO / path).exists():
+                raise SystemExit(f"{source} links to {path}, which is not there")
+            return f"](https://github.com/alanlapid/xagentconnect/blob/main/{path}{frag})"
+        return re.sub(r"\]\(([^)\s]+)\)", swap, text)
+    for source, target in place.items():
+        _copy(REPO / source, target)
+        if target.endswith(".md"):
+            (OUT / target).write_text(moved(source, target, (REPO / source).read_text(encoding="utf-8")), encoding="utf-8")
+    listed = lambda folder: [f"{origin}/{f}" for f in sorted(place.values()) if f.startswith(f"{DRAFT}/{folder}/") and f.endswith(".json")]
+    (OUT / DRAFT / "index.json").write_text(json.dumps({"status": "candidate draft, not a version", "text": f"{origin}/{DRAFT}/spec.md", "cases": f"{origin}/{DRAFT}/COVERAGE.md",
+        "schemas": listed("schemas"), "vectors": listed("vectors"), "handles": f"{origin}/{HANDLES}"}, indent=2) + "\n", encoding="utf-8")
+    return sorted([*place.values(), f"{DRAFT}/index.json"])
+
 def _bundle(origin, files, readme):
     """The whole center as files. Links between them are relative, so it reads offline."""
     names = set(files)
@@ -159,6 +195,7 @@ def build(origin, pages, spec, groups):
             _copy(schema, f"schemas/{n}/{schema.name}")
         listed = [f"{origin}/schemas/{n}/{f.name}" for f in sorted((OUT / "schemas" / n).glob("*.schema.json"))]
         (OUT / "schemas" / n / "index.json").write_text(json.dumps({"version": n, "spec": f"{origin}/spec/{n}/spec.md", "schemas": listed}, indent=2) + "\n", encoding="utf-8")
+    draft = _draft(origin)
     _kit()
 
     by = {p[0]: p for p in pages}
@@ -188,6 +225,8 @@ def build(origin, pages, spec, groups):
         "- [Hear at once](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md): proposal 0009, optional, a draft for v0.2; the provider rings the site when a reply is ready; in both starter kits",
         "- [An agent finds your site](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0012-door-without-button.md): proposal 0012, optional, a draft for v0.2; a small public file that leads a person's agent to your page with the button; in the website starter kit",
         f"- [Candidate draft of 0.2]({devcenter.CANDIDATE}): v0.1, unchanged, plus the optional modules in one text. Open for comments, not a version: build on v0.1, and adopt a module only if you want to try it",
+        f"- [The same draft as files]({origin}/{DRAFT}/index.json): the text in Markdown ({origin}/{DRAFT}/spec.md), its JSON Schemas, its test vectors and the table of cases",
+        f"- [Test vectors for handles]({origin}/{HANDLES}): input and expected result, for v0.1 (3.2) and 0.2",
         "- [What version 0.2 is](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md): proposal 0013, a draft; v0.1 plus optional modules, and which of them need a connection made under 0.2",
         "- [Try it](https://demo.xagentconnect.com/restaurant): a pretend restaurant that sends news, asks one thing and offers other tables, to a twoyoo agent (beta, testers admitted one by one)",
         f"- [Kit]({origin}/{KIT}): provider and website starter kits (previews, not yet for production use), checker, local provider and shop, tests", "",
@@ -213,12 +252,15 @@ def build(origin, pages, spec, groups):
 
     files = [n[:-5] + ".md" for _, names in groups for n in names] + ["llms.txt", "llms-full.txt", "ask.txt", SKILL, KIT]
     files += sorted(f.relative_to(OUT).as_posix() for d in ("schemas", "examples") for f in (OUT / d).rglob("*") if f.is_file())
+    files += draft
     _bundle(origin, files, f"""# xAgentConnect for developers
 
 Everything at {origin}/developers as files. Start with [the overview]({origin}/developers.md), or give your coding agent this folder and ask it to read [the skill]({origin}/{SKILL}).
 
 - [llms.txt]({origin}/llms.txt): the index. [llms-full.txt]({origin}/llms-full.txt): every page in one file.
 - [Specification v0.1]({origin}/developers/specification.md)
+- [Candidate draft of 0.2]({origin}/{DRAFT}/spec.md): v0.1 plus optional modules. Open for comments, not a version: build on v0.1. Its [schemas and test vectors]({origin}/{DRAFT}/README.md) are here too.
+- [Test vectors for handles]({origin}/{HANDLES}).
 - [Kit]({origin}/{KIT}): provider and website starter kits (previews, not yet for production use), checker, local provider and shop, tests.
 
 Text: CC BY 4.0. Code, schemas and examples: Apache-2.0.

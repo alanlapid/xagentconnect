@@ -51,6 +51,23 @@ test("addresses in Markdown and text, and search results", () => {
   assert.deepEqual(problems, []);
 });
 
+test("the candidate of 0.2 is on the site and in the zip, with links that lead somewhere, and is no version", () => {
+  const repo = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), "utf8"), zip = readFileSync(`${site}/xagentconnect-docs.zip`).toString("latin1");
+  const index = JSON.parse(read("/drafts/v0.2/index.json")), here = (u) => new URL(u).pathname;
+  const names = (folder) => readdirSync(new URL(`../../drafts/v0.2/${folder}`, import.meta.url)).filter((f) => f.endsWith(".json")).sort().map((f) => `/drafts/v0.2/${folder}/${f}`);
+  assert.match(index.status, /not a version/);
+  assert.deepEqual([index.schemas.map(here), index.vectors.map(here), here(index.handles)], [names("schemas"), names("vectors"), "/conformance/vectors/handles.json"]);
+  for (const f of [...index.schemas, ...index.vectors, index.handles].map(here)) assert.equal(read(f), repo(f.slice(1)), f);
+  const all = files.filter((f) => /^\/(drafts|conformance)\/.*\.\w+$/.test(f) && !/\/v0\.2$/.test(f)), problems = [];
+  for (const f of all) {
+    assert.ok(zip.includes(`xagentconnect-docs${f}`), `${f} is not in the zip`);
+    if (f.endsWith(".md")) for (const [, to] of read(f).matchAll(/\]\((?![a-z]+:|#)([^)\s]+)\)/g)) check(to, f, problems);
+  }
+  assert.deepEqual(problems, []);
+  assert.ok(read(here(index.text)).includes("candidate, not a version"));
+  assert.ok(!files.some((f) => /^\/spec\/.*0\.2/.test(f)) && !("0.2" in JSON.parse(repo("spec/versions.json")).versions));
+});
+
 test("old addresses", () => {
   const moved = JSON.parse(readFileSync(new URL("../src/moved.json", import.meta.url), "utf8"));
   for (const [old, now] of Object.entries(moved)) {

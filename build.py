@@ -778,7 +778,7 @@ SITES = (intro("What a website builds.",
     ("Honest labels", "Never describe a call as signed or cryptographically approved by the user.")])
  + CALL
  + '<h2 id="start">Let your site start something</h2><p>With <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md">proposal 0007</a>, an optional extension in draft for v0.2, your site can write first in a form the person answers with one decision. It is not part of v0.1. Today twoyoo, in beta, reads it, and so does the provider starter kit when its option is on. It works on connections made under 0.2.</p>' + rows([
-    ("Publish a playbook", "What your site may start, in public: news, one question, or 2 or 3 of your own actions. Name it in <code>agent_playbook_url</code> in your client metadata."),
+    ("Publish a playbook", "What your site may start, in public: news, one question, or one to three of your own actions. Name it in <code>agent_playbook_url</code> in your client metadata."),
     ("The person turns it on", "Everything starts off. They turn on each part, for your site, at their provider."),
     ("Nothing changes alone", "Every action and every datum takes their approval. Your text is never an instruction to their agent."),
     ("Limits", "Their provider holds you to them, and they can stop it in one step.")])

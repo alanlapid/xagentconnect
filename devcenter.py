@@ -87,7 +87,7 @@ def build(b):
     spec = re.sub(r'<details class="toc">.*?</details>', "", b.spec_page(), count=1, flags=re.S)
     draft = f'<a href="{CANDIDATE}" rel="noopener noreferrer">candidate draft of 0.2</a>'
     assert '<p class="small">Open for review.</p>' in spec
-    spec = spec.replace('<p class="small">Open for review.</p>', f'<p class="small">Open for review. This is the version to build on. What may come next is in the {draft}: this text, unchanged, plus optional modules. It is open for comments and not a version.</p>', 1)
+    spec = spec.replace('<p class="small">Open for review.</p>', f'<p class="small">Open for review. This is the version to build on. What may come next is in the {draft}: this text, unchanged, plus optional modules. It is open for comments and not a version. Its text, schemas and test vectors are in the <a href="/developers/downloads#next">downloads</a>.</p>', 1)
     anchors = {n: i for i, n in re.findall(r'<h[234] id="([^"]+)">\s*([\d.]+?)\.?\s', spec)}
     def section(n):
         return ", ".join(link(f"/developers/specification#{anchors[one]}", one) for one in n.split(", "))
@@ -293,10 +293,15 @@ List the steps only I can do. Never ask me for a password or a secret in chat.""
             ['<a href="/ask.txt" download>ask.txt</a>', "Facts for an assistant that answers questions about xAgentConnect"],
             [f"<code>{MCP}</code>", link("/developers/mcp", "The setup server") + ", for agents that speak MCP"]], "For your agent")
         + '<h2>Code and data</h2>' + table(["File", "What it is"], [
-            [f'<a href="/{BUNDLE}" download>{BUNDLE}</a>', "All pages in Markdown, the text files, skill, schemas, examples and kit, with links that work offline"],
+            [f'<a href="/{BUNDLE}" download>{BUNDLE}</a>', "All pages in Markdown, the text files, skill, schemas, examples, kit and the candidate draft of 0.2, with links that work offline"],
             [f'<a href="/{b.agentkit.KIT}" download>{b.agentkit.KIT}</a>', "Checker, provider and website starter kits (previews, not yet for production use), local provider and shop, tests, schemas, examples, the proposals and the candidate draft of 0.2"],
             ['<a href="/schemas/index.json" download>schemas/index.json</a>', "The list of schemas and examples, for tools"],
+            [f'<a href="/{b.agentkit.HANDLES}" download>handles.json</a>', "Test vectors for handles (3.2): what to accept, the result, and what to refuse"],
             *[[f'<a href="/examples/connect-agent/{f}" download>{f}</a>', d] for f, d in [("server.mjs", "Link twoyoo, complete in one file"), ("package.json", "Its dependencies"), ("env.example", "Its settings")]]], "Code and data")
+        + '<h2 id="next">The candidate draft of 0.2</h2><p>v0.1, unchanged, plus optional modules. It is open for comments and not a version: build on v0.1.</p>' + table(["File", "What it is"], [
+            [f'<a href="/{b.agentkit.DRAFT}/spec.md" download>spec.md</a>', f'The text, in Markdown. <a href="{CANDIDATE}" rel="noopener noreferrer">On GitHub</a> you can read it in the browser'],
+            [f'<a href="/{b.agentkit.DRAFT}/index.json" download>index.json</a>', "The list of its JSON Schemas and test vectors, with their addresses"],
+            [f'<a href="/{b.agentkit.DRAFT}/COVERAGE.md" download>COVERAGE.md</a>', "Each case of each module, where it is tested, and which ones are not"]], "The candidate draft of 0.2")
         + '<h2>Every page in Markdown</h2><p>Add <code>.md</code> to the address of any page here.</p><ul>'
         + "".join(f'<li><a href="{path(s)}.md" download>{t}</a></li>' for s, t in order if s != "downloads") + "</ul>"))
 
