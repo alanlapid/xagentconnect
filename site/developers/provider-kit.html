@@ -612,9 +612,10 @@ nothing.</li>
 for an arbiter. It says what each piece shows, and decides nothing. It
 takes a notice under a changed key if the provider signs that it had
 checked it, and it says that a hold can be upheld only on what somebody
-else can check. That the person was heard first is for the arbiter to
-see to (0010, 8.2). An arbiter that keeps cases passes each file with
-what it found out when it took it
+else can check: for <code translate="no">quantity</code>, <code translate="no">form</code> and
+<code translate="no">conduct</code>, a piece with its signature. That the person was
+heard first is for the arbiter to see to (0010, 8.2). An arbiter that
+keeps cases passes each file with what it found out when it took it
 (<code translate="no">{ file, signed, rules, validUntil, field, provider }</code>), so
 that no side changes that by publishing something else later.
 <code translate="no">examples/fair-field/arbiter.mjs</code> shows how.</li>

@@ -16,7 +16,7 @@ Made by `node drafts/v0.2/coverage.mjs` from the proposals, the vectors and `cov
 | [0005](#cases-0005) | 16 | 16 | 0 | 0 | 0 | 36 |
 | [0007](#cases-0007) | 28 | 28 | 0 | 0 | 0 | 110 |
 | [0009](#cases-0009) | 14 | 14 | 0 | 0 | 0 | 50 |
-| [0010](#cases-0010) | 76 | 76 | 0 | 0 | 0 | 119 |
+| [0010](#cases-0010) | 77 | 77 | 0 | 0 | 0 | 119 |
 | [0011](#cases-0011) | 17 | 17 | 0 | 0 | 0 | 31 |
 | [0012](#cases-0012) | 16 | 16 | 0 | 0 | 0 | 18 |
 
@@ -290,13 +290,14 @@ The cases are those of [section 11 of the proposal](../../proposals/0010-field-r
 | 67 |  | [case-third](../../site-kit/test/case-third.test.mjs): with a notice that nobody can check, whoever decides is told to ask the site first, and the site can still give its own afterwards |
 | 68 |  | [case-second](../../site-kit/test/case-second.test.mjs): a notice that nobody can check, beside another one that the site signed, is set aside and told, in any order; it counts again when the key is back |
 | 69 |  | [case-third](../../site-kit/test/case-third.test.mjs): a side may give the very file that is there again, also after the decision, and the case goes when it would have |
-| 70 |  | [case-hand-in](../../site-kit/test/case-hand-in.test.mjs): an old copy of a file does not take the place of a newer one, in any order |
-| 71 |  | [case-hand-in](../../site-kit/test/case-hand-in.test.mjs): the answer to a file is about the file and never about the case<br>[case-hand-in](../../site-kit/test/case-hand-in.test.mjs): a test arbiter over HTTP: files_url takes both files, and it asks the site before anybody lifts what nobody can check |
+| 70 |  | [case-hand-in](../../site-kit/test/case-hand-in.test.mjs): an old copy of a file does not take the place of a newer one, in any order<br>[case-hand-in](../../site-kit/test/case-hand-in.test.mjs): an old file with a notice that the site signed takes the place of a newer one that nobody can check |
+| 71 |  | [case-hand-in](../../site-kit/test/case-hand-in.test.mjs): the answer to a file is about the file and never about the case<br>[case-hand-in](../../site-kit/test/case-hand-in.test.mjs): the answer to a file does not say that somebody else was here before, also when the site changes its key<br>[case-hand-in](../../site-kit/test/case-hand-in.test.mjs): a network brings so many files and no more, and what can be checked is checked before anybody is asked<br>[case-hand-in](../../site-kit/test/case-hand-in.test.mjs): a test arbiter over HTTP: files_url takes both files, and it asks the site before anybody lifts what nobody can check |
 | 72 |  | [case-hand-in](../../site-kit/test/case-hand-in.test.mjs): the arbiter asks the site for its file: only that arbiter, about a case that is there, and a person gives it |
 | 73 |  | [case-hand-in](../../site-kit/test/case-hand-in.test.mjs): nobody upholds before the person was heard or had 72 hours, and silence makes nothing longer |
-| 74 | 8 | [case-hand-in](../../site-kit/test/case-hand-in.test.mjs): the word of one side is not enough for any kind of rule |
+| 74 | 8 | [case-hand-in](../../site-kit/test/case-hand-in.test.mjs): the word of one side is not enough for any kind of rule<br>[case-hand-in](../../site-kit/test/case-hand-in.test.mjs): a hold that the provider cannot compare itself needs the signature that says when: leaving the token out hides nothing |
 | 75 |  | [case-hand-in](../../site-kit/test/case-hand-in.test.mjs): a hold for how many are open counts the call that was refused |
 | 76 |  | [case-hand-in](../../site-kit/test/case-hand-in.test.mjs): an arbiter of the house says so, the rules say where it takes files, and both are shown<br>[field](../../conformance/test/field.test.mjs): an arbiter of the house without a word of its interest is a warning, and an address for files elsewhere is a fault |
+| 77 |  | [case-hand-in](../../site-kit/test/case-hand-in.test.mjs): the time that the arbiter gives the site for its file does not use up a short hold |
 
 <a id="cases-0011"></a>
 

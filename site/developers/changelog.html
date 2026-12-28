@@ -88,12 +88,18 @@ for every reader. Each side has one place at the arbiter, and an old
 copy of a file does not push out a newer one. An arbiter can publish an
 address for files (<code translate="no">files_url</code>) and can ask the site for its
 file (<code translate="no">agent-case-request+jwt</code>); the answers never say
-whether there is a case. It upholds nothing before the person gave their
-file or had 72 hours, and nothing gets longer meanwhile. The word of one
-side is not enough to uphold: it takes signed calls for the whole count,
-or one signed piece where nothing is counted. An arbiter that depends on
-the site has to say so. <code translate="no">count</code> includes the call that was
-refused. One changed byte of a rules file needs a new version.</li>
+whether there is a case. That answer does not change either when the
+site changes its key and sends its notice again. It upholds nothing
+before the person gave their file, or had 72 hours after a site showed
+that they objected and were told no; nothing gets longer meanwhile, and
+waiting for the site uses at most a quarter of what is left of a hold.
+The word of one side is not enough to uphold: it takes calls for the
+whole count, or one signed piece where nothing is counted. Where the
+provider cannot compare the times (<code translate="no">quantity</code>,
+<code translate="no">form</code>, <code translate="no">conduct</code>), each needs its signature,
+which says when. An arbiter that depends on the site has to say so.
+<code translate="no">count</code> includes the call that was refused. One changed byte
+of a rules file needs a new version.</li>
 <li><strong>The owner's proof (0001).</strong> A bad or missing proof
 gets <code translate="no">403</code>. The signature is the DER one of WebAuthn, not
 that of a JWS. With <code translate="no">required</code>, a provider without proofs can
