@@ -32,6 +32,8 @@ Running code for nine proposals and one claim of a tenth, with schemas and vecto
 | `_meta` of `tools/call`: `com.xagentconnect/nonce` | a random value for each approval, so that the hash of a call does not let anybody guess its arguments (0010, 5.2). A site that does not know it ignores it | |
 | `POST` to the `appeal_url` of the rules file and to `agent_decisions_url`, `application/jwt` | the decision of an arbiter (0010, 7.2) | [hold-decision](schemas/hold-decision.schema.json) |
 | A file that a side gives to the arbiter | `agent-case-file+jwt` (0010, 8.1) | [case-file](schemas/case-file.schema.json) |
+| `POST` to the `files_url` of the arbiter, `application/jwt` | that file, if the arbiter publishes the address (0010, 8.3) | [case-file](schemas/case-file.schema.json) |
+| `POST` to the `appeal_url` of the rules file, `application/jwt` | `agent-case-request+jwt`: the arbiter asks the site for its file (0010, 8.3) | [case-request](schemas/case-request.schema.json) |
 | `_meta` of `tools/list` and of a result | `com.xagentconnect/holds`, `com.xagentconnect/hold-decisions`; `com.xagentconnect/hold` | [hold-notice](schemas/hold-notice.schema.json), [hold-decision](schemas/hold-decision.schema.json) |
 | `params.message.metadata` of `SendMessage` | `agent_message_proof` | [message-proof](schemas/message-proof.schema.json) |
 | `metadata` of an Artifact | `agent_lent_datum`, only if the owner lent something | [lent-datum](schemas/lent-datum.schema.json) |

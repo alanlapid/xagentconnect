@@ -3,7 +3,7 @@
 import { publicPart, random, sha256, signingKeys, signJwt, thumbprint, verifiedBy } from "./jose.mjs";
 import { connectionId } from "./connections.mjs";
 import { ALONE, ANSWER_HOURS, CASE_DAYS, CASE_FILE, caseEnd, COUNTED, DECISION, DECISIONS, DELEGATED, HELD, HOLD, HOLDS, isTime, line, LONGEST, longest, PIECES, readRules, sharesKey } from "./field-rules.mjs";
-import { decisionClaims, nameable, readDecision } from "./hold-notice.mjs";
+import { decisionClaims, nameable, readDecision, requestClaims } from "./hold-notice.mjs";
 import { checkFile, fitFile } from "./case.mjs";
 import { refuse } from "./errors.mjs";
 
@@ -13,7 +13,7 @@ export const versionPath = n => `/.well-known/agent-client/rules-${n}.json`;
 const clientOf = origin => `${origin}/.well-known/agent-client/client.json`;
 
 /** What stops a file at the desk of its author, in words. A provider that reads the same file takes it. */
-const authorProblem = ({ problem, doubt }) => problem ?? (doubt && `${doubt}. Write it in other words: the kit cannot tell a name from what only looks like one`);
+const authorProblem = ({ problem, doubt }) => problem ?? doubt;
 const isCase = v => typeof v === "string" && /^c-[\w-]{24}$/.test(v); // a number that this kit gave: nothing else reaches your database
 /** The longest that an action keeps its turn, and how many people may object to one hold. */
 const LONG_TURN = 15 * 60_000, OBJECTIONS = 5;
@@ -45,7 +45,7 @@ export function fieldProblems(o) {
   if (f === null || typeof f !== "object") return ["field: { rules, staff }, see README.md"];
   need(Array.isArray(o.actions) && o.actions.length > 0, "it needs actions");
   need(typeof f.staff === "function", "staff: a function from a request to the id of the signed-in person of your team, or null");
-  for (const k of ["onHold", "onAppeal", "onDecision"]) need(f[k] === undefined || typeof f[k] === "function", `${k}: a function`);
+  for (const k of ["onHold", "onAppeal", "onDecision", "onFileRequest"]) need(f[k] === undefined || typeof f[k] === "function", `${k}: a function`);
   let all; try { all = versionsOf(f.rules, o.origin, o.now?.() ?? Date.now()); } catch (e) { need(false, e.message); return list; }
   const names = (Array.isArray(o.actions) ? o.actions : []).map(a => a?.name), { doc } = all.at(-1), mine = (o.keys?.keys ?? []).map(thumbprint), before = (Array.isArray(o.retiredKeys) ? o.retiredKeys : []).map(r => r?.key);
   for (const k of o.keys?.keys ?? []) need(nameable(k?.kid), "keys: with field, a kid is at most 200 letters, digits or _ . : + / = ~ -, because it goes in every notice");
@@ -82,7 +82,7 @@ export function rulesFile({ origin, draft, earlier = [], now = Date.now() }) {
 }
 
 export function createField({ store, connections, now, wait, origin, clientId, pageOrigin, signingKey, onError, options }) {
-  const { open = {}, staff, onHold, onAppeal, onDecision, signer } = options, all = versionsOf(options.rules, origin, now());
+  const { open = {}, staff, onHold, onAppeal, onDecision, onFileRequest, signer } = options, all = versionsOf(options.rules, origin, now());
   const tell = (fn, ...a) => { Promise.resolve().then(() => fn?.(...a)).catch(e => onError(e, "field")); };
 
   // --- which rules count now ------------------------------------------------------------------------------
@@ -147,7 +147,7 @@ export function createField({ store, connections, now, wait, origin, clientId, p
   }
   const view = v => ({ caseId: v.claims.case_id, account: v.account, state: state(v), rule: v.claims.rule.id, tools: v.claims.tools, facts: v.claims.facts, evidence: v.claims.evidence.map(e => v.records?.[e.id] ? { ...e, record: v.records[e.id] } : e), since: v.claims.iat * 1000, until: v.claims.until * 1000, decidedBy: v.by ?? "rule", confirmed: v.claims.confirmed,
     ...(v.appeal ? { appeal: { at: v.appeal.at, answerBy: deadline(v), text: v.appeal.text, contact: v.appeal.contact, ...(v.more?.length ? { more: v.more.map(({ at, text, contact }) => ({ at, text, contact })) } : {}) } } : {}), ...(v.decision ? { decision: { outcome: v.decision.outcome, reason: v.decision.reason, at: v.decision.at } } : {}),
-    ...(v.rulings ? { rulings: v.rulings.map(({ outcome, reason, at }) => ({ outcome, reason, at })) } : {}), ...(opposed(v) ? { opposed: true } : {}) });
+    ...(v.rulings ? { rulings: v.rulings.map(({ outcome, reason, at }) => ({ outcome, reason, at })) } : {}), ...(opposed(v) ? { opposed: true } : {}), ...(v.asked ? { fileAskedAt: v.asked } : {}) });
 
   // --- signing --------------------------------------------------------------------------------------------
   const b64 = v => Buffer.from(JSON.stringify(v)).toString("base64url");
@@ -352,20 +352,24 @@ export function createField({ store, connections, now, wait, origin, clientId, p
     },
     /**
      * What this site gives the arbiter of its rules about one case (section 8.1), signed: the notice, the decisions and the
-     * signed calls, which hold hashes and no contents. For a person of the team to take there, and only if somebody objected.
+     * signed calls, which hold hashes and no contents. For a person of the team to take there, and only if somebody objected or
+     * that arbiter asked for it (section 8.3).
      */
     async file(req, caseId) {
       await person(req); const v = (await caseOf(caseId))?.value; if (!v) throw refuse("no_such_case", "There is no such case.", { status: 404 });
       const arbiter = arbiterOf(v); if (!arbiter) throw bad("The rules of this case name no arbiter.");
-      if (!v.appeal) throw bad("Nobody objected in this case, so there is nothing to ask an arbiter.");
+      if (!v.appeal && !v.asked) throw bad("Nobody objected in this case, so there is nothing to ask an arbiter.");
       const have = new Map((await piecesOf(v)).map(p => [p.id, p.jws]));
-      const jws = signJwt(signingKey, CASE_FILE, fitFile({ iss: clientId, aud: arbiter.id, iat: seconds(now()), exp: caseEnd(v.claims), jti: random(16), case_id: v.claims.case_id, notice: notice(v), appealed_at: seconds(v.appeal.at), decisions: signedOf(v), pieces: v.claims.evidence.map(e => ({ ...e, ...(have.has(e.id) ? { jws: have.get(e.id) } : {}) })) }));
+      const jws = signJwt(signingKey, CASE_FILE, fitFile({ iss: clientId, aud: arbiter.id, iat: seconds(now()), exp: caseEnd(v.claims), jti: random(16), case_id: v.claims.case_id, notice: notice(v), ...(v.appeal ? { appealed_at: seconds(v.appeal.at) } : {}), decisions: signedOf(v), pieces: v.claims.evidence.map(e => ({ ...e, ...(have.has(e.id) ? { jws: have.get(e.id) } : {}) })) }));
       // Read here as the arbiter will read it: one that it would refuse is not given to anybody.
       try { return checkFile(jws, { id: arbiter.id, rules: rulesOf(v).text, field: { keys: [publicPart(signingKey)] }, now: now() }); } catch (e) { onError(e, "field"); throw bad("An arbiter could not read a file of this case: its time is over, or something in it does not fit."); }
     },
     /** The cases of the agent that this account has connected, whose hold is on, or ended in the last 30 days. */
     of: async account => { const c = await connections.ofAccount(account); return c ? (await casesOf((await ledger(c.id)).value)).map(view) : []; },
   };
+
+  /** The keys of the arbiter of a case. One that you took out of your newest file since signs nothing here any more. */
+  function arbiterKeys(a) { const last = all.at(-1).doc.arbiter, out = k => last?.id === a.id && !last.jwks.keys.some(x => thumbprint(x) === thumbprint(k)); return signingKeys(a.jwks.keys).filter(k => !out(k)); }
 
   // --- the arbiter (section 7.2) ----------------------------------------------------------------------------
   /**
@@ -378,12 +382,22 @@ export function createField({ store, connections, now, wait, origin, clientId, p
     const c = decisionClaims(jws), named = all.map(x => x.doc.arbiter).filter(a => a && a.id === c?.iss);
     if (!c || !isCase(c.case_id) || !named.some(a => verifiedBy(jws, signingKeys(a.jwks.keys)))) return false;
     const v = (await caseOf(c.case_id))?.value, a = v && arbiterOf(v), d = a && readDecision(jws, { clientId, issuer: v.claims.aud, notice: v.claims, keys: [], arbiter: a, now: now() }); if (d?.by !== "arbiter") return false;
-    // Its keys are those of the rules of the case. One that you took out of your newest file since signs nothing here any more.
-    const last = all.at(-1).doc.arbiter, out = k => last?.id === a.id && !last.jwks.keys.some(x => thumbprint(x) === thumbprint(k));
-    if (!verifiedBy(jws, signingKeys(a.jwks.keys).filter(k => !out(k)))) return false;
+    if (!verifiedBy(jws, arbiterKeys(a))) return false;
     if ((v.rulings ?? []).some(r => r.outcome === c.outcome)) return true; // here already, or signed again
     let news; const next = await changeCase(c.case_id, x => { news = !(x.rulings ?? []).some(r => r.outcome === c.outcome); return news ? { ...x, rulings: [...(x.rulings ?? []), { outcome: c.outcome, reason: c.reason, at: c.iat * 1000, jws }] } : x; });
     if (news) tell(onDecision, view(next)); return true;
+  }
+
+  /**
+   * The arbiter of the rules of a case asks for the file of this site (section 8.3). True if it may, and the site still has the
+   * case. Your team is told, and gives it with file(): nothing is sent by itself. Asked again, nothing changes.
+   */
+  async function asked(jws) {
+    const c = requestClaims(jws, { clientId, now: now() }); if (!c || !isCase(c.case_id) || !all.some(x => x.doc.arbiter?.id === c.iss && verifiedBy(jws, signingKeys(x.doc.arbiter.jwks.keys)))) return false;
+    const has = v => !!v && !v.erased && now() < objectUntil(v), v = (await caseOf(c.case_id))?.value, a = v && arbiterOf(v); if (!has(v) || a?.id !== c.iss || !verifiedBy(jws, arbiterKeys(a))) return false;
+    if (v.asked) return true;
+    let news = false; const next = await changeCase(c.case_id, x => { news = !x.asked && has(x); return news ? { ...x, asked: now() } : x; });
+    if (news) tell(onFileRequest, view(next)); return has(next);
   }
 
   // --- the page of appeals: no agent, no connection and no account (section 7) -----------------------------
@@ -413,5 +427,5 @@ export function createField({ store, connections, now, wait, origin, clientId, p
   }
 
   const texts = new Map([[RULES_PATH, all.at(-1).text], ...all.map(v => [versionPath(v.doc.rules_version), v.text])]);
-  return { enter, listed, publish, team, erase, known, appeal, answered, ruled, texts, exitUrl: all.at(-1).doc.exit_url };
+  return { enter, listed, publish, team, erase, known, appeal, answered, ruled, asked, texts, exitUrl: all.at(-1).doc.exit_url };
 }

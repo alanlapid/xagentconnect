@@ -2,7 +2,7 @@
 // same in both starter kits; a test compares them. Everything in a rules file is the site's own claim.
 import { parseIJson } from "./i-json.mjs";
 
-export const HOLD = "agent-hold+jwt", DELEGATED = "agent-hold-delegated+jwt", DECISION = "agent-hold-decision+jwt", CASE_FILE = "agent-case-file+jwt";
+export const HOLD = "agent-hold+jwt", DELEGATED = "agent-hold-delegated+jwt", DECISION = "agent-hold-decision+jwt", CASE_FILE = "agent-case-file+jwt", CASE_REQUEST = "agent-case-request+jwt";
 /** Members of _meta: the holds in force and the decisions, in a list of tools, and the hold that stopped a call. */
 export const HOLDS = "com.xagentconnect/holds", DECISIONS = "com.xagentconnect/hold-decisions", HELD = "com.xagentconnect/hold";
 /** A member of _meta in a call: a random value, so that nobody finds the arguments from the hash of the body by trying them. */
@@ -44,6 +44,9 @@ const NAMES = /:\/\/|@[\p{L}\d]|(?<![\p{L}\d.-])[\p{L}\d-]{2,}(\.[\p{L}\d-]{2,})
 /** A member such as "allowed_providers" or "denylist". No reader would apply it, and the button takes any provider (v0.1, A.4). */
 const LISTS = /provider|issuer|operator|(allow|deny|block)(ed)?_?list/i;
 
+/** Is one of these hosts the other, or under it? Then the arbiter is of the house. That it is on another domain shows nothing. */
+export const kindred = (a, b) => { const [x, y] = [a, b].map(v => `.${new URL(v).hostname}`); return x.endsWith(y) || y.endsWith(x); };
+
 function ruleProblem(r, exits) {
   if (!isObject(r) || !isRuleId(r.id)) return "a rule has an id of 1 to 40 lower case letters, digits or -";
   const at = `rule ${r.id}`, other = Object.keys(r).find(k => LISTS.test(k)); if (other) return `${at}: ${other} would tell providers apart`;
@@ -80,13 +83,14 @@ export function readRules(text, clientId) {
   for (const r of d.rules) { const p = ruleProblem(r, d.exit_tools); if (p) return no(p); }
   if (new Set(d.rules.map(r => r.id)).size !== d.rules.length) return no("two rules have one id");
   if (d.rules.some(r => r.then === "hold") && d.appeal_url === undefined) return no("a rule can hold, so appeal_url is needed");
-  if (d.arbiter !== undefined && !(isObject(d.arbiter) && party(d.arbiter.id) && line(d.arbiter.name, 200) && typeof d.arbiter.url === "string" && URL.canParse(d.arbiter.url) && new URL(d.arbiter.url).protocol === "https:" && keys(d.arbiter.jwks) && (d.arbiter.interest === undefined || line(d.arbiter.interest, 200)))) return no("arbiter has id, name, url and jwks with public keys, and interest, if there is one, in one line");
+  if (d.arbiter !== undefined && !(isObject(d.arbiter) && party(d.arbiter.id) && line(d.arbiter.name, 200) && typeof d.arbiter.url === "string" && URL.canParse(d.arbiter.url) && new URL(d.arbiter.url).protocol === "https:" && keys(d.arbiter.jwks) && (d.arbiter.interest === undefined || line(d.arbiter.interest, 200)) && (d.arbiter.files_url === undefined || own(d.arbiter.files_url, d.arbiter.id)))) return no("arbiter has id, name, url and jwks with public keys, and, if they are there, interest in one line and files_url with the origin of its id");
   if (d.arbiter?.id === origin) return no("the arbiter is not the site");
   if (d.arbiter && Array.isArray(d.signers) && d.signers.some(s => isObject(s) && sharesKey(d.arbiter, s.jwks?.keys))) return no("the arbiter has a key of one of the signers, so it is not somebody else");
   if (d.signers !== undefined && !(Array.isArray(d.signers) && d.signers.length <= 5 && d.signers.every(s => isObject(s) && party(s.id) && line(s.name, 200) && keys(s.jwks) && s.may?.length > 0 && listOf(s.may, isRuleId, 50) && isTime(s.until)) && new Set(d.signers.map(s => s.id)).size === d.signers.length)) return no("signers is a list of at most 5, each with id, name, jwks, may and until");
   if (d.earlier !== undefined && !(Array.isArray(d.earlier) && d.earlier.length <= 50 && d.earlier.every(e => isObject(e) && whole(e.rules_version, 1) && e.rules_version < d.rules_version && isHash(e.s256) && own(e.url, origin) && isTime(e.valid_until)) && new Set(d.earlier.map(e => e.rules_version)).size === d.earlier.length)) return no("earlier lists each version before this one once, with rules_version, s256, url and valid_until");
-  const named = d.rules.find(r => NAMES.test(r.text));
-  return { doc: d, ...(named ? { doubt: `rule ${named.id}: text names an address or a host, and a rule is for everybody alike` } : {}) };
+  const named = d.rules.find(r => NAMES.test(r.text)), kin = d.arbiter && d.arbiter.interest === undefined && kindred(d.arbiter.id, origin);
+  const doubt = named ? `rule ${named.id}: text names an address or a host, and a rule is for everybody alike. Write it in other words: the kit cannot tell a name from what only looks like one` : kin ? "arbiter: it is on the domain of this site, so interest has to say what it is to you" : undefined;
+  return { doc: d, ...(doubt ? { doubt } : {}) };
 }
 /** Hours that a hold may last (section 5): what one decision gives, or the rule's own limit once a second person confirmed it. */
 export const longest = (rule, { person, confirmed } = {}) => person && confirmed ? rule.max_hold_hours : Math.min(ALONE, rule.max_hold_hours);

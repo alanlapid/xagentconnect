@@ -14,9 +14,11 @@ import { CLIENT, DAY, HOUR, ISSUER, SITE } from "./world.mjs";
 import { CONDUCT, EXIT, file, hostile, PACE, staff } from "./hostile.mjs";
 
 const three = (p, at) => [1, 2, 3].map(i => p.call(`c-${i}`, at)), LIFT = { outcome: "lifted", reason: "It was a swap." }, UPHOLD = { outcome: "upheld", reason: "Three." }, WORDS = "Ana Garcia, ana@home.example";
+/** The answer of the site to an objection, that tells the person of the arbiter. After it, they have 72 hours (section 8.2). */
+const no = (p, claims = p.n) => ruling(claims, "upheld", { iss: CLIENT }, p.site, Math.max(p.s, claims.iat)), LATER = 72 * HOUR + 1000;
 /** One case on paper: the file of the person, and those that the site can make about the same number. */
 function scene(options) {
-  const p = paper(options), pieces = three(p), evidence = bare(pieces), jws = p.say({ evidence }), site = (change = {}, list = pieces, key) => { const claims = { ...p.n, evidence, ...change }; return p.bySite(list, { claims, jws: p.say(claims, key) }); };
+  const p = paper(options), pieces = three(p), evidence = bare(pieces), jws = p.say({ evidence }), site = (change = {}, list = pieces, key) => { const claims = { ...p.n, evidence, ...change }; return p.bySite(list, { claims, jws: p.say(claims, key), decisions: [no(p, claims)] }); };
   return { p, pieces, evidence, jws, site, person: p.byProvider(evidence, { jws, checked: { state: "shown" } }), other: { iat: p.n.iat - 1 }, old: { iat: p.s - 31 * 86400, until: p.s - 30 * 86400 + 5 } };
 }
 const twoThings = x => { assert.deepEqual([x.notice.state, x.notice.why, x.mayUphold], ["against_the_rules", "again", false]); assert.match(x.lines.join("\n"), /THE SITE SIGNED TWO NOTICES/); };
@@ -54,8 +56,8 @@ test("a site that takes its key away and puts it back takes no case and no decis
 });
 
 test("a side does not replace what it gave with something else, and nothing makes a decided case go sooner", async () => {
-  const { p, person, site, other, pieces, jws } = scene(), clock = { ms: 0 }, court = p.court({ clock }), k = await court.take(p.bySite(pieces, { jws })), short = { until: p.n.iat + 60 };
-  await assert.rejects(court.take(site(other)), /says something else/); assert.equal(court.look(k).mayUphold, true); await court.decide("noa", k, UPHOLD);
+  const { p, person, site, other, pieces, jws } = scene(), clock = { ms: 0 }, court = p.court({ clock }), k = await court.take(p.bySite(pieces, { jws, decisions: [no(p)] })), short = { until: p.n.iat + 60 };
+  await assert.rejects(court.take(site(other)), /says something else/); assert.equal(court.look(k).mayUphold, true); await assert.rejects(court.decide("noa", k, UPHOLD), /has not been heard/); clock.ms = LATER; await court.decide("noa", k, UPHOLD);
   await assert.rejects(court.take(site(short)), /makes it go sooner/); clock.ms = (caseEnd({ ...p.n, ...short }) - p.s) * 1000 + 1000; assert.equal(court.decided(k).length, 1);
   // Before it is decided the site may still say that its hold ends sooner.
   const again = p.court(); await again.take(p.bySite(pieces, { jws })); await again.take(person); const j = await again.take(site(short)); assert.deepEqual([again.look(j).notice.shortened, again.look(j).notice.claims.until, again.look(j).mayUphold], [true, short.until, true]);
@@ -63,9 +65,9 @@ test("a side does not replace what it gave with something else, and nothing make
 
 test("the person can come after a decision that the site got alone, and then the hold can be lifted", async () => {
   for (const [first, change] of [[UPHOLD, { iat: -1 }], [LIFT, { old: true }]]) {
-    const { p, person, site, old, other } = scene(), sent = [], court = p.court({ sent }), k = await court.take(site(change.old ? old : other)); assert.equal(court.mayLift(k), true); await court.decide("noa", k, first);
+    const { p, person, site, old, other } = scene(), sent = [], clock = { ms: 0 }, court = p.court({ sent, clock }), k = await court.take(site(change.old ? old : other)); assert.equal(court.mayLift(k), true); if (first === UPHOLD) clock.ms = LATER; await court.decide("noa", k, first);
     await court.take(person); assert.equal(court.mayLift(k), true); await court.decide("noa", k, LIFT); assert.equal(court.mayLift(k), false); await assert.rejects(court.decide("noa", k, LIFT), /This case is decided/);
-    const last = sent.filter(s => s.url.startsWith(ISSUER)).at(-1).jws; assert.equal(readDecision(last, { clientId: CLIENT, issuer: ISSUER, notice: p.n, keys: [], arbiter: entry, now: p.now })?.outcome, "lifted", "the provider can use it");
+    const last = sent.filter(s => s.url.startsWith(ISSUER)).at(-1).jws; assert.equal(readDecision(last, { clientId: CLIENT, issuer: ISSUER, notice: p.n, keys: [], arbiter: entry, now: p.now + clock.ms })?.outcome, "lifted", "the provider can use it");
   }
 });
 

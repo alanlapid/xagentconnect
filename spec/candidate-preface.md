@@ -71,7 +71,7 @@ Nothing is obligatory but v0.1. Whoever announces `0.2` also accepts 0013.3 (it 
 | 0005 | `proposal-request` | `start-cases` |
 | 0007 | `playbook`, `site-move`, `lent-datum`, `task-members` | `playbook-cases` |
 | 0009 | `task-updated` | `bell-cases` |
-| 0010 | `field-rules`, `hold-notice`, `hold-decision`, `case-file`, `retired-keys`, `call-members` | `hold-cases`, `case-cases` |
+| 0010 | `field-rules`, `hold-notice`, `hold-decision`, `case-file`, `case-request`, `retired-keys`, `call-members` | `hold-cases`, `case-cases` |
 | 0011 | `message-proof` | `message-proof-cases` |
 | 0012 | `door` | `door-cases` |
 
@@ -112,7 +112,7 @@ Beside those of v0.1, section 13. All are unregistered.
 | `agent_contact`, `agent_decisions_url` | provider metadata | 0010 |
 | `agent_rules_url` | client metadata | 0010 |
 | `com.xagentconnect/holds`, `com.xagentconnect/hold`, `com.xagentconnect/hold-decisions`, `com.xagentconnect/nonce` | `_meta` of `tools/list`, of a result and of `tools/call` | 0010 |
-| `agent-hold+jwt`, `agent-hold-delegated+jwt`, `agent-hold-decision+jwt`, `agent-case-file+jwt` | types of tokens | 0010 |
+| `agent-hold+jwt`, `agent-hold-delegated+jwt`, `agent-hold-decision+jwt`, `agent-case-file+jwt`, `agent-case-request+jwt` | types of tokens | 0010 |
 | `agent_message_proofs_supported` | provider metadata | 0011 |
 | `agent_message_proofs` | client metadata | 0011 |
 | `agent_message_proof`, `agent-message+jwt` | metadata of a message, and type of a token | 0011 |

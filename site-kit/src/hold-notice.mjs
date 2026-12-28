@@ -3,7 +3,7 @@
 // This file is the same in both starter kits; a test compares them.
 import { decodeJwt, signingKeys, verifiedBy } from "./jose.mjs";
 import { canonical, parseIJson } from "./i-json.mjs";
-import { caseEnd, COUNTED, DECISION, DELEGATED, HOLD, holdEnd, isHash, isObject, isRuleId, isTool, KINDS, line, longest, MAX_INSIDE, only } from "./field-rules.mjs";
+import { CASE_REQUEST, caseEnd, COUNTED, DECISION, DELEGATED, HOLD, holdEnd, isHash, isObject, isRuleId, isTool, KINDS, line, longest, MAX_INSIDE, only } from "./field-rules.mjs";
 
 export const MAX_NOTICE = 16 * 1024;
 const same = (a, b) => canonical(a) === canonical(b), text = (v, max = 200) => typeof v === "string" && v !== "" && v.length <= max;
@@ -30,6 +30,7 @@ export function opened(jws, max) {
 const NOTICE_HAS = ["iss", "aud", "sub", "iat", "jti", "case_id", "rule", "scope", "tools", "facts", "evidence", "decided_by", "confirmed", "until", "appeal_url", "exit_url", "signer"];
 const PROBLEMS = ["schema", "size", "encoding"], FACTS_HAVE = ["kind", "from", "to", "limit", "count", "window_seconds", "problem"];
 const DECISION_HAS = ["iss", "aud", "sub", "iat", "jti", "case_id", "outcome", "reason", "decided_by", "until"];
+const REQUEST_HAS = ["iss", "aud", "iat", "jti", "case_id"];
 /** A record of the site has a reference that means nothing to anybody else. The others have the id that was given to them. */
 const isRecord = v => typeof v === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(v), NAME = /^[A-Za-z0-9_.:+/=~-]{1,200}$/;
 /** Can this be a reference: the id of a call or a message, a jti or a kid? One with a space or an @ in it could be the words of somebody. */
@@ -56,6 +57,14 @@ const parse = jws => opened(jws, MAX_NOTICE);
 export const noticeClaims = jws => { const p = parse(jws); return p && wellFormed(p) ? p.c : null; };
 /** The claims of a decision with the members of section 7.1 and no other, or null. Nobody checked who signed it. */
 export const decisionClaims = jws => { const p = opened(jws, MAX_INSIDE); return p?.h.typ === DECISION && only(p.c, DECISION_HAS) && nameable(p.c.jti) && Object.values(p.c).every(v => ["string", "number"].includes(typeof v)) ? p.c : null; };
+/**
+ * The claims of a request for the file of a case (section 8.3), or null: { iss, aud, iat, jti, case_id }, made in the last five
+ * minutes, for this site. Nobody checked who signed it.
+ */
+export function requestClaims(jws, { clientId, now }) {
+  const p = opened(jws, MAX_INSIDE), c = p?.c, s = now / 1000; if (p?.h.typ !== CASE_REQUEST || !only(c, REQUEST_HAS)) return null;
+  return text(c.iss) && c.aud === clientId && time(c.iat) && c.iat >= s - 300 && c.iat <= s + SKEW && nameable(c.jti) && /^[A-Za-z0-9_-]{16,100}$/.test(c.case_id) ? c : null;
+}
 /** The hash of the rules that a notice names, and the kid of its key: what has to be read before it can be judged. */
 export const needsOf = jws => { const p = parse(jws); return p && isHash(p.c.rule?.s256) ? { s256: p.c.rule.s256, kid: p.h.kid, delegated: p.h.typ === DELEGATED } : null; };
 

@@ -46,7 +46,7 @@ test("an end of the rules that the site writes afterwards does not change what t
 });
 
 test("the reader takes what was found out before for one file, and the rest as it is now", () => {
-  const s = scene(), { p } = s, now = { id: ID, rules: p.rules, field: { keys: [publicPart(twin(p.site))] }, provider: p.pub.provider, now: p.now }; assert.equal(readCase([s.person], now).read.length, 0);
+  const s = scene(), { p } = s, now = { id: ID, rules: p.rules, field: { keys: [publicPart(twin(p.site))] }, provider: p.pub.provider, now: p.now }, silent = p.byProvider(s.evidence, { jws: s.jws }); assert.equal(readCase([silent], now).read.length, 0); assert.deepEqual([readCase([silent], { ...now, field: p.pub.field }).read.length, readCase([s.person], now).notice.follows, readCase([s.person], now).otherKey, readCase([s.person], now).mayUphold], [1, true, true, false], "and with the word of the provider it can be lifted");
   const before = { file: s.person, signed: "yes", field: p.pub.field }, r = readCase([before], now); assert.deepEqual([r.read, r.notice.signed, r.notice.state], [["provider"], true, "shown"]); assert.deepEqual([readCase([{ ...before, signed: "unknown" }], now).notice.follows, readCase([{ ...before, signed: "no" }], now).read.length], [true, 0]);
   assert.equal(readCase([{ ...before, id: "https://other.example" }], now).read.length, 1, "who reads is not a member of a file");
 });

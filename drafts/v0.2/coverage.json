@@ -17,6 +17,7 @@
     "case-review": "site-kit/test/case-review.test.mjs",
     "case-second": "site-kit/test/case-second.test.mjs",
     "case-third": "site-kit/test/case-third.test.mjs",
+    "case-hand-in": "site-kit/test/case-hand-in.test.mjs",
     "holds-review": "site-kit/test/holds-review.test.mjs",
     "holds-second": "site-kit/test/holds-second.test.mjs",
     "checker-field": "conformance/test/field.test.mjs",
@@ -234,7 +235,14 @@
       "66": {"tests": ["case-third: a decision is not kept after"]},
       "67": {"tests": ["case-third: with a notice that nobody can check, whoever"]},
       "68": {"tests": ["case-second: a notice that nobody can check, beside"]},
-      "69": {"tests": ["case-third: a side may give the very file"]}
+      "69": {"tests": ["case-third: a side may give the very file"]},
+      "70": {"tests": ["case-hand-in: an old copy of a file"]},
+      "71": {"tests": ["case-hand-in: the answer to a file is about", "case-hand-in: a test arbiter over HTTP"]},
+      "72": {"tests": ["case-hand-in: the arbiter asks the site"]},
+      "73": {"tests": ["case-hand-in: nobody upholds before"]},
+      "74": {"tests": ["case-hand-in: the word of one side"]},
+      "75": {"tests": ["case-hand-in: a hold for how many"]},
+      "76": {"tests": ["case-hand-in: an arbiter of the house", "checker-field: an arbiter of the house"]}
     },
     "0011": {
       "1": {"tests": ["proof: a signed move is taken", "proof: a stolen access token"]},

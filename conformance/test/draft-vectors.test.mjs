@@ -19,7 +19,7 @@ const signedBy = (jws, keys) => { const { header } = decodeJwt(jws); return veri
 const canonical = v => Array.isArray(v) ? `[${v.map(canonical)}]` : v !== null && typeof v === "object" ? `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${canonical(v[k])}`)}}` : JSON.stringify(v);
 /** RFC 7493, as far as a JSON text can break it. */
 function iJson(text) {
-  const v = parseStrict(text), ok = x => typeof x === "string" ? x.isWellFormed() : typeof x === "number" ? !Number.isInteger(x) || Number.isSafeInteger(x) : x === null || typeof x !== "object" || Object.entries(x).every(([k, y]) => k.isWellFormed() && ok(y));
+  const v = parseStrict(text), ok = x => typeof x === "string" ? x.isWellFormed() : typeof x === "number" ? Number.isFinite(x) && (!Number.isInteger(x) || Number.isSafeInteger(x)) : x === null || typeof x !== "object" || Object.entries(x).every(([k, y]) => k.isWellFormed() && ok(y));
   if (!ok(v)) throw new Error("not I-JSON"); return v;
 }
 
@@ -105,10 +105,12 @@ test("0010: what a piece of a case is worth, and which files and decisions count
   for (const c of v.cases) {
     const text = c.rules_file ?? v.rules_file, rules = JSON.parse(text), stop = c.rules_valid_until ?? Infinity; assert.equal(rulesProblem(text, SITE), null);
     /** Sections 5 and 5.1, as far as these cases go. */
-    const follows = n => { const r = rules.rules.find(x => x.id === n.rule.id), f = n.facts; return sha(text) === n.rule.s256 && r?.kind === f.kind && n.tools.every(t => r.tools.includes(t)) && f.limit === r.limit && f.count > r.limit && f.window_seconds === r.window_seconds && f.to - f.from <= r.window_seconds && f.to <= n.iat && f.from * 1000 >= Date.parse(rules.valid_from) && f.to <= stop && n.until - n.iat <= Math.min(24, r.max_hold_hours) * 3600; };
+    const follows = (n, late = false) => { const r = rules.rules.find(x => x.id === n.rule.id), f = n.facts; return sha(text) === n.rule.s256 && r?.kind === f.kind && n.tools.every(t => r.tools.includes(t)) && (r.kind !== "conduct" || n.decided_by === "person") && (r.limit === undefined || (f.limit === r.limit && f.count > r.limit)) && f.window_seconds === r.window_seconds && (r.window_seconds === undefined || f.to - f.from <= r.window_seconds) && f.to <= n.iat && f.from * 1000 >= Date.parse(rules.valid_from) && (f.to <= stop || late) && n.until - n.iat <= Math.min(24, r.max_hold_hours) * 3600; };
     const read = []; for (const jws of c.files) {
       const p = parts(jws), x = p.claims; if (!fits("case-file", p) || x.aud !== v.arbiter || !closedInside(x)) continue;
-      const n = claims(x.notice), side = x.iss === SITE ? v.site : x.iss === P ? v.provider : null, says = checked(x.notice, v.site, n.iat, true);
+      const n = claims(x.notice), side = x.iss === SITE ? v.site : x.iss === P ? v.provider : null; let says = checked(x.notice, v.site, n.iat, true);
+      // 8.2: another key under the same kid. And what nobody can check has to be as the rules ask, but for an end that the site gives them later.
+      if (says === "no" && x.iss === P && ["shown", "against_the_rules"].includes(x.checked?.state)) says = "unknown"; if (says === "unknown" && !(follows(n, true) && rules.arbiter?.id === v.arbiter)) continue;
       if (side && !read.some(r => r.x.iss === x.iss) && n.case_id === x.case_id && n.iss === SITE && n.aud === P && x.exp === endOf(n) && x.exp > v.now && x.iat >= n.iat && x.iat <= v.now + 30 && checked(jws, side, x.iat) === "yes" && says !== "no") read.push({ x, n, sure: says === "yes" });
     }
     const sure = read.filter(r => r.sure), all = sure.length ? sure : read.slice(0, 1), n = all.map(r => r.n).sort((a, b) => a.until - b.until)[0], good = sure.length > 0 && all.every(r => follows(r.n) && canonical([r.n.iat, r.n.rule, r.n.facts]) === canonical([n.iat, n.rule, n.facts]));
@@ -116,10 +118,12 @@ test("0010: what a piece of a case is worth, and which files and decisions count
     const pieces = [...found.values()], classes = pieces.map(({ w }) => ({ signed: "third_party", listed: "third_party", late: "indication" })[w] ?? w);
     // The calls that every notice names, and how many of them left within one stretch of the rule.
     const carry = pieces.filter(({ p, w }) => ["signed", "listed"].includes(w) && all.every(r => r.n.evidence.some(e => e.kind === p.kind && e.id === p.id && e.s256 === p.s256))), timed = carry.filter(x => x.w === "signed").map(x => x.iat), reach = n && n.facts.window_seconds + Math.min(30, n.facts.window_seconds / 4), near = (read.some(r => r.x.checked?.state === "shown") ? carry.length - timed.length : 0) + Math.max(0, ...timed.map(a => timed.filter(b => b >= a && b <= a + reach).length));
+    // What is enough to uphold, by the kind of the rule.
+    const kind = n?.facts.kind, enough = n && (["rate", "repeat"].includes(kind) ? near >= Math.min(20, n.facts.count) : kind === "quantity" ? carry.filter(({ p }) => p.kind === "call").length >= Math.min(20, n.facts.count) : carry.length > 0);
     const points = [...v.site.keys, ...v.site.retired_keys.map(r => r.key), ...v.provider.keys, ...v.provider.retired_keys.map(r => r.key), ...(rules.signers ?? []).flatMap(s => s.jwks.keys)].map(k => Buffer.from(k.x, "base64url").toString("hex")), arbiter = rules.arbiter.jwks.keys.some(k => points.includes(Buffer.from(k.x, "base64url").toString("hex"))) ? undefined : rules.arbiter;
     const same = d => { const x = claims(d); return canonical([x.iss, x.jti, x.outcome, x.iat, x.reason]); }, holds = d => { const p = parts(d), x = p.claims; return fits("hold-decision", p) && x.aud === P && (x.iss === SITE ? checked(d, v.site, x.iat, true) === "yes" : x.iss === arbiter?.id && signedBy(d, arbiter.jwks.keys)) && all.some(({ n: m }) => { const end = x.until ?? endOf(m); return x.case_id === m.case_id && x.sub === m.sub && end >= m.until && end <= endOf(m); }); };
     const seen = new Set(), decisions = read.flatMap(r => r.x.decisions).filter(holds).filter(d => !seen.has(same(d)) && seen.add(same(d))).map(d => claims(d).outcome), against = read.some(r => r.x.checked?.state === "against_the_rules");
-    assert.deepEqual({ files_read: read.length, classes, may_uphold: good && !against && near >= Math.min(20, n.facts.count), decisions, opposed: new Set(decisions).size > 1 }, c.expected, `${c.id}: ${c.name}`);
+    assert.deepEqual({ files_read: read.length, classes, may_uphold: good && !against && enough, decisions, opposed: new Set(decisions).size > 1 }, c.expected, `${c.id}: ${c.name}`);
   }
   assert.deepEqual([...new Set(v.cases.flatMap(c => c.expected.classes))].sort(), ["indication", null, "one_party", "third_party"].sort(), "every class is seen");
 });

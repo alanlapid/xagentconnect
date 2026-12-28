@@ -40,7 +40,7 @@ test("a notice that the site made shorter since does not spoil its case, and two
   for (const r of [p.read(web, mine), p.read(mine, web)]) { assert.deepEqual([r.problems, r.notice.state, r.notice.claims.until, r.notice.shortened, r.until, r.mayUphold], [[], "shown", short.until, true, caseEnd(short), true]); assert.deepEqual(r.decisions.map(d => d.outcome).sort(), ["lifted", "upheld"]); assert.match(r.lines.join("\n"), /The sooner one counts/); }
   const other = { ...p.n, evidence, facts: { ...p.n.facts, count: 4 } }, x = p.read(p.bySite(pieces, { jws: p.say(other), claims: other }), mine); assert.deepEqual([x.notice.state, x.notice.why, x.mayUphold], ["against_the_rules", "again", false]);
   // A second person made it longer: that is the one that counts.
-  const c = paper({ rule: CONDUCT, notice: { evidence: [{ kind: "own_record", id: "r-1" }] } }), long = { ...c.n, confirmed: true, until: c.n.iat + 300 * 3600 }, y = c.read(c.bySite(c.n.evidence, { jws: c.say(long), claims: long }), c.byProvider([])); assert.deepEqual([y.notice.state, y.notice.claims.until, y.notice.shortened, y.mayUphold], ["shown", long.until, undefined, true]);
+  const c = paper({ rule: CONDUCT }), one = c.call("c-1"), long = { ...c.n, evidence: bare([one]), confirmed: true, until: c.n.iat + 300 * 3600 }, y = c.read(c.bySite([one], { jws: c.say(long), claims: long }), c.byProvider([], { jws: c.say({ evidence: long.evidence }) })); assert.deepEqual([y.notice.state, y.notice.claims.until, y.notice.shortened, y.mayUphold], ["shown", long.until, undefined, true]);
 });
 
 test("facts from when the rules had stopped counting carry nothing, and an arbiter reads until when in the newest file", async () => {
