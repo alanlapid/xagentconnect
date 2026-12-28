@@ -5,6 +5,7 @@ import { refuse, retryAfter, unavailable } from "./errors.mjs";
 import { approvalKeyOf } from "./proof.mjs";
 import { connectionId } from "./connections.mjs";
 import { referenceOf } from "./revocation.mjs";
+import { CLAIM as CHANGE_CLAIM } from "./change.mjs";
 
 const MINUTE = 60_000, DAY = 24 * 60 * MINUTE;
 /** The provider does not say how long a refresh token lives. After this without a use, none is taken to be good (8.3 suspends a connection after 30 days). */
@@ -12,7 +13,7 @@ const TOKEN_LIFE = 90 * DAY;
 export const SKEW = 30;
 const text = v => typeof v === "string" && v !== "";
 
-export function createOAuth({ store, connections, discovery, fetch, now, wait, clientId, redirectUri, signingKey, wantsActions, proofs, grants, localOrigins, onError }) {
+export function createOAuth({ store, connections, discovery, fetch, now, wait, clientId, redirectUri, signingKey, wantsActions, proofs, grants, localOrigins, onError, change }) {
   /** A new assertion for each request, for one issuer and never for an endpoint (6.1). */
   function client(issuer) {
     const iat = Math.floor(now() / 1000);
@@ -154,11 +155,16 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
     // An address says who somebody is as little as a telephone number does. If this account knew it with another agent
     // behind, the person is told (proposal 0013, section 6). Only this account: that others here knew it is their affair.
     const name = sha256(handle), agent = connectionId(tx.issuer, who.claims.sub), live = await connections.ofAccount(account);
-    const known = (await store.get("address", sha256(account)))?.value.agents[name] ?? (live?.value.handle === handle ? live.id : undefined), addressChanged = known !== undefined && known !== agent;
+    const known = (await store.get("address", sha256(account)))?.value.agents[name] ?? (live?.value.handle === handle ? live.id : undefined);
+    const changed = change && who.claims[CHANGE_CLAIM] !== undefined ? await change.accept(who.claims[CHANGE_CLAIM], { issuer: tx.issuer, handle, account }) : undefined;
+    // A statement that does not count changes nothing: the connection is then a new one, as without it (proposal 0017, section 7).
+    if (changed?.refused) onError(new Error(`a statement about a change of provider was not taken: ${changed.refused}`), "change");
+    // The person moved the agent themselves, and the provider before says so: the address has the same owner behind.
+    const addressChanged = known !== undefined && known !== agent && known !== changed?.id;
     // The provider's name for this connection, from here and never from a refresh (0003, section 4). One that was used
     // before names the earlier connection, and a notice about that one must not end this one.
     const named = grants && referenceOf(who.claims.agent_connection), ref = named && (await connections.get(agent))?.value.ref !== named && !await grants.get(grants.idOf({ iss: tx.issuer, sub: who.claims.sub, ref: named })) ? named : undefined;
-    const value = { ...(ref ? { ref } : {}), ...(approvalKey ? { approvalKey } : {}), ...(addressChanged ? { addressChanged } : {}), ...tokens, sub: who.claims.sub, account, handle, version: tx.version, inbox, tenant, scopes, access: t.access_token, pinned: who.keys,
+    const value = { ...(changed?.from ? { changedFrom: changed.from } : {}), ...(ref ? { ref } : {}), ...(approvalKey ? { approvalKey } : {}), ...(addressChanged ? { addressChanged } : {}), ...tokens, sub: who.claims.sub, account, handle, version: tx.version, inbox, tenant, scopes, access: t.access_token, pinned: who.keys,
       grant: random(12), connectedAt: now(), refreshedAt: now(), maintainAt: now() + 7 * DAY };
     let other; try { other = await connections.link(value); } catch (e) { await revoke(tokens); throw e; }
     // The provider ended the earlier grant of this agent when it took the code (6.5).

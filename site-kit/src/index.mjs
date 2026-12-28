@@ -24,6 +24,8 @@ import { MESSAGE_1 } from "./i-json.mjs";
 import { appealRoutes } from "./appeals.mjs";
 import { retiredProblems, RETIRED_PATH, retiredDocument } from "./retired.mjs";
 import { versionsFor } from "./versions.mjs";
+import { CHANGE, createChange } from "./change.mjs";
+import { normalizeHandle } from "./handle.mjs";
 import { SiteKitError, refuse, unavailable } from "./errors.mjs";
 
 export { ActionNeedsPerson, ActionRefused } from "./actions.mjs";
@@ -39,7 +41,7 @@ const BUTTON = readFileSync(new URL("../assets/connect-agent.js", import.meta.ur
 const LOOPBACK = /^(127\.0\.0\.1|([a-z0-9-]+\.)*localhost)$/;
 const HOUR = 3600_000;
 /** Drafts for v0.2, and the last two for v0.3, that are on or off; approvalProofs and messageProofs have values of their own. */
-const SWITCHES = ["playbook", "bell", "door", "receipts", "field", "revocationNotices", "mandates", "delegates"];
+const SWITCHES = ["playbook", "bell", "door", "receipts", "field", "revocationNotices", "mandates", "delegates", "providerChange"];
 
 /** Text for HTML. Control, bidirectional and invisible characters are written out, so that a text hides nothing. */
 export const inert = v => String(v).replace(/(?![ \n])[\p{C}\p{Z}\p{Default_Ignorable_Code_Point}]/gu, c => `\\u{${c.codePointAt(0).toString(16)}}`)
@@ -130,7 +132,7 @@ export function createSiteKit(options) {
     accepted = [...(bell ? [TASK_UPDATED] : []), ...(notices ? [REVOKED] : []), ...ons.flatMap(on => [on.created, on.ended])], BIG = ons.length ? 128 * 1024 : 0; // the largest objects of both have to fit (0016, section 4)
   const clientId = `${origin}/.well-known/agent-client/client.json`, redirectUri = `${origin}/agent/callback`, mcpUrl = origin + mcpPath, eventsUrl = `${origin}/agent/events`, pageOrigin = local?.browserOrigin ?? origin;
   const metadata = { client_id: clientId, client_name: name, redirect_uris: [redirectUri], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"],
-    token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}), ...(playbook ? { agent_playbook_url: `${origin}/.well-known/agent-client/playbook.json` } : {}), ...(proofs ? { agent_approval_proof: proofs } : {}), ...(receipts ? { agent_execution_receipts: ["execution-1"] } : {}), ...(messageProofs === "promise" ? { agent_message_proofs: [MESSAGE_1] } : {}), ...(options.field ? { agent_rules_url: origin + RULES_PATH } : {}), ...(retired.length ? { agent_retired_keys_url: origin + RETIRED_PATH } : {}), ...(ons.includes(MANDATE) ? { agent_mandates: ["mandate-1"] } : {}), ...(ons.includes(DELEGATION) ? { agent_delegates: ["delegation-1"] } : {}), ...(accepted.length ? { agent_events_url: eventsUrl, agent_events_accepted: accepted } : {}) };
+    token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}), ...(playbook ? { agent_playbook_url: `${origin}/.well-known/agent-client/playbook.json` } : {}), ...(proofs ? { agent_approval_proof: proofs } : {}), ...(receipts ? { agent_execution_receipts: ["execution-1"] } : {}), ...(messageProofs === "promise" ? { agent_message_proofs: [MESSAGE_1] } : {}), ...(options.field ? { agent_rules_url: origin + RULES_PATH } : {}), ...(retired.length ? { agent_retired_keys_url: origin + RETIRED_PATH } : {}), ...(ons.includes(MANDATE) ? { agent_mandates: ["mandate-1"] } : {}), ...(ons.includes(DELEGATION) ? { agent_delegates: ["delegation-1"] } : {}), ...(accepted.length ? { agent_events_url: eventsUrl, agent_events_accepted: accepted } : {}), ...(options.experimental?.providerChange ? { agent_provider_change: [CHANGE] } : {}) };
   const jwks = { keys: keys.map(publicPart) };
   // An action that some provider would leave out without a word (proposal 0013, section 9). It is offered all the same: to others it is good.
   for (const { name: action, problem } of commonToolProblems(actions.map(({ name, title, description, inputSchema }) => ({ name, title, description, inputSchema })))) onError(new Error(`${problem}. Some providers will not offer ${action === undefined ? "some of your actions" : "this action"}: use only the common set of proposal 0013, section 9`), action === undefined ? "actions" : `action ${action}`);
@@ -150,7 +152,7 @@ export function createSiteKit(options) {
   }
 
   const discovery = createDiscovery({ fetch: fetcher, versions }), grants = notices ? createGrants({ store, now }) : undefined, standings = [], connections = createConnections({ store, now, ended: ons.length ? async v => { await grants.end(v); for (const s of standings) await s.closed(v); } : grants?.end });
-  const oauth = createOAuth({ store, connections, discovery, fetch: fetcher, now, wait, clientId, redirectUri, signingKey: keys[0], wantsActions: actions.length > 0, proofs, grants, localOrigins: Object.values(local?.origins ?? {}), onError });
+  const oauth = createOAuth({ store, connections, discovery, fetch: fetcher, now, wait, clientId, redirectUri, signingKey: keys[0], wantsActions: actions.length > 0, proofs, grants, localOrigins: Object.values(local?.origins ?? {}), onError, change: options.experimental?.providerChange ? createChange({ store, connections, now, clientId }) : undefined });
   const trust = createTrust({ discovery, connections, now });
   const field = options.field ? createField({ store, connections, now, wait, origin, clientId, pageOrigin, signingKey: keys[0], onError, options: options.field }) : undefined;
   for (const on of ons) standings.push(createStanding({ on, module: on === MANDATE ? "mandates" : "delegates", store, connections, grants, trust, now, clientId, siteKeys: [...keys, ...retired.map(r => r.key)], signingKey: keys[0], exits: () => field?.exitTools(), onChange: on === MANDATE ? options.onMandate : options.onDelegation, onError, tools: () => mcp.tools }));
@@ -223,16 +225,29 @@ export function createSiteKit(options) {
     return { revoked: !held || await oauth.end(held, endings && { before: endings.leaving, after: endings.left }) };
   }
 
+  /**
+   * The address that a provider wrote into the link to the page with the button (proposal 0017, section 6). It fills the
+   * box only when it is the address that this account has connected now: a link is written by anybody, and a box filled
+   * with the address of a stranger's agent is one press away from that agent in this person's account.
+   */
+  const prefill = async (query, who) => {
+    if (!options.experimental?.providerChange || !who) return;
+    let typed; try { typed = normalizeHandle(query.get("agent_handle") ?? "").handle; } catch { return; }
+    return (await connections.ofAccount(who))?.value.handle === typed ? typed : undefined;
+  };
   const ROUTES = {
     "GET /.well-known/agent-client/client.json": (req, res) => json(res, 200, metadata),
     "GET /agent/jwks.json": (req, res) => json(res, 200, jwks),
     "GET /agent/connect-agent.js": (req, res) => reply(res, 200, BUTTON, "text/javascript; charset=utf-8", { "cache-control": "public, max-age=3600" }),
     // The page behind the link for browsers without scripts (Appendix A).
-    "GET /agent/connect": async (req, res) => {
+    "GET /agent/connect": async (req, res, query) => {
       if (options.connectPage) return redirect(res, options.connectPage);
-      if (!await anybody(req)) return options.signIn ? redirect(res, options.signIn) : askToSignIn(req, res);
+      const who = await anybody(req);
+      // Only to fill the box in: nothing starts until the person presses the button (v0.1, 6.4).
+      const typed = await prefill(query, who);
+      if (!who) return options.signIn ? redirect(res, options.signIn) : askToSignIn(req, res);
       const list = (await providers()).map(p => `<p><button name="provider" value="${inert(p.issuer)}">${inert(p.name)}</button> <small>${inert(new URL(p.issuer).host)}</small></p>`).join("");
-      html(res, 200, "Connect your agent", '<form method="post" action="/agent/connect"><p><label>Your agent’s address <input name="handle" translate="no" required maxlength="320" placeholder="@name.provider.example" autocapitalize="none" autocomplete="off" spellcheck="false"></label></p>' + (door ? '<button translate="no">Connect Agent' : "<button>Continue") + '</button></form><p>An agent at any provider that speaks <span translate="no">xAgentConnect</span> works. Your provider asks you to approve the connection, on its own page.</p>' +
+      html(res, 200, "Connect your agent", '<form method="post" action="/agent/connect"><p><label>Your agent’s address <input name="handle" translate="no" required maxlength="320"' + (typed ? ` value="${inert(typed)}"` : "") + ' placeholder="@name.provider.example" autocapitalize="none" autocomplete="off" spellcheck="false"></label></p>' + (door ? '<button translate="no">Connect Agent' : "<button>Continue") + '</button></form><p>An agent at any provider that speaks <span translate="no">xAgentConnect</span> works. Your provider asks you to approve the connection, on its own page.</p>' +
         (list ? `<h2>No agent yet?</h2><p>Get one at a provider you choose. You can also use any other provider.</p><form method="post" action="/agent/connect">${list}</form>` : ""));
     },
     "POST /agent/connect": async (req, res) => {
@@ -248,7 +263,7 @@ export function createSiteKit(options) {
     "GET /agent/callback": async (req, res, query) => {
       const secret = secretOf(req), who = await account(req) ?? null;
       const value = await oauth.finish(query, secret, who);
-      if (onConnected) try { await onConnected({ account: value.account, handle: value.handle, issuer: value.iss, sub: value.sub, ...(value.addressChanged ? { addressChanged: true } : {}), ...(proofs ? { approvalProof: !!value.approvalKey, approvalKeyChanged: value.keyChanged } : {}) }); } catch (e) { onError(e, "onConnected"); }
+      if (onConnected) try { await onConnected({ account: value.account, handle: value.handle, issuer: value.iss, sub: value.sub, ...(value.addressChanged ? { addressChanged: true } : {}), ...(value.changedFrom ? { changedFrom: value.changedFrom } : {}), ...(proofs ? { approvalProof: !!value.approvalKey, approvalKeyChanged: value.keyChanged } : {}) }); } catch (e) { onError(e, "onConnected"); }
       if (value.addressChanged) return html(res, 200, "Another agent has this address now", `<p>You connected <b translate="no">${inert(value.handle)}</b> here before, and another agent was behind it. ${inert(name)} treats the one you connected now as new: nothing of the one before passed to it.</p><p>If you did not change your agent or your provider yourself, somebody else may have the address now. Disconnect it.</p><form method="post" action="/agent/disconnect"><button>Disconnect</button></form><p><a href="${after}">Continue</a></p>`, setCookie("", 0));
       redirect(res, after, setCookie("", 0));
     },
@@ -274,7 +289,8 @@ export function createSiteKit(options) {
   // Public, and the same for everybody: looking for the door tells the site nothing about a person.
   if (door) {
     ROUTES[`GET ${DOOR_PATH}`] = (req, res) => json(res, 200, door.door);
-    ROUTES[`GET ${CONNECT_PATH}`] = (req, res) => redirect(res, options.connectPage ?? "/agent/connect");
+    // To a page of your own nothing is passed on: what fills a box there is yours to decide.
+    ROUTES[`GET ${CONNECT_PATH}`] = (req, res, query) => { const typed = options.experimental?.providerChange && !options.connectPage ? query.get("agent_handle") : null; redirect(res, options.connectPage ?? `/agent/connect${typed && typed.length <= 320 ? `?agent_handle=${encodeURIComponent(typed)}` : ""}`); };
   }
   if (!actions.length) delete ROUTES[`POST ${mcpPath}`];
   // The one address for what a provider tells this site. Answered before the look: the provider does not wait for your
@@ -358,7 +374,7 @@ export function createSiteKit(options) {
     node, providers, disconnect, tick, start, clientId, ...(door ? { poppyExtension: structuredClone(door.extension) } : {}), send: inbox.send, replies: inbox.replies, ...(playbook ? { ...inbox.moves, lent: lent.of, forget: lent.forget } : {}), confirm: mcp.confirm, unsettled: mcp.unsettled, settle: mcp.settle, ...Object.fromEntries(standings.map(s => [s.module, s.page])), ...(field ? { field: { ...field.team, erase: field.erase } } : {}),
     async connection(who) {
       const v = (await connections.ofAccount(who))?.value;
-      return v ? { handle: v.handle, issuer: v.iss, scopes: v.scopes.filter(s => s !== "openid"), connectedAt: v.connectedAt, version: v.version ?? "0.1", ...(v.addressChanged ? { addressChanged: true } : {}), ...(proofs ? { approvalProof: !!v.approvalKey } : {}), suspended: suspendedNow(v, now()) ?? null } : null;
+      return v ? { handle: v.handle, issuer: v.iss, scopes: v.scopes.filter(s => s !== "openid"), connectedAt: v.connectedAt, version: v.version ?? "0.1", ...(v.addressChanged ? { addressChanged: true } : {}), ...(v.changedFrom ? { changedFrom: v.changedFrom } : {}), ...(proofs ? { approvalProof: !!v.approvalKey } : {}), suspended: suspendedNow(v, now()) ?? null } : null;
     },
   };
 }
