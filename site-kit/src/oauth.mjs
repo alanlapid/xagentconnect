@@ -7,6 +7,8 @@ import { connectionId } from "./connections.mjs";
 import { referenceOf } from "./revocation.mjs";
 
 const MINUTE = 60_000, DAY = 24 * 60 * MINUTE;
+/** The provider does not say how long a refresh token lives. After this without a use, none is taken to be good (8.3 suspends a connection after 30 days). */
+const TOKEN_LIFE = 90 * DAY;
 export const SKEW = 30;
 const text = v => typeof v === "string" && v !== "";
 
@@ -19,18 +21,49 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
   }
   const post = (url, issuer, fields) => fetch(url, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" }, body: new URLSearchParams({ ...fields, ...client(issuer) }).toString() });
 
-  /** Ends the whole grant at the provider (RFC 7009). Answers whether the provider confirmed it. */
-  async function revoke({ iss, endpoints, refresh }) {
-    for (let n = 0; n < 2; n++) {
-      try { const r = await post(endpoints.revocation, iss, { token: refresh, token_type_hint: "refresh_token" }); if (r.status === 200) return true; if (r.status < 500) return false; } catch { /* once more */ }
-    }
+  /** One request to end the whole grant at the provider (RFC 7009). Answers { ok, status, after }: after is how long it asks us to wait, in milliseconds. */
+  async function askToEnd({ iss, endpoints, refresh }) {
+    try { const r = await post(endpoints.revocation, iss, { token: refresh, token_type_hint: "refresh_token" }); return { ok: r.status === 200, status: r.status, after: retryAfter(r.headers, now()) * 1000 }; } catch { return { ok: false, status: 0, after: 0 }; }
+  }
+  /** The same, once more if the provider could not answer. Answers whether the provider confirmed it. */
+  async function revoke(tokens) {
+    for (let n = 0; n < 2; n++) { const r = await askToEnd(tokens); if (r.ok) return true; if (r.status && r.status < 500) return false; }
     return false;
   }
 
-  /** Ends a connection: here at once, whatever the provider answers, then at the provider. Answers whether it confirmed. */
+  // An end that the provider has not confirmed: one record for each agent, with the refresh token and nothing about the
+  // account. It is only ever used to end that grant. A new connection of the same agent replaces the grant at the provider
+  // (6.5), so there is nothing left to end then, and the record goes.
+  const owe = (id, { iss, endpoints, refresh, refreshedAt, grant }, at) => overwrite(id, { iss, endpoints: { revocation: endpoints.revocation }, refresh, grant, tries: 0, until: refreshedAt + TOKEN_LIFE }, { at, expiresAt: refreshedAt + TOKEN_LIFE });
+  async function overwrite(id, value, options) {
+    for (let n = 0; n < 20; n++) { const held = await store.get("revoke", id); if (held ? await store.replace("revoke", id, held.version, value, options) : await store.create("revoke", id, value, options)) return; }
+    throw new Error("a record is changing too often");
+  }
+  /** Nothing to end any more, for this grant (or for whatever there is). */
+  async function paid(id, grant) {
+    for (let n = 0; n < 20; n++) { const held = await store.get("revoke", id); if (!held || (grant !== undefined && held.value.grant !== grant) || await store.replace("revoke", id, held.version, {}, { expiresAt: now() - 1 })) return; }
+  }
+  /** Asks again for the ends that no provider confirmed yet: after a minute, then twice as long each time, a day at most, until the refresh token is over. */
+  async function settle(limit = 20) {
+    await Promise.all((await store.due("revoke", now(), limit)).map(async ({ id, value, version }) => {
+      try {
+        const expiresAt = value.until, wait = Math.min(MINUTE * 2 ** Math.min(value.tries, 12), DAY);
+        // Claimed before asking, so that two processes do not ask at once.
+        if (!await store.replace("revoke", id, version, { ...value, tries: value.tries + 1 }, { at: now() + wait, expiresAt })) return;
+        const r = await askToEnd(value); if (r.ok) return void await paid(id, value.grant);
+        if (r.after > wait) { const held = await store.get("revoke", id); if (held?.value.grant === value.grant) await store.replace("revoke", id, held.version, held.value, { at: now() + Math.min(r.after, DAY), expiresAt }); }
+      } catch (e) { onError(e, "revoke"); }
+    }));
+  }
+
+  /**
+   * Ends a connection: here at once, whatever the provider answers, then at the provider. Answers whether it confirmed. If
+   * it did not, settle() goes on asking. Written down before the connection goes, so that a crash loses neither.
+   */
   async function end(held) {
-    const ended = await connections.forget(held), confirmed = !ended || await revoke(ended);
-    if (!confirmed) onError(new Error("the provider did not confirm the end of a connection"), "revoke");
+    const ended = await connections.forget(held, v => owe(held.id, v, now() + MINUTE)), confirmed = !ended || await revoke(ended);
+    if (confirmed) { if (ended) await paid(held.id, ended.grant); }
+    else onError(new Error("the provider did not confirm the end of a connection. It is asked again"), "revoke");
     return confirmed;
   }
 
@@ -121,6 +154,8 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
     const value = { ...(ref ? { ref } : {}), ...(approvalKey ? { approvalKey } : {}), ...(addressChanged ? { addressChanged } : {}), ...tokens, sub: who.claims.sub, account, handle, version: tx.version, inbox, tenant, scopes, access: t.access_token, pinned: who.keys,
       grant: random(12), connectedAt: now(), refreshedAt: now(), maintainAt: now() + 7 * DAY };
     let other; try { other = await connections.link(value); } catch (e) { await revoke(tokens); throw e; }
+    // The provider ended the earlier grant of this agent when it took the code (6.5).
+    try { await paid(agent); } catch (e) { onError(e, "replace"); }
     // The new connection stands, and nothing accepts the other one any more: a failure here is not a failure to connect.
     if (other) try { await end(other); } catch (e) { onError(e, "replace"); }
     try {
@@ -174,7 +209,12 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
       if (r.status === 200 && text(t?.access_token)) {
         const kept = await connections.update(id, old.grant, v => ({ ...v, refresh: text(t.refresh_token) ? t.refresh_token : v.refresh, access: t.access_token,
           scopes: text(t.scope) ? v.scopes.filter(x => t.scope.split(" ").includes(x)) : v.scopes, refreshedAt: now(), maintainAt: now() + 7 * DAY }));
-        if (!kept && text(t.refresh_token)) await revoke({ ...old, refresh: t.refresh_token }); // disconnected meanwhile: this token must not outlive it
+        // Disconnected meanwhile: this token must not outlive it. If the agent is connected again, the provider ended this grant.
+        if (!kept && text(t.refresh_token)) {
+          const last = { ...old, refresh: t.refresh_token, refreshedAt: now() }, again = await connections.get(id);
+          if (!again) await owe(id, last, now() + MINUTE);
+          if (await revoke(last)) await paid(id, old.grant);
+        }
         return kept;
       }
       if (t?.error === "invalid_grant") return await suspend({ id, value: old }, "ended");
@@ -183,5 +223,5 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
   }
   const suspend = ({ id, value }, why) => connections.update(id, value.grant, v => ({ ...v, suspended: why }));
 
-  return { start, finish, refresh, end, suspend };
+  return { start, finish, refresh, end, settle, paid, suspend };
 }

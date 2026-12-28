@@ -53,13 +53,17 @@ export function createConnections({ store, now, ended: note = async () => {} }) 
       const before = await put("account", sha256(value.account), { connection: id }), other = before && before.connection !== id ? await get(before.connection) : null;
       return other?.value.account === value.account ? other : null;
     },
-    /** Forgets a connection, if it is still the same grant. Answers what it held at the end, with its latest tokens, or null. */
-    async forget({ id, value }) {
+    /**
+     * Forgets a connection, if it is still the same grant. Answers what it held at the end, with its latest tokens, or null.
+     * before(value): what has to be written first, so that a process that stops in between loses nothing.
+     */
+    async forget({ id, value }, before = async () => {}) {
       let ended = null;
       for (let n = 0; !ended; n++) {
         if (n === 20) throw new Error("a connection is changing too often");
         const held = await get(id);
         if (!held || held.value.grant !== value.grant) return null;
+        await before(held.value);
         if (await expire("connection", id, held.version)) ended = held.value;
       }
       await note(ended);

@@ -89,11 +89,11 @@ function problems(o) {
  *   connection(account)      { handle, issuer, scopes, connectedAt, version, suspended } or null
  *   send, replies            messages to the agent
  *   inform, ask, propose, withdraw, lent, forget   the moves of your playbook. Only with experimental.playbook
- *   disconnect(account)      ends the connection here and at the provider
+ *   disconnect(account)      ends the connection here and at the provider. { revoked: false }: the provider did not confirm yet, and tick() goes on asking
  *   field                    hold, confirm, lift, appeals, answer, file, of, erase: your rules (proposal 0010). Only with experimental.field
  *   confirm(account, approvalId)   the person confirmed at your site what an agent asked for: may it still be done?
  *   unsettled, settle        actions whose outcome nobody recorded
- *   tick(), start()          keeps idle connections alive, and looks which of your `providers` can make an agent
+ *   tick(), start()          keeps idle connections alive, repeats the ends that no provider confirmed, and looks which of your `providers` can make an agent
  */
 export function createSiteKit(options) {
   const wrong = problems(options ?? {});
@@ -130,7 +130,7 @@ export function createSiteKit(options) {
   const mcp = createActions({ store, connections, trust, now, clientId, url: mcpUrl, actions, proofs, receipts, signingKey: keys[0], onError, field, grants, patience: options.patience });
   const lent = createLent({ store, connections, now });
   const inbox = createInbox({ store, connections, oauth, trust, fetch: fetcher, now, wait, actionProblem: mcp.problemOf, playbook, lent, clientId, ...(messageProofs ? { messageKey: keys[0] } : {}) });
-  const endings = notices ? createEndings({ store, connections, grants, now, clientId, signingKey: keys[0], onEnded, onError }) : undefined;
+  const endings = notices ? createEndings({ store, connections, grants, now, clientId, signingKey: keys[0], onEnded, onError, paid: oauth.paid }) : undefined;
   const eventOf = accepted.length ? createEvents({ store, connections, trust, now, clientId, bell, endings }) : undefined;
 
   // --- HTTP ---------------------------------------------------------------------------------------------
@@ -217,7 +217,12 @@ export function createSiteKit(options) {
       if (value.addressChanged) return html(res, 200, "Another agent has this address now", `<p>You connected <b translate="no">${inert(value.handle)}</b> here before, and another agent was behind it. ${inert(name)} treats the one you connected now as new: nothing of the one before passed to it.</p><p>If you did not change your agent or your provider yourself, somebody else may have the address now. Disconnect it.</p><form method="post" action="/agent/disconnect"><button>Disconnect</button></form><p><a href="${after}">Continue</a></p>`, setCookie("", 0));
       redirect(res, after, setCookie("", 0));
     },
-    "POST /agent/disconnect": async (req, res) => { await form(req); await disconnect(await signedIn(req)); redirect(res, after); },
+    "POST /agent/disconnect": async (req, res) => { await form(req); const who = await signedIn(req), held = await connections.ofAccount(who), { revoked } = await disconnect(who);
+      if (revoked || !held) return redirect(res, after);
+      // It ended here. The person is the one who can look at the other side, so they are told (6.5).
+      const host = new URL(held.value.iss).host;
+      html(res, 200, "Disconnected here. Your provider has not confirmed yet", `<p>${inert(name)} no longer uses the connection with <b translate="no">${inert(held.value.handle)}</b>: it takes nothing more from that agent and sends it nothing.</p><p>Your agent’s provider, <b translate="no">${inert(host)}</b>, did not answer when we told it, so it may still list ${inert(name)} as connected. We keep telling it until it confirms. You do not have to do anything. To be sure now, open your provider and end the connection there too.</p><p><a href="${after}">Continue</a></p>`);
+    },
     [`POST ${mcpPath}`]: async (req, res) => {
       const a = await mcp.answer({ method: "POST", headers: req.headers, body: await read(req, 64 * 1024) });
       json(res, a.status, a.value, a.headers);
@@ -283,6 +288,7 @@ export function createSiteKit(options) {
   async function tick(limit = 200) {
     try { await lookAtProviders(); } catch (e) { onError(e, "providers"); }
     try { await field?.publish(); } catch (e) { onError(e, "field"); }
+    try { await oauth.settle(limit); } catch (e) { onError(e, "revoke"); }
     await lent.tick(limit, oauth.refresh, onError);
     const due = await store.due("connection", now(), limit);
     for (const { id, value } of due) {
@@ -304,8 +310,10 @@ export function createSiteKit(options) {
     // The first look is at once, and one that did not answer is not left out for an hour.
     const look = () => lookAtProviders().catch(e => onError(e, "providers")), looks = offered.length ? setInterval(look, 60_000) : undefined;
     if (offered.length) look();
-    timer.unref(); looks?.unref();
-    return () => { clearInterval(timer); clearInterval(looks); };
+    // An end that a provider did not confirm is not left for an hour either.
+    let asking = false; const ends = setInterval(async () => { if (asking) return; asking = true; try { await oauth.settle(); } catch (e) { onError(e, "revoke"); } finally { asking = false; } }, 60_000);
+    timer.unref(); looks?.unref(); ends.unref();
+    return () => { clearInterval(timer); clearInterval(looks); clearInterval(ends); };
   }
 
   return {

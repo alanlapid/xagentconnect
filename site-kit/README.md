@@ -73,7 +73,7 @@ const agents = createSiteKit({
     },
   }],
 });
-agents.start();                            // keeps idle connections alive, and looks at your `providers`
+agents.start();                            // keeps idle connections alive, repeats an unconfirmed end, and looks at your `providers`
 
 http.createServer(async (req, res) => {
   if (await agents.node(req, res)) return; // before anything that reads the body
@@ -292,7 +292,7 @@ Call it once. Without `ran` an action that ran gets no receipt, and the provider
 
 - **Authorization.** `run` gets the account the agent is connected to. Check that what it asks for belongs to that account.
 - **Confirmation.** For anything irreversible or financial, do nothing yet: return a text that says so, with the address on your site where the person confirms while signed in. A call proves that the provider sent it, **not that the owner approved it**. Never describe it as signed or approved by the person.
-- **When access must end.** A connection outlives the person's session: signing out or changing a password does not end it, and `run` is called without anybody signed in. Call `agents.disconnect(account)` when you close or block an account, and offer it where the person ends other sessions. If it answers `revoked: false`, your site accepts nothing more from that agent, but the provider did not confirm: ask the person to look there too.
+- **When access must end.** A connection outlives the person's session: signing out or changing a password does not end it, and `run` is called without anybody signed in. Call `agents.disconnect(account)` when you close or block an account, and offer it where the person ends other sessions. If it answers `revoked: false`, your site accepts nothing more from that agent, but the provider did not confirm: tell the person, who can look there too. The kit goes on asking the provider, after a minute and then less and less often, once a day at the least, until it confirms, the person connects that agent again, or 90 days have passed since the token was last renewed. It needs `agents.start()`, or `tick()`. For that, and for nothing else, it keeps the refresh token in a record of the kind `revoke`. The form at `/agent/disconnect` shows the person a page that says so.
 - **What happened.** If `run` throws `ActionRefused`, the owner reads its text. If it throws anything else, the kit cannot know whether the action took effect. It never runs it again, and it stays in `agents.unsettled()` until your code or a person looks and calls `agents.settle(id, "what happened")`.
 - **Slow actions.** After 25 seconds the provider is told that the action is still running, and it asks again. Your code goes on.
 - **Patterns.** A `pattern` runs in JavaScript's engine on text from outside. Keep it simple.

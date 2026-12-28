@@ -58,7 +58,7 @@ export function createGrants({ store, now }) {
   };
 }
 
-export function createEndings({ store, connections, grants, now, clientId, signingKey, onEnded, onError, patience = TELL }) {
+export function createEndings({ store, connections, grants, now, clientId, signingKey, onEnded, onError, paid = async () => {}, patience = TELL }) {
   /** The members of the event, or null. */
   function read(e) {
     if (e === null || typeof e !== "object" || Array.isArray(e) || !text(e.connection, 256) || !text(e.revocation_id, 256)) return null;
@@ -102,6 +102,7 @@ export function createEndings({ store, connections, grants, now, clientId, signi
     const gid = grants.idOf(v), g = await grants.end(v); // from here on no action of it starts
     await connections.forget({ id, value: v }); // only if it is still that grant
     await connections.dropLent(id, g.grant); // also if an earlier attempt stopped half way
+    await paid(id, g.grant); // the provider knows: nothing is left to ask it
     const keyOf = a => sha256(JSON.stringify([v.iss, v.sub, a])), asked = new Set(notice.approvals.map(keyOf)), actions = [], others = [];
     for (const a of notice.approvals) actions.push({ approval_id: a, status: await stop(keyOf(a), g.grant) });
     for (const [key, x] of Object.entries(g.open)) if (!asked.has(key)) others.push({ approval_id: x.id, status: await stop(key, g.grant) });
