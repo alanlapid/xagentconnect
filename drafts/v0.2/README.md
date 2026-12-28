@@ -40,7 +40,9 @@ A ready playbook for reservations: [`site-kit/playbooks/reservations.json`](../.
 
 The checker reads a published playbook (checks `0007/…`) and the address for events (`0009/…`): the documents only. With `--connect` it also checks that a connection of 0.1 does not apply 0007; `--profile-version 0.2` makes the connection with the draft.
 
-`schemas/` holds the shape of each new object, and [`vectors/`](vectors/README.md) holds cases to run your own code against.
+`schemas/` holds the shape of each new object, and [`vectors/`](vectors/README.md) holds cases to run your own code against. Beside the objects there is one schema for what each module adds to something of v0.1: [client metadata](schemas/client-members.schema.json), [provider metadata](schemas/provider-members.schema.json), [ID token](schemas/id-token-members.schema.json), [Task and Artifact](schemas/task-members.schema.json) and [`_meta` of a call](schemas/call-members.schema.json).
+
+**One text, and what is tested.** [The candidate draft of 0.2](../../spec/xagentconnect-v0.2-candidate.md) has v0.1 unchanged and the modules of the closed list in one file. It is not a version: the proposals are open for comments and prevail over it. [COVERAGE.md](COVERAGE.md) says for each case of each module where it is tested, and which ones are not.
 
 **Say it accurately.** "Signed with the passkey registered for this connection" is right. The signature does not prove that the owner saw or read the text, and a receipt or an acknowledgement is the site's own statement.
 
@@ -58,5 +60,7 @@ node --test provider-kit/test/addresses.test.mjs   # 0013: addresses given out o
 node --test site-kit/test/together.test.mjs   # 0005, 0010 and 0013 at the same time
 node --test conformance/test/versions.test.mjs
 node --test conformance/test/draft-vectors.test.mjs   # 0010, 0011 and 0012
+node --test conformance/test/module-vectors.test.mjs   # the vectors of 0002, 0003, 0007, 0009 and 0013
+node --test conformance/test/candidate.test.mjs   # the candidate text, and the table of cases
 PLAYWRIGHT=$(npm root -g)/playwright/index.mjs node provider-kit/test/drafts-browser.mjs   # optional, real Chrome
 ```

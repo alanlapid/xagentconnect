@@ -1,0 +1,45 @@
+{
+  "status": "candidate draft, not a version",
+  "text": {
+    "xagentconnect-v0.2-candidate.md": "db1da01c6db7d19a19576589be12e2d5f97ec912718a9691e22869d2055454db"
+  },
+  "schemas": {
+    "approval-proof.schema.json": "79f6ba6733eeb413f18300046aa2f66c8349adbe42a18c1764a9c57aa4707352",
+    "approval-statement.schema.json": "76525d5e5b81d006eff45c66ee474dbc8fab87973fc13fa303ad660b6e09ec54",
+    "call-members.schema.json": "15fd4e2c9ed3750d5344b1dfcc1a5b34c6c7eb01959dbac0b6ecca809a589fa5",
+    "case-file.schema.json": "a766f0ef08883be5a2cbeeadcf22587cd3c4e030b2365e931e480b76f8ee73e9",
+    "client-members.schema.json": "6e4b9e74f183bcbe065d018a2442c0d11c9697424b52ad8bf7de38a6598b4ae4",
+    "door.schema.json": "4a12eb4a30dafda2290307d89b8fb46d7b2f694b1aa52c2125d8275dd0a01b3d",
+    "execution-receipt.schema.json": "55dce7b6a41ab24bec066e05744ef812eeba7af531ba4d48a6c881603e4d2b16",
+    "field-rules.schema.json": "58959a34c2bc607f03b2bb928b838bdd19ef33b73e579e20cd50041ea03aefc5",
+    "hold-decision.schema.json": "b9e676a292a00009cf521ce00c003ca2728aa31e02cef925253d46bfcf0c9b9d",
+    "hold-notice.schema.json": "3eb8497401c461edc7fa5e6ee6ec1dcb1f161183cb134f3076421b94c9518e67",
+    "id-token-members.schema.json": "9aafbe5a7a18e4c25b468c4c0000977d2a43a02953a8697ce2009e68eeded8c3",
+    "lent-datum.schema.json": "452b0b12a22c21cc7cb9fd8d74c52817d14b97daf77b02942b78fdef9dcc7a74",
+    "message-proof.schema.json": "70832a44dd96e7a009bb94fa0fbe97a80800c672c3a502dd8b491cf3751c8064",
+    "playbook.schema.json": "fecffd5f56b73c158795ed36cdf27e47bfce3b420e18167c9032d44c47a735f1",
+    "proposal-request.schema.json": "e1af0f07156b1b1809a1a52349592a48e6330a6d1aabec47623ed65c0e167293",
+    "provider-members.schema.json": "a7e0bdc1a91e9726d254aa9fdfd884d503c03219a3332649c653bc0f94f75f3c",
+    "retired-keys.schema.json": "6c2ae849f30f744c4984bfc11302d64438a70289ff6f40ec0fc8efd66b4c0a97",
+    "revocation-ack.schema.json": "37f6ea713ef93ad7c9f00367e29201a50614e7a326b70a32c3dc4610771c7df9",
+    "revocation-notice.schema.json": "bff771e1c010737197295ce792cefdc9343d6d22e4eed1bc02e1caa6530781b4",
+    "site-move.schema.json": "f32e1cc3dee20e85e5ae16e774042f386d3b5be7e3f16fd9663bdea48b2ad723",
+    "standing-permission-terminated.schema.json": "f8c7080e5010f6d2ed4a8bd4d3eaa5f1bafad40a42abd1a59769c6c71e48049e",
+    "standing-permission.schema.json": "0b167c334e13fd4e26e00fd9486552c2f1b0ab0a909ba0e2ab2e39b11056da7d",
+    "task-members.schema.json": "eda9f4e8d58021bf6b587f7a8c13601294c22085629c84ca4abdd89186a88153",
+    "task-updated.schema.json": "8fd875d369806bd1924b4c179d4de6bf45dac2b3ef03b3aabe451e03e69b9e03"
+  },
+  "vectors": {
+    "bell-cases.json": "205061da17c3ec03b7b10779ec5b0137db2c1a21a9ffa0aaeee616924bfd8483",
+    "case-cases.json": "c89383c3dfccbabd45aa34adfe16158939b6aadd4989b1c49a3ec5fd7e1bdb06",
+    "door-cases.json": "0b6a35aa9ccda2ca822ae6ba5b4c51f9a1a3385d26e68629ccea1546e59b7fb0",
+    "hold-cases.json": "96d8bbebca6dfc1a368b013226679f3e02c7002e042e451e24d54685653b002a",
+    "message-proof-cases.json": "81d59e3a0e99aec69d9a1b5a66a165bc40d807274a63f3c524436e4320374aa4",
+    "playbook-cases.json": "12fb76e7fd826bbbf20a1667245027ab430069f0cbecf6e2f2c04e5714c0f933",
+    "receipt-cases.json": "4949f04ecb245b3af33c25f5e3d9a7a59deef3ece68041d558518de151cb7ddc",
+    "revocation-cases.json": "0d785928421b7233356dd60a392a8e6008286922565797ad0177fbdced824052",
+    "standing-cases.json": "89aafc3b00ef9f61afde29c667210b56e6562be7ad317748afc8b6fdbe44b839",
+    "start-cases.json": "de694e4d3cb06cbdaad0c1a0274f2cc7293154e6e79a684ec067718ce81caa72",
+    "version-cases.json": "00162356ed58501168ee781cea9f0e93ec7c0028bc92a2b090b6e399ab35f4fa"
+  }
+}
