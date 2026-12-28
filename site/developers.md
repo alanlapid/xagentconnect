@@ -24,7 +24,7 @@ Claude Code, Cursor, Codex, ChatGPT, Claude, twoyoo or any other: you choose.
 | Let your AI do the integration            | [Build with your AI](https://xagentconnect.com/developers/quickstart.md)   | Your agent reports the check it ran                                                                             |
 | Put the Connect Agent button on your site | [Connect Agent button](https://xagentconnect.com/developers/button.md)     | A press posts the visitor’s address, at any provider, to your server                                            |
 | Build the site side behind it             | [Site guide](https://xagentconnect.com/developers/website.md)              | A real connection to the local provider, 0 failed with `--connection`, and the list of unchecked items reviewed |
-| Build the provider side                   | [Provider guide](https://xagentconnect.com/developers/provider.md)         | A real connection from the local shop, 0 failed with `--connection`, and the list of unchecked items reviewed   |
+| Build the provider side                   | [Provider guide](https://xagentconnect.com/developers/provider.md)         | `PASS` from the checker with `--connect`, and the list of unchecked items reviewed                              |
 | Connect twoyoo agents today               | [Link twoyoo](https://xagentconnect.com/developers/connect-with-twoyoo.md) | Your page reads “Connected as @you”                                                                             |
 | See it as a person                        | [Guide for people](https://xagentconnect.com/developers/people.md)         | The demo says your agent is connected                                                                           |
 
@@ -66,6 +66,8 @@ Claude Code, Cursor, Codex, ChatGPT, Claude, twoyoo or any other: you choose.
 ## What is ready
 
 **Specification.** [v0.1](https://xagentconnect.com/developers/specification.md), open for review, with [schemas and an example](https://xagentconnect.com/developers/schemas.md) for every message.
+
+**The next version.** The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md): v0.1, unchanged, plus optional modules. Open for comments, not a version. Build on v0.1.
 
 **Something to run.** A [kit](https://xagentconnect.com/developers/kit.md) with a local provider, a shop and a checker. Node 20, no dependencies, no account.
 

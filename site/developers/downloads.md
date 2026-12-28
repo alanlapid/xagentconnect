@@ -16,14 +16,14 @@ Everything here as files: for your agent, your editor or your archive.
 
 ## Code and data
 
-| File                                                                           | What it is                                                                                                                                                  |
-|--------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [xagentconnect-docs.zip](https://xagentconnect.com/xagentconnect-docs.zip)     | All pages in Markdown, the text files, skill, schemas, examples and kit, with links that work offline                                                       |
-| [xagentconnect-kit.tar.gz](https://xagentconnect.com/xagentconnect-kit.tar.gz) | Checker, provider starter kit (preview, not yet for production use), local provider and shop, tests, schemas, examples and the proposal for a later version |
-| [schemas/index.json](https://xagentconnect.com/schemas/index.json)             | The list of schemas and examples, for tools                                                                                                                 |
-| [server.mjs](https://xagentconnect.com/examples/connect-agent/server.mjs)      | Link twoyoo, complete in one file                                                                                                                           |
-| [package.json](https://xagentconnect.com/examples/connect-agent/package.json)  | Its dependencies                                                                                                                                            |
-| [env.example](https://xagentconnect.com/examples/connect-agent/env.example)    | Its settings                                                                                                                                                |
+| File                                                                           | What it is                                                                                                                                                                         |
+|--------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [xagentconnect-docs.zip](https://xagentconnect.com/xagentconnect-docs.zip)     | All pages in Markdown, the text files, skill, schemas, examples and kit, with links that work offline                                                                              |
+| [xagentconnect-kit.tar.gz](https://xagentconnect.com/xagentconnect-kit.tar.gz) | Checker, provider and website starter kits (previews, not yet for production use), local provider and shop, tests, schemas, examples, the proposals and the candidate draft of 0.2 |
+| [schemas/index.json](https://xagentconnect.com/schemas/index.json)             | The list of schemas and examples, for tools                                                                                                                                        |
+| [server.mjs](https://xagentconnect.com/examples/connect-agent/server.mjs)      | Link twoyoo, complete in one file                                                                                                                                                  |
+| [package.json](https://xagentconnect.com/examples/connect-agent/package.json)  | Its dependencies                                                                                                                                                                   |
+| [env.example](https://xagentconnect.com/examples/connect-agent/env.example)    | Its settings                                                                                                                                                                       |
 
 ## Every page in Markdown
 

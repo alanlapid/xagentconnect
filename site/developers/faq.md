@@ -28,7 +28,7 @@ It can write and check the code. A person registers the app, sets the secrets an
 
 ### Which agents can connect?
 
-Any agent at a provider that speaks v0.1. twoyoo is one option, with its own integration. [The choices](https://xagentconnect.com/developers/agents.md).
+Any agent at a provider that speaks v0.1. twoyoo, in beta, is the first one, and also has an integration of its own. [The choices](https://xagentconnect.com/developers/agents.md).
 
 ### Can a self-hosted agent take part?
 
@@ -46,15 +46,15 @@ No, that is another project. [Related work](https://xagentconnect.com/developers
 
 ### Can a site act without the person?
 
-The specification requires the owner’s approval for every reply and every action, and a provider that conforms sends nothing without it.
+No. v0.1 requires the owner’s approval for every reply and every action, and a provider that conforms sends nothing without it. In the draft of 0.2 every action still needs it, and the owner may sign a standing permission for a few fixed replies.
 
 ### What comes after v0.1?
 
-Both directions, then agent to agent, devices and machines. The [roadmap](https://xagentconnect.com/roadmap.md) has the order.
+Version 0.2: v0.1 plus optional modules. The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md) is published for comments and is not a version yet. After 0.2 come both directions, then agent to agent, devices and machines. The [roadmap](https://xagentconnect.com/roadmap.md) has the order.
 
 ### Can my site verify that the person approved?
 
-It can verify that the provider sent that exact call. The approval is the provider’s word, so keep your own permissions, and confirm anything irreversible yourself. [Section 9](https://xagentconnect.com/developers/specification.md).
+In v0.1 it can verify that the provider sent that exact call. The approval is the provider’s word, so keep your own permissions, and confirm anything irreversible yourself. [Section 9](https://xagentconnect.com/developers/specification.md). An optional module in the [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md) lets the owner’s passkey sign the call for your site.
 
 ### What does a site learn about the person?
 
@@ -72,7 +72,7 @@ The specification is CC BY 4.0. Code, schemas and examples are Apache-2.0.
 
 ### Is it stable?
 
-v0.1 is a draft open for comments. Its changes are few and dated, in the text and in the changelog, and it stays as it is once final. A site and a provider use the highest version both speak. See the [changelog](https://xagentconnect.com/developers/changelog.md).
+v0.1 is a draft open for comments. Its changes are few and dated, in the text and in the changelog, and it stays as it is once final. A site and a provider use the highest version both speak. 0.2 is a [candidate draft](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md), and it leaves v0.1 as it is. See the [changelog](https://xagentconnect.com/developers/changelog.md).
 
 ### How do I report a problem or suggest a change?
 

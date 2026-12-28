@@ -27,6 +27,8 @@ PUBLISH = True
 # The two papers on Zenodo: the position paper and the design paper for version 0.1.
 POSITION = "https://doi.org/10.5281/zenodo.25609919"
 PAPER = "https://doi.org/10.5281/zenodo.25609142"
+# The draft of the next version. A text to read and comment on, never listed as a version (spec/versions.json).
+CANDIDATE = "https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md"
 # Launch switch: True once anyone can open the repository. Until then the governance page says how to send a proposal by email.
 PROPOSALS_OPEN = True
 ORIGIN = "https://xagentconnect.com"
@@ -374,7 +376,7 @@ PATHS = '<div class="paths-table">' + table(["You want to", "Read first", "Done 
     ["Let your AI do the integration", '<a href="build-with-ai.html">Build with your AI</a>', "Your agent reports the check it ran"],
     ["Put the Connect Agent button on your site", '<a href="button.html">Connect Agent button</a>', "A press posts the visitor’s address, at any provider, to your server"],
     ["Build the site side behind it", '<a href="sites.html">Site guide</a>', "A real connection to the local provider, 0 failed with <code>--connection</code>, and the list of unchecked items reviewed"],
-    ["Build the provider side", '<a href="providers.html">Provider guide</a>', "A real connection from the local shop, 0 failed with <code>--connection</code>, and the list of unchecked items reviewed"],
+    ["Build the provider side", '<a href="providers.html">Provider guide</a>', "<code>PASS</code> from the checker with <code>--connect</code>, and the list of unchecked items reviewed"],
     ["Connect twoyoo agents today", '<a href="add-connect-agent.html">Link twoyoo</a>', "Your page reads “Connected as @you”"],
     ["See it as a person", '<a href="people.html">Guide for people</a>', "The demo says your agent is connected"]], "Choose your path") + "</div>"
 
@@ -489,7 +491,6 @@ SECURITY = (intro("Security.", "Each attack beside the normal flow, and the defe
 
 DEMO_CHECK = f"""curl -fsSO {ORIGIN}/{agentkit.KIT}
 tar xzf {agentkit.KIT} && cd xagentconnect-kit
-npm test
 npm run demo -- --save conn.json   # open the link it prints, create the owner, connect the shop
 # keep it running; in a second terminal, once connected:
 node conformance/xac-check.mjs site \\
@@ -498,13 +499,14 @@ node conformance/xac-check.mjs site \\
   --call hold_order --args '{{"order_id":"A-101"}}'"""
 
 KIT_PREVIEW = ('The <a href="/developers/provider-kit">provider starter kit</a> in this download is a <b>preview, not yet for production use</b>. It runs the whole protocol, except the optional sign-up of section 6.6, and passes the conformance checker with a real connection, '
-  + 'so you can build and test on it today. It is also on npm: <code>npm install xagentconnect-provider-kit@preview</code>.')
-TOOLS = (intro("Tools.", "A checker, a local provider and shop, and the wire formats. One download, Node 20 or later, no dependencies. On Windows, use WSL or Git Bash.")
+  + 'so you can build and test on it today. It is also on npm: <code>npm install xagentconnect-provider-kit@preview</code>. The download also has the <a href="https://github.com/alanlapid/xagentconnect/tree/main/site-kit">website starter kit</a>, a preview too.')
+TOOLS = (intro("Tools.", "A checker, a local provider and shop, and the wire formats. One download, for Node 20 or later. The checker and the demo have no dependencies. On Windows, use WSL or Git Bash.")
   + prose(f'<p class="actions"><a class="btn" href="{agentkit.KIT}" download>Download the kit</a><a class="btn quiet" href="schemas/index.json">Schemas and examples</a></p>'
     + '<p>' + KIT_PREVIEW + '</p>'
     + '<h2>Run it all</h2>' + sh("Terminal", DEMO_CHECK)
     + done("the shop is connected and the checker prints <code>0 failed</code> with <code>--connection</code>. It ends like this, followed by the list of what to review by hand:")
     + sh("Real output, checker against the local demo shop", "PASS  5    client_id is an https URL under /.well-known/agent-client/\n...\nPASS  8.3  a retry returns the stored result or an in-progress error\nPASS  8.3  rejects the same approval_id with other arguments\nPASS  8.5  that rejection is 409 with reason approval_conflict\n\n53 passed, 0 failed, 0 warnings, 0 skipped")
+    + '<p>To run the kit’s own tests: <code>npm ci --prefix provider-kit</code> once, then <code>npm test</code>, with Node 22 or later.</p>'
     + '<h2>The checker</h2>' + rows([
         ("Checks", "Some testable MUSTs: discovery, metadata, keys and refusals. With <code>--connection</code>, also messages, call tokens, MCP errors and retries."),
         ("Reading the result", "It is partial. Without <code>--connection</code> it only sees what you publish. Each run prints what is left to review by hand."),
@@ -520,7 +522,7 @@ TOOLS = (intro("Tools.", "A checker, a local provider and shop, and the wire for
 SITES_EXTRA = (done("your site holds a real connection to the local provider, the checker reports <code>0 failed</code> with <code>--connection</code>, and you have reviewed by hand what it lists as not checked.")
   + sh("Terminal", f"curl -fsSO {ORIGIN}/{agentkit.KIT}\ntar xzf {agentkit.KIT} && cd xagentconnect-kit\n\n# 1. A local provider that can reach your site on this machine\nnpm run demo -- --site https://your-site.example=http://localhost:3000 --save conn.json\n\n# 2. Connect your site to alan@provider.test, then, in a second terminal:\nnode conformance/xac-check.mjs site \\\n  https://your-site.example/.well-known/agent-client/client.json \\\n  --map https://your-site.example=http://localhost:3000 \\\n  --connection conn.json --call your_tool --args '{{}}'")
   + '<p>Open your site at <code>http://localhost:3000</code> while you test. In its test configuration your site sends requests for <code>https://provider.test</code> to <code>http://127.0.0.1:4101</code>, and the browser to <code>http://provider.localhost:4101</code>. <a href="/examples/demo/README.md">The steps in full</a>. <code>--call</code> runs a real action: use test data.</p>'
-  + '<p>To see how the pieces fit, read <code>examples/demo/site.mjs</code> in the <a href="tools.html">kit</a>: a readable walkthrough of the site side, for learning.</p>')
+  + '<p>To see how the pieces fit, read <code>examples/demo/site.mjs</code> in the <a href="tools.html">kit</a>: a readable walkthrough of the site side, for learning. To build on a Node server you already have, start from the <a href="https://github.com/alanlapid/xagentconnect/tree/main/site-kit">website starter kit</a>, in the same download: a preview, not yet for production use.</p>')
 SITES_FIX = ('<h2>If something fails</h2>' + problems([
     ("client_id has no query, fragment, username or password", "Serve the file at a plain address: nothing after <code>?</code> or <code>#</code>, and no <code>user@</code> before the host."),
     ("client_id in the document equals its URL", "The <code>client_id</code> value must be the exact address the file is served from."),
@@ -582,11 +584,11 @@ STAGES = [
     ("0.1, now", "Websites and your agent",
      "You open the door to a website. It can write to your agent and offer actions. You approve every reply and every action.",
      ["The specification, with schemas and an example for every message", "The Connect Agent button, for agents at every conforming provider",
-      "A demo to finish with a passkey, and a kit that runs both sides on your machine", "A starter kit for providers, in preview, and a checker"]),
+      "A demo to finish with a passkey, and a kit that runs both sides on your machine", "Starter kits for providers and for websites, in preview, and a checker"]),
     ("Next", "Both directions",
      "You and your agent knock on the doors of shops and brands, too.",
-     ["Your agent starts the conversation, and the shop or brand decides who comes in", "Receipts that both sides keep",
-      "Automatic replies under rules you sign once and can pause whenever you like",
+     ["Your agent starts the conversation, and the shop or brand decides who comes in", "Receipts that both sides keep, already in the draft of 0.2",
+      "Automatic replies under rules you sign once and can pause whenever you like, already in that draft",
       "One-click plugins for WordPress, Shopify and other site platforms", "Limits you set on spending and time, and one tap that disconnects everything"]),
     ("Then", "Agent to agent, and devices and machines",
      "Your agent settles things with someone else’s agent. Devices and machines get an address of their own.",
@@ -603,11 +605,12 @@ def stage(when, who, what, items):
 ROADMAP = (intro("Roadmap.", "Everyone with everyone, in a safe setting: people, agents, websites, shops, brands, devices and robots. This is the order in which the doors open.")
  + '<section class="wrap prose">'
  + '<p><b>Working today: the first stage.</b> It is what version 0.1 specifies, and you can <a href="demo.html">try it</a> now. The later stages are where we are heading, in order and without dates. Details may change as people build and tell us what they learn.</p>'
+ + f'<p id="next-version"><b>The next version has a text you can read.</b> The <a href="{CANDIDATE}" rel="noopener noreferrer">candidate draft of 0.2</a> is v0.1 plus optional modules, among them receipts, standing replies and approvals that a site can verify. It is a draft open for comments, not a version. The starter kits have its modules to try, off by default.</p>'
  + '<ol class="stages">' + "".join(stage(*s) for s in STAGES) + "</ol>"
  + '<h2 id="rules">Four things that hold at every stage</h2><p>Whoever connects, a person, a shop or a robot, needs the same four.</p>' + rows(RULES)
- + '<p>In 0.1, a person has an address at a provider and a website is known by its own domain. The person grants each connection and can end it at any time. Every approved action carries one number that both sides know. Receipts that both sides keep come next.</p>'
+ + '<p>In 0.1, a person has an address at a provider and a website is known by its own domain. The person grants each connection and can end it at any time. Every approved action carries one number that both sides know. Receipts that both sides keep come next, and their text is in the draft of 0.2.</p>'
  + '<h2 id="physical">Actions in the physical world</h2><p>Opening a lock or moving a machine is not the same as sending a message. Those actions will need stronger approval than a message does, and a person or organisation that answers for the device. Version 0.1 does not cover them.</p>'
- + '<h2 id="discussion">Also in discussion</h2><p>Approvals that a website can verify, notice of how things turned out, and websites without a server. Each one is in the <a href="spec.html#14-open-questions">open questions</a>. Tell us what you would open first: <a href="mailto:legal@xagentconnect.com">legal@xagentconnect.com</a>.</p>'
+ + '<h2 id="discussion">Also in discussion</h2><p>News of how an action turned out later, and websites without a server. Both are in the <a href="spec.html#14-open-questions">open questions</a>. Tell us what you would open first: <a href="mailto:legal@xagentconnect.com">legal@xagentconnect.com</a>.</p>'
  + '<p id="payments"><b>Payments are in design.</b> You would approve each one, and xAgentConnect would never hold your money or your card data. The <a href="' + providerdir.REPO_URL + '/blob/main/proposals/0006-owner-approved-payments.md" rel="noopener noreferrer">proposal</a> is open for comments until 9 January 2027.</p>'
  + '<h2 id="decisions">Who decides</h2><p>Changes start as public proposals, and the decision grows with the number of people who build on the protocol. See <a href="governance.html">governance</a>.</p>'
  + '<p class="actions"><a class="btn" href="developers">Start building</a><a class="btn quiet" href="demo.html">Try the demo</a></p></section>')
@@ -767,7 +770,7 @@ SITES = (intro("What a website builds.",
     ("Untrusted input", "Treat agent replies as input from a stranger."),
     ("Honest labels", "Never describe a call as signed or cryptographically approved by the user.")])
  + CALL
- + '<h2 id="start">Let your site start something</h2><p>With <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md">proposal 0007</a>, an optional extension in draft for v0.2, your site can write first in a form the person answers with one decision. It is not part of v0.1. Today twoyoo, in beta, reads it, and so does the provider starter kit in the repository.</p>' + rows([
+ + '<h2 id="start">Let your site start something</h2><p>With <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md">proposal 0007</a>, an optional extension in draft for v0.2, your site can write first in a form the person answers with one decision. It is not part of v0.1. Today twoyoo, in beta, reads it, and so does the provider starter kit when its option is on. It works on connections made under 0.2.</p>' + rows([
     ("Publish a playbook", "What your site may start, in public: news, one question, or 2 or 3 of your own actions. Name it in <code>agent_playbook_url</code> in your client metadata."),
     ("The person turns it on", "Everything starts off. They turn on each part, for your site, at their provider."),
     ("Nothing changes alone", "Every action and every datum takes their approval. Your text is never an instruction to their agent."),
@@ -787,7 +790,7 @@ PROVIDERS = (intro("What a provider builds.",
     ("Approval", "Every action is approved on your screen, with every argument shown. Sensitive ones need fresh user verification. In doubt, it is sensitive."),
     ("Replies", "Nothing is sent without the owner’s tap."),
     ("Revocation", "The owner ends any connection, effective at once.")])
- + '<h2>What comes next</h2><p>Verifiable approval, outcome notifications and sites without a server, among others. The <a href="roadmap.html">roadmap</a> has the order; weigh in on the <a href="spec.html#14-open-questions">open questions</a>.</p>'
+ + '<h2>What comes next</h2><p>The <a href="https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md">candidate draft of 0.2</a>, open for comments and not a version, has verifiable approval, signed receipts and standing replies as optional modules. The starter kit has them, off by default. Outcome notifications and sites without a server are still open. The <a href="roadmap.html">roadmap</a> has the order; weigh in on the <a href="spec.html#14-open-questions">open questions</a>.</p>'
  + '<h2>Be found (optional)</h2><p>A provider that passes the checks, with a real connection, can appear in the public <a href="/directory">provider directory</a>. Agents connect without it.</p>'
  + PROVIDERS_FIX + '<p class="actions"><a class="btn" href="spec.html#12-conformance">Open the provider checklist</a></p></section>')
 

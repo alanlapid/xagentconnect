@@ -22,7 +22,7 @@ node conformance/xac-check.mjs site \
 
 Open your site at `http://localhost:3000` while you test. In its test configuration your site sends requests for `https://provider.test` to `http://127.0.0.1:4101`, and the browser to `http://provider.localhost:4101`. [The steps in full](https://xagentconnect.com/examples/demo/README.md). `--call` runs a real action: use test data.
 
-To see how the pieces fit, read `examples/demo/site.mjs` in the [kit](https://xagentconnect.com/developers/kit.md): a readable walkthrough of the site side, for learning.
+To see how the pieces fit, read `examples/demo/site.mjs` in the [kit](https://xagentconnect.com/developers/kit.md): a readable walkthrough of the site side, for learning. To build on a Node server you already have, start from the [website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit), in the same download: a preview, not yet for production use.
 
 ## What you build
 
@@ -87,7 +87,7 @@ Mcp-Name: cancel_order
 
 ## Let your site start something
 
-With [proposal 0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md), an optional extension in draft for v0.2, your site can write first in a form the person answers with one decision. It is not part of v0.1. Today twoyoo, in beta, reads it, and so does the provider starter kit in the repository.
+With [proposal 0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md), an optional extension in draft for v0.2, your site can write first in a form the person answers with one decision. It is not part of v0.1. Today twoyoo, in beta, reads it, and so does the provider starter kit when its option is on. It works on connections made under 0.2.
 
 **Publish a playbook.** What your site may start, in public: news, one question, or 2 or 3 of your own actions. Name it in `agent_playbook_url` in your client metadata.
 

@@ -183,13 +183,14 @@ def build(origin, pages, spec, groups):
         f"- [Link twoyoo example, package.json]({origin}/examples/connect-agent/package.json)",
         f"- [Link twoyoo example, env.example]({origin}/examples/connect-agent/env.example)",
         f"- [Schemas and example payloads]({origin}/schemas/index.json): one JSON Schema and example per wire format",
-        "- [Website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit): the website side for a Node server, in the repository (preview, not yet for production use)",
+        "- [Website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit): the website side for a Node server, in the repository and in the kit download (preview, not yet for production use)",
         "- [Sites that start something](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md): proposal 0007, optional, a draft for v0.2; in both starter kits and in twoyoo (beta), on 0.2 connections only",
         "- [Hear at once](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md): proposal 0009, optional, a draft for v0.2; the provider rings the site when a reply is ready; in both starter kits",
         "- [An agent finds your site](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0012-door-without-button.md): proposal 0012, optional, a draft for v0.2; a small public file that leads a person's agent to your page with the button; in the website starter kit",
+        f"- [Candidate draft of 0.2]({devcenter.CANDIDATE}): v0.1, unchanged, plus the optional modules in one text. Open for comments, not a version: build on v0.1, and adopt a module only if you want to try it",
         "- [What version 0.2 is](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md): proposal 0013, a draft; v0.1 plus optional modules, and which of them need a connection made under 0.2",
         "- [Try it](https://demo.xagentconnect.com/restaurant): a pretend restaurant that sends news, asks one thing and offers other tables, to a twoyoo agent (beta, testers admitted one by one)",
-        f"- [Kit]({origin}/{KIT}): provider starter kit (preview, not yet for production use), checker, local provider and shop, tests", "",
+        f"- [Kit]({origin}/{KIT}): provider and website starter kits (previews, not yet for production use), checker, local provider and shop, tests", "",
         "## Steps only a person can do", "",
         "- Get a twoyoo account with an @ and a passkey (beta, testers admitted one by one). Needed for Link twoyoo only, not for the specification or its button.",
         "- For Link twoyoo: register the app at https://twoyoo.com/developers and put the client ID and secret in the project's environment.",
@@ -218,7 +219,7 @@ Everything at {origin}/developers as files. Start with [the overview]({origin}/d
 
 - [llms.txt]({origin}/llms.txt): the index. [llms-full.txt]({origin}/llms-full.txt): every page in one file.
 - [Specification v0.1]({origin}/developers/specification.md)
-- [Kit]({origin}/{KIT}): provider starter kit (preview, not yet for production use), checker, local provider and shop, tests.
+- [Kit]({origin}/{KIT}): provider and website starter kits (previews, not yet for production use), checker, local provider and shop, tests.
 
 Text: CC BY 4.0. Code, schemas and examples: Apache-2.0.
 """)

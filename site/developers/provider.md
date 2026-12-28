@@ -56,7 +56,7 @@ GET https://provider.example/.well-known/webfinger
 
 ## What comes next
 
-Verifiable approval, outcome notifications and sites without a server, among others. The [roadmap](https://xagentconnect.com/roadmap.md) has the order; weigh in on the [open questions](https://xagentconnect.com/developers/specification.md).
+The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md), open for comments and not a version, has verifiable approval, signed receipts and standing replies as optional modules. The starter kit has them, off by default. Outcome notifications and sites without a server are still open. The [roadmap](https://xagentconnect.com/roadmap.md) has the order; weigh in on the [open questions](https://xagentconnect.com/developers/specification.md).
 
 ## Be found (optional)
 

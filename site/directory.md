@@ -47,7 +47,7 @@ A program can read what a provider publishes; only a person with a passkey can a
 
 - Run it yourself first, until it ends in `PASS`, and say so in your submission.
 - We run it from our side and send its link to the contact in your file.
-- You follow it for a few minutes with your own passkey: four connections, one message and, if you offer actions, one action.
+- You follow it for a few minutes with your own passkey: four connections, one message to answer and, if you offer actions, one action to approve.
 
 The listing rests on the run that we make, because a report says as much as whoever ran it. When it passes, the next check lists you.
 

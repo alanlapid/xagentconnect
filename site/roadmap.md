@@ -4,6 +4,8 @@ Everyone with everyone, in a safe setting: people, agents, websites, shops, bran
 
 **Working today: the first stage.** It is what version 0.1 specifies, and you can [try it](https://xagentconnect.com/demo.md) now. The later stages are where we are heading, in order and without dates. Details may change as people build and tell us what they learn.
 
+**The next version has a text you can read.** The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md) is v0.1 plus optional modules, among them receipts, standing replies and approvals that a site can verify. It is a draft open for comments, not a version. The starter kits have its modules to try, off by default.
+
 1.  0.1, now
 
     ## Websites and your agent
@@ -13,7 +15,7 @@ Everyone with everyone, in a safe setting: people, agents, websites, shops, bran
     - The specification, with schemas and an example for every message
     - The Connect Agent button, for agents at every conforming provider
     - A demo to finish with a passkey, and a kit that runs both sides on your machine
-    - A starter kit for providers, in preview, and a checker
+    - Starter kits for providers and for websites, in preview, and a checker
 
 2.  Next
 
@@ -22,8 +24,8 @@ Everyone with everyone, in a safe setting: people, agents, websites, shops, bran
     You and your agent knock on the doors of shops and brands, too.
 
     - Your agent starts the conversation, and the shop or brand decides who comes in
-    - Receipts that both sides keep
-    - Automatic replies under rules you sign once and can pause whenever you like
+    - Receipts that both sides keep, already in the draft of 0.2
+    - Automatic replies under rules you sign once and can pause whenever you like, already in that draft
     - One-click plugins for WordPress, Shopify and other site platforms
     - Limits you set on spending and time, and one tap that disconnects everything
 
@@ -58,7 +60,7 @@ Whoever connects, a person, a shop or a robot, needs the same four.
 
 **A record for both sides.** What was asked, what was approved and what was done, for each side to look back on.
 
-In 0.1, a person has an address at a provider and a website is known by its own domain. The person grants each connection and can end it at any time. Every approved action carries one number that both sides know. Receipts that both sides keep come next.
+In 0.1, a person has an address at a provider and a website is known by its own domain. The person grants each connection and can end it at any time. Every approved action carries one number that both sides know. Receipts that both sides keep come next, and their text is in the draft of 0.2.
 
 ## Actions in the physical world
 
@@ -66,7 +68,7 @@ Opening a lock or moving a machine is not the same as sending a message. Those a
 
 ## Also in discussion
 
-Approvals that a website can verify, notice of how things turned out, and websites without a server. Each one is in the [open questions](https://xagentconnect.com/developers/specification#14-open-questions). Tell us what you would open first: <legal@xagentconnect.com>.
+News of how an action turned out later, and websites without a server. Both are in the [open questions](https://xagentconnect.com/developers/specification#14-open-questions). Tell us what you would open first: <legal@xagentconnect.com>.
 
 **Payments are in design.** You would approve each one, and xAgentConnect would never hold your money or your card data. The [proposal](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0006-owner-approved-payments.md) is open for comments until 9 January 2027.
 

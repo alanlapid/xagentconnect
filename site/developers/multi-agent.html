@@ -394,8 +394,9 @@ children</td>
 </tr>
 <tr class="even">
 <td>Can an agent start an action by itself?</td>
-<td>No. It starts with words that the person typed, and one instruction
-gives one action</td>
+<td>Not in v0.1: it starts with words that the person typed, and one
+instruction gives one action. The draft of 0.2 lets an agent ask
+(proposal 0005), and the person still approves each action</td>
 </tr>
 <tr class="odd">
 <td>Can my permission system say yes for the person?</td>
@@ -511,31 +512,41 @@ account recovery, monitoring</td>
 </tr>
 <tr class="odd">
 <td><strong>Experimental, from
-<code>0.1.0-preview.3</code></strong></td>
+<code>0.1.0-preview.4</code></strong></td>
 <td><strong>Standing permissions</strong> (proposal 0002, a draft for
-v0.2), in the kit and off by default. Both sides must agree on it,
-because no published version includes it. The person signs, with a
-passkey, up to three answers they wrote, for one site and at most 7
-days. They start each run of up to 8 hours with one tap, and can end it
-at any time</td>
+v0.2), in the kit and off by default. They work only on a connection
+made under 0.2, which both sides must have turned on. The person signs,
+with a passkey, up to three answers they wrote, for one site and at most
+7 days. They start each run of up to 8 hours with one tap, and can end
+it at any time</td>
 </tr>
 <tr class="even">
-<td><strong>Proposed</strong></td>
-<td><a
-href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0001-verifiable-owner-approval.md">Approval
-that a site can verify</a> (proposal 0001)</td>
+<td><strong>Experimental, in <code>0.1.0-preview.8</code></strong></td>
+<td>Drafts for v0.2, each off by default: <a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0001-verifiable-owner-approval.md">approval
+that a site can verify</a> (0001), <a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0004-execution-receipts.md">receipts
+signed by the site</a> (0004), and <a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0005-agent-started-proposals.md">an
+action that one of your agents asks for</a> and the person approves
+(0005)</td>
 </tr>
 <tr class="odd">
+<td><strong>Open for comments</strong></td>
+<td>The <a
+href="https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md">candidate
+draft of 0.2</a>: v0.1 plus these and other optional modules, in one
+text. It is not a version</td>
+</tr>
+<tr class="even">
 <td><strong>On the roadmap</strong></td>
-<td><a href="/roadmap">Receipts for both sides, then agent to
-agent</a></td>
+<td><a href="/roadmap">Both directions, then agent to agent</a></td>
 </tr>
 </tbody>
 </table></div>
 <p>Version 0.1 has no automatic replies or actions. Standing permissions
-need a new version of the protocol, and their design can still change.
-The draft covers replies only, and lets your permission system veto each
-one.</p>
+are a draft for v0.2, and their design can still change. They cover
+replies only, and let your permission system veto each one.</p>
 <h2 id="before-real-people-use-it">Before real people use it</h2>
 <ul>
 <li>Wait for the kit's first production release, and have your
@@ -557,7 +568,7 @@ next</a></li><li><a href="#before-real-people-use-it">Before real people use it<
 </main>
 <footer><div class="wrap">
 <p>xAgentConnect: an open specification for the agent web. Text CC BY 4.0, code and examples Apache-2.0.</p>
-<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-26">26 December 2026</time>.</p>
+<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-28">28 December 2026</time>.</p>
 <p class="foot"><a href="/developers/quickstart">Build with your AI</a> <a href="/llms.txt">llms.txt</a> <a href="/ask.txt">ask.txt</a> <a href="/governance">Governance</a> <a href="/trust">Trust</a> <a href="/articles">Articles</a> <a href="https://doi.org/10.5281/zenodo.25609919" rel="noopener noreferrer">Position paper</a> <a href="https://doi.org/10.5281/zenodo.25609142" rel="noopener noreferrer">Design paper</a> <a href="/directory">Providers</a> <a href="/developers/multi-agent.md">This page in Markdown</a></p>
 <p class="foot legalfoot" lang="en"><a href="/legal">Legal notice</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/cookies">Cookies</a> <a href="/trademarks">Trademarks</a> <a href="/licences">Licences</a> <a href="/report-vulnerability">Report a vulnerability</a></p>
 </div></footer>

@@ -34,7 +34,7 @@ def body(intro, rows, code, sh):
         '<h3 id="step-submit">2. Tell us the domain</h3><p>' + ext(f"{REPO_URL}/issues/new?template=provider-listing.yml", "Open the form on GitHub") + ' and write it there. Prefer a pull request? Add the same text as <code>providers/your-domain.json</code>.</p>'
         '<h3 id="step-answer">3. Read the answer</h3><p>The checks start by themselves and the result arrives as a comment: ready for the last step, or exactly what to fix. Fix it and they run again.</p>'
         '<h3 id="step-connect">4. Make a real connection</h3><p>A program can read what a provider publishes; only a person with a passkey can approve. So the last step is a live run of the <a href="/developers/conformance#provider">conformance checker</a> with <code>--connect</code>:</p>'
-        '<ul><li>Run it yourself first, until it ends in <code>PASS</code>, and say so in your submission.</li><li>We run it from our side and send its link to the contact in your file.</li><li>You follow it for a few minutes with your own passkey: four connections, one message and, if you offer actions, one action.</li></ul>'
+        '<ul><li>Run it yourself first, until it ends in <code>PASS</code>, and say so in your submission.</li><li>We run it from our side and send its link to the contact in your file.</li><li>You follow it for a few minutes with your own passkey: four connections, one message to answer and, if you offer actions, one action to approve.</li></ul>'
         '<p>The listing rests on the run that we make, because a report says as much as whoever ran it. When it passes, the next check lists you.</p>'
         '<h2 id="checks">What is checked</h2>' + rows([
             ("Your domain", "The file is on it, served over HTTPS with no redirect."),

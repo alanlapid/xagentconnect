@@ -6,7 +6,9 @@ A connected site can send messages and offer actions. The specification requires
 
 > **v0.1 is open for review.** Be among the first to build on it. It is a draft: comments can still change it, and every change is dated in the text.
 >
-> **First implementation: twoyoo.** On 24 December 2026 its live service passed the conformance checker with a real connection: 136 checks passed, none failed. The checker covers what software can observe from outside and is not a certification or a security audit; twoyoo and the checker are by the same author. [The result](conformance/README.md#first-result). Testing between independent implementations comes next.
+> **What comes next is written down.** The [candidate draft of 0.2](spec/xagentconnect-v0.2-candidate.md) is v0.1, unchanged, plus optional modules. It is open for comments and not a version: build on v0.1.
+>
+> **First implementation: twoyoo.** On 24 December 2026 its live service passed the conformance checker with a real connection: 136 checks passed, none failed. The checker covers what software can observe from outside and is not a certification or a security audit; twoyoo and the checker are by the same author. [The result](conformance/README.md#first-result). It passed again on 28 December 2026 for its entry in the [provider directory](https://xagentconnect.com/directory). Testing between independent implementations comes next.
 
 ## Start here
 
@@ -15,6 +17,7 @@ A connected site can send messages and offer actions. The specification requires
 | Read the specification | [spec/xagentconnect-v0.1.md](spec/xagentconnect-v0.1.md) |
 | See every wire format | [SCHEMAS.md](SCHEMAS.md) |
 | Become a provider: code to start from (preview, not yet for production use; `npm install xagentconnect-provider-kit@preview`), and a guide | [provider-kit/](provider-kit/) |
+| Build the website side: code to start from for a Node server (preview, not yet for production use) | [site-kit/](site-kit/) |
 | Give a multi-agent platform a front door: guide and a working example | [docs/integration-guide.md](docs/integration-guide.md), [examples/multi-agent/](examples/multi-agent/) |
 | Run a provider for yourself, on your own domain | [provider-kit/standalone/](provider-kit/standalone/) |
 | Check your own provider or site | [conformance/](conformance/) |
@@ -24,6 +27,7 @@ A connected site can send messages and offer actions. The specification requires
 | List your provider (optional) | [directory/](directory/README.md) |
 | See what comes next | [Roadmap](https://xagentconnect.com/roadmap) |
 | Read proposed changes | [proposals/](proposals/) |
+| Read the candidate draft of 0.2 (not a version) | [spec/xagentconnect-v0.2-candidate.md](spec/xagentconnect-v0.2-candidate.md) |
 | Try the drafts for v0.2 | [drafts/v0.2/](drafts/v0.2/README.md) |
 | See how the rules were tested | [evidence/](evidence/) |
 | Read why it matters (position paper) | [The Front Door of the Agent Economy](https://doi.org/10.5281/zenodo.25609919) |
@@ -39,11 +43,11 @@ A connected site can send messages and offer actions. The specification requires
 3. The site sends messages (A2A). A reply leaves only after the owner approves it.
 4. The owner may ask the agent to act. The provider shows the exact call, the owner approves, and the site receives a signed call (MCP and JWT).
 
-A site cannot verify that the owner really approved: that is the provider's word. See section 9 of the specification.
+In v0.1 a site cannot verify that the owner really approved: that is the provider's word. See section 9 of the specification. [Proposal 0001](proposals/0001-verifiable-owner-approval.md), a draft for 0.2, is about that.
 
 ## Run the tests
 
-Node 20 or later. The provider kit has one dependency, and its tests need it.
+Node 22 or later for the tests; the kits and the checker run on Node 20. The provider kit has one dependency, and its tests need it.
 
 ```sh
 npm ci --prefix provider-kit

@@ -143,15 +143,17 @@ Task and a call, and for the statement and the notice of 0002. The
 schemas of 0007 now have two limits that the text already had:
 <code>revision</code> up to 1,000,000 and <code>max_length</code> up to
 200.</li>
-<li>Provider kit 0.1.0-preview.8 fixes a fault: it refused a message
-with more than 20,000 characters, counting its <code>data</code> parts
-with indentation, although 7.1 of v0.1 asks for bodies of 64 KB.
-<strong>A body of up to 65,536 bytes is no longer refused for its size
-or its number of parts.</strong> Long data is kept and shown on one
-line, so it takes about the room that it came with. Larger bodies have
-the limits of before. If a model of yours reads messages
-(<code>draft</code>, <code>messages.untrustedText</code>), a text can
-now have some 64,000 characters.</li>
+<li>Provider kit 0.1.0-preview.8 is on npm, as <code>latest</code> and
+<code>preview</code>. It is the first release there with what
+0.1.0-preview.7 brought, which was not published on npm. It also fixes a
+fault: it refused a message with more than 20,000 characters, counting
+its <code>data</code> parts with indentation, although 7.1 of v0.1 asks
+for bodies of 64 KB. <strong>A body of up to 65,536 bytes is no longer
+refused for its size or its number of parts.</strong> Long data is kept
+and shown on one line, so it takes about the room that it came with.
+Larger bodies have the limits of before. If a model of yours reads
+messages (<code>draft</code>, <code>messages.untrustedText</code>), a
+text can now have some 64,000 characters.</li>
 <li>Checker 0.10.0 waits when an inbox answers <code>429</code>, as 7.1
 lets it, and repeats the same message. A limit that stays makes the
 result <code>incomplete</code>, not a <code>FAIL</code>. After a
@@ -190,9 +192,9 @@ connection of 0.1 whose ID token names another version fails.</li>
 <h2 id="a-complete-operator-optional-draft">A complete operator
 (optional, draft)</h2>
 <ul>
-<li>Provider kit 0.1.0-preview.7 and checker 0.8.0. They have what this
-section says, and proposals 0010 and 0011 with what the reviews below
-found.</li>
+<li>Provider kit 0.1.0-preview.7 (on npm from 0.1.0-preview.8) and
+checker 0.8.0. They have what this section says, and proposals 0010 and
+0011 with what the reviews below found.</li>
 <li><strong>An address is given out once</strong> (proposal 0013,
 section 6): a rule for every provider that announces 0.2. The provider
 kit applies it by itself from then on. Use
@@ -638,8 +640,8 @@ what it ran and for whom.</li>
 <li><a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0005-agent-started-proposals.md">Proposal
 0005</a>: an agent the owner allows may start a proposal from closed
-values; the owner still approves each call. Text only, not
-implemented.</li>
+values; the owner still approves each call. Text only on that day; the
+provider kit implements it since 0.1.0-preview.7.</li>
 <li><a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0006-owner-approved-payments.md">Proposal
 0006</a>: payments, in design. The owner approves each one, and
@@ -788,8 +790,8 @@ errors, and each run lists what to review by hand.</li>
 <li>A provider starter kit: the provider side in reusable code, with
 interfaces for your accounts and your database, secure defaults, tests
 and a guide. It also runs as a program for one person on their own
-domain, inbox only, beside an agent of their own. It is a preview, not
-yet for production use.</li>
+domain, inbox only unless its owner turns more on, beside an agent of
+their own. It is a preview, not yet for production use.</li>
 <li>Provider starter kit, hardening: bounded work for patterns, event
 streams and links; limits by network that strangers cannot use up for
 others; events that wait in the store and are tried again; limits for
@@ -821,6 +823,10 @@ verify.</li>
 <li>24 December 2026: twoyoo is the first implementation to pass the
 checker, on its live service and with a real connection (<a
 href="https://xagentconnect.com/developers/conformance#first-result">result</a>).</li>
+<li>28 December 2026: twoyoo passes again, with checker 0.8.0, and is
+the first entry of the <a
+href="https://xagentconnect.com/directory">provider directory</a>. It
+announces versions 0.1 and 0.2 (a draft).</li>
 </ul>
 </section>
 <nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/faq"><span>Previous</span>FAQ</a></nav></div>

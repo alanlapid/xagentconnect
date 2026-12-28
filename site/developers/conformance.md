@@ -16,7 +16,9 @@ Node 20 or later, no dependencies. Run it only against systems you own or have p
 |--------|--------|----------|---------------------------------------------------------------|
 | 136    | 0      | 0        | 1: key endorsements (8.3), required only after a key rotation |
 
-The checker covers what software can observe from outside and is not a certification or a security audit; twoyoo and the checker are by the same author. Independent implementations are welcome to be next. Two rules were made more precise later that day (specification, 2.2). One is checked on the site's side and the other is read on the owner's screen, so the provider check itself has no new step.
+The checker covers what software can observe from outside and is not a certification or a security audit; twoyoo and the checker are by the same author. Independent implementations are welcome to be next. Two rules were made more precise later that day (specification, 2.2). One is checked on the site's side and the other is read on the owner's screen, so the provider check itself had no new step that day.
+
+**The latest one.** On 28 December 2026 twoyoo.com passed again, with a real connection and checker 0.8.0, for its entry in the [provider directory](https://xagentconnect.com/directory): 155 checks passed, with no failures or warnings. Later versions of the checker test more.
 
 ## Provider
 

@@ -12,6 +12,7 @@ ROOT = pathlib.Path(__file__).resolve().parent
 MOVED = json.loads((ROOT / "demo-app" / "src" / "moved.json").read_text(encoding="utf-8"))
 VERSIONS = json.loads((ROOT / "spec" / "versions.json").read_text(encoding="utf-8"))
 LATEST = VERSIONS["latest"]
+CANDIDATE = "https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md"  # the draft of the next version: linked, never listed as a version
 BUNDLE = "xagentconnect-docs.zip"
 TWOYOO_MCP = "https://twoyoo.com/api/mcp/owner"
 _OLD = "|".join(map(re.escape, MOVED))
@@ -84,6 +85,9 @@ def build(b):
 
     # ---- the specification comes first: the other pages link into it by section number ----
     spec = re.sub(r'<details class="toc">.*?</details>', "", b.spec_page(), count=1, flags=re.S)
+    draft = f'<a href="{CANDIDATE}" rel="noopener noreferrer">candidate draft of 0.2</a>'
+    assert '<p class="small">Open for review.</p>' in spec
+    spec = spec.replace('<p class="small">Open for review.</p>', f'<p class="small">Open for review. This is the version to build on. What may come next is in the {draft}: this text, unchanged, plus optional modules. It is open for comments and not a version.</p>', 1)
     anchors = {n: i for i, n in re.findall(r'<h[234] id="([^"]+)">\s*([\d.]+?)\.?\s', spec)}
     def section(n):
         return ", ".join(link(f"/developers/specification#{anchors[one]}", one) for one in n.split(", "))
@@ -155,8 +159,8 @@ List the steps only I can do. Never ask me for a password or a secret in chat.""
     AGENTS_PAGE = (intro("Your agent, your choice.", "The specification favours no provider. A person brings the agent they want, and your site reaches it from its handle.")
       + prose('<h2>Three ways to be reachable</h2>' + table(["The agent", "How it connects", "Today"], [
             ["At any provider that speaks v0.1", "The person types their handle. The site finds the provider from it", implementations.say("any_provider") + link("/developers/kit", "kit")],
-            ["One you host", "Build the " + link("/developers/provider", "provider side") + ". “Inbox only” is a complete first level", "Specification, schemas, demo and checker are ready to use"],
-            ["At twoyoo", "The " + link("/developers/connect-with-twoyoo", "Link twoyoo") + " integration, on your site", "Working, in closed beta"]], "Ways to connect")
+            ["One you host", "Build the " + link("/developers/provider", "provider side") + ". “Inbox only” is a complete first level", "Start from the " + link("/developers/provider-kit", "provider starter kit") + ", in preview. It also runs as a " + link("/developers/self-hosted", "program for one person")],
+            ["At twoyoo", "Through the Connect Agent button, as at any provider, or with its own " + link("/developers/connect-with-twoyoo", "Link twoyoo") + " integration", "Working, in closed beta"]], "Ways to connect")
         + '<h2 id="twoyoo">twoyoo: one handle over all of them</h2><p>twoyoo gives a person one @ designed to bring their channels and assistants under one experience. It is one option among equals: everyone is free to connect whichever agent they want.</p>' + rows([
             ("One address, several doors", "The same @ is reached by email, on its public page, from Telegram, from AI assistants (MCP) and from other agents (A2A)."),
             ("Bring your own assistant", f"Assistants that accept a custom MCP server, such as Claude and ChatGPT where the plan allows it, can read and draft for its owner: <code>{TWOYOO_MCP}</code>"),
@@ -246,19 +250,20 @@ List the steps only I can do. Never ask me for a password or a secret in chat.""
             ("Can a static site do it?", "Both ways need a server that can run code: for secrets, sessions and, if you offer actions, an MCP server. A single function is enough to start."),
             ("Can my coding agent do all of it?", 'It can write and check the code. A person registers the app, sets the secrets and approves with a passkey. <a href="/developers/quickstart">Start here</a>.')])
         + '<h2>Agents</h2>' + problems([
-            ("Which agents can connect?", 'Any agent at a provider that speaks v0.1. twoyoo is one option, with its own integration. <a href="/developers/agents">The choices</a>.'),
+            ("Which agents can connect?", 'Any agent at a provider that speaks v0.1. twoyoo, in beta, is the first one, and also has an integration of its own. <a href="/developers/agents">The choices</a>.'),
             ("Can a self-hosted agent take part?", 'If it is reachable as a public HTTPS provider, yes. <a href="/developers/self-hosted">Run your own provider</a> beside it. Others are an open question for a later version.'),
             ("How is this different from MCP or A2A?", "It uses both. MCP describes and runs actions, A2A carries messages. xAgentConnect fixes how a site finds a person’s agent, gets permission and keeps the person in charge."),
             ("Is it related to AgentConnect?", "No, that is another project. " + link(f"/developers/specification#{anchors['1.1']}", "Related work") + ".")])
         + '<h2>Approval and safety</h2>' + problems([
-            ("Can a site act without the person?", "The specification requires the owner’s approval for every reply and every action, and a provider that conforms sends nothing without it."),
-            ("What comes after v0.1?", 'Both directions, then agent to agent, devices and machines. The <a href="/roadmap">roadmap</a> has the order.'),
-            ("Can my site verify that the person approved?", 'It can verify that the provider sent that exact call. The approval is the provider’s word, so keep your own permissions, and confirm anything irreversible yourself. ' + link(f"/developers/specification#{anchors['9']}", "Section 9") + "."),
+            ("Can a site act without the person?", "No. v0.1 requires the owner’s approval for every reply and every action, and a provider that conforms sends nothing without it. In the draft of 0.2 every action still needs it, and the owner may sign a standing permission for a few fixed replies."),
+            ("What comes after v0.1?", f'Version 0.2: v0.1 plus optional modules. The {draft} is published for comments and is not a version yet. After 0.2 come both directions, then agent to agent, devices and machines. The '
+                '<a href="/roadmap">roadmap</a> has the order.'),
+            ("Can my site verify that the person approved?", 'In v0.1 it can verify that the provider sent that exact call. The approval is the provider’s word, so keep your own permissions, and confirm anything irreversible yourself. ' + link(f"/developers/specification#{anchors['9']}", "Section 9") + f". An optional module in the {draft} lets the owner’s passkey sign the call for your site."),
             ("What does a site learn about the person?", "The handle, an identifier made for that site and what the person approves."),
             ("Are payments covered?", "No. They are outside v0.1.")])
         + '<h2>Using and changing it</h2>' + problems([
             ("What may I do with the text and code?", "The specification is CC BY 4.0. Code, schemas and examples are Apache-2.0."),
-            ("Is it stable?", "v0.1 is a draft open for comments. Its changes are few and dated, in the text and in the changelog, and it stays as it is once final. A site and a provider use the highest version both speak. See the " + link("/developers/changelog", "changelog") + "."),
+            ("Is it stable?", "v0.1 is a draft open for comments. Its changes are few and dated, in the text and in the changelog, and it stays as it is once final. A site and a provider use the highest version both speak. 0.2 is a " + draft.replace("candidate draft of 0.2", "candidate draft") + ", and it leaves v0.1 as it is. See the " + link("/developers/changelog", "changelog") + "."),
             ("How do I report a problem or suggest a change?", 'Open an <a href="https://github.com/alanlapid/xagentconnect/issues/new/choose" rel="noopener noreferrer">issue on GitHub</a>, or write to <a href="mailto:legal@xagentconnect.com">legal@xagentconnect.com</a>, with the section and the change you suggest. Report a security weakness <a href="/report-vulnerability">in private</a>. <a href="/governance">Governance</a> says how a change is decided. The ' + link(f"/developers/specification#{anchors['14']}", "open questions") + " are a good place to begin.")])))
 
     # the website's own changes stay in the repository's file
@@ -289,7 +294,7 @@ List the steps only I can do. Never ask me for a password or a secret in chat.""
             [f"<code>{MCP}</code>", link("/developers/mcp", "The setup server") + ", for agents that speak MCP"]], "For your agent")
         + '<h2>Code and data</h2>' + table(["File", "What it is"], [
             [f'<a href="/{BUNDLE}" download>{BUNDLE}</a>', "All pages in Markdown, the text files, skill, schemas, examples and kit, with links that work offline"],
-            [f'<a href="/{b.agentkit.KIT}" download>{b.agentkit.KIT}</a>', "Checker, provider starter kit (preview, not yet for production use), local provider and shop, tests, schemas, examples and the proposal for a later version"],
+            [f'<a href="/{b.agentkit.KIT}" download>{b.agentkit.KIT}</a>', "Checker, provider and website starter kits (previews, not yet for production use), local provider and shop, tests, schemas, examples, the proposals and the candidate draft of 0.2"],
             ['<a href="/schemas/index.json" download>schemas/index.json</a>', "The list of schemas and examples, for tools"],
             *[[f'<a href="/examples/connect-agent/{f}" download>{f}</a>', d] for f, d in [("server.mjs", "Link twoyoo, complete in one file"), ("package.json", "Its dependencies"), ("env.example", "Its settings")]]], "Code and data")
         + '<h2>Every page in Markdown</h2><p>Add <code>.md</code> to the address of any page here.</p><ul>'
@@ -303,6 +308,7 @@ List the steps only I can do. Never ask me for a password or a secret in chat.""
         + b.START_STEPS
         + '<h2>What is ready</h2>' + rows([
             ("Specification", link("/developers/specification", "v0.1") + ", open for review, with " + link("/developers/schemas", "schemas and an example") + " for every message."),
+            ("The next version", f"The {draft}: v0.1, unchanged, plus optional modules. Open for comments, not a version. Build on v0.1."),
             ("Something to run", "A " + link("/developers/kit", "kit") + " with a local provider, a shop and a checker. Node 20, no dependencies, no account."),
             ("Something to ship", "The standard " + link("/developers/button", "Connect Agent button") + ", for agents at every conforming provider. For twoyoo agents today, " + link("/developers/connect-with-twoyoo", "Link twoyoo") + ", in beta."),
             ("A say in it", "Who decides, and how to propose a change: " + link("/governance", "governance") + "."),
@@ -327,7 +333,7 @@ List the steps only I can do. Never ask me for a password or a secret in chat.""
         "mcp": ("Setup server (MCP)", "The MCP server that guides an agent through Link twoyoo: tools, limits and errors.", MCP_PAGE),
         "security": ("Security", "How xAgentConnect stops lookalike handles, injected orders and changed tools: each attack beside the normal flow, and the defence v0.1 requires.", b.SECURITY),
         "conformance": ("Conformance", "Check your xAgentConnect implementation: a program for part of the rules, its options, and the full checklists for providers and websites.", CONFORMANCE),
-        "kit": ("Kit and checker", "One download to run xAgentConnect on your machine: the checker, a local provider and shop, JSON Schemas and examples. Node 20, no dependencies.", b.TOOLS),
+        "kit": ("Kit and checker", "One download to run xAgentConnect on your machine: the checker, a local provider and shop, JSON Schemas, examples and both starter kits. Node 20 or later.", b.TOOLS),
         "downloads": ("Downloads", "Every xAgentConnect file for your agent, editor or archive: all pages in Markdown, llms-full.txt, the skill, schemas, examples and the kit.", DOWNLOADS),
         "faq": ("FAQ", "Short answers about xAgentConnect: which button to use, accounts and SDKs, which agents can connect, approvals, safety, licences and changes.", FAQ),
         "changelog": ("Changelog", "What changed in xAgentConnect: the history of the specification, its JSON Schemas, the checker and the other tools, version by version.", CHANGELOG),

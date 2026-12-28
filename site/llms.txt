@@ -34,7 +34,7 @@ Start with the skill file. It asks which of the two the user wants and says how 
 
 - [Security](https://xagentconnect.com/developers/security.md): How xAgentConnect stops lookalike handles, injected orders and changed tools: each attack beside the normal flow, and the defence v0.1 requires.
 - [Conformance](https://xagentconnect.com/developers/conformance.md): Check your xAgentConnect implementation: a program for part of the rules, its options, and the full checklists for providers and websites.
-- [Kit and checker](https://xagentconnect.com/developers/kit.md): One download to run xAgentConnect on your machine: the checker, a local provider and shop, JSON Schemas and examples. Node 20, no dependencies.
+- [Kit and checker](https://xagentconnect.com/developers/kit.md): One download to run xAgentConnect on your machine: the checker, a local provider and shop, JSON Schemas, examples and both starter kits. Node 20 or later.
 
 ## More
 
@@ -46,7 +46,7 @@ Start with the skill file. It asks which of the two the user wants and says how 
 
 - [Facts and conversation guide](https://xagentconnect.com/ask.txt): what it is, what exists today, what is planned, what it does not do, and the prompts visitors copy for site owners, agent builders and the curious
 
-Status in short: v0.1 is open for review. First implementation: twoyoo, in beta, whose provider side passes the partial conformance checker with a real connection. Independent implementations are still to come; the button, a provider starter kit and a website starter kit (previews, not yet for production use), a passkey demo on this site, a local demo of both sides and a partial checker exist. Link twoyoo is in beta and separate.
+Status in short: v0.1 is open for review. First implementation: twoyoo, in beta, whose provider side passed the partial conformance checker with a real connection, most recently on 28 December 2026. Independent implementations are still to come; the button, a provider starter kit and a website starter kit (previews, not yet for production use), a passkey demo on this site, a local demo of both sides and a partial checker exist. Link twoyoo is in beta and separate.
 
 ## Setup server (MCP)
 
@@ -58,13 +58,14 @@ An assistant that speaks MCP can connect to https://xagentconnect.com/api/mcp (S
 - [Link twoyoo example, package.json](https://xagentconnect.com/examples/connect-agent/package.json)
 - [Link twoyoo example, env.example](https://xagentconnect.com/examples/connect-agent/env.example)
 - [Schemas and example payloads](https://xagentconnect.com/schemas/index.json): one JSON Schema and example per wire format
-- [Website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit): the website side for a Node server, in the repository (preview, not yet for production use)
+- [Website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit): the website side for a Node server, in the repository and in the kit download (preview, not yet for production use)
 - [Sites that start something](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md): proposal 0007, optional, a draft for v0.2; in both starter kits and in twoyoo (beta), on 0.2 connections only
 - [Hear at once](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md): proposal 0009, optional, a draft for v0.2; the provider rings the site when a reply is ready; in both starter kits
 - [An agent finds your site](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0012-door-without-button.md): proposal 0012, optional, a draft for v0.2; a small public file that leads a person's agent to your page with the button; in the website starter kit
+- [Candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md): v0.1, unchanged, plus the optional modules in one text. Open for comments, not a version: build on v0.1, and adopt a module only if you want to try it
 - [What version 0.2 is](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md): proposal 0013, a draft; v0.1 plus optional modules, and which of them need a connection made under 0.2
 - [Try it](https://demo.xagentconnect.com/restaurant): a pretend restaurant that sends news, asks one thing and offers other tables, to a twoyoo agent (beta, testers admitted one by one)
-- [Kit](https://xagentconnect.com/xagentconnect-kit.tar.gz): provider starter kit (preview, not yet for production use), checker, local provider and shop, tests
+- [Kit](https://xagentconnect.com/xagentconnect-kit.tar.gz): provider and website starter kits (previews, not yet for production use), checker, local provider and shop, tests
 
 ## Steps only a person can do
 
