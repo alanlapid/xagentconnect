@@ -335,7 +335,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       if (!c.ok("7.2", "status.message holds no words of the provider", before === undefined, "the Task has a text in status.message before the owner replied. A fixed notice of the provider is not ruled out by 7.2, and an automatic reply is. This run cannot tell which, so the reply step counts as not done: read that text by hand", "WARN")) c.lacks("connection.notice");
       try {
         task = await wait({ step: 3, title: "Reply to the newest message", text: "In your agent’s own screens, open the newest message from this site. It begins “Please reply with this text”; the ones that begin “Length test”, “Size test” or “Version test” need no answer. Reply with exactly the text below, and approve it. This page looks for it every 30 seconds.", copy: sent.word },
-          done => { const look = async () => { try { const t = await read(); if (t?.artifacts?.length) return done(t); } catch { /* the next look */ } if (!stopped) timer = setTimeout(look, pollEvery); }; timer = setTimeout(look, pollEvery); });
+          done => { const look = async () => { try { const t = await read(); if (stop.signal.aborted) return; if (t?.artifacts?.length) return done(t); } catch { /* the next look */ } if (!stopped) timer = setTimeout(look, pollEvery); }; timer = setTimeout(look, pollEvery); });
       } finally { stopped = true; stop.abort(); clearTimeout(timer); }
       c.shape("7.2", "the Task with a reply is well formed", "get-task-response", { jsonrpc: "2.0", id: 1, result: task });
       const parts = task.artifacts.flatMap(a => a.parts ?? []);

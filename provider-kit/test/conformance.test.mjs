@@ -171,7 +171,7 @@ test("a step that ends while a poll waits on a 429 leaves nothing running", { ti
     return listener(Object.assign(Readable.from([raw]), { method: req.method, url: req.url, headers: req.headers, rawHeaders: req.rawHeaders, socket: req.socket, httpVersion: req.httpVersion }), res);
   });
   assert.equal(held, 1); assert.deepEqual([code, r.verdict], [3, "incomplete"]); assert.ok(r.missing.includes("connection.reply"), r.missing.join());
-  await new Promise(done => setTimeout(done, 200)); assert.ok(timers() <= before + 1, `${timers()} timers, ${before} before`);
+  await new Promise(done => setTimeout(done, 200)); assert.ok(timers() <= before, `${timers()} timers, ${before} before`);
 });
 
 for (const [fault, edit] of [["iss", u => u.searchParams.delete("iss")], ["state", u => u.searchParams.set("state", "another")]]) test(`an answer with the wrong ${fault} fails, and its code is never used`, { timeout: 60_000 }, async () => {
