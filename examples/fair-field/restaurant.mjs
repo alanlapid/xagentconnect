@@ -33,7 +33,7 @@ export async function startRestaurant({ port = 3000, providers, now = Date.now, 
     const path = new URL(req.url, ORIGIN).pathname, guest = cookie(req, "guest"), post = req.method === "POST";
     if (path === "/") {
       const c = guest && await agents.connection(guest);
-      return say(res, "Example Table", `<script src="/agent/connect-agent.js" defer></script>${c ? `<p>Connected: <b>${inert(c.handle)}</b></p>${button("/agent/disconnect", "Disconnect")}${button("/note", "Write to my agent")}` : '<connect-agent action="/agent/connect"></connect-agent><noscript><a href="/agent/connect">Connect Agent</a></noscript>'}
+      return say(res, "Example Table", `<script src="/agent/connect-agent.js" defer></script>${c && !c.suspended ? `<p>Connected: <b>${inert(c.handle)}</b></p>${button("/agent/disconnect", "Disconnect")}${button("/note", "Write to my agent")}` : `${c ? `<p><b>${inert(c.handle)}</b>: the connection ended. Connect it again.</p>${button("/agent/disconnect", "Forget it")}` : ""}<connect-agent action="/agent/connect"></connect-agent><noscript><a href="/agent/connect">Connect Agent</a></noscript>`}
 <p><a href="/bookings">Your bookings</a>. You can cancel there without an agent.</p><p>Our rule for agents: ${inert(draft.rules[0].text)} <a href="/agent/appeals">You do not agree with a hold?</a></p><p><a href="/staff">For our team</a></p>`, guest ? {} : { "set-cookie": `guest=${randomBytes(12).toString("base64url")}; HttpOnly; SameSite=Lax; Path=/` });
     }
     if (path === "/bookings" && !post) return say(res, "Your bookings", ofAccount(guest).map(([id, b]) => `<p>${id}, ${inert(b.day)}</p>${button("/bookings", "Cancel", { booking: id })}`).join("") || "<p>None.</p>");

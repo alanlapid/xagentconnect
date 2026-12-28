@@ -15,6 +15,10 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - **The checker signs an approval proof of proposal 0001** if the connection file has `approvalKey`, the test key that the site recorded for that connection. A right proof has to run the action; seventeen proofs with one fault each, a call without a proof and one with a false proof have to be refused. Without such a key the call is skipped with the reason and the result is `incomplete`, never `pass`, also at a site that only requests proofs and answers `403`.
 - The local demo provider makes such a test key with `--save`, for a site that asks for proofs, and signs approved calls with it. It is not an owner's passkey.
 
+### The fair-field example
+
+- After the owner ends the connection at their provider, the restaurant no longer says “Connected”: it says that the connection ended and shows Connect Agent again.
+
 ### Names that stay as they are in a translated page
 
 - A browser's translation can turn “handle” into a tool part and a brand into other words. These pages now mark names, terms, @addresses and code `translate="no"`. The screens of both starter kits do the same for names, handles, action names and the exact values being approved: in the repository now, and in the npm packages from their next release.
