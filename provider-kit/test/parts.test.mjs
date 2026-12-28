@@ -273,6 +273,13 @@ test("multipleOf: one meaning for decimals, large and small numbers", () => {
   assert.match(problemWith(typed({ multipleOf: 0.01 }), { t: 0.015 }), /not a multiple/); assert.throws(() => prepare({ multipleOf: Infinity })); assert.throws(() => prepare({ maximum: Infinity }));
 });
 
+test("arguments: what is only undeclared never makes not or oneOf accept more", () => {
+  const o = (properties, more = {}) => ({ type: "object", properties, ...more }), a = { properties: { t: o({ a: {} }, { required: ["a"] }) } }, b = { properties: { t: o({ b: {} }, { required: ["b"] }) } }, all = { properties: { t: o({ a: {}, b: {} }) } }, v = { t: { a: 1, b: 2 } };
+  const is = (more, value, answer) => { const p = problemWith(o(all.properties, more), value); if (answer) assert.match(p, answer); else assert.equal(p, null); };
+  is({ not: a }, v, /not allowed/); is({ not: { allOf: [a, b] } }, v, /not allowed/); is({ not: { not: a } }, v); is({ not: a }, { t: { b: 2 } });
+  is({ oneOf: [a, all] }, v, /more than one/); is({ oneOf: [a, b] }, v, /more than one/); is({ oneOf: [a, false] }, v, /"b" is not declared/); is({ oneOf: [all, false] }, v); is({ anyOf: [a, all] }, v); is({ anyOf: [a, b] }, v, /none/);
+});
+
 test("arguments: what the 10,000 steps of 0013 allow is checked, and what costs more is refused in time", () => {
   const long = "a".repeat(8000), quick = (s, v, answer, why) => assert.ok(timed(() => answer === null ? assert.equal(problemWith(s, v), null, why) : assert.match(problemWith(s, v), answer, why)) < 1500, why);
   // Within: the steps of the text, counted by hand.
@@ -284,6 +291,9 @@ test("arguments: what the 10,000 steps of 0013 allow is checked, and what costs 
   // Past them: each look at a long text or a large value has its price.
   quick(typed({ allOf: Array(900).fill({ minLength: 1 }) }), { t: long }, /too much to check/, "a long text looked at 900 times");
   const object = Object.fromEntries(Array.from({ length: 700 }, (_, i) => [`k${i}`, i])); quick(typed({ allOf: Array(900).fill({ not: { const: { ...object, k699: 0 } } }).slice(0, 1).concat(Array(900).fill({ minProperties: 1 })) }), { t: object }, /too much to check/, "a large value looked at 900 times");
+  // A part of oneOf is read twice, and both passes have their price: one inside another, the steps grow with the square.
+  const chain = n => n ? { oneOf: [chain(n - 1)] } : { minLength: 1 }, defs = n => ({ ...typed({ $ref: "#/$defs/d0" }), $defs: Object.fromEntries(Array.from({ length: n + 1 }, (_, i) => [`d${i}`, i < n ? { oneOf: [{ $ref: `#/$defs/d${i + 1}` }] } : { minLength: 1 }])) });
+  quick(typed(chain(6)), { t: long }, null, "six oneOf, one inside another: 28 looks at 8,000 characters"); quick(defs(15), { t: long }, /too much to check/, "fifteen, through $ref: 272 looks");
   // The same value is the same whatever the order of its members, and nothing else is.
   assert.equal(problemWith(typed({ const: { a: 1, b: [null] } }), { t: { b: [null], a: 1 } }) === null, problemWith(typed({ const: { a: 1 } }), { t: { a: 1 } }) === null);
   assert.match(problemWith(typed({ type: "array", uniqueItems: true, items: { properties: { a: {}, b: {} } } }), { t: [{ a: 1, b: 2 }, { b: 2, a: 1 }] }), /repeated/); assert.match(problemWith(typed({ enum: ["1", null] }), { t: 1 }), /allowed values/); assert.notEqual(problemWith(typed({ enum: [null] }), { t: Infinity }), null);

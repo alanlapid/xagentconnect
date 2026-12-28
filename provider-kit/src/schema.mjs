@@ -82,7 +82,8 @@ export function isMultiple(v, of) {
 
 /**
  * The first problem with these arguments, or null. Members that no part of the schema declares are refused at any
- * depth, also where the schema itself would let them through (8.2 rule 6).
+ * depth, also where the schema itself would let them through (8.2 rule 6). That rule only ever refuses: a part of `not` or
+ * `oneOf` that fails by it alone still fits by JSON Schema (proposal 0013, section 9).
  */
 export function problemWith(root, value) {
   let patterns, refs, work = 0;
@@ -94,7 +95,7 @@ export function problemWith(root, value) {
     return t;
   };
   const setOf = (list, f = x => x) => { let s = sets.get(list); if (!s) sets.set(list, s = new Set(list.map(f))); return s; };
-  /** Problems go up as text; `known` collects the members that a matching part of the schema declares. */
+  /** Problems go up as text; `known` collects the members that a matching part of the schema declares. If it is null, this is JSON Schema alone. */
   const check = (s, v, at, known) => {
     // A schema costs one step, and one more for each 100 characters of the value that it looks at.
     spend(1 + (typeof v === "string" ? v.length : textOf(v).length) / 100);
@@ -124,8 +125,8 @@ export function problemWith(root, value) {
       for (let i = 0; i < v.length; i++) {
         const rule = i < first.length ? first[i] : s.items;
         if (rule === undefined) continue;
-        known.add(i);
-        const p = full(rule, v[i], `${at}[${i}]`);
+        known?.add(i);
+        const p = full(rule, v[i], `${at}[${i}]`, !known);
         if (p) return p;
       }
     }
@@ -136,25 +137,31 @@ export function problemWith(root, value) {
       for (const k of keys) {
         const declared = isObject(s.properties) && Object.hasOwn(s.properties, k), rule = declared ? s.properties[k] : s.additionalProperties;
         if (rule === undefined || (rule === true && !declared)) continue; // `true` as additionalProperties declares nothing
-        known.add(k);
-        const p = full(rule, v[k], `${at}.${k}`);
+        known?.add(k);
+        const p = full(rule, v[k], `${at}.${k}`, !known);
         if (p) return p;
       }
     }
     if (s.$ref !== undefined) { const p = check(refs.get(s.$ref), v, at, known); if (p) return p; }
     for (const x of s.allOf ?? []) { const p = check(x, v, at, known); if (p) return p; }
-    for (const [name, wanted] of [["anyOf", n => n >= 1], ["oneOf", n => n === 1]]) if (s[name]) {
-      const passed = s[name].map(x => { const k = new Set(); return check(x, v, at, k) === null ? k : null; }).filter(Boolean);
-      if (!wanted(passed.length)) return `${at}: matches ${passed.length ? "more than one" : "none"} of the allowed forms`;
-      for (const k of passed) for (const x of k) known.add(x);
+    if (s.anyOf) {
+      const passed = s.anyOf.map(x => { const k = known && new Set(); return check(x, v, at, k) === null ? { k } : null; }).filter(Boolean);
+      if (!passed.length) return `${at}: matches none of the allowed forms`;
+      for (const { k } of passed) for (const x of k ?? []) known.add(x);
     }
-    if (s.not !== undefined && check(s.not, v, at, new Set()) === null) return `${at}: a form that is not allowed`;
+    if (s.oneOf) {
+      // Counted by JSON Schema alone; then the one that fits has to declare what it holds. Both passes cost their steps.
+      const fits = s.oneOf.filter(x => check(x, v, at, null) === null);
+      if (fits.length !== 1) return `${at}: matches ${fits.length ? "more than one" : "none"} of the allowed forms`;
+      if (known) { const p = check(fits[0], v, at, known); if (p) return p; }
+    }
+    if (s.not !== undefined && check(s.not, v, at, null) === null) return `${at}: a form that is not allowed`;
     return null;
   };
-  /** A value on its own: check it, then refuse what nobody declared. */
-  const full = (s, v, at) => {
-    const known = new Set(), p = check(s, v, at, known);
-    if (p) return p;
+  /** A value on its own: check it, then refuse what nobody declared, unless it is asked of JSON Schema alone. */
+  const full = (s, v, at, plain = false) => {
+    const known = plain ? null : new Set(), p = check(s, v, at, known);
+    if (p || plain) return p;
     const extra = isObject(v) ? Object.keys(v).find(k => !known.has(k)) : Array.isArray(v) ? v.findIndex((x, i) => !known.has(i) && x !== null && typeof x === "object") : undefined;
     if (extra !== undefined && extra !== -1) return `${at}: "${extra}" is not declared`;
     return null;

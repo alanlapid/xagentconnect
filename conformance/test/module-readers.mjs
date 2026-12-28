@@ -173,25 +173,25 @@ function offered(root) {
   };
   return root.type === "object" && levels(root) <= 16 && size(JSON.stringify(root)) <= 16 * 1024 && attempt(() => walk(root, [])) === true;
 }
-/** Does the value fit, and is every member declared? */
-function takes(root, schema, value) {
+/** Does the value fit, and is every member declared? With `plain`, only the first: JSON Schema alone. */
+function takes(root, schema, value, plain = false) {
   const named = new Set(), has = { null: v => v === null, boolean: v => typeof v === "boolean", object: isObject, array: Array.isArray, number: v => typeof v === "number", string: v => typeof v === "string", integer: Number.isInteger };
-  const fit = (s, v, names) => {
+  const fit = (s, v, names, plain) => {
     if (typeof s === "boolean") return s; const same = x => canonical(x) === canonical(v), between = (n, a, b) => !(n < a) && !(n > b);
     if (s.type !== undefined && ![].concat(s.type).some(t => has[t](v))) return false; if (("const" in s && !same(s.const)) || (s.enum && !s.enum.some(same))) return false;
     if (typeof v === "string" && (!between([...v].length, s.minLength, s.maxLength) || (s.pattern !== undefined && !new RegExp(s.pattern, "u").test(v)))) return false;
     if (typeof v === "number" && (!between(v, s.minimum, s.maximum) || v <= s.exclusiveMinimum || v >= s.exclusiveMaximum || (s.multipleOf && !multiple(v, s.multipleOf)))) return false;
-    if (Array.isArray(v) && (!between(v.length, s.minItems, s.maxItems) || (s.uniqueItems && new Set(v.map(canonical)).size < v.length) || !v.every((x, i) => takes(root, s.prefixItems?.[i] ?? s.items ?? {}, x)))) return false;
+    if (Array.isArray(v) && (!between(v.length, s.minItems, s.maxItems) || (s.uniqueItems && new Set(v.map(canonical)).size < v.length) || !v.every((x, i) => takes(root, s.prefixItems?.[i] ?? s.items ?? {}, x, plain)))) return false;
     if (isObject(v)) {
       if (!between(Object.keys(v).length, s.minProperties, s.maxProperties) || !(s.required ?? []).every(k => Object.hasOwn(v, k))) return false;
-      for (const k of Object.keys(v)) { const own = Object.hasOwn(s.properties ?? {}, k); if (own) names.add(k); if (own ? !takes(root, s.properties[k], v[k]) : s.additionalProperties === false) return false; }
+      for (const k of Object.keys(v)) { const own = Object.hasOwn(s.properties ?? {}, k); if (own) names.add(k); if (own ? !takes(root, s.properties[k], v[k], plain) : s.additionalProperties === false) return false; }
     }
-    const some = l => l.map(x => { const n = new Set(); return fit(x, v, n) ? n : null; }).filter(Boolean), keep = l => l.forEach(n => n.forEach(k => names.add(k)));
-    if (s.$ref && !fit(at(root, s.$ref), v, names)) return false; if (!(s.allOf ?? []).every(x => fit(x, v, names))) return false;
-    if (s.anyOf) { const l = some(s.anyOf); if (!l.length) return false; keep(l); } if (s.oneOf) { const l = some(s.oneOf); if (l.length !== 1) return false; keep(l); }
-    return !("not" in s && fit(s.not, v, new Set()));
+    const some = l => l.map(x => { const n = new Set(); return fit(x, v, n, plain) ? n : null; }).filter(Boolean), keep = l => l.forEach(n => n.forEach(k => names.add(k)));
+    if (s.$ref && !fit(at(root, s.$ref), v, names, plain)) return false; if (!(s.allOf ?? []).every(x => fit(x, v, names, plain))) return false;
+    if (s.anyOf) { const l = some(s.anyOf); if (!l.length) return false; keep(l); } if (s.oneOf) { const l = some(s.oneOf); if (l.length !== 1 || s.oneOf.filter(x => fit(x, v, new Set(), true)).length > 1) return false; keep(l); }
+    return !("not" in s && fit(s.not, v, new Set(), true));
   };
-  return fit(schema, value, named) && (!isObject(value) || Object.keys(value).every(k => named.has(k)));
+  return fit(schema, value, named, plain) && (plain || !isObject(value) || Object.keys(value).every(k => named.has(k)));
 }
 const version = {
   schema: (_, { inputSchema }) => ({ offered: offered(inputSchema) }),
