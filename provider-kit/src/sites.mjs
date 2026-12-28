@@ -1,6 +1,8 @@
 // Sites: client metadata documents (section 5), client authentication (6.1), and limits by site.
 import { decodeJwt, sha256, signingKeys, verifiedBy } from "./jose.mjs";
 import { MESSAGE_1 } from "./i-json.mjs";
+import { MANDATE_1 } from "./mandate-rules.mjs";
+import { DELEGATION_1 } from "./delegation-rules.mjs";
 
 const FRESH = 10 * 60_000, OLDEST = 24 * 3600_000; // no copy older than 24 hours is ever used
 const METHODS = ["private_key_jwt", "none"];
@@ -35,7 +37,8 @@ export function metadataProblem(clientId, r) {
 }
 
 /** What a site may be told at its one address, agent_events_url (proposals 0002, 0003 and 0009). */
-export const EVENT = { ended: "urn:agent-handle:event:connection-revoked", standing: "urn:agent-handle:event:standing-permission-terminated", task: "urn:agent-handle:event:task-updated" };
+export const EVENT = { ended: "urn:agent-handle:event:connection-revoked", standing: "urn:agent-handle:event:standing-permission-terminated", task: "urn:agent-handle:event:task-updated",
+  mandateCreated: "urn:agent-handle:event:mandate-created", mandateEnded: "urn:agent-handle:event:mandate-ended", delegationCreated: "urn:agent-handle:event:delegation-created", delegationEnded: "urn:agent-handle:event:delegation-ended" };
 /**
  * Where a site takes one kind of event, or undefined. It lists the kinds in agent_events_accepted. Without a list it means
  * what proposal 0002 gave the address first. agent_revocation_url is the address that 0003 had before, for that kind only.
@@ -54,6 +57,15 @@ function eventAddress(client, m, kind) {
  */
 export const ownAddress = (client, v) => { try { const u = new URL(v); return typeof v === "string" && v === u.href && !/[?#]/.test(v) && u.origin === client.origin && !u.username && !u.password ? u.href : undefined; } catch { /* not an address */ } };
 
+/**
+ * Has this site all that a module of 0.3 asks of it (0016, 4; 0014, 4)? Then the address where it is told. The end of a
+ * connection has to go to the same address: the older one of 0003 does not count here.
+ */
+function eventsOf(client, m, kinds, member, type) {
+  const list = v => Array.isArray(v) ? v : [], has = m.agent_approval_proof === "required" && list(m.agent_execution_receipts).includes("execution-1") && list(m[member]).includes(type) && ownAddress(client, m.agent_events_url) && [EVENT.ended, ...kinds].every(k => list(m.agent_events_accepted).includes(k));
+  return has ? eventAddress(client, m, EVENT.ended) : undefined;
+}
+
 export function createSites({ store, fetch, now, limit, onError, issuer, registrableDomain, blocked }) {
   const recordId = clientId => sha256(clientId);
   const domainOf = clientId => { const h = new URL(clientId).hostname; return registrableDomain(h) ?? h; };
@@ -67,7 +79,10 @@ export function createSites({ store, fetch, now, limit, onError, issuer, registr
       rulesUrl: ownAddress(u, held.metadata.agent_rules_url), // proposal 0010
       playbookUrl: keyed ? ownAddress(u, held.metadata.agent_playbook_url) : undefined, // proposal 0007
       revocationUrl: keyed ? eventAddress(u, held.metadata, EVENT.ended) : undefined, // its answer is signed
-      bellUrl: eventAddress(u, held.metadata, EVENT.task) }; // proposal 0009
+      bellUrl: eventAddress(u, held.metadata, EVENT.task), // proposal 0009
+      // Version 0.3: where the site is told of a mandate or of a delegation, or undefined if it lacks anything that they need.
+      mandateUrl: keyed && held.metadata.agent_actions_mcp_url !== undefined && ownAddress(u, held.metadata.agent_rules_url) ? eventsOf(u, held.metadata, [EVENT.mandateCreated, EVENT.mandateEnded], "agent_mandates", MANDATE_1) : undefined,
+      delegationUrl: keyed && held.metadata.agent_actions_mcp_url !== undefined ? eventsOf(u, held.metadata, [EVENT.delegationCreated, EVENT.delegationEnded], "agent_delegates", DELEGATION_1) : undefined };
   };
 
   async function save(clientId, value) {

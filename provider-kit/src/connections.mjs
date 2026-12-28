@@ -2,7 +2,7 @@
 // person connects again, is a single atomic write that every token and proposal depends on (sections 6.4 and 6.5).
 import { random, sha256 } from "./jose.mjs";
 
-export function createConnections({ store, now, agents, emit, ending, mark }) {
+export function createConnections({ store, now, agents, emit, ending, mark, ended: after }) {
   const idOf = (agentId, clientId) => sha256(`${agentId}\n${clientId}`).slice(0, 32);
   const live = c => !!c && c.endedAt === undefined;
   const get = id => store.get("connection", id);
@@ -61,6 +61,7 @@ export function createConnections({ store, now, agents, emit, ending, mark }) {
     let notice = mine ? await ending?.prepare(id, before, by) : undefined;
     const ended = await change(id, c => live(c) && (grantId === undefined || c.grantId === grantId) ? { ...c, endedAt: now(), endedBy: by } : undefined);
     if (notice && ended?.grantId !== before.grantId) { await notice.cancel(); notice = undefined; }
+    if (ended) await after?.(id, ended);
     if (ended) await (notice ?? await ending?.prepare(id, ended, by))?.go();
     if (ended) { await store.take("job", `tools:${id}:${ended.grantId}`); await store.take("tools", id); await emit({ type: "ended", ownerId: ended.ownerId, connectionId: id, by }); }
     return !!ended;

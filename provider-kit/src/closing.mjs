@@ -6,7 +6,7 @@ import { publicPart } from "./keys.mjs";
 
 const DAY = 24 * 3600_000, NOTICE = 30 * DAY, MOST = 10_000, EACH = 5000;
 
-export function createClosing({ store, now, issuer, name, keys, agents, connections, emit, pages, respond, verify, actions, inbox, revocations, asks, field, starts, standing }) {
+export function createClosing({ store, now, issuer, name, keys, agents, connections, emit, pages, respond, verify, actions, inbox, revocations, asks, field, starts, standing, later = () => ({}) }) {
   /** When the operator closes, or undefined. */
   const at = async () => (await store.get("closing", "operator"))?.value.at;
   async function write(value) {
@@ -71,6 +71,8 @@ export function createClosing({ store, now, issuer, name, keys, agents, connecti
       standing_permissions: standing ? (await all("standing")).filter(r => r.value.ownerId === ownerId).flatMap(permissionsOf) : [],
       instructions: (await all("instruction")).map(({ id, value: i }) => ({ id, connection: i.connectionId, at: iso(i.at), text: i.text ?? null, state: i.state, action: i.proposalId ?? null })),
       agents_that_may_ask: starts ? { agents: await starts.list(ownerId), log: await starts.records(ownerId, MOST) } : null,
+      ...(later().mandates ? { mandates: await Promise.all((await all("mandate")).map(r => later().mandates.record(ownerId, r.id))) } : {}),
+      ...(later().delegations ? { delegations: { given: await Promise.all((await all("delegation")).map(r => later().delegations.record(ownerId, r.id))), received: (await later().delegations.list(ownerId)).filter(d => d.role === "delegate") } } : {}),
       ...(cut.length ? { not_complete: cut } : {}),
     };
   }

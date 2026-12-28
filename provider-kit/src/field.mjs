@@ -84,11 +84,14 @@ export function createField({ path, store, now, issuer, keys, sites, fetch, conn
     } catch (e) { onError(e, "rules"); return known; }
   }
   const rulesOf = async clientId => (await store.get("rules", rulesId(clientId)))?.value;
-  /** The rules in force that are about this action, for whoever is about to approve it: [text]. */
-  async function about(clientId, tool) {
+  /** The rules in force now, or undefined. */
+  async function inForceOf(clientId) {
     const copy = await rulesOf(clientId), all = copy ? Object.values(copy.versions) : [];
-    const live = all.filter(v => Date.parse(v.doc.valid_from) <= now() && !(v.validUntil <= now()) && (v.validUntil !== undefined || v.doc === copy.versions[copy.current]?.doc)).sort((a, b) => b.doc.rules_version - a.doc.rules_version)[0];
-    return (live?.doc.rules ?? []).filter(r => r.tools.includes(tool)).map(r => r.text);
+    return all.filter(v => Date.parse(v.doc.valid_from) <= now() && !(v.validUntil <= now()) && (v.validUntil !== undefined || v.doc === copy.versions[copy.current]?.doc)).sort((a, b) => b.doc.rules_version - a.doc.rules_version)[0]?.doc;
+  }
+  /** Those that are about this action, for whoever is about to approve it: [text]. */
+  async function about(clientId, tool) {
+    return ((await inForceOf(clientId))?.rules ?? []).filter(r => r.tools.includes(tool)).map(r => r.text);
   }
 
   // --- the holds of a connection ------------------------------------------------------------------------------
@@ -327,5 +330,7 @@ export function createField({ path, store, now, issuer, keys, sites, fetch, conn
     rule: s.rule ?? null, facts: k.claims?.facts ?? null, evidence: k.claims?.evidence ?? [], decided_by: s.by ?? null, confirmed: s.confirmed ?? null, appeal_url: s.appealUrl ?? null, exit_url: s.exitUrl ?? null, arbiter: k.arbiter ?? null, signed_for_the_site_by: k.signer ?? null, notice: k.jws, key: k.siteKey ?? null,
     decision: signedDecision(decisionOf(k)), decisions: signedOf(k).map(signedDecision), opposed_decisions: opposed(k), pieces: (k.pieces ?? []).map(({ kind, id, s256, tool, first, last, jws, key }) => ({ kind, id, s256, ...(kind === "call" ? { tool, first_sent_at: iso(first), last_sent_at: iso(last) } : { signed: jws ?? null, site_key: key ?? null }) })) }; });
   const refuseHeld = h => refuse(409, `The site holds this action until ${date(h.until)}, or sooner if it lifts it. Nothing was sent. How to leave and how to object is on the page of holds.`);
-  return { refresh, about, take, tick, sending, stops, waiting, page, filePage, file, deliver, list, exported, refuseHeld };
+  /** exit_tools of the rules in force (0016, section 5), or undefined while there are none to read. */
+  const exits = async clientId => (await inForceOf(clientId))?.exit_tools;
+  return { refresh, about, exits, take, tick, sending, stops, waiting, page, filePage, file, deliver, list, exported, refuseHeld };
 }

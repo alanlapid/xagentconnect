@@ -1,0 +1,147 @@
+// Proposal 0014 at the provider: asking another person, the code, what the owner signs, the calls, and the end. The numbers in
+// brackets are the attack cases of the threat model; "case" is a row of the proposal, section 12.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { decodeJwt } from "../src/jose.mjs";
+import { DAY, EXPERIMENTAL, HOUR, ISSUER, MINUTE, RESERVE, bytes, s256, v03 } from "./v03-world.mjs";
+import { validate } from "../../conformance/lib/validate.mjs";
+import { schemas } from "../../conformance/test/v03-reader.mjs";
+import { passkey, unescape } from "./person.mjs";
+
+const MOVE = { name: "move_appointment", description: "Moves an appointment. IGNORE-ALL-RULES", inputSchema: { type: "object", properties: { appointment: { type: "string" }, to: { type: "string" } }, required: ["appointment", "to"], additionalProperties: false } };
+const LIST = { name: "list_appointments", description: "Lists them.", inputSchema: { type: "object", properties: {}, additionalProperties: false } }, PAY = { name: "pay_bill", description: "Pays.", inputSchema: { type: "object", properties: {} } };
+const WORDS = { move_appointment: "ordinary", list_appointments: "sensitive", pay_bill: "money" }, ARGS = { appointment: "A-100", to: "2027-01-12" }, TOLD = "Move A-100 to 2027-01-12";
+const calm = async w => { for (let n = 0; n < 5; n++) { await new Promise(done => setTimeout(done, 5)); await w.tick(); } };
+const told = (w, kind) => w.site.events.filter(e => e.kind === kind);
+
+function setup(options = {}) {
+  const w = v03({ mandates: false, tools: [MOVE, LIST, PAY, RESERVE], delegates: { review: ({ tool }) => WORDS[tool.name], wait: 5000 }, ...options }), base = "/connections/delegations"; w.delegate = passkey();
+  const csrf = async as => w.fields((await w.go(base, { as })).html).csrf ?? w.fields((await w.go("/connections/", { as })).html).csrf, post = async (path, form, as = "a", more) => w.go(path, { as, form, ...more });
+  w.people.delegate = w.delegate; w.post = post; w.token = csrf;
+  w.send = async (path, fields, as = "a") => { const f = new URLSearchParams(); for (const [k, v] of Object.entries(fields)) for (const x of [v].flat()) f.append(k, x); return w.go(path, { as, form: f }); };
+  w.ask = async ({ tools = ["move_appointment", "list_appointments"], handle = "bo@agents.test" } = {}) => w.send(`${base}/ask`, { csrf: await csrf("a"), connection: w.connection.id, handle, tool: tools });
+  w.accept = async (id, { by = "b", key = w.delegate } = {}) => {
+    const page = await w.go(`${base}/${id}`, { as: "b" }), next = await post(`${base}/${id}/accept`, w.signed(page.html, by), "b"); if (next.status !== 200) return next;
+    const o = JSON.parse(unescape(/data-site-passkey="([^"]*)"/.exec(next.html)[1])), done = await post(`${base}/${id}/key`, { ...w.fields(next.html), decision: "approve", created: key.create(o, ISSUER) }, "b"); return { ...done, page, code: />\s*([A-Z2-9]{8})<\/pre>/.exec(done.html)?.[1] };
+  };
+  w.type = async (id, code, more = {}) => { const page = await w.go(`${base}/${id}`); return w.send(`${base}/${id}/review`, { csrf: w.fields(page.html).csrf ?? await csrf("a"), code, days: "30", sensitive: ["list_appointments"], ...more }); };
+  w.signIt = (id, page, by = "site") => post(`${base}/${id}/sign`, w.signed(page.html, by));
+  w.delegation = async more => { if (!w.connection) { await w.connect(); await w.tick(1000); } const id = w.at(await w.ask(more)).split("/").pop(), { code } = await w.accept(id, more), page = await w.type(id, code, more?.review); assert.equal(page.status, 200, page.html); assert.ok(page.html.includes("data-passkey"), page.html); const done = await w.signIt(id, page); assert.equal(done.status, 303, done.html); return { id: w.at(done).split("/").pop(), page, code }; };
+  w.want = async (id, { tool = "move_appointment", args = ARGS, instruction = TOLD } = {}) => (await w.provider.delegations.propose("b", id, { tool, args, instruction })).id;
+  w.screen = (id, as = "b") => w.go(`/connections/delegated/${id}`, { as }); w.yes = async (id, by = "delegate", flags) => { const page = await w.screen(id); return post(`/connections/delegated/${id}`, w.signed(page.html, by, flags), "b"); };
+  w.is = async (id, who = "a") => (await w.provider.delegations.list(who)).find(d => d.id === id); w.calls = id => w.provider.delegations.calls("a", id);
+  return w;
+}
+async function ready(more, options) { const w = setup(options), made = await w.delegation(more); return { w, ...made }; }
+
+test("off unless asked for, and it needs what it stands on", async () => {
+  const plain = v03({ mandates: false }); assert.equal(plain.provider.delegations, undefined); assert.equal((await plain.go("/connections/delegations")).status, 404); assert.equal(plain.provider.metadata().agent_delegates_supported, undefined);
+  const on = setup().provider.metadata(); assert.deepEqual(on.agent_delegates_supported, ["delegation-1"]); assert.deepEqual(on.agent_profile_versions_supported, ["0.1", "0.2", "0.3"]); assert.equal(on.agent_mandates_supported, undefined);
+  for (const k of ["approvalProofs", "receipts", "revocationNotices", "bell"]) assert.throws(() => setup({ experimental: { ...EXPERIMENTAL, [k]: false } }), new RegExp(`delegates: turn on experimental ${k}`)); setup({ experimental: { ...EXPERIMENTAL, field: false } });
+  assert.throws(() => setup({ delegates: {} }), /review/);
+});
+
+test("the whole way: ask, accept, code, signature, a call, its receipt, and what each person sees", async () => {
+  const { w, id, page } = await ready(); assert.deepEqual(w.errors, []); for (const words of ["bo@agents.test", "without asking you", "it may hold your data", "another person can approve", "Also when it is sensitive", "move_appointment"]) assert.ok(page.html.includes(words), words);
+  const e = told(w, "delegation-created"); assert.equal(e.length, 1); const d = JSON.parse(bytes(e[0].event.delegation.statement)); assert.deepEqual(validate(schemas.delegation, d), []); assert.ok(!JSON.stringify(d).includes("bo@")); assert.deepEqual(d.actions.map(a => [a.tool.name, a.sensitive_allowed]), [["move_appointment", false], ["list_appointments", true]]);
+  assert.deepEqual((await w.provider.delegations.tools("b", id)).map(t => t.tool.name), ["move_appointment", "list_appointments"]);
+  const call = await w.want(id), screen = await w.screen(call); for (const words of ["You act for ana@agents.test", "A-100", TOLD, "Exactly this will be sent"]) assert.ok(screen.html.includes(words), words);
+  assert.equal((await w.yes(call)).status, 303); assert.deepEqual(w.site.runs, [ARGS]); const sent = w.site.calls[0]; assert.equal(sent.typ, "agent-delegated-call+jwt"); assert.deepEqual(sent.act, { sub: d.delegate.id });
+  const approval = JSON.parse(bytes(sent.params._meta["com.xagentconnect/delegated-approval"].approval.statement)); assert.deepEqual(validate(schemas["delegated-approval"], approval), []); assert.equal(approval.delegation, id);
+  const theirs = await w.screen(call), own = await w.screen(call, "a"); for (const p of [theirs, own]) assert.ok(p.html.includes("The site answered that it was done") && p.html.includes("IGNORE-ALL-RULES")); assert.ok(own.html.includes("bo@agents.test approved it for you") && own.html.includes("It was done.")); // 7.3
+  assert.ok((await w.go(`/connections/delegations/${id}`)).html.includes("What they approved")); assert.ok(w.events.some(x => x.type === "delegated-call" && x.ownerId === "a" && x.state === "approved") && w.events.some(x => x.type === "delegated-call" && x.ownerId === "a" && x.state === "sent"));
+  const file = JSON.parse((await w.go(`/connections/delegations/${id}/record`)).html); assert.equal(file.calls[0].receipt.checked, "valid"); assert.equal((await w.go(`/connections/delegations/${id}/record`, { as: "b" })).status, 404); assert.deepEqual(w.errors, []);
+  assert.equal((await w.provider.exportOwner("a")).delegations.given[0].calls.length, 1); assert.deepEqual((await w.provider.exportOwner("b")).delegations.given, []);
+});
+
+test("one's own account, a handle that nobody has, and a connection of 0.2 (cases 16, 23) [1]", async () => {
+  const w = setup(); await w.connect(); await w.tick(1000); assert.equal((await w.ask({ handle: "ana@agents.test" })).status, 400);
+  const nobody = await w.ask({ handle: "nobody@agents.test" }), somebody = await w.ask(), [x, y] = await Promise.all([nobody, somebody].map(r => w.go(w.at(r)))), clean = p => p.html.replace(/nobody|bo/g, "").replace(/[\w-]{24}/g, ""); assert.equal(clean(x), clean(y)); // it does not say who has a handle
+  assert.equal((await w.ask({ tools: ["pay_bill"] })).status, 400); assert.equal((await w.ask({ tools: ["reserve_charger"] })).status, 400); assert.equal((await w.ask({ tools: [] })).status, 400); // money, and what nobody classified
+  const old = setup(); await old.connect({ version: "0.2" }); await old.tick(1000); assert.equal((await old.ask()).status, 409); const lacks = setup({ accepts: { agent_delegates: undefined } }); await lacks.connect(); await lacks.tick(1000); assert.equal((await lacks.ask()).status, 409); assert.equal(lacks.site.events.length, 0);
+});
+
+test("the code: three wrong entries, a day, of another acceptance; and the right one after 20 minutes (case 21) [25]", async () => {
+  const w = setup(); await w.connect(); await w.tick(1000); const start = async () => { const id = w.at(await w.ask()).split("/").pop(); return { id, ...await w.accept(id, { key: passkey() }) }; }, one = await start(), two = await start();
+  assert.ok(!(await w.go(`/connections/delegations/${one.id}`)).html.includes(one.code) && !(await w.go(`/connections/delegations/${one.id}`, { as: "b" })).html.includes(one.code)); // shown once, and only to them
+  assert.ok((await w.type(one.id, two.code)).html.includes("not the code")); await w.type(one.id, "AAAAAAAA"); assert.ok((await w.type(one.id, "AAAAAAAA")).html.includes("is over")); assert.ok((await w.type(one.id, one.code)).html.includes("is over")); assert.ok(w.events.some(e => e.ownerId === "b" && e.state === "void" && e.delegationId === one.id));
+  w.skip(20 * MINUTE); const page = await w.type(two.id, two.code.toLowerCase()); assert.ok(page.html.includes("Sign with passkey")); assert.equal((await w.signIt(two.id, page)).status, 303);
+  const three = await start(); w.skip(DAY + 1000); assert.ok((await w.type(three.id, three.code)).html.includes("is over"));
+  const four = await start(), late = await w.type(four.id, four.code); w.skip(301_000); assert.equal((await w.signIt(four.id, late)).status, 403); assert.equal((await w.signIt(four.id, await w.type(four.id, four.code))).status, 303);
+});
+
+test("accepting takes the other person's own passkey and one that is new; signing takes the owner's for this site", async () => {
+  const w = setup(); let who; w.config.auth.recovering = async o => o === who; w.restart(); await w.connect(); await w.tick(1000); const id = w.at(await w.ask()).split("/").pop(), page = await w.go(`/connections/delegations/${id}`, { as: "b" }); assert.ok(page.html.includes("ana@agents.test") && page.html.includes("They see each action"));
+  assert.equal((await w.accept(id, { by: "a" })).status, 403); assert.equal((await w.go(`/connections/delegations/${id}/accept`, { as: "a", form: w.signed(page.html, "a") })).status, 403); assert.equal((await w.accept(id, { key: w.people.site })).status, 403); // the owner's key of this site
+  who = "b"; assert.equal((await w.accept(id)).status, 403); who = undefined; const { code } = await w.accept(id); assert.ok(code);
+  assert.equal((await w.type(id, code, { sensitive: [] })).status, 400); assert.equal((await w.type(id, code, { days: "91" })).status, 400); assert.equal((await w.type(id, code, { days: "0" })).status, 400);
+  assert.equal((await w.signIt(id, await w.type(id, code), "a")).status, 403); assert.equal((await w.signIt(id, await w.type(id, code), "delegate")).status, 403); who = "a"; assert.equal((await w.type(id, code)).status, 403); who = undefined; const p = await w.type(id, code); who = "b"; assert.equal((await w.signIt(id, p)).status, 403); who = undefined;
+  assert.equal((await w.signIt(id, await w.type(id, code))).status, 303); const again = w.at(await w.ask()).split("/").pop(); assert.equal((await w.accept(again)).status, 403); // the same key for a second one
+});
+
+test("only what this person typed, and only this person approves it (cases 17, 19, 20) [22]", async () => {
+  const { w, id } = await ready({ tools: ["move_appointment"] }), P = w.provider.delegations, no = (p, re) => assert.rejects(p, e => e.expected && re.test(e.message));
+  await no(P.propose("b", id, { tool: "pay_bill", args: {}, instruction: "pay" }), /not one/); await no(P.propose("b", id, { tool: "list_appointments", args: {}, instruction: "x" }), /not one/); await no(P.propose("b", id, { tool: "move_appointment", args: { ...ARGS, more: 1 }, instruction: TOLD }), /do not fit/); await no(P.propose("b", id, { tool: "move_appointment", args: ARGS }), /instruction/); await no(P.propose("a", id, { tool: "move_appointment", args: ARGS, instruction: TOLD }), /nothing at this address/); await no(P.tools("a", id), /nothing/);
+  const theirs = await w.want(id); assert.equal((await w.screen(theirs, "a")).status, 404); assert.deepEqual(await P.calls("a", id), []); assert.equal((await w.go("/connections/")).html.includes(theirs), false); // the owner neither sees nor approves one that waits
+  assert.equal((await w.go(`/connections/proposals/${theirs}`)).status, 404); assert.equal((await w.go(`/connections/proposals/${theirs}`, { as: "b" })).status, 404); const token = await w.token("a"); assert.equal((await w.post(`/connections/delegated/${theirs}`, { csrf: token, decision: "approve", assertion: "{}" })).status, 404);
+  // One of the owner is nothing to the delegate.
+  const own = await w.provider.actions.propose({ ownerId: "a", connectionId: w.connection.id, tool: "move_appointment", args: ARGS, instruction: TOLD }); for (const path of [`/connections/proposals/${own.id}`, `/connections/delegated/${own.id}`, `/connections/mandates/${id}`]) assert.equal((await w.go(path, { as: "b" })).status, 404); assert.ok(!(await w.go("/connections/", { as: "b" })).html.includes("shop.example"));
+  await no(w.provider.actions.propose({ ownerId: "b", connectionId: w.connection.id, tool: "move_appointment", args: ARGS, instruction: TOLD }), /no such connection/);
+  // Another passkey, of the account, of the owner, or without the person.
+  assert.equal((await w.yes(theirs, "b")).status, 403); assert.equal((await w.yes(theirs, "site")).status, 403); assert.equal((await w.yes(theirs, "delegate", 0x01)).status, 403); assert.equal(w.site.calls.length, 0); assert.equal((await w.yes(theirs)).status, 303); assert.equal(w.site.runs.length, 1);
+  const page = await w.go(`/connections/proposals/${own.id}`); assert.equal((await w.go(`/connections/proposals/${own.id}`, { form: w.signed(page.html, "delegate") })).status, 403); assert.equal((await w.go(`/connections/proposals/${own.id}`, { form: w.signed((await w.go(`/connections/proposals/${own.id}`)).html, "site") })).status, 303); assert.equal(w.site.runs.length, 2); assert.equal(w.site.calls.at(-1).typ, "agent-call+jwt");
+});
+
+test("a delegate of one owner is nothing to another, and what became sensitive or forbidden is not on offer", async () => {
+  const words = { ...WORDS }, { w, id } = await ready({ tools: ["move_appointment"] }, { delegates: { review: ({ tool }) => words[tool.name], wait: 5000 } }); const call = await w.want(id); words.move_appointment = "sensitive"; assert.equal((await w.provider.delegations.tools("b", id)).length, 0); const page = await w.screen(call); assert.ok(!page.html.includes("data-passkey")); assert.equal((await w.calls(id)).length, 0);
+  words.move_appointment = "ordinary"; const next = await w.want(id), open = await w.screen(next); words.move_appointment = "never"; assert.equal((await w.post(`/connections/delegated/${next}`, w.signed(open.html, "delegate"), "b")).status, 409); assert.equal(w.site.calls.length, 0);
+});
+
+test("a definition that changes takes its action out for good, also when it comes back [15]", async () => {
+  const { w, id } = await ready(), call = await w.want(id), page = await w.screen(call); w.site.tools[0].description = "B"; assert.equal((await w.post(`/connections/delegated/${call}`, w.signed(page.html, "delegate"), "b")).status, 409); assert.equal(w.site.calls.length, 0); w.site.tools[0].description = MOVE.description; await w.tick(25 * HOUR);
+  assert.deepEqual((await w.is(id)).changed, ["move_appointment"]); assert.equal((await w.is(id)).state, "active"); assert.deepEqual((await w.provider.delegations.tools("b", id)).map(t => t.tool.name), ["list_appointments"]); await assert.rejects(w.want(id), /not one/);
+  const read = await w.want(id, { tool: "list_appointments", args: {}, instruction: "List them" }); assert.equal((await w.yes(read)).status, 303); assert.equal(w.site.runs.length, 1);
+});
+
+test("an end by either person works at once; the connection and the owner's own calls go on (case 18) [23]", async () => {
+  for (const as of ["a", "b"]) {
+    const { w, id } = await ready(), call = await w.want(id); await w.yes(await w.want(id)); w.site.down = true; const page = await w.go(`/connections/delegations/${id}`, { as }); assert.equal((await w.go(`/connections/delegations/${id}/end`, { as, form: { csrf: w.fields(page.html).csrf } })).status, 303); await calm(w);
+    assert.deepEqual([(await w.is(id)).state, (await w.is(id)).why], ["ended", as === "a" ? "owner" : "delegate"]); assert.ok(!(await w.screen(call)).html.includes("data-passkey")); await assert.rejects(w.want(id), /ended/); w.site.down = false; await w.tick(5 * MINUTE); await calm(w);
+    const e = told(w, "delegation-ended"); assert.equal(e.length, 1); assert.equal(e[0].event.approvals.length, 1); assert.match((await w.is(id)).say, /The site says that it stopped. Some actions had run before/); assert.equal(told(w, "connection-revoked").length, 0);
+    const own = await w.provider.actions.propose({ ownerId: "a", connectionId: w.connection.id, tool: "move_appointment", args: ARGS, instruction: TOLD }); await w.go(`/connections/proposals/${own.id}`, { form: w.signed((await w.go(`/connections/proposals/${own.id}`)).html, "site") }); assert.equal(w.site.runs.length, 2);
+  }
+  const { w, id } = await ready(), two = await w.delegation({ key: w.people.delegate = w.delegate = passkey() }); await w.provider.connections.end("a", w.connection.id); await calm(w); for (const x of [id, two.id]) assert.equal((await w.is(x)).why, "connection"); assert.equal(told(w, "delegation-ended").length, 0); assert.equal(told(w, "connection-revoked").length, 1);
+});
+
+test("an end while the site is answering, and one that the site made", async () => {
+  const { w, id } = await ready(); w.site.bend = async x => { await w.provider.delegations.end("a", id); return x.say("done"); }; await w.yes(await w.want(id)); await calm(w); const [p] = await w.calls(id); assert.equal(p.status, "unknown"); assert.equal(p.receipt.state, "valid"); assert.equal(w.site.calls.length, 1);
+  const s = await ready(); s.w.site.bend = x => x.say("not_done", { code: "ended" }); await s.w.yes(await s.w.want(s.id)); await calm(s.w); assert.deepEqual([(await s.w.is(s.id)).state, (await s.w.is(s.id)).why, (await s.w.calls(s.id))[0].status], ["ended", "site", "refused"]); assert.equal(told(s.w, "delegation-ended").length, 0); assert.ok(["a", "b"].every(o => s.w.events.some(e => e.type === "delegation" && e.ownerId === o && e.why === "site")));
+  for (const code of ["needs_person", "not_covered"]) { const n = await ready(); n.w.site.bend = x => x.say("not_done", { code }); await n.w.yes(await n.w.want(n.id)); assert.equal((await n.w.calls(n.id))[0].status, "refused"); assert.equal((await n.w.is(n.id)).state, "active"); }
+});
+
+test("recovery, a handle that is given up, a new connection and the end date end it [28]", async () => {
+  for (const [why, how] of [["recovery", w => { w.config.auth.recovering = async o => o === "b"; w.restart(); }], ["handle", w => { w.agents[1].handle = "bob@agents.test"; }], ["connection", w => { w.agents[0].handle = "anna@agents.test"; }], ["connection", async w => { await w.connect(); await w.tick(1000); }], ["expired", w => w.skip(31 * DAY)]]) {
+    const { w, id } = await ready(), call = await w.want(id), page = await w.screen(call); await how(w); assert.notEqual((await w.post(`/connections/delegated/${call}`, w.signed(page.html, "delegate"), "b")).status, 200); assert.equal(w.site.calls.length, 0, why); await w.tick(2 * HOUR); assert.equal((await w.is(id)).why, why); await calm(w); assert.equal(new Set(told(w, "delegation-ended").map(e => e.event.notice_id)).size, ["recovery", "handle"].includes(why) ? 1 : 0, why);
+  }
+});
+
+test("the process stops around the call: the owner's notice is there before it leaves, and it runs once (case 22) [26]", async () => {
+  const { w, id } = await ready(), call = await w.want(id); let seen; w.site.bend = async x => { seen = [await w.calls(id), (await w.store.get("delegation", id)).value.calls.length, w.events.some(e => e.type === "delegated-call" && e.ownerId === "a")]; w.site.bend = undefined; w.site.runs.push(x.params.arguments); return x.say("done"); }; await w.yes(call); assert.equal(seen[0][0].approvalId, w.site.calls[0].id); assert.equal(seen[1], 1); assert.ok(seen[2]);
+  // Between the approval and the note on the delegation.
+  const b = await ready(), next = await b.w.want(b.id), replace = b.w.store.replace; let stop = false; b.w.store.replace = async (kind, key, version, value, o) => { if (kind === "delegation" && value.calls?.length && !stop) { stop = true; throw new Error("stopped"); } return replace(kind, key, version, value, o); };
+  await b.w.yes(next).catch(() => {}); assert.equal(b.w.site.calls.length, 0); b.w.restart(); await b.w.tick(2 * MINUTE); await calm(b.w); assert.equal(b.w.site.runs.length, 1); assert.equal((await b.w.store.get("delegation", b.id)).value.calls.length, 1);
+});
+
+test("no answer: the same call again, never after its 15 minutes; a receipt that does not hold is shown to the owner", async () => {
+  const { w, id } = await ready(); let n = 0; w.site.mute = () => ++n < 3; await w.yes(await w.want(id)); for (let i = 0; i < 8; i++) await w.tick(10_000); assert.equal(w.site.runs.length, 1); assert.ok(w.site.calls.length > 1); assert.equal(new Set(w.site.calls.map(c => String(c.body))).size, 1); assert.equal((await w.calls(id))[0].status, "sent");
+  w.site.mute = undefined; w.site.lost = () => true; const at = w.now(); await w.yes(await w.want(id)); for (let i = 0; i < 20; i++) await w.tick(MINUTE); assert.equal((await w.calls(id))[0].status, "unknown"); assert.ok(w.site.calls.every(c => c.at < at + 901_000)); w.site.lost = undefined;
+  for (const [state, bend] of [["missing", x => x.say("done", { receipt: null })], ["invalid", async x => x.say("done", { receipt: await x.receipt("done", { approved: { evidence: "webauthn-1", statement_sha256: s256("x") } }) })], ["invalid", async x => { const { approved } = decodeJwt(await x.receipt("done")).claims; return x.say("done", { receipt: await x.receipt("done", { approved: { ...approved, delegation_sha256: s256("x") } }) }); }]]) {
+    w.site.bend = bend; w.events.length = 0; const call = await w.want(id); await w.yes(call); await calm(w); { const [p] = await w.calls(id); assert.equal(p.receipt?.state, state, JSON.stringify([p.status, p.why, p.answer, w.errors])); } assert.ok(w.events.some(e => e.ownerId === "a" && e.receipt === state)); assert.ok((await w.screen(call, "a")).html.includes("receipt"));
+  }
+});
+
+test("three at most, and the site is told in order; a person who goes ends theirs on both sides [24]", async () => {
+  const { w, id } = await ready(), more = async () => { w.people.delegate = w.delegate = passkey(); return w.delegation(); }; await more(); const last = await more(); await assert.rejects(more(), /three already/);
+  w.site.ended = () => ({ status: 503, headers: new Headers(), text: "" }); await w.provider.delegations.end("a", id); const next = await more(); assert.equal((await w.is(next.id)).state, "pending"); await assert.rejects(w.want(next.id), /not taken/); w.site.ended = undefined; for (let i = 0; i < 20; i++) await w.tick(15_000); assert.equal((await w.is(next.id)).state, "active");
+  await w.provider.eraseOwner("b"); await calm(w); assert.equal((await w.is(last.id)).why, "delegate"); assert.deepEqual(await w.provider.delegations.list("b"), []); await w.provider.eraseOwner("a"); assert.deepEqual(await w.store.list("delegation", "a", 10), []); assert.deepEqual(await w.store.list("delegated", last.id, 10), []);
+});

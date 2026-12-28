@@ -13,8 +13,8 @@ const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v), 
 export const leaves = v => v !== null && typeof v === "object" ? Object.values(v).flatMap(leaves) : [v];
 
 /** Has a receipt the form of section 4? The signature and what it is about are checked apart. */
-export function wellFormed({ approved: a, executed: e, recipients: r }) {
-  return isObject(a) && ["webauthn-1", "provider_statement"].includes(a.evidence) &&
+export function wellFormed({ approved: a, executed: e, recipients: r }, evidence = ["webauthn-1", "provider_statement"]) {
+  return isObject(a) && evidence.includes(a.evidence) &&
     isObject(e) && STATUS.includes(e.status) && short(e.tool, 64) && isObject(e.arguments) && depth(e.arguments, 33) <= 32 && (e.reference === undefined || short(e.reference, 200)) &&
     Array.isArray(r) && r.length <= 20 && r.every(x => isObject(x) && short(x.kind, 40) && short(x.value, 500));
 }
@@ -24,8 +24,9 @@ export function wellFormed({ approved: a, executed: e, recipients: r }) {
  *   valid       signed by the site, about this approval, and it ran what was approved
  *   differs     signed by the site, and what it says it ran is not what was approved
  *   invalid     not a receipt for this call; `why` says which part
+ * evidence: for a call that was not approved by the owner (0016, 10; 0014, 9), what `approved` has to say, member for member.
  */
-export function readReceipt(jws, keys, { clientId, issuer, sub, approvalId, approvedAt, bodies, tool, args, statement, keyHash, outcome }, now) {
+export function readReceipt(jws, keys, { clientId, issuer, sub, approvalId, approvedAt, bodies, tool, args, statement, keyHash, outcome, evidence }, now) {
   const no = why => ({ state: "invalid", why });
   let t, signed; try { t = decodeJwt(jws); signed = t.header.typ === "agent-receipt+jwt" && verifiedBy(jws, keys); } catch { return no("form"); }
   if (!signed) return no("signature");
@@ -35,10 +36,11 @@ export function readReceipt(jws, keys, { clientId, issuer, sub, approvalId, appr
   if (!Number.isInteger(c.iat) || c.iat < approvedAt / 1000 - 31 || c.iat > now / 1000 + 30 || !short(c.jti, 200)) return no("time");
   if (!isObject(c.asked) || !bodies.includes(c.asked.body_sha256)) return no("request");
   const { approved: a, executed: e, recipients: r } = c;
-  if (!wellFormed(c)) return no("form");
+  if (!wellFormed(c, evidence && [evidence.evidence])) return no("form");
+  if (evidence && Object.entries(evidence).some(([k, v]) => a[k] !== v)) return no("evidence");
   if (a.evidence === "webauthn-1" && (!statement || a.statement_sha256 !== sha256(Buffer.from(statement, "base64url")))) return no("evidence");
   // The key of the passkey that the site checked with, if it says: it has to be the one this provider recorded for the site.
-  if (a.key_sha256 !== undefined && (!keyHash || a.key_sha256 !== keyHash)) return no("evidence");
+  if (!evidence && a.key_sha256 !== undefined && (!keyHash || a.key_sha256 !== keyHash)) return no("evidence");
   const approved = new Set(leaves(args));
   return { state: e.tool === tool && same(e.arguments, args) ? "valid" : "differs", evidence: a.evidence, status: e.status, tool: e.tool, arguments: e.arguments, at: c.iat * 1000, ...(e.reference ? { reference: e.reference } : {}),
     // A recipient that is not one of the approved values is not wrong by itself: a site can look an address up. The owner sees it marked.

@@ -4,6 +4,7 @@ import { normalizeHandle } from "./handle.mjs";
 import { refuse } from "./sites.mjs";
 import { isStorable } from "./store.mjs";
 import { createSignUp } from "./sign-up.mjs";
+import { madeUnder } from "./versions.mjs";
 
 const MINUTE = 60_000, DAY = 24 * 60 * MINUTE;
 
@@ -162,7 +163,7 @@ export function createOAuth(x) {
     const sub = await subjects.of(c.agentId, c.clientId, c.ownerId), before = (await connections.get(connectionId))?.value;
     if (connections.live(before) && before.ownerId !== c.ownerId) await connections.end(connectionId, "handle_changed", before.grantId); // it was another person's
     const connection = await connections.start(connectionId, { agentId: c.agentId, ownerId: c.ownerId, handle: c.handle, clientId: c.clientId, host: who.host, domain: who.domain, scopes: c.scopes, act: c.act,
-      grantId: c.grantId, method: who.method, version: c.version, sub, ...(c.proofKey ? { proofKey: c.proofKey } : {}), ...(c.ref ? { ref: c.ref } : {}) });
+      grantId: c.grantId, method: who.method, ...madeUnder(c.version), sub, ...(c.proofKey ? { proofKey: c.proofKey } : {}), ...(c.ref ? { ref: c.ref } : {}) });
     // A second use at the very same moment may have looked before there was a connection to end.
     if ((await store.get("code", id))?.value.repeated) { await connections.end(connectionId, "code_reused", c.grantId); return oauthError("invalid_grant"); }
     // Only here: a site takes neither from the answer to a refresh.

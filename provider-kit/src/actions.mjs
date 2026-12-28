@@ -35,6 +35,9 @@ export function rpcAnswer(type, text) {
   return m && typeof m === "object" && m.id === 1 && (m.result !== undefined || m.error !== undefined) ? m : undefined;
 }
 
+/** Text only. Other kinds of content are named and not fetched. */
+export const resultText = r => (Array.isArray(r.content) ? r.content : []).map(x => x?.type === "text" && typeof x.text === "string" ? x.text : `[${typeof x?.type === "string" ? x.type.slice(0, 40) : "unknown"}]`).join("\n").slice(0, 256 * 1024);
+
 /** The wait before attempt n + 1: at least 1 second, doubling up to 60, shortened at random by up to half (8.5). */
 export const waitAfter = (n, random = Math.random) => Math.max(SECOND, Math.min(60, 2 ** n) * SECOND * (1 - random() / 2));
 
@@ -54,20 +57,24 @@ export function meaning(r) {
   return status === 429 || status >= 500 ? { again: true } : { final: "refused" };
 }
 
-export function createActions({ path, store, issuer, name, now, keys, sites, connections, fetch, pages, respond, verify, emit, limit, allowTool, onError, experimental, moves, asks, field, starts, recordDays = 30, timestamp }) {
+export function createActions({ path, store, issuer, name, now, keys, sites, connections, fetch, pages, respond, verify, emit, limit, allowTool, onError, experimental, moves, asks, field, starts, recordDays = 30, timestamp, listRead }) {
   // --- one signed request (8.1, 8.3) ----------------------------------------------------------------
   const same = createSame({ store, now, onError, recordDays, lateAfter: p => p.approvedAt + MAX_CALL + LEASE });
   const bodyOf = (method, params, meta) => Buffer.from(JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: { ...params, _meta: { [`${META}protocolVersion`]: MCP, [`${META}clientInfo`]: { name, version: "0.1" }, [`${META}clientCapabilities`]: {}, ...meta } } }));
   // Proposal 0006: from when the check of the grant counts. The read below comes after t and before the request, so no token that leaves overstates how fresh it is.
   const checkedAt = (method, t) => experimental.checkTime && method === "tools/call" ? { authority_checked_at: t } : {};
-  /** until: when the approval ends. Looked at last, when all that takes time is done. */
-  async function call(id, c, method, params = {}, claims = {}, until = Infinity, meta = {}) {
+  /**
+   * until: when the approval ends. Looked at last, when all that takes time is done. typ and still are for what the owner did
+   * not approve call by call (0016, 8.2; 0014, 7.1): the type of its token, and whether what allows it is still there.
+   */
+  async function call(id, c, method, params = {}, claims = {}, until = Infinity, meta = {}, { typ = "agent-call+jwt", still } = {}) {
     const s = await sites.site(c.clientId), url = s.mcpUrl; // from metadata that is never older than 24 hours
     if (!url) throw Object.assign(new Error("the site offers no actions now"), { final: true });
     const body = bodyOf(method, params, meta);
     const t = Math.floor(now() / 1000), target = new URL(url); target.search = target.hash = "";
-    const token = await signJwt(keys.current(), "agent-call+jwt", { iss: issuer, aud: c.clientId, sub: c.sub, iat: t, exp: t + 60, jti: random(18), htm: "POST", htu: target.href, body_sha256: sha256(body), ...checkedAt(method, t), ...claims });
+    const token = await signJwt(keys.current(), typ, { iss: issuer, aud: c.clientId, sub: c.sub, iat: t, exp: t + 60, jti: random(18), htm: "POST", htu: target.href, body_sha256: sha256(body), ...checkedAt(method, t), ...claims });
     if (!await connections.usable(id, c.grantId)) throw Object.assign(new Error("the connection ended"), { final: true });
+    if (still && !await still()) throw Object.assign(new Error("what allowed the call ended"), { final: true });
     if (now() >= until) throw Object.assign(new Error("the approval ran out"), { late: true });
     const read = sseReader(1), r = await fetch(url, { method: "POST", body, timeout: 30 * SECOND, limit: 256 * 1024, onText: (piece, headers) => isEventStream(headers.get("content-type")) && !!read(piece),
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": MCP, "mcp-method": method, ...(params.name ? { "mcp-name": params.name } : {}) } });
@@ -77,9 +84,9 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
 
   // --- the site's tools (8.1) -----------------------------------------------------------------------
   /** Reads every page and keeps the copy. Never called because a proposal was made, shown or refused: the site would learn of it. */
-  async function readTools(id, grantId) {
+  async function readTools(id, grantId, { seen } = {}) {
     const c = await connections.usable(id, grantId); if (!c) throw new Error("the connection ended");
-    const all = [], asked = now(), stop = asked + MINUTE; let cursor, length = 0, said;
+    const all = [], asked = now(), stop = asked + MINUTE; let cursor, length = 0, said, complete = false;
     for (let page = 0; page < 50 && all.length < 50; page++) {
       if (now() > stop) throw new Error("the site takes too long");
       const r = await call(id, c, "tools/list", cursor === undefined ? {} : { cursor }), { final, result } = meaning(r);
@@ -87,7 +94,7 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
       if (final !== "sent" || !Array.isArray(result.tools)) throw Object.assign(new Error("the site did not answer with its tools"), { after: r.after });
       all.push(...result.tools); if (!page) said = result._meta;
       cursor = result.nextCursor; // an empty string is a cursor like any other
-      if (cursor === undefined || cursor === null) break;
+      if (cursor === undefined || cursor === null) { complete = true; break; }
     }
     const tools = usableTools(all, tool => allowTool({ host: c.host, tool })).map(tool => {
       if (!c.proofKey) return { hash: hashOf(tool), tool };
@@ -96,6 +103,8 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
       return text !== null && text.length <= 64 * 1024 && isStorable(text) ? { hash: sha256(text), tool, whole } : null;
     }).filter(Boolean);
     await connections.keepTools(id, c, tools);
+    // What a mandate or a delegation names has to be there as it was signed. The first difference counts, whoever asked for the list.
+    seen?.(all); await listRead?.(id, c, { tools: all, complete });
     // The list that was just read says which holds there are (proposal 0010). While there is one, it is read every hour.
     if ((await field?.take(id, c, said, { asked }))?.fresh) await sooner(id, grantId);
     // A proposal made from a definition that is no longer there cannot be approved any more (8.2 rule 3).
@@ -461,10 +470,10 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
   async function approvalsOf(ownerId, connection, grantId, since) {
     const all = await store.list("proposal", ownerId, 500), sent = all.filter(({ value: p }) => p.connection === connection && p.grantId === grantId && p.approvalId && p.attempts > 0 && p.approvedAt >= since);
     // cut: there may be more than these, and the owner is told so.
-    return { cut: sent.length > 50 || all.length === 500, asked: sent.slice(0, 50).map(({ id, value: p }) => ({ id, approvalId: p.approvalId, tool: p.tool, ran: ["valid", "differs"].includes(p.receipt?.state) && p.receipt.status === "done" })) };
+    return { cut: sent.length > 50 || all.length === 500, asked: sent.slice(0, 50).map(({ id, value: p }) => ({ id, approvalId: p.approvalId, tool: p.tool, at: p.approvedAt, ran: ["valid", "differs"].includes(p.receipt?.state) && p.receipt.status === "done" })) };
   }
-  /** Text only. Other kinds of content are named and not fetched. */
-  const resultText = r => (Array.isArray(r.content) ? r.content : []).map(x => x?.type === "text" && typeof x.text === "string" ? x.text : `[${typeof x?.type === "string" ? x.type.slice(0, 40) : "unknown"}]`).join("\n").slice(0, 256 * 1024);
+  // --- for the calls of 0016 and 0014, which have records of their own ---
+  const engine = { call, bodyOf, readTools, fit, sooner };
 
   async function stepTools(job) {
     const c = await connections.usable(job.connection, job.grantId); if (!c) return;
@@ -492,5 +501,5 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
   const startedPending = async ownerId => (await store.list("proposal", ownerId, 500)).filter(p => p.value.start && p.value.status === "pending").map(p => p.id);
   /** What each site signed about the approved actions, or that it signed nothing: identifiers and closed values. */
   const receipts = async ownerId => (await store.list("proposal", ownerId, 500)).filter(p => p.value.approvalId && p.value.receipt).map(({ id, value: p }) => ({ proposalId: id, approvalId: p.approvalId, host: p.host, at: p.approvedAt, status: p.status, receipt: p.receipt.state, ...(p.receipt.status ? { says: p.receipt.status } : {}), url: urlOf(id) }));
-  return { create, fit, noRoom, before, current, startedPending, receipts, recordOf, siteMoves, siteAsked, stopSite, propose, page, decide, tick: jobs.tick, pull: jobs.pull, list, get, tools, record, approvalsOf };
+  return { engine, create, fit, noRoom, before, current, startedPending, receipts, recordOf, siteMoves, siteAsked, stopSite, propose, page, decide, tick: jobs.tick, pull: jobs.pull, list, get, tools, record, approvalsOf };
 }

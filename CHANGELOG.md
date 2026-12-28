@@ -4,6 +4,14 @@
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+### Provider kit: mandates and delegated approvers, drafts for version 0.3
+
+In the repository now, and in the npm package from its next release. Both are off unless you turn them on, and without them nothing changes.
+
+- **Mandates (0016).** An owner signs once which reviewed actions a machine or an agent may do at one site, within limits. The kit has the screens, the three addresses for holders, the checks of each use, the pauses, the ends and the record.
+- **Delegated approvers (0014).** Another person approves the listed actions of a connection with their own passkey.
+- **A client for the holder**, `xagentconnect-provider-kit/holder`, and the command `xac-holder`.
+
 ### Provider kit 0.1.0-preview.11 and website kit 0.1.0-preview.3
 
 - Both bring the changes of the section below: one option answered yes or no, the common schema set, and the time of a message in a case. The provider kit also refuses arguments that a schema with `not` or `oneOf` forbids.

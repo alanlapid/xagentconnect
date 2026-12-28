@@ -1,0 +1,103 @@
+// Telling a site that a mandate or a delegation was made, and that it ended (proposal 0016, 6.4 and 9.3; 0014, 5.4 and 8).
+// Both modules use this one, so that both are told, repeated and answered in the same way. Nothing here decides whether
+// something may still be used: that is the record of the module, which is written first.
+import { decodeJwt, random, signJwt } from "./jose.mjs";
+import { publicPart } from "./keys.mjs";
+import { readAck, SAY } from "./revocation.mjs";
+import { isMedia } from "./signed.mjs";
+
+const SECOND = 1000, HOUR = 3600 * SECOND, DAY = 24 * HOUR, MINUTE = 60 * SECOND, MAX_ACK = 64 * 1024;
+/** How many that did not end one connection may have. */
+const AT_ONCE = 3;
+const pace = (n, after = 0) => Math.max(after, Math.min(2 ** n * SECOND, HOUR));
+const retryAfter = r => { const v = r?.headers.get("retry-after") ?? ""; return /^\d{1,6}$/.test(v) ? Math.min(Number(v) * SECOND, DAY) : 0; };
+
+/**
+ * noun: "mandate" or "delegation". urlOf: where the site takes these events. created, ended: their names. ack: the typ of
+ * the answer. record: { read(s256), change(s256, fn), list(ownerId), taken(s256), end(s256, why), sent(s256, since) }.
+ */
+export function createTelling({ noun, urlOf, created, ended, ack, store, now, issuer, keys, sites, connections, fetch, onError, emit, record }) {
+  const line = `${noun}-line`, lineId = r => `${r.connection}:${r.grantId}`;
+  const usable = r => connections.usable(r.connection, r.grantId);
+
+  // --- three at once, counted in one record of the grant, so that two that are signed together cannot both be the third -----
+  async function lineOf(r, fn) {
+    for (let n = 0; n < 10; n++) {
+      const held = await store.get(line, lineId(r)), live = [];
+      // What ended, or was never written because the process stopped, takes no place.
+      for (const x of held?.value.live ?? []) { const v = (await record.read(x.s256)); if (v ? v.state !== "ended" : now() - x.at < MINUTE) live.push(x); }
+      const next = fn(live); if (!next) return false;
+      const options = { group: r.ownerId, expiresAt: now() + 130 * DAY };
+      if (held ? await store.replace(line, lineId(r), held.version, { ownerId: r.ownerId, live: next }, options) : await store.create(line, lineId(r), { ownerId: r.ownerId, live: next }, options)) return true;
+    }
+    throw new Error(`the ${noun}s of this connection are changing too often`);
+  }
+  const reserve = (r, s256) => lineOf(r, live => live.length < AT_ONCE ? [...live, { s256, at: now() }] : null);
+  const free = (r, s256) => lineOf(r, live => live.filter(x => x.s256 !== s256));
+
+  // --- the event ------------------------------------------------------------------------------------------------------------
+  async function post(r, event, body, accept) {
+    const s = await sites.site(r.clientId), url = urlOf(s); if (!url) throw Object.assign(new Error(`the site takes no ${noun} now`), { gone: true, expected: true });
+    const jti = random(18), jwt = await signJwt(keys.current(), "secevent+jwt", { iss: issuer, aud: r.clientId, sub: r.sub, iat: Math.floor(now() / 1000), jti, events: { [event]: { connection: r.ref, ...body } } });
+    return { s, jti, jwt, r: await fetch(url, { method: "POST", body: jwt, timeout: 10 * SECOND, limit: MAX_ACK, headers: { "content-type": "application/secevent+jwt", accept } }) };
+  }
+  /** An end of another one of this connection that the site did not confirm yet. Only an answer that holds counts. */
+  const waiting = async (r, s256) => (await record.list(r.ownerId)).filter(({ id, value: x }) => id !== s256 && x.connection === r.connection && x.grantId === r.grantId && x.state === "ended" && x.notice && !x.notice.ack && x.exp * 1000 > now());
+
+  /** One attempt to tell the site of a new one. Answers when to come back. */
+  async function tellCreated({ s256, attempt = 1 }, run) {
+    const r = await record.read(s256); if (r?.state !== "pending") return;
+    if (!await usable(r)) return void await record.end(s256, "connection");
+    if (now() >= r.signedAt + DAY) return void await record.end(s256, "not_taken");
+    const before = await waiting(r, s256);
+    if (before.length) {
+      for (const { id, value } of before) { await askAgain(id, value); await run(`end:${id}`); }
+      if ((await waiting(r, s256)).length) return { at: Math.min(now() + pace(attempt), r.signedAt + DAY), attempt: attempt + 1 };
+    }
+    let answer, wait = 0;
+    try {
+      // Written first: from here on the site may have it, so it hears of the end too.
+      if (!await record.change(s256, x => x.state === "pending" ? { ...x, told: true } : undefined)) return;
+      ({ r: answer } = await post(r, created, { [noun]: r.member }, "application/json")); wait = retryAfter(answer);
+    } catch (e) {
+      if (e.gone) return void await record.end(s256, "not_taken");
+      if (!e.expected) onError(e, noun);
+    }
+    if (answer?.status === 202) return void await record.taken(s256);
+    if (answer && answer.status !== 429 && answer.status < 500) return void await record.end(s256, "not_taken");
+    return { at: Math.min(now() + pace(attempt, wait), r.signedAt + DAY), attempt: attempt + 1 };
+  }
+
+  /** The end, once more. The site may have been out of reach for longer than we ask by ourselves. */
+  async function askAgain(s256, r) {
+    if (now() < r.notice.until) return;
+    await record.change(s256, x => x.notice && !x.notice.ack && now() >= x.notice.until ? { ...x, notice: { ...x.notice, until: now() + DAY } } : undefined);
+    await add("end", s256, now());
+  }
+  async function tellEnded({ s256, attempt = 1 }) {
+    const r = await record.read(s256); if (r?.state !== "ended" || !r.notice || r.notice.over) return;
+    if (!await usable(r)) { await record.change(s256, x => ({ ...x, notice: { ...x.notice, over: true } })); return; } // the end of the connection tells it (0003)
+    const last = now() >= r.notice.until; let got, wait = 0;
+    if (!last) try {
+      const asked = await record.sent(s256, r.endedAt - DAY), { s, jti, jwt, r: answer } = await post(r, ended, { [noun]: s256, exp: r.exp, notice_id: r.notice.id, approvals: asked }, `application/${ack}`);
+      wait = retryAfter(answer);
+      if (answer.status !== 200 || !isMedia(answer.headers.get("content-type"), `application/${ack}`)) throw new Error(`the site answered ${answer.status}`);
+      const jws = answer.text.trim(), kid = decodeJwt(jws).header.kid, siteKeys = await sites.keys(s, kid);
+      got = { ack: jws, event: jwt, siteKey: publicPart(siteKeys.find(k => k.kid === kid)), ...readAck(jws, siteKeys, { clientId: r.clientId, issuer, sub: r.sub, connection: r.ref, notice: jti, asked, typ: ack, about: { [noun]: s256, notice_id: r.notice.id } }, now()) };
+    } catch (e) { if (!e.expected) onError(e, noun); }
+    const over = (last && !got) || (got && got.status !== "received"), state = got?.status ?? (last && r.notice.state === "telling" ? "unconfirmed" : r.notice.state);
+    await record.change(s256, x => ({ ...x, notice: { ...x.notice, ...(got ? { ack: got.ack, event: got.event, siteKey: got.siteKey, actions: got.actions } : {}), state, ...(over ? { over: true } : {}) } }));
+    if (over) { await emit({ type: noun, ownerId: r.ownerId, connectionId: r.connection, [`${noun}Id`]: s256, state: "ended", site: state }); return; }
+    return { at: Math.min(now() + pace(attempt, wait), r.notice.until), attempt: attempt + 1 };
+  }
+
+  let add = async () => {};
+  return {
+    reserve, free, tellCreated, tellEnded,
+    /** The queue of the module does this work too. add(what, s256, at): one piece for each. */
+    through: fn => { add = fn; },
+    /** What the record of an end says about the site. told: it may have it. knows: it knows of this end already. */
+    noticeOf: (r, knows) => r.told && !knows ? { id: `${noun === "mandate" ? "mn" : "dn"}_${random(18)}`, state: "telling", until: now() + DAY } : undefined,
+    say: r => r.notice ? SAY[r.notice.state] : "",
+  };
+}

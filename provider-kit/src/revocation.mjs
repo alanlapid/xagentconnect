@@ -10,7 +10,7 @@ export const REVOKED = EVENT.ended;
 const LEAD = MINUTE, KEEP = 30 * DAY, MAX_ACK = 64 * 1024, STATUS = ["received", "stopped", "already_executed"];
 
 /** What the owner reads. "The site says" is as far as it goes: an acknowledgement is a signed statement, not an observation. */
-const SAY = {
+export const SAY = {
   telling: "Ended here. The site is being told",
   received: "Ended here. The site has the notice, and has not said that everything stopped",
   stopped: "Ended here. The site says that it stopped, and that none of the actions it was asked about had run",
@@ -19,11 +19,14 @@ const SAY = {
   not_told: "Ended here. This site cannot confirm what it had already begun: check there",
 };
 
-/** The site's answer to one notice. Throws unless it is this site's, for this notice, and says one thing. */
-export function readAck(jws, keys, { clientId, issuer, sub, connection, revocationId, notice, asked }, now) {
+/**
+ * The site's answer to one notice. Throws unless it is this site's, for this notice, and says one thing. typ and about: those
+ * of the end of a mandate or of a delegation (0016, 9.3; 0014, 8), which are answered in the same way.
+ */
+export function readAck(jws, keys, { clientId, issuer, sub, connection, revocationId, notice, asked, typ = "agent-revocation-ack+jwt", about = { revocation_id: revocationId } }, now) {
   const t = decodeJwt(jws), { claims: c } = t, no = why => { throw new Error(`the acknowledgement ${why}`); };
-  if (t.header.typ !== "agent-revocation-ack+jwt" || !verifiedBy(jws, keys)) no("is not signed by the site");
-  if (c.iss !== clientId || c.aud !== issuer || c.sub !== sub || c.connection !== connection || c.revocation_id !== revocationId) no("is about something else");
+  if (t.header.typ !== typ || !verifiedBy(jws, keys)) no("is not signed by the site");
+  if (c.iss !== clientId || c.aud !== issuer || c.sub !== sub || c.connection !== connection || Object.entries(about).some(([k, v]) => c[k] !== v)) no("is about something else");
   if (c.notice !== notice) no("answers another notice"); // an earlier one, sent again
   if (!Number.isInteger(c.iat) || Math.abs(c.iat - now / 1000) > 60) no("has another time");
   const list = c.actions;
@@ -71,7 +74,7 @@ export function createRevocations({ store, issuer, now, keys, sites, connections
     if (r.status !== 200) throw Object.assign(new Error(`the site answered ${r.status}`), { after: /^\d{1,6}$/.test(after ?? "") ? Number(after) * SECOND : 0 });
     const jws = r.text.trim(), siteKeys = await sites.keys(s, decodeJwt(jws).header.kid);
     const ack = readAck(jws, siteKeys, { clientId: job.clientId, issuer, sub: job.sub, connection: job.ref, revocationId: job.id, notice: jti, asked: asked.map(a => a.approvalId) }, now());
-    return { state: ack.status, cut, ack: jws, siteKey: publicPart(siteKeys.find(k => k.kid === decodeJwt(jws).header.kid)), actions: ack.actions.map(x => { const a = asked.find(y => y.approvalId === x.approval_id); return { proposalId: a.id, tool: a.tool, status: x.status, ...(x.status === "stopped" && a.ran ? { conflict: true } : {}) }; }) };
+    return { state: ack.status, cut, ack: jws, siteKey: publicPart(siteKeys.find(k => k.kid === decodeJwt(jws).header.kid)), actions: ack.actions.map(x => { const a = asked.find(y => y.approvalId === x.approval_id); return { ...(a.mandateId ? { mandateId: a.mandateId } : a.delegationId ? { delegationId: a.delegationId } : { proposalId: a.id }), tool: a.tool, status: x.status, ...(x.status === "stopped" && a.ran ? { conflict: true } : {}) }; }) };
   }
 
   async function step(job) {
