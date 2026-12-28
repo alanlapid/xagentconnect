@@ -65,7 +65,6 @@ function guide(text) {
   const change = (from, to) => { const out = text.replace(from, () => to); if (out === text) throw new Error(`the guide no longer says: ${from}`); text = out; };
   change("the two local providers of this repository", "the two local providers of its repository");
   change(/## From zero to 0 failed\n[\s\S]*?(?=## Put it in your site\n)/, START);
-  change(/Copy the folder `site-kit\/` into your project and run `npm install \.\/site-kit`\..*\n/, "`npm install xagentconnect-site-kit@preview`. The code is yours to read and change.\n");
   change(/## Test it\n[\s\S]*$/, `## Its tests\n\nThey need the rest of the repository: [\`site-kit/test\`](${GITHUB}/tree/main/site-kit/test).\n`);
   return text.replace(/\]\(\.\.\/([^)]*)\)/g, (_, to) => `](${GITHUB}/${/\/(#|$)/.test(to) ? "tree" : "blob"}/main/${to})`);
 }

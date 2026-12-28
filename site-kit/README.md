@@ -39,7 +39,7 @@ The last lines say `0 failed` and `Result: PASS (local)`, and list what was not 
 
 ## Put it in your site
 
-Copy the folder `site-kit/` into your project and run `npm install ./site-kit`. To install one file instead, make the package with `node site-kit/pack.mjs` in the repository or the download, and give its path to `npm install`.
+`npm install xagentconnect-site-kit@preview`. The code is yours to read and change.
 
 ### 1. Make your site's key
 

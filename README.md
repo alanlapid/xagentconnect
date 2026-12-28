@@ -17,7 +17,7 @@ A connected site can send messages and offer actions. The specification requires
 | Read the specification | [spec/xagentconnect-v0.1.md](spec/xagentconnect-v0.1.md) |
 | See every wire format | [SCHEMAS.md](SCHEMAS.md) |
 | Become a provider: code to start from (preview, not yet for production use; `npm install xagentconnect-provider-kit@preview`), and a guide | [provider-kit/](provider-kit/) |
-| Build the website side: code to start from for a Node server (preview, not yet for production use) | [site-kit/](site-kit/) |
+| Build the website side: code to start from for a Node server (preview, not yet for production use; `npm install xagentconnect-site-kit@preview`) | [site-kit/](site-kit/) |
 | Give a multi-agent platform a front door: guide and a working example | [docs/integration-guide.md](docs/integration-guide.md), [examples/multi-agent/](examples/multi-agent/) |
 | Run a provider for yourself, on your own domain | [provider-kit/standalone/](provider-kit/standalone/) |
 | Check your own provider or site | [conformance/](conformance/) |

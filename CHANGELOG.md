@@ -4,6 +4,10 @@
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+### Website kit 0.1.0-preview.1: on npm
+
+- The website starter kit is on npm: `npm install xagentconnect-site-kit@preview`. A preview, not yet for production use. The provider kit 0.1.0-preview.9 is on npm too.
+
 ### Connect Agent button v0.2.0
 
 - “No agent yet?” is now an invitation: a tinted box with one filled button for each provider a site lists, all alike. Nothing else in the button changes. v0.1.0 stays at its address.
