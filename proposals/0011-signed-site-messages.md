@@ -113,7 +113,7 @@ Nothing else of the message is covered. In particular, other members of `metadat
 
 ## 8. Compatibility, and what v0.2 would change
 
-Nothing in v0.1 changes. If accepted, v0.2 would add the member of the provider metadata to v0.1, 4.2, the proof to 7.1, `-32602` for a wrong one to 7.4, and `agent-message+jwt` to 13. It would add `agent_message_proofs` to 5, and make the proof REQUIRED for a move where both sides list it.
+Nothing in v0.1 changes. If accepted, v0.2 would add the member of the provider metadata to v0.1, 4.2, the proof to 7.1, `-32602` for a wrong one to 7.4, and `agent-message+jwt` to 13. It would add `agent_message_proofs` to 5, make the proof REQUIRED for a move where both sides list it, and give `-32602` to another content under a `messageId` already seen, with or without a proof (section 5).
 
 ## 9. Conformance cases
 

@@ -97,12 +97,15 @@ export function context(options) {
      * Retry-After has passed (7.1, 7.4). If the limit stays, or the delay is longer than this run can wait, it throws
      * "rate_limited". took: how long the last answer took, without the waits.
      */
-    async patiently(send) {
+    async patiently(send, signal) {
       for (let n = 0; ; n++) {
         const at = Date.now(), r = await send(); r.took = Date.now() - at; if (r.status !== 429) return r;
         const ms = Math.max(1000, retryAfter(r.headers.get("retry-after")) ?? 2000 * 2 ** n), late = options.maxTime && Date.now() + ms - startedAt > options.maxTime;
         if (n === REPEATS || ms > LONGEST || waited + ms > ALL || late) throw Object.assign(new Error(`rate limited: the provider answered 429 (7.1)${n ? `, also after ${n} ${n === 1 ? "wait" : "waits"}` : ""}, and this run cannot wait longer. Repeat it later, or with a higher limit for the test`), { code: "rate_limited" });
-        waited += ms; options.connect?.say?.(`The provider asks for a pause (429). Going on in ${Math.ceil(ms / 1000)} seconds.`); await new Promise(done => setTimeout(done, ms));
+        waited += ms; options.connect?.say?.(`The provider asks for a pause (429). Going on in ${Math.ceil(ms / 1000)} seconds.`); await new Promise((done, stop) => {
+          const aborted = () => { clearTimeout(t); stop(new Error("the step ended")); }, t = setTimeout(() => { signal?.removeEventListener("abort", aborted); done(); }, ms);
+          if (signal?.aborted) aborted(); else signal?.addEventListener("abort", aborted, { once: true });
+        });
       }
     },
     async document(section, name, url) {

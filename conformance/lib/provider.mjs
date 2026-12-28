@@ -110,8 +110,9 @@ async function provider(c, input, options, found) {
     c.ok("4.3", "authorization_servers contains the issuer", Array.isArray(prm.json.authorization_servers) && prm.json.authorization_servers.includes(issuer), Array.isArray(prm.json.authorization_servers) ? "issuer missing" : "it is not a list");
   }
 
-  const rpc = async (method, params, token) => c.patiently(() => c.request(iface.url, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: iface.tenant ? { tenant: iface.tenant, ...params } : params }),
-    headers: { "content-type": "application/json", "a2a-version": "1.0", ...(token ? { authorization: `Bearer ${token}` } : {}) } }));
+  const once = (method, params, token) => c.request(iface.url, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: iface.tenant ? { tenant: iface.tenant, ...params } : params }),
+    headers: { "content-type": "application/json", "a2a-version": "1.0", ...(token ? { authorization: `Bearer ${token}` } : {}) } });
+  const rpc = (method, params, token, signal) => c.patiently(() => once(method, params, token), signal);
   for (const [label, token] of [["no token", undefined], ["an invalid token", randomToken()]]) {
     for (const [method, params] of [["SendMessage", message(randomUUID())], ["GetTask", { id: randomUUID() }]]) {
       try {
@@ -125,7 +126,7 @@ async function provider(c, input, options, found) {
 
   const servers = prm?.json.authorization_servers;
   const bound = prm?.json.resource === iface.url && typeof issuer === "string" && Array.isArray(servers) && servers.includes(issuer);
-  Object.assign(found, { inbox: iface.url, bound, rpc });
+  Object.assign(found, { inbox: iface.url, bound, rpc, once });
   if (options.connect) return; // the connection of this run gets its own token
 
   // --connection carries both; XAC_ACCESS_TOKEN with --inbox is the same thing by hand.

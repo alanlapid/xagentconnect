@@ -23,7 +23,7 @@ const OTHER = { name: "clear_note", title: "Clear the note", description: "Clear
 export async function runConnection({ c, found, checkMessaging, site, browser, browserOf, port, say, pollEvery = 30_000, patience = 15 * 60_000, repeatWait = 90_000, onReady, profileVersion = "0.1" }) {
   const pair = generateKeyPairSync("ec", { namedCurve: "P-256" }), kid = rand(9);
   const privateJwk = { ...pair.privateKey.export({ format: "jwk" }), kid }, publicJwk = { ...pair.publicKey.export({ format: "jwk" }), kid, alg: "ES256", use: "sig" };
-  const { handle, issuer, meta, inbox, rpc } = found, REDIRECT = `${site}/agent/callback`, MCP_URL = `${site}/mcp`;
+  const { handle, issuer, meta, inbox, rpc, once } = found, REDIRECT = `${site}/agent/callback`, MCP_URL = `${site}/mcp`;
   const CLIENT = `${site}/.well-known/agent-client/client.json`, PUBLIC = `${site}/.well-known/agent-client/public.json`;
   const actions = meta.scopes_supported?.includes?.("agent:act") === true;
   const documentOf = id => ({ client_id: id, client_name: "xAgentConnect conformance check", redirect_uris: [REDIRECT], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], id_token_signed_response_alg: "ES256",
@@ -216,7 +216,13 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     return { tx, r: await exchange(tx, CLIENT) };
   }
   /** One token, or several that have to be dead together. */
-  const dead = async (tokens, name, section = "6.5") => { const got = []; for (const t of [tokens].flat()) got.push((await rpc("GetTask", { id: randomUUID() }, t)).status); c.ok(section, name, got.every(s => s === 401), `status ${got.join(" and ")}; expected 401`); };
+  // Asked once, with no wait: a 401 that comes after a pause would not say "at once". A 429 says nothing, and a token that
+  // still works is a fault whatever the others answered.
+  const dead = async (tokens, name, section = "6.5") => {
+    const got = []; for (const t of [tokens].flat()) got.push((await once("GetTask", { id: randomUUID() }, t)).status);
+    if (got.includes(429) && got.every(s => s === 401 || s === 429)) return c.broke(section, name, Object.assign(new Error("rate limited: the provider answered 429, so it was not seen whether the token still works. Repeat the check later"), { code: "rate_limited" }));
+    c.ok(section, name, got.every(s => s === 401), `status ${got.join(" and ")}; expected 401`);
+  };
   /**
    * The version belongs to the grant (2.1). A site that starts something, proposal 0007, is a thing of 0.2: in v0.1 a site
    * message never originates a proposal (8.2, rule 7), and the member that carries it is one more unknown member. So under
@@ -322,7 +328,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
 
     if (!live || !sent) { c.lacks("connection"); await leave(); return; }
     await part("connection.reply", "a reply", async () => {
-      const read = async () => (await rpc("GetTask", { id: sent.task.id }, live.access)).json?.result; let timer, stopped, task = await read();
+      const stop = new AbortController(), read = async () => (await rpc("GetTask", { id: sent.task.id }, live.access, stop.signal)).json?.result; let timer, task = await read();
       const before = noticeOf(task);
       c.ok("7.2", "no reply arrives before the owner sends one", !task?.artifacts?.length && !elsewhere(task, sent.word).length, task?.artifacts?.length ? "there is an artifact already" : `the agent's words are in ${elsewhere(task, sent.word).join(" and ")}`);
       // A text that is there before any reply and is not the text asked for: a notice of the provider, or an automatic reply (7.2 allows none).
@@ -330,7 +336,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       try {
         task = await wait({ step: 3, title: "Reply to the newest message", text: "In your agent’s own screens, open the newest message from this site. It begins “Please reply with this text”; the ones that begin “Length test”, “Size test” or “Version test” need no answer. Reply with exactly the text below, and approve it. This page looks for it every 30 seconds.", copy: sent.word },
           done => { const look = async () => { try { const t = await read(); if (t?.artifacts?.length) return done(t); } catch { /* the next look */ } if (!stopped) timer = setTimeout(look, pollEvery); }; timer = setTimeout(look, pollEvery); });
-      } finally { stopped = true; clearTimeout(timer); }
+      } finally { stopped = true; stop.abort(); clearTimeout(timer); }
       c.shape("7.2", "the Task with a reply is well formed", "get-task-response", { jsonrpc: "2.0", id: 1, result: task });
       const parts = task.artifacts.flatMap(a => a.parts ?? []);
       // A part is a text, or a file or data: one that has text and also names a file is not a text part.

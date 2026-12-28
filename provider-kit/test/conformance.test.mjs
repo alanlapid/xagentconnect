@@ -161,6 +161,19 @@ test("a limit that does not end, or that asks for more time than there is, is in
   }
 });
 
+test("a step that ends while a poll waits on a 429 leaves nothing running", { timeout: 90_000 }, async () => {
+  const times = new Map(); let held = 0; const timers = () => process.getActiveResourcesInfo().filter(x => x === "Timeout").length, before = timers();
+  const { code, r } = await broken(listener => async (req, res) => {
+    if (req.method !== "POST" || !req.url.endsWith("/a2a")) return listener(req, res);
+    const chunks = []; for await (const c of req) chunks.push(c); const raw = Buffer.concat(chunks), key = raw.toString();
+    // The third time that one Task is asked for is a poll of the reply step.
+    if (key.includes('"GetTask"')) { times.set(key, (times.get(key) ?? 0) + 1); if (times.get(key) === 3 && !held) { held++; return res.writeHead(429, { "retry-after": "100" }).end(); } }
+    return listener(Object.assign(Readable.from([raw]), { method: req.method, url: req.url, headers: req.headers, rawHeaders: req.rawHeaders, socket: req.socket, httpVersion: req.httpVersion }), res);
+  });
+  assert.equal(held, 1); assert.deepEqual([code, r.verdict], [3, "incomplete"]); assert.ok(r.missing.includes("connection.reply"), r.missing.join());
+  await new Promise(done => setTimeout(done, 200)); assert.ok(timers() <= before + 1, `${timers()} timers, ${before} before`);
+});
+
 for (const [fault, edit] of [["iss", u => u.searchParams.delete("iss")], ["state", u => u.searchParams.set("state", "another")]]) test(`an answer with the wrong ${fault} fails, and its code is never used`, { timeout: 60_000 }, async () => {
   let exchanged = 0, back = false; const { code, r, failed } = await broken(listener => (req, res) => {
     if (back && req.url.startsWith("/token")) exchanged++; // before that, the check tries the address without a connection
