@@ -310,6 +310,7 @@ Call it once. Without `ran` an action that ran gets no receipt, and the provider
 | `mcpPath` | where providers call, `/mcp` if you do not say |
 | `after` | where the person lands after connecting, `/` if you do not say |
 | `providers` | `{ name, issuer }` of the providers you offer to people without an agent. None if you do not say |
+| `signIn` | where the kit sends a signed-out person who opens `/agent/connect`, with your way of [coming back](#the-agent-door-draft), for example `/login?next=/agent/connect`. It works without the door too |
 | `page(req, res, { status, code, message })` | your own error page |
 | `onConnected({ account, handle, issuer, sub })`, `onError(error, where)` | to know what happens. `addressChanged: true` comes with it when [another agent has the address](#an-address-is-not-an-identity) |
 | `retiredKeys` | `[{ key, from, until }]`: the **public** parts of keys you do not sign with any more, and from when to when you did, in seconds. The kit publishes them apart from the keys that sign ([0004, section 6.1](../proposals/0004-execution-receipts.md)), for whoever checks an old receipt. Never list a key that may have been stolen |
@@ -337,7 +338,13 @@ const agents = createSiteKit({ ..., experimental: { door: true }, connectPage: "
 // every door leads to https://your-site/.well-known/agent-client/connect; the kit sends people on to connectPage
 ```
 
-The kit then serves `/.well-known/agent-client/door.json`. Publish it at the host where your pages are: an agent that is told `shop.example` also tries `www.shop.example`, and follows no redirect. If you already publish a `poppy.json` of the Personal Agent Protocol, also add `agents.poppyExtension` to its `extensions`. The page at `connectPage` must never take the agent's address from its own URL, and should let a person who is signed out sign in and come back.
+The kit then serves `/.well-known/agent-client/door.json`. Publish it at the host where your pages are: an agent that is told `shop.example` also tries `www.shop.example`, and follows no redirect. If you already publish a `poppy.json` of the Personal Agent Protocol, also add `agents.poppyExtension` to its `extensions`. Many people who come by the door are signed out. Say where your site signs them in, whole, with your own way of coming back:
+
+```js
+createSiteKit({ ..., signIn: "/login?next=/agent/connect" }); // or the https address of whoever signs people in for you
+```
+
+The kit sends them there, and your page brings them back to `/agent/connect`. The text is fixed when the kit starts and nothing of a request goes into it, so a link cannot change where it leads. Your sign-in page must itself accept only paths of your site in `next`. Without `signIn`, the kit shows a page that explains the two steps. With `connectPage`, that page is yours: send people to sign in and back from there. The page at `connectPage` must never take the agent's address from its own URL, and should let a person who is signed out sign in and come back.
 
 ## What it does not do
 

@@ -43,6 +43,17 @@ export const inert = v => String(v).replace(/(?![ \n])[\p{C}\p{Z}\p{Default_Igno
 
 const isPath = v => typeof v === "string" && /^\/(?!\/)[\w\-./~]*$/.test(v) && !/\/\.{1,2}(\/|$)/.test(v);
 
+/**
+ * Where your site signs people in, whole, with your own way of saying "then come back": a path, or an https address if
+ * somebody else signs them in for you. It is a constant: nothing of a request goes into it, so no link can change it.
+ */
+function isSignIn(v, origin) {
+  if (typeof v !== "string" || v.length > 2000 || !/^(\/(?!\/)|https:\/\/)[!-~]*$/.test(v) || /[\\"<>]/.test(v)) return false;
+  let u; try { u = new URL(v, origin); } catch { return false; }
+  // Not back to where the person came from without signing in: that would never end.
+  return u.protocol === "https:" && !u.username && !u.password && !(u.origin === origin && (/^\/agent\/(connect|callback|disconnect)$/.test(u.pathname) || u.pathname.startsWith("/.well-known/")));
+}
+
 /** Every problem with the configuration at once, in words. */
 function problems(o) {
   const list = [], need = (ok, what) => { if (!ok) list.push(what); };
@@ -57,6 +68,7 @@ function problems(o) {
   need(o.mcpPath === undefined || (isPath(o.mcpPath) && !o.mcpPath.startsWith("/agent/")), "mcpPath: a path of your site, for example /mcp");
   need(o.fetch === undefined || typeof o.fetch === "function", "fetch: a function with the interface and the rules of safeFetch");
   need(o.after === undefined || isPath(o.after), "after: a path of your site");
+  need(o.signIn === undefined || isSignIn(o.signIn, o.origin), "signIn: the path of your sign-in page, or its https address, with what makes it come back to /agent/connect, for example /login?next=/agent/connect");
   need(o.providers === undefined || (Array.isArray(o.providers) && o.providers.every(p => typeof p?.name === "string" && p.name.trim() && /^https:\/\/[^?#]+$/.test(p.issuer))), "providers: a list of { name, issuer }, each issuer an https address");
   need(o.experimental === undefined || (o.experimental !== null && typeof o.experimental === "object" && Object.entries(o.experimental).every(([k, v]) => SWITCHES.includes(k) ? typeof v === "boolean" : ({ approvalProofs: [undefined, false, "requested", "required"], messageProofs: [undefined, false, "sign", "promise"] })[k]?.includes(v))), `experimental: true or false for ${SWITCHES.join(", ")}; "requested" or "required" for approvalProofs; "sign" or "promise" for messageProofs`);
   need(!o.experimental?.approvalProofs || o.actions?.length > 0, "approvalProofs: it needs actions");
@@ -152,6 +164,13 @@ export function createSiteKit(options) {
     if (typeof id !== "string" || !id) throw new Error("account() must answer a string or null");
     return id;
   }
+  /** The account, or null for somebody who is signed out. */
+  const anybody = req => signedIn(req).catch(e => { if (e.code === "signed_out") return null; throw e; });
+  /** For somebody who came by a link, such as the door, to a site that did not say where people sign in. */
+  function askToSignIn(req, res) {
+    if (page) return page(req, res, { status: 401, code: "signed_out", message: "Sign in first, then connect your agent." });
+    html(res, 401, "Sign in first, then connect your agent", `<p>An agent is connected to your account at ${inert(name)}, so ${inert(name)} has to know who you are.</p><ol><li><a href="/">Open ${inert(name)}</a> and sign in, or create an account.</li><li>Come back to this page and press <a href="/agent/connect">Continue</a>.</li></ol>`);
+  }
   /** Only a form on this site may start or end a connection (6.4). A browser always sends Origin with a POST. */
   async function form(req) {
     if (req.headers.origin !== pageOrigin || !["same-origin", undefined].includes(req.headers["sec-fetch-site"])) throw refuse("cross_site", "This can only be done from a page of this site.", { status: 403 });
@@ -196,13 +215,14 @@ export function createSiteKit(options) {
     // The page behind the link for browsers without scripts (Appendix A).
     "GET /agent/connect": async (req, res) => {
       if (options.connectPage) return redirect(res, options.connectPage);
-      await signedIn(req);
+      if (!await anybody(req)) return options.signIn ? redirect(res, options.signIn) : askToSignIn(req, res);
       const list = (await providers()).map(p => `<p><button name="provider" value="${inert(p.issuer)}">${inert(p.name)}</button> <small>${inert(new URL(p.issuer).host)}</small></p>`).join("");
       html(res, 200, "Connect your agent", '<form method="post" action="/agent/connect"><p><label>Your agent’s address <input name="handle" translate="no" required maxlength="320" placeholder="@name.provider.example" autocapitalize="none" autocomplete="off" spellcheck="false"></label></p>' + (door ? '<button translate="no">Connect Agent' : "<button>Continue") + '</button></form><p>An agent at any provider that speaks <span translate="no">xAgentConnect</span> works. Your provider asks you to approve the connection, on its own page.</p>' +
         (list ? `<h2>No agent yet?</h2><p>Get one at a provider you choose. You can also use any other provider.</p><form method="post" action="/agent/connect">${list}</form>` : ""));
     },
     "POST /agent/connect": async (req, res) => {
-      const f = await form(req), who = await signedIn(req);
+      const f = await form(req), who = await (options.signIn ? anybody : signedIn)(req);
+      if (!who) return redirect(res, options.signIn);
       allow(who);
       const chosen = f.get("provider");
       // only one of your own list: the browser does not get to name an address for this server to call

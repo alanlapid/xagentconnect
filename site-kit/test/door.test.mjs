@@ -62,3 +62,32 @@ test("a page address that leaves the site or loops is refused at start", () => {
     assert.throws(() => createSiteKit(config({ experimental: { door: true }, connectPage })), /connectPage/, connectPage);
   assert.throws(() => createSiteKit(config({ connectPage: "/a" })), /connectPage/);
 });
+
+test("signed out at the end of the door: with signIn, to the site's own sign-in, and nothing of the link goes with it", async () => {
+  const on = more => createSiteKit(config({ experimental: { door: true }, signIn: "/login?next=/agent/connect", ...more })), at = async (kit, path) => { const r = await get(kit, path); return [r.status, r.location]; };
+  for (const path of ["/agent/connect", "/agent/connect?next=https://evil.example&handle=eve@evil.example", "/agent/connect?next=//evil.example%0d%0aset-cookie:x=1"]) assert.deepEqual(await at(on(), path), [303, "/login?next=/agent/connect"], path);
+  assert.deepEqual(await at(on(), "/.well-known/agent-client/connect"), [303, "/agent/connect"]);
+  assert.deepEqual(await at(on({ experimental: {} }), "/agent/connect"), [303, "/login?next=/agent/connect"], "without the door too");
+  const other = "https://login.example/authorize?back=https%3A%2F%2Fshop.example%2Fagent%2Fconnect"; assert.deepEqual(await at(on({ signIn: other }), "/agent/connect"), [303, other]);
+  // Signed in, or with a page of the site's own, it is not used.
+  assert.equal((await get(on({ account: () => "me" }), "/agent/connect")).status, 200); assert.deepEqual(await at(on({ connectPage: "/account/agent" }), "/agent/connect"), [303, "/account/agent"]);
+});
+
+test("somebody whose session ended while the form was open is sent to sign in; a form of another site is not", async () => {
+  const kit = createSiteKit(config({ signIn: "/login" })), server = http.createServer((req, res) => kit.node(req, res)); await new Promise(ok => server.listen(0, "127.0.0.1", ok));
+  try {
+    const post = async origin => { const r = await fetch(`http://127.0.0.1:${server.address().port}/agent/connect`, { method: "POST", redirect: "manual", headers: { origin }, body: new URLSearchParams({ handle: "a@b.example" }) }); await r.text(); return [r.status, r.headers.get("location")]; };
+    assert.deepEqual(await post("https://shop.example"), [303, "/login"]); assert.deepEqual(await post("https://evil.example"), [403, null]);
+  } finally { server.close(); }
+});
+
+test("signed out without signIn: a page that says what to do, with a way on, or the site's own page", async () => {
+  const r = await get(createSiteKit(config({ name: "Shop <b>", experimental: { door: true } })), "/agent/connect?x=<script>");
+  assert.equal(r.status, 401); assert.match(r.text, /<h1>Sign in first, then connect your agent<\/h1>/); assert.match(r.text, /<a href="\/">Open Shop &lt;b&gt;<\/a>/); assert.match(r.text, /<a href="\/agent\/connect">Continue<\/a>/); assert.doesNotMatch(r.text, /<b>|script/);
+  const own = await get(createSiteKit(config({ page: (req, res, { status, code, message }) => { res.writeHead(status); res.end(`${code}: ${message}`); } })), "/agent/connect"); assert.deepEqual([own.status, own.text], [401, "signed_out: Sign in first, then connect your agent."]);
+});
+
+test("a signIn that leaves the site by accident, or never ends, is refused at start", () => {
+  for (const signIn of ["", "login", "//evil.example", "/\\evil.example", "/a\nb", "/a b", "http://shop.example/login", "javascript:alert(1)", "https://u:p@login.example/", "https://", "/agent/connect", "/agent/../agent/connect", "/x/%2e%2e/agent/connect?a", "https://shop.example/agent/connect", "/.well-known/agent-client/connect", null, () => "/login", 1])
+    assert.throws(() => createSiteKit(config({ signIn })), /signIn/, String(signIn));
+});

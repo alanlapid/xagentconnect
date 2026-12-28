@@ -8,6 +8,7 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 - **The site can know at once that the owner ended the connection** (proposal 0003, optional, draft). With `experimental: { revocationNotices: true }` and `onEnded`, the kit announces that it takes the provider's signed notice, checks it, ends that connection and no other, deletes what was lent and answers with a signed statement of what became of each action. `stillConnected()` in `run` and `agents.confirm()` keep an action from taking effect after the end. Off by default: without it nothing changes. The specification is unchanged.
 - **An end that the provider did not confirm is not forgotten.** When a person disconnects at the site and the provider does not answer, the kit still stops using the connection at once, and now goes on asking the provider until it confirms or the token is too old to count. The person sees a page that says so. Before, it tried twice, told only the log, and the grant stayed at the provider.
+- **A signed-out person who opens the link of the door has a way on.** With the new option `signIn`, the kit sends them to the site's sign-in, which brings them back to connect. It is a fixed address that no link can change. Without it, the page says what to do, with links. Before, it ended at “Sign in first”.
 
 ### Names that stay as they are in a translated page
 
