@@ -18,7 +18,7 @@ const three = (p, at) => [1, 2, 3].map(i => p.call(`c-${i}`, at)), LIFT = { outc
 const no = (p, claims = p.n) => ruling(claims, "upheld", { iss: CLIENT }, p.site, Math.max(p.s, claims.iat)), LATER = 72 * HOUR + 1000;
 /** One case on paper: the file of the person, and those that the site can make about the same number. */
 function scene(options) {
-  const p = paper(options), pieces = three(p), evidence = bare(pieces), jws = p.say({ evidence }), site = (change = {}, list = pieces, key) => { const claims = { ...p.n, evidence, ...change }; return p.bySite(list, { claims, jws: p.say(claims, key), decisions: [no(p, claims)] }); };
+  const p = paper(options), pieces = three(p), evidence = bare(pieces), jws = p.say({ evidence }), site = (change = {}, list = pieces, key) => { const claims = { ...p.n, evidence, ...change }; return p.bySite(list, { claims, jws: p.say(claims, key), decisions: [no(p, claims)], appealed_at: Math.max(p.s, claims.iat) }); };
   return { p, pieces, evidence, jws, site, person: p.byProvider(evidence, { jws, checked: { state: "shown" } }), other: { iat: p.n.iat - 1 }, old: { iat: p.s - 31 * 86400, until: p.s - 30 * 86400 + 5 } };
 }
 const twoThings = x => { assert.deepEqual([x.notice.state, x.notice.why, x.mayUphold], ["against_the_rules", "again", false]); assert.match(x.lines.join("\n"), /THE SITE SIGNED TWO NOTICES/); };
@@ -56,7 +56,7 @@ test("a site that takes its key away and puts it back takes no case and no decis
 });
 
 test("a side does not replace what it gave with something else, and nothing makes a decided case go sooner", async () => {
-  const { p, person, site, other, pieces, jws } = scene(), clock = { ms: 0 }, court = p.court({ clock }), k = await court.take(p.bySite(pieces, { jws, decisions: [no(p)] })), short = { until: p.n.iat + 60 };
+  const { p, person, site, other, pieces, jws } = scene(), clock = { ms: 0 }, court = p.court({ clock }), k = await court.take(p.bySite(pieces, { jws, decisions: [no(p)], appealed_at: p.s })), short = { until: p.n.iat + 60 };
   await assert.rejects(court.take(site(other)), /says something else/); assert.equal(court.look(k).mayUphold, true); await assert.rejects(court.decide("noa", k, UPHOLD), /has not been heard/); clock.ms = LATER; await court.decide("noa", k, UPHOLD);
   await assert.rejects(court.take(site(short)), /makes it go sooner/); clock.ms = (caseEnd({ ...p.n, ...short }) - p.s) * 1000 + 1000; assert.equal(court.decided(k).length, 1);
   // Before it is decided the site may still say that its hold ends sooner.

@@ -1,6 +1,6 @@
 # Proposal 0010: field rules, holds and appeals
 
-**Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1. Both starter kits implement it behind an option that is off by default, except what section 11 names. It has had no legal review. Changed on 28 December 2026, while open for comments, with what building and reviewing it showed: which facts and rules a hold may rest on (sections 4 and 5), that only a site without the Connect Agent button may hold the new connections of a provider (5.3), what the provider does with a notice that it cannot check (6), appeals after the end of a hold (7), and the decision, the file of a case and the arbiter (7.1 to 8.2). Changed again on the same day, with what somebody who built an arbiter from this text alone could read in two ways: what `count` has (5.1), an arbiter with an interest (4 and 7), how a file is handed in and asked for (8.3), one rule for a notice under a changed key and for a second file, what is enough to uphold, and the time that the person has first (8.2).
+**Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1. Both starter kits implement it behind an option that is off by default, except what section 11 names. It has had no legal review. Changed on 28 December 2026, while open for comments, with what building and reviewing it showed: which facts and rules a hold may rest on (sections 4 and 5), that only a site without the Connect Agent button may hold the new connections of a provider (5.3), what the provider does with a notice that it cannot check (6), appeals after the end of a hold (7), and the decision, the file of a case and the arbiter (7.1 to 8.2). Changed again on the same day, with what somebody who built an arbiter from this text alone could read in two ways: what `count` has (5.1), an arbiter with an interest (4 and 7), how a file is handed in and asked for (8.3), one rule for a notice under a changed key and for a second file, what is enough to uphold, and the time that the person has first (8.2). A review of that changed five things more: only a piece with its signature carries a hold that the provider cannot compare (8.2), when the 72 hours begin and how long the site has to give its file (8.2), which older file gives way (8.2), and what the answer to a file is worked out from (8.3).
 
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 11 January 2027. Comments: [issue 13](https://github.com/alanlapid/xagentconnect/issues/13).
 
@@ -243,7 +243,7 @@ This is the other half of rule 6. A provider that answered "your proposal was st
 - A **person** answers, in writing, with the outcome and the reason. If a person decided the hold, another one answers if there is one. Whoever confirmed a longer hold decided it too: where two people did, a third answers, or the hold ends.
 - **An appeal without an answer after 72 hours ends the hold**, or at `until` if that is sooner.
 - The answer is signed, so that it can be shown later (section 7.1). The words for the person are the site's own page or mail.
-- If the answer is no and the rules file names an arbiter, the answer says how to go there, that it costs nothing, and that the arbiter does not uphold the hold before the person has had 72 hours to give their side (8.2). The arbiter MUST NOT be a provider or a site that competes with a party, and a provider MUST NOT decide a case of another provider. **An arbiter with an interest is not forbidden, and it is never hidden.** If it belongs to the site or to a company of the same group, works for it, is paid by it, or could gain or lose by the outcome in any other way, `interest` MUST say so. A file without `interest` says that there is none. Whoever names the arbiter to the person, the site in its answer and the provider on its screen, shows `interest`, if there is one, beside the name. A decision by the provider of the case itself counts for nothing.
+- If the answer is no and the rules file names an arbiter, the answer says how to go there, that it costs nothing, and that the arbiter does not uphold the hold before the person has given their side or has had 72 hours for it (8.2). The arbiter MUST NOT be a provider or a site that competes with a party, and a provider MUST NOT decide a case of another provider. **An arbiter with an interest is not forbidden, and it is never hidden.** If it belongs to the site or to a company of the same group, works for it, is paid by it, or could gain or lose by the outcome in any other way, `interest` MUST say so. A file without `interest` says that there is none. Whoever names the arbiter to the person, the site in its answer and the provider on its screen, shows `interest`, if there is one, beside the name. A decision by the provider of the case itself counts for nothing.
 - Objecting, also at the arbiter, MUST NOT cost the person anything, and MUST NOT make the hold longer or start another.
 - None of this takes away a right that the person has under the law, or a way to use it.
 
@@ -366,7 +366,7 @@ Each side has one file at the arbiter at a time (8.2): a JWS signed with ES256 a
 | `iat` | when it was made: not before the `iat` of the notice, and at most 30 seconds ahead of the reader's clock |
 | `exp` | the end of the case (section 8): the `until` of the notice and 30 days. The arbiter MUST delete by then the file and all that it made of it |
 | `notice` | the notice, as it was signed. Rule, facts, tools and times are read there, and not written twice |
-| `appealed_at` | OPTIONAL, only from the site: when the first objection came |
+| `appealed_at` | OPTIONAL, only from the site: when the first objection came. If nobody objected, the site leaves it out. Without it the 72 hours of section 8.2 do not begin |
 | `checked` | OPTIONAL, only from the provider: what it found when it got the notice. `state` is `shown`, `against_the_rules` or `unchecked`. `why` is `version`, `rule`, `signer`, `exit`, `tools`, `provider`, `person`, `facts`, `before`, `long`, `calls`, `future`, `again` or `address` |
 | `decisions` | those of section 7.1, as they were signed, at most 4, each of at most 4 KB |
 | `pieces` | at most 20, each `kind` and `id` once, with the `kind`, `id` and `s256` of section 5.1, in the same form. `jws` is OPTIONAL, at most 4 KB: the token of a call, or the proof of a message (0011) |
@@ -415,13 +415,17 @@ And for a piece that both sides give, again the first that fits:
 | `kind` | At least |
 |---|---|
 | `rate`, `repeat` | calls for the whole `count`, or for 20 if there are more, within the time of the rule |
-| `quantity` | calls for the whole `count`, or for 20 if there are more. What was opened without the agent has only the word of the site, and cannot make up the number |
-| `form`, `conduct` | one piece |
+| `quantity` | calls for the whole `count`, or for 20 if there are more, each with its token. What was opened without the agent has only the word of the site, and cannot make up the number |
+| `form`, `conduct` | one piece, with its token or its proof |
+
+  **For `quantity`, `form` and `conduct`, only a piece counts whose time and signer the reader can check itself**: at least one of the two files has its `jws`, the signature holds, and its `iat` fits the facts. The provider does not compare the times for these kinds, so what it says in `checked` does not make up for it. A piece that both sides give without a `jws` stays `third_party`, and a file with such pieces is a good one: a provider does not have to put its tokens in it. It cannot be what upholds. Else a site would leave a token out to hide that the call is from weeks before.
 
   That is the least, and not a verdict: the pieces show what was sent, and a person still decides whether it broke the rule. An `own_record` can be shown to whoever decides, and never makes up the number. A hold that cannot be upheld is not a wrong one: it goes on until its `until`, or until the arbiter lifts it.
 - **The person is heard first.** An arbiter MUST NOT uphold before one of these two:
   - it has had a file of the person's side in this case; or
-  - it has a file of the site with a decision of the site that says `upheld`, which is what tells the person that there is an arbiter (sections 7 and 7.1), and **72 hours** have passed since it got the first such file, and since the `iat` of that decision.
+  - it has a file of the site that shows that the person objected and was told no: `appealed_at`, and a decision of the site that says `upheld`, with an `iat` not before it. That answer is what tells the person that there is an arbiter (sections 7 and 7.1). And **72 hours** have passed since it got the first such file, and since the `iat` of that decision.
+
+  Without `appealed_at` the time does not begin, however long the file is there: an answer to nobody tells nobody. Then only the file of the person's side opens the way to uphold.
 
   Meanwhile it takes the file of the person at its `url`, without an account and without a fee. Silence makes nothing longer: the hold ends at its `until` all the same, and the case at its own end, decided or not. If the person comes after an `upheld`, the hold can still be lifted. To lift, nobody has to wait for the person.
 - A decision is one and the same if `iss`, `jti`, `outcome`, `iat` and `reason` are: both sides bring it, and a site signs its own again each time that it sends it. It counts if it holds for one of the two notices.
@@ -430,7 +434,7 @@ And for a piece that both sides give, again the first that fits:
 
 **What an arbiter holds, and who can take it away.** One rule: **each side speaks for itself. No file of one side takes out a file of the other, keeps it from coming in, or makes it go sooner.** So:
 
-- There is one place for each side, and the first file that counts gets it. A later file of the same side takes the place only if its notice has the same start (`iat`, `rule` and `facts`) and the file was not made before the other (its own `iat`), or if nobody could check the notice of the one before and the site did sign the new one. So nobody puts an old copy of a file in the place of a newer one. A file that does not get the place changes nothing of the one that has it.
+- There is one place for each side, and the first file that counts gets it. A later file of the same side takes the place only if its notice has the same start (`iat`, `rule` and `facts`) and the file was not made before the other (its own `iat`), or if nobody could check the notice of the one before and the site did sign that of the new one. In this second case neither the start nor the date of the file matters. So nobody puts an old copy of a file in the place of a newer one, and a notice that nobody can check does not keep out one that the site signed. A file that does not get the place changes nothing of the one that has it.
 - **Two notices of one case with another start, both signed by the site, are both kept**, in whatever order they come. The site signed two things, and that counts against the site and against nobody else: the hold can be lifted, and not upheld. The arbiter MUST NOT refuse the second one because the first came sooner. If it did, a site would shut the person out by coming first with another notice.
 - **What was checked when a file came in stays as it was found.** The arbiter keeps with each file what it found out then, and with what: the keys of both sides, the rules with that hash, and until when they counted. It MUST NOT work any of it out again from what a side publishes later. Else a side would take a file out of the case, or a signature out of a file, by putting another key under the same `kid`, which is only a hint (v0.1, 8.3), or by writing another `valid_until`. A later file is read with what is published when it comes.
 - What the site signed stays signed. The arbiter remembers, for as long as it has the case, that a notice was good or that there were two, also when one of the files goes at its end. Only a notice that nobody could check is looked at again, and it can only become a good one.
@@ -439,7 +443,7 @@ And for a piece that both sides give, again the first that fits:
 - A notice that nobody can check is **set aside** beside another one that the site did sign: kept, shown to whoever decides, and without weight. Whoever decides is also shown what the provider says in the `checked` of that file. If the key is published again, it counts.
 - **A case with a decision is not replaced, and does not go sooner.** After `lifted`, a notice of the site with another start is refused: there is nothing left to say. It comes in only if nobody could check the one that was decided on, so that it is seen, and the hold stays lifted. The file of the person's side always comes in, also after a decision that the site got alone, and then the hold can be lifted.
 - Each file goes at its own end (section 8.1), and the case with the last one. An early end that one side writes is only that of its own file. A later one does not keep the case longer either: the file of a site that comes when the person's side has a notice that the site signed goes no later than that one, unless a second person confirmed the same hold.
-- **Before lifting a hold on a notice that nobody can check, the arbiter SHOULD ask the site for its file** (8.3), and wait until it comes or 24 hours have passed, whichever is first. A lifted hold does not come back. If the site does not take the question, there is nothing to wait for.
+- **Before lifting a hold on a notice that nobody can check, the arbiter SHOULD ask the site for its file** (8.3), and wait until it comes, or until the time for it is over: 24 hours or, while the hold is in force, a quarter of what is left of it when the arbiter asks, whichever is less. With 2 hours left, that is half an hour. Else the wait would use up the hold that the person objects to. A lifted hold does not come back. If the site does not take the question, there is nothing to wait for.
 
 [Vectors](../drafts/v0.2/vectors/README.md) have a case for each row, and `node conformance/case-vectors.mjs` runs them against a reader in any language.
 
@@ -449,12 +453,15 @@ And for a piece that both sides give, again the first that fits:
 
 | Answer | When |
 |---|---|
-| `202` | the file counts by itself, as section 8.2 says |
+| `202` | the file counts by itself, as section 8.2 says of one that comes when there is no case yet |
 | `400` with `{"error":"invalid_request"}` | it does not, for whatever reason |
 | `503` with `Retry-After` | an address of one of the sides is out of reach, so nobody can say now. The same file can be sent again |
 
-- **The answer is about the file and never about the case.** A file that counts by itself and does not get the place, because of another file or of a decision, gets `202` like any other. So nobody learns here whether there is a case, who else came, or what was decided. The page at `url` says no more than this to somebody who is not of the arbiter.
-- More than 96 KB is `413`, another type `415`, another method `405`, and too many from one network `429`, as in section 7.2.
+- **The answer is about the file and never about the case.** A file that counts by itself and does not get the place, because of another file or of a decision, gets `202` like any other. So nobody learns here whether there is a case, who else came, or what was decided.
+- **It is worked out from the file and from what the sides publish now, and from nothing that the arbiter keeps.** An arbiter may hold already that this very notice was good, because it came before in another file (8.2). It uses that for the place of the file, and MUST NOT let it change the answer. So a site that changed its key and sends its notice again gets `400`, also when the file takes its place inside. Otherwise it would learn from a `202` that the person was there. For the same reason what the arbiter asks the site for, and how long it takes to answer, do not depend on the case.
+- The page at `url` says no more than this to somebody who is not of the arbiter.
+- More than 96 KB is `413`, another type `415`, another method `405`, and too many from one network `429` with `Retry-After`, as in section 7.2.
+- **Each file makes the arbiter ask other servers, and anybody can send one.** So it MUST limit how many it takes from one network, counted before anything is asked, and it asks in this order, stopping at the first fault: the form, the `aud` and the dates, which ask nobody; the keys of the site, and with them the signature of the site's own file; the rules and the signature of the notice; and only then the address of the provider, which came with the file, and the rest.
 - To send the same file again changes nothing.
 
 **Asking.** The arbiter sends to the `appeal_url` of the site, where its decisions go (7.2), a `POST` of the type `application/jwt` with a JWS signed with ES256 and one of its `jwks`, with `typ` `agent-case-request+jwt`:
@@ -496,9 +503,12 @@ And for a piece that both sides give, again the first that fits:
 | The keys of a side change during a case | **Yes** | Retired keys, with their dates. What a stolen key signed is no more than an indication |
 | A decision made up, late or repeated; two that are opposed | **Yes** | Sections 7.1 and 7.2. Both are kept and shown |
 | An arbiter that depends on the site | **No** | The site names it. If it depends on the site, `interest` has to say so, and nobody can check that it does. The person sees who it is and its `interest`, and an arbiter can only make a hold shorter. One that signs with a key of a side counts for nothing, also with one that the side lists as retired. **One that the site made up, with a key of its own that nobody has seen before or that it does not list as retired, cannot be told from a real one** |
-| A site takes its case to the arbiter before the person knows of it | **Limited** | The arbiter waits for the person, or 72 hours (8.2). A site that hides its answer from the person can still get an `upheld`. That changes nothing of the hold, and the person can come afterwards and have it lifted |
+| A site takes its case to the arbiter before the person knows of it | **Limited** | The arbiter waits for the person, or 72 hours (8.2). A site that hides its answer from the person, or that writes an `appealed_at` for an objection that nobody made, can still get an `upheld`: it signs that, and nobody can check it. That changes nothing of the hold, and the person can come afterwards and have it lifted |
 | Somebody brings an old copy of a file to push out a newer one | **Yes** | A file made before the one that is there does not take its place (8.2) |
 | Somebody asks the address for files whether there is a case | **Yes** | The answer is about the file alone (8.3) |
+| A site changes its key and sends its notice again, to learn whether the person went to the arbiter | **Yes** | The answer is the one that it would get if there was no case (8.3) |
+| Somebody sends many files, so that the arbiter floods the servers of others | **Limited** | So many from one network, and what can be checked without asking comes first (8.3). Somebody with many networks can still make it ask, and only at sites that named it and at providers of a notice that holds or that nobody can check |
+| A site leaves the tokens out, to hide that its calls are not from the time of the facts | **Yes** | Without them a `quantity`, `form` or `conduct` hold cannot be upheld (8.2). For `rate` and `repeat` see the row about `shown` |
 | Somebody else asks a site for its file | **Yes** | Only the arbiter of the rules is answered with `202`, and a person of the site gives the file to nobody but that arbiter |
 | The arbiter learns what the person does | **Limited** | Hashes, times, the pairwise `sub`, the actions held, the rule and the reasons of the decisions |
 | Somebody finds out what a call said by trying values against its hash | **Yes**, for a provider that sends the random value of 5.2 | **Not for a message**: the hash of 0011 is that of its text, and a short one can be guessed. A random value there would have to be part of 0011 |
@@ -602,13 +612,14 @@ The schemas of the [rules file](../drafts/v0.2/schemas/field-rules.schema.json),
 | 67 | A hold lifted on a notice that the site never signed, and then the site gives its own | it comes in and is shown; the hold stays lifted |
 | 68 | The site changes its key before the person comes, and signs another notice with the new one | the person's is set aside, and shown with what the provider found; that of the site is judged by itself |
 | 69 | After a decision, a side gives again the very file that is there | taken; nothing changes |
-| 70 | Two files of one side with the same start: a newer one, and then the older one again | the newer one has the place, in any order |
-| 71 | `files_url`: a file that counts; the same one again; one that counts, in a case with another start or a decision; one that does not count; an address of a side out of reach; more than 96 KB | `202`, `202`, `202`; `400`; `503`; `413` |
+| 70 | Two files of one side with the same start: a newer one, and then the older one again | the newer one has the place, in any order. If nobody can check the notice of the newer one and the site signed that of the older one, the older one has it |
+| 71 | `files_url`: a file that counts; the same one again; one that counts, in a case with another start or a decision; one that does not count; an address of a side out of reach; more than 96 KB; the notice of the site again after it changed its key, with the person there and without; too many from one network | `202`, `202`, `202`; `400`; `503`; `413`; `400` in both; `429`, and nobody is asked |
 | 72 | The arbiter asks the site for its file; the same with another key, for a case that is not there, 6 minutes old, or with a member more | `202`, and a person of the site can give the file, also if nobody objected; `400` in the others |
-| 73 | Only the file of the site is there, with its own `upheld`: before 72 hours, and after; without that decision; then the person comes | cannot be upheld; can; cannot; can be lifted |
-| 74 | A `quantity` hold with calls for the whole `count`; with one call; with records of the site; a `conduct` or `form` hold with one signed call; with a record only | can be upheld; cannot; cannot; can; cannot |
+| 73 | Only the file of the site is there, with its own `upheld`: before 72 hours, and after; without that decision, or without `appealed_at`; then the person comes | cannot be upheld; can; cannot; can be lifted |
+| 74 | A `quantity` hold with calls for the whole `count`; with one call; with records of the site; a `conduct` or `form` hold with one signed call; with a record only; any of the three with calls that both sides give without a token | can be upheld; cannot; cannot; can; cannot; cannot, and both files are read |
 | 75 | A limit of 2, two open, and a third call | the notice says a `count` of 3 |
 | 76 | An arbiter on the domain of the site, with `interest`, and without it | shown beside its name; the checker warns |
+| 77 | A notice that nobody can check, and the arbiter asks the site 2 hours before the end of the hold; 200 hours before | it waits half an hour; 24 hours |
 
 ## 12. Open questions
 
