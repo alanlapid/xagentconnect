@@ -59,7 +59,7 @@ test("D1, D2 and C1: thirty days, no new connections, then each site is told and
 });
 test("D2: a consent page opened before the announcement connects nothing after it; taking the date back opens again", async () => {
   const w = world(), q = new URLSearchParams({ response_type: "code", client_id: clientOf(SHOP), redirect_uri: `${SHOP}/back`, scope: "openid agent:inbox", resource: `${ISSUER}/agents/ana@agents.test/a2a`, login_hint: "ana@agents.test", agent_profile_version: "0.2", state: "s", nonce: "n", code_challenge: "A".repeat(43), code_challenge_method: "S256" }), page = await w.go(`/authorize?${q}`);
-  await w.provider.closing.announce({ at: w.now() + 30 * DAY }); assert.equal((await w.go("/connections/consent", { form: w.signed(page.html) })).status, 403); assert.equal(await w.provider.closing.cancel(), true); assert.ok((await w.connect()).id);
+  await w.provider.closing.announce({ at: w.now() + 31 * DAY }); assert.equal((await w.go("/connections/consent", { form: w.signed(page.html) })).status, 403); assert.equal(await w.provider.closing.cancel(), true); assert.ok((await w.connect()).id);
 });
 test("C1: a site that is away is told again, and the notice survives that the person is erased", async () => {
   const w = world(), { c } = await w.ready(); w.shop.down = true; await w.provider.connections.end("a", c.id); await w.tick(); assert.equal((await w.provider.connections.ended("a"))[0].state, "telling"); await w.provider.eraseOwner("a"); w.shop.down = false; await w.tick(HOUR); await w.tick(HOUR); assert.equal(w.notices.length, 1);
