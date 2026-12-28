@@ -184,7 +184,7 @@ Optional additions to the protocol, to try and to comment on. They can still cha
 **Two versions.** The kit announces `agent_profile_versions_supported: ["0.1"]`, and `["0.1", "0.2"]` once you turn on `playbook`, `bell` or `standing`. The site takes the highest version it shares, and it holds for that connection until the person connects again. `0.2` is v0.1 plus optional modules, still a draft: [proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md) says which. The ID token of a connection of `0.2` names it, so that nobody on the way can change it. Turn the modules on here before sites do.
 
 - `playbook`, `bell` and [`standing`](#standing-replies-proposal-0002-experimental) relax a rule of v0.1, so they work only on connections made under `0.2`. Under `0.1` a message that carries a move is an ordinary message, with the ordinary answer: nothing is prepared, no switch can be turned on, and the bell does not ring.
-- `approvalProofs`, `receipts`, `revocationNotices` and `checkTime` work under both.
+- `approvalProofs`, `receipts`, `revocationNotices`, `checkTime` and `field` work under both. `messageProofs` checks under both, and refuses a message only under `0.2`. None of them announces `0.2`.
 - **People who connected before must connect that site again** to use the first three. The screens say so. If you turned `playbook` on with a release before this one, their switches stop working and what was waiting is cancelled.
 
 ```js
@@ -199,6 +199,8 @@ createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revo
 | `checkTime` | The call of an approved action states from when the provider's check of the grant counts (`authority_checked_at`). The provider's word, not evidence. Your `store` and `agents.byId` must read the current data, not a cache or a lagging replica, or the time overstates how fresh the check is. From 0.1.0-preview.5 | [0006](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0006-owner-approved-payments.md) |
 | `playbook` | A site may start a few known moves: inform, ask for one datum, propose 2 or 3 of its actions, withdraw. The owner turns each one on for each site with the passkey, and approves each action and each datum. From 0.1.0-preview.5 | [0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md) |
 | `bell` | When the owner sends a reply or lends a datum, a site that takes the event `urn:agent-handle:event:task-updated` at its `agent_events_url` is told, with no content: at once on a server that keeps running, and otherwise at your next `tick()`. If the site asks to wait (`Retry-After`), the kit waits, up to an hour. Nothing rings for a refusal. The site still polls. From 0.1.0-preview.6 | [0009](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md) |
+| `field` | A site can say why it stops an action, for how long and where to object. The kit checks the signature, the published rule and the time, and shows it before the owner approves | [0010](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0010-field-rules-and-holds.md) |
+| `messageProofs` | The site's signature on a message is checked and kept with it, for the owner to download | [0011](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0011-signed-site-messages.md) |
 
 - The kit keeps the passkeys made for sites. Your sign-in never gets them, and must refuse a passkey it does not know, as it does today.
 - The signature does not prove that the owner saw or read the text. Say "signed with the passkey registered for this connection". A receipt or an acknowledgement is the site's own statement.
@@ -210,6 +212,13 @@ createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revo
   - A message with a move causes no `message` event unless it is an `inform` that the owner turned on. It is in the inbox all the same.
   - Your timer matters: `tick()` reads the playbooks daily. Without it, nothing is prepared after two days.
   - Use `allowTool` to refuse actions, such as payments: the kit cannot recognise them, nor advertising, nor a question for a secret under a harmless label.
+- With `field`, holds are shown under `/connections/holds` and on the page of each action, and `provider.holds.list(ownerId)` gives them to your screens.
+  - **Only a notice that follows the site's own published rules stops an action here.** One that breaks them, does not verify or cannot be checked now is explained, and the owner can still approve. What a person needs to leave is always offered.
+  - An action that is held answers `409` to whoever tries to propose or approve it. The site is told nothing.
+  - Your timer matters: `tick()` reads the rules daily, and the list of tools hourly while a hold lasts, so that one lifted early ends soon.
+  - `contact`, a list of 1 to 3 `mailto:` or `https:` addresses that a person of yours reads, is published as `agent_contact`. Sites may write there about your service as a whole.
+  - `onEvent` gets one more type, `hold`, with `state`, `until` and `connectionId`, and no text of the site.
+- With `messageProofs`, turn it on here before sites promise to sign. A move without a valid signature gets `-32602` only if the connection is of `0.2` and that site promised it. The answer is the same whatever the owner allows. If the site's keys cannot be read, it is `503`.
 - **Known limits.** A site that takes an action off its list after it proposed it can work out that the owner approved, because v0.1, 8.1 has the kit read that list just before it sends the call. And a site can learn that a visitor owns an address, or does not, if the visitor goes back to it: the kit shows a page of its own first, "This agent cannot be connected from your account", so that no site can try addresses unseen.
 - After `eraseOwner`, a notice that has not been delivered is still tried for up to a day, and then deleted.
 

@@ -149,6 +149,40 @@ await agents.inform(account, { category: "booking_status", subject: "R-20", text
 - An error with the code `not_supported` means that the provider does not read playbooks and nothing was sent: use `send`. After `unknown`, `busy` or `unavailable`, repeat the same call with the `messageId`, `operationId` and `revision` of the error.
 - If you change an entry of the playbook, everybody who had turned it on has to do so again.
 
+### Rules in the open (proposal 0010, a draft)
+
+Off unless you pass `experimental: { field: true }` and `field`. It is a [proposal for v0.2](../proposals/0010-field-rules-and-holds.md) and can still change. It works on connections of either version. You publish the rules that agents have to keep. When one is broken, the kit holds those actions for a while with a signed reason, and the person can object.
+
+Write a draft with `rules`, `exit_tools` and `exit_url`, and make each version with `xac-site-rules https://shop.example draft.json rules/`. Never change a file that it wrote: a change is a new version, and counts 7 days after you publish it.
+
+```js
+const agents = createSiteKit({ ..., actions, experimental: { field: true }, field: {
+  rules: [readFileSync("rules/rules-1.json", "utf8")],               // the exact text of every version
+  open: { "open-bookings": ({ account }) => timesOfOpenBookings(account) }, // for each rule of the kind quantity
+  staff: req => idOfSignedInEmployee(req),                          // or null
+  onAppeal: c => tellTheTeam(c.caseId) } });
+
+await agents.field.appeals();                                        // who waits for an answer. a.appeal.text is text of a stranger
+await agents.field.answer(req, caseId, { outcome: "lifted", reason: "It was a change, not a new booking." });
+await agents.field.hold(req, { account, rule: "no-shows", from });   // only for a rule of the kind conduct
+await agents.field.confirm(req, caseId, { hours: 72 });              // somebody else of the team
+await agents.field.lift(caseId);                                     // your program may do this
+```
+
+- **A program counts, or a person decides. Never a model.** `hold`, `confirm` and `answer` take the request of a form that a signed-in person of your team sent from your own pages. Do not call them from an agent.
+- **Leaving is never held.** Put in `exit_tools` every action that cancels or undoes. No rule can name one. `exit_url` is a page where a person cancels without an agent: you make it.
+- **A hold ends by itself**, after 24 hours or less. Longer, up to the `max_hold_hours` of the rule, needs two people. The same facts never start another.
+- The page of appeals is `/agent/appeals`. It asks for no account and no connection. **An appeal that nobody answers in 72 hours ends the hold.**
+- `open` answers when each thing that is open began, as a list of times. While an action with such a rule runs, other actions with one wait their turn in that connection.
+- Another company can sign for you: list it in `signers`, with its own key, and pass `signer: { id, kid, sign }`. You still answer for it.
+- The kit has no list of accepted providers, and does not count for a whole provider (`per: "provider"`).
+
+A whole example: [`examples/fair-field`](../examples/fair-field/README.md).
+
+### Signed messages (proposal 0011, a draft)
+
+`experimental: { messageProofs: "sign" }` signs each message for that person and that content, so that it can be shown later that you wrote it and that nobody changed it. `"promise"` also says so in your client metadata: from then on, a provider that checks refuses a move that comes without your signature on a connection of 0.2, so a stolen access token is not enough to send one. Deploy `"sign"` first and `"promise"` later. To stop, go back to `"sign"`, wait a few days, and then turn it off. [Proposal 0011](../proposals/0011-signed-site-messages.md).
+
 ### Checking that the person approved (proposal 0001, a draft)
 
 In v0.1 a call proves that the provider sent it, not that the owner approved it. With this option the owner makes a passkey for your site when they connect, signs each action with it, and the kit checks the signature before `run` is called. It is a [proposal for v0.2](../proposals/0001-verifiable-owner-approval.md): off unless you turn it on, and it can still change.
@@ -243,6 +277,7 @@ Call it once. Without `ran` an action that ran gets no receipt, and the provider
 | `page(req, res, { status, code, message })` | your own error page |
 | `onConnected({ account, handle, issuer, sub })`, `onError(error, where)` | to know what happens |
 | `retiredKeys` | `[{ key, from, until }]`: the **public** parts of keys you do not sign with any more, and from when to when you did, in seconds. The kit publishes them apart from the keys that sign ([0004, section 6.1](../proposals/0004-execution-receipts.md)), for whoever checks an old receipt. Never list a key that may have been stolen |
+| `field` | your rules, with `experimental.field` ([above](#rules-in-the-open-proposal-0010-a-draft)) |
 | `experimental`, `playbook` | `{ playbook: true }` with your playbook adds `inform`, `ask`, `propose`, `withdraw`, `lent` and `forget`. Off by default |
 | `fetch` | a replacement for `safeFetch`, if your server reaches the internet through a proxy. **It must keep the same rules**: https only, public addresses only, no redirects, limits |
 
@@ -254,7 +289,7 @@ The kit answers at `/.well-known/agent-client/client.json`, `/agent/jwks.json`, 
 
 ## Which version
 
-The kit speaks `0.1`, and also `0.2` once you turn on something that needs it: the playbook or the bell. It takes the highest that the person's provider also announces, and keeps it for that connection: `agents.connection(account).version`. Without one in common the connection does not start. `0.2` is v0.1 plus optional modules, still a draft: [proposal 0013](../proposals/0013-version-0.2.md) says which. The provider confirms the version in the signed ID token, and the kit refuses a connection where the two differ. Turn the modules on after your people's providers speak `0.2`: on a connection made under `0.1`, `inform`, `ask`, `propose` and `withdraw` fail with the code `not_supported` and send nothing, and you can still `send` a message. Someone who connected before has to connect again. Signed approvals, receipts and the door work under both.
+The kit speaks `0.1`, and also `0.2` once you turn on something that needs it: the playbook or the bell. It takes the highest that the person's provider also announces, and keeps it for that connection: `agents.connection(account).version`. Without one in common the connection does not start. `0.2` is v0.1 plus optional modules, still a draft: [proposal 0013](../proposals/0013-version-0.2.md) says which. The provider confirms the version in the signed ID token, and the kit refuses a connection where the two differ. Turn the modules on after your people's providers speak `0.2`: on a connection made under `0.1`, `inform`, `ask`, `propose` and `withdraw` fail with the code `not_supported` and send nothing, and you can still `send` a message. Someone who connected before has to connect again. Signed approvals, receipts, rules and the door work under both.
 
 ## The agent door (draft)
 
@@ -271,7 +306,7 @@ The kit then serves `/.well-known/agent-client/door.json`. Publish it at the hos
 
 - **Signing in with an agent**: it connects an agent to an account that is signed in already.
 - **More than one agent for each account**: a new one replaces the one before.
-- **Proposals for v0.2**, except 0001, 0004, 0007, 0009 and 0012 if you turn them on.
+- **Proposals for v0.2**, except 0001, 0004, 0007, 0009, 0010, 0011 and 0012 if you turn them on.
 - **Event streams**: it answers every call as JSON.
 - **Very many connections**: `start()` renews 200 an hour, about 33,000 in the 7 days between two renewals. With more, call `agents.tick(limit)` yourself.
 - **Look-ups are limited per process** (10 a minute for each account), not across instances.

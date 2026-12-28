@@ -20,10 +20,11 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 ### New proposals (drafts for v0.2, open for comments)
 
-- [0010](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0010-field-rules-and-holds.md): a site publishes its rules, holds a part of a connection with a signed reason and an end, never what lets a person leave, and can be answered back. Text, schemas and vectors.
-- [0011](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0011-signed-site-messages.md): a site signs the messages it sends, so that what it proposed can be shown later. Required only where both sides list it. Text, schema and vectors.
+- [0010](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0010-field-rules-and-holds.md): a site publishes its rules, holds a part of a connection with a signed reason and an end, never what lets a person leave, and can be answered back. Both starter kits have it behind `experimental.field`, off by default: rules by version and hash, signed holds that end by themselves, actions that no rule stops, a page of appeals that needs no connection, and answers given only by a signed-in person. The provider kit stops offering an action only for a notice that follows the published rules, and tells the site nothing. With a demo, `examples/fair-field`. Building it changed the text: all the facts of a new hold are new, a case keeps its start, a notice that breaks the rules blocks nothing, and an appeal has a code.
+- [0011](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0011-signed-site-messages.md): a site signs the messages it sends, so that what it proposed can be shown later. Required for a move only where both sides list it, on 0.2. Both starter kits have it behind `experimental.messageProofs`, off by default.
 - [0012](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0012-door-without-button.md): a public file by which a person's agent finds the page with the button. The website kit publishes it at `/.well-known/agent-client/door.json`, off by default.
 - 0004, section 6.1: a key that no longer signs is never left among those that do. A site can publish it apart (`agent_retired_keys_url`), for whoever checks an old receipt. The website kit has the option `retiredKeys`, and `xac-claim` reads it.
+- The checker reads a published rules file, asks whether its page of appeals answers without a connection, and with `--profile-version 0.2` sends four wrong message proofs to a provider that lists them.
 - 0005 and 0010 say who signs and who answers, and keep types of their own for what somebody signs for another.
 
 ### Found by three reviews, and corrected in both kits

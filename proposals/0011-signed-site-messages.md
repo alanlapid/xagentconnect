@@ -1,6 +1,6 @@
 # Proposal 0011: signed site messages
 
-**Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1. Text only: nothing implements it yet, and no example here comes from running code.
+**Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1. Both starter kits implement it behind an option that is off by default.
 
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 11 January 2027. Comments: [issue 14](https://github.com/alanlapid/xagentconnect/issues/14).
 
@@ -72,7 +72,7 @@ Nothing else of the message is covered. In particular, other members of `metadat
 
 ## 5. What the provider does
 
-**First, whether it has the message already.** If a message with that `messageId` came before on this grant and its `parts` and `agent_move` are the same values, it is a repeat (v0.1, 7.1): the provider returns the same Task, and does not look at the age of the proof. So an answer that was lost can be asked for again after an hour. A repeat MAY bring a new proof. If the first message had none, or the site signed again, the provider checks the new one as below and MAY keep it; if it does not hold, that changes nothing in the message it has.
+**First, whether it has the message already.** If a message with that `messageId` came before on this grant and its `parts` and `agent_move` are the same values, it is a repeat (v0.1, 7.1): the provider returns the same Task, and does not look at the age of the proof. So an answer that was lost can be asked for again after an hour. A repeat MAY bring a new proof. The provider MAY check the new one as below and keep it beside the message, and need not: the starter kit keeps the first. If it does not hold, that changes nothing in the message it has.
 
 **Then the proof.** It checks, in this order: `typ`, `alg` and no `crit`; `iss`, `aud` and `sub` against the connection of the access token; `message_id`; `content_sha256` against the message it received; an `iat` at most 5 minutes old and at most 30 seconds ahead; and the signature, with the keys of the site under the rules of v0.1, 5.
 
@@ -93,7 +93,7 @@ Nothing else of the message is covered. In particular, other members of `metadat
 | The site sent nothing else | **No** |
 | The owner received, saw or accepted it | **No** |
 
-**After the site changed its key.** A retired key MUST NOT stay among the keys that sign, where every provider would still accept it. The site publishes its public half apart, under `agent_retired_keys_url` ([proposal 0004](0004-execution-receipts.md), section 6.1), for 30 days at least, so that a case can still be checked. Only a reader of old messages uses it. A key that was stolen MUST be withdrawn at once and MUST NOT be listed there: a proof with it proves nothing from then on.
+**After the site changed its key.** A retired key MUST NOT stay among the keys that sign, where every provider would still accept it. The site publishes its public half apart, under `agent_retired_keys_url` ([proposal 0004](0004-execution-receipts.md), section 6.1), for 30 days at least, so that a case can still be checked. Only a reader of old messages uses it. The provider does not ask for the site's keys because the owner opens a message: that would tell the site when it is read. Whether a key is still good is looked at when the proof is used in a case. A key that was stolen MUST be withdrawn at once and MUST NOT be listed there: a proof with it proves nothing from then on.
 
 **Who signs, and who answers.** `iss` is who answers for the message: the site. The `kid` says which of its keys signed. A company that writes for the site and signs with a key of the site signs as the site, and the proof does not show that there was another. If a later version lets somebody sign under a name of their own, that proof will have another `typ`, so that nobody takes it for this one.
 
@@ -117,7 +117,7 @@ Nothing in v0.1 changes. If accepted, v0.2 would add the member of the provider 
 
 ## 9. Conformance cases
 
-None of them runs anywhere yet. The [schema](../drafts/v0.2/schemas/message-proof.schema.json) of the proof and [vectors](../drafts/v0.2/vectors/README.md) for cases 1, 3 to 6, 10 and 11 are checked in `npm test`.
+Both kits are run against each other in `site-kit/test/message-proof.test.mjs`. The [schema](../drafts/v0.2/schemas/message-proof.schema.json) of the proof and [vectors](../drafts/v0.2/vectors/README.md) for cases 1, 3 to 6, 10 and 11 are checked in `npm test`.
 
 | # | Case | Expected |
 |---|---|---|
@@ -134,7 +134,7 @@ None of them runs anywhere yet. The [schema](../drafts/v0.2/schemas/message-proo
 | 11 | A duplicate key, a lone surrogate, an integer of 2^53 | `-32602` |
 | 12 | The site's keys out of reach | `503` with `Retry-After`; nothing stored |
 | 13 | A move with a good proof on a connection of 0.1 | an ordinary message, with the ordinary answer: the proof does not turn anything on |
-| 14 | The key was withdrawn as stolen after the message | the message stays; its proof is shown as not usable |
+| 14 | The key was withdrawn as stolen after the message | the message stays; when the proof is used in a case, it is found not usable |
 | 15 | A move without a proof, on 0.2; the provider lists `message-1` and the site does not | accepted, and kept as without proof |
 | 16 | An ordinary message with a wrong proof, on 0.1 | accepted, and kept as without proof |
 | 17 | A new message signed by a key that is only in the site's list of retired keys | `-32602` |

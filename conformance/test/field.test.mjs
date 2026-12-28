@@ -5,6 +5,14 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import { createMemoryStore, createSiteKit, rulesFile } from "../../site-kit/src/index.mjs";
 import { newKey } from "../../site-kit/src/jose.mjs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { readRules } from "../../provider-kit/src/field-rules.mjs";
+import { readDecision, readNotice } from "../../provider-kit/src/hold-notice.mjs";
+import { decodeJwt, signingKeys } from "../../provider-kit/src/jose.mjs";
 import { checkSite } from "../xac-check.mjs";
 
 const origin = "https://shop.test", RULE = { id: "pace", kind: "rate", tools: ["book"], limit: 10, per: "connection", window_seconds: 3600, text: "At most ten an hour.", then: "hold", max_hold_hours: 24 };
@@ -35,4 +43,26 @@ test("each fault of a rules file has its name", async () => {
   assert.match(bad(await check([one, two], (p, t) => p.endsWith("rules-1.json") ? { text: `${t} ` } : undefined))[0], /still served, with the bytes of its hash/);
   assert.match(bad(await check([one], p => p === "/agent/appeals" ? { status: 401 } : undefined))[0], /FAIL appeal_url answers without a connection/);
   assert.match(bad(await check([one], p => p === FILE ? { text: JSON.stringify({ x: "y".repeat(40_000) }) } : undefined))[0], /no larger than 32 KB/);
+});
+
+test("the code of the provider kit gives what the vectors of 0010 say", () => {
+  const v = JSON.parse(readFileSync(new URL("../../drafts/v0.2/vectors/hold-cases.json", import.meta.url), "utf8")), { iss: clientId, aud: issuer, sub } = v.connection, keys = signingKeys(v.site_keys), { doc } = readRules(v.rules_file, clientId);
+  assert.ok(doc && v.cases.length >= 30 && v.decisions.cases.length >= 7);
+  for (const b of v.bad_rules_files) assert.ok(readRules(b.file, clientId).problem, b.name);
+  for (const c of v.cases) {
+    let named; try { named = decodeJwt(c.notice).claims.rule?.s256; } catch { /* not a JWS at all */ }
+    assert.equal(readNotice(c.notice, { clientId, issuer, sub, keys, rules: named === v.rules_s256 ? { doc } : undefined, now: c.now * 1000 }).state, c.expected, `${c.id}: ${c.name}`);
+  }
+  const notice = decodeJwt(v.cases.find(c => c.expected === "shown").notice).claims; assert.equal(notice.case_id, v.decisions.of_case);
+  for (const d of v.decisions.cases) assert.equal(!!readDecision(d.decision, { clientId, issuer, notice, keys, arbiter: doc.arbiter, now: (notice.until - 1) * 1000 }), d.expected.holds, d.name);
+});
+
+test("the program that writes the next version of the rules never changes one that is there", () => {
+  const folder = mkdtempSync(join(tmpdir(), "xac-rules-")), bin = fileURLToPath(new URL("../../site-kit/bin/rules.mjs", import.meta.url)), read = n => readFileSync(join(folder, `rules-${n}.json`), "utf8");
+  try {
+    const from = join(folder, "draft.json"), run = () => execFileSync(process.execPath, [bin, origin, from, folder], { encoding: "utf8", stdio: "pipe" }); writeFileSync(from, JSON.stringify(draft));
+    run(); const first = read(1); run(); assert.equal(read(1), first);
+    const second = JSON.parse(read(2)); assert.equal(second.earlier[0].rules_version, 1); assert.ok(Date.parse(second.valid_from) > Date.now() + 7 * 86400_000);
+    writeFileSync(from, JSON.stringify({ ...draft, exit_tools: ["book"] })); assert.throws(run); assert.throws(() => read(3), { code: "ENOENT" });
+  } finally { rmSync(folder, { recursive: true }); }
 });

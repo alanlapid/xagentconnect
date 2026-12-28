@@ -9,7 +9,7 @@ Cases as plain inputs and expected results, so that another implementation can r
 | `hold-cases.json` | [0010](../../../proposals/0010-field-rules-and-holds.md) | a provider that reads rules, notices and decisions |
 | `door-cases.json` | [0012](../../../proposals/0012-door-without-button.md) | whoever looks for a door |
 
-`conformance/test/draft-vectors.test.mjs` runs the last three with small readers written from the text. **No starter kit implements 0010 or 0011 yet**, and none looks for a door.
+`conformance/test/draft-vectors.test.mjs` runs the last three with small readers written from the text. The code of the provider kit runs the first two of those as well, in `conformance/test/field.test.mjs` and `site-kit/test/message-proof.test.mjs`. No starter kit looks for a door.
 
 ## Message proofs (0011)
 
@@ -17,7 +17,7 @@ Cases as plain inputs and expected results, so that another implementation can r
 
 ## Rules, holds and decisions (0010)
 
-`rules_file` is the exact text of the file, and `rules_s256` its hash. Every file of `bad_rules_files` is refused as a whole. In `cases`, `now` is in seconds, and `expected` is `shown`, `against_the_rules` (the owner is told that the hold does not follow the field's own rules) or `no_valid_reason`. In `decisions`, `holds` says whether the decision counts for the case `of_case`.
+`rules_file` is the exact text of the file, and `rules_s256` its hash. Every file of `bad_rules_files` is refused as a whole. In `cases`, `now` is in seconds, and `expected` is `shown`, `against_the_rules` (the owner is told that the hold does not follow the field's own rules, and can still approve the action) or `no_valid_reason`. In `decisions`, `holds` says whether the decision counts for the case `of_case`.
 
 ## Doors (0012)
 
