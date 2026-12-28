@@ -6734,11 +6734,11 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 ## Website kit 0.1.0-preview.4
 
-- **Your own Disconnect button calls `onEnded` too**, and so does `agents.disconnect(account)`, with `by: "site"`. The provider sends no notice of an end that began at your site, so before this your code was not told. If your function fails or answers `false`, the person is disconnected all the same, and the kit calls it again for about two days. Only with `experimental.revocationNotices`, as before.
+- **Your own Disconnect button calls `onEnded` too**, and so does `agents.disconnect(account)`, with `by: "site"`. The provider sends no notice of an end that began at your site, so before this your code was not told. If your function fails or answers `false`, the person is disconnected all the same, and the kit calls it again for about two days. Only with `experimental.revocationNotices`, as before. If your code already cleans up around `agents.disconnect()`, remove the duplicate.
 
 ## Checker 0.14.1: a deleted address that nobody looked at
 
-- Without `--retired-handle` the report of a provider now says that deleted addresses were not checked: the check of [0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 6, is `SKIP`, and "NOT CHECKED" names it. Before, the report did not mention them. The verdict is decided as before. In the repository and the kit download now, and in the provider kit on npm from the release after 0.1.0-preview.11.
+- Without `--retired-handle` the report of a provider now says that deleted addresses were not checked: the check of [0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 6, is `SKIP`, and "NOT CHECKED" names it. Before, the report did not mention them. The verdict is decided as before. In the repository and the kit download now, and in the provider kit on npm from 0.1.0-preview.12.
 
 ## Guides: five gaps that a builder found
 

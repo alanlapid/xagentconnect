@@ -86,7 +86,9 @@ too</strong>, and so does <code translate="no">agents.disconnect(account)</code>
 began at your site, so before this your code was not told. If your
 function fails or answers <code translate="no">false</code>, the person is disconnected
 all the same, and the kit calls it again for about two days. Only with
-<code translate="no">experimental.revocationNotices</code>, as before.</li>
+<code translate="no">experimental.revocationNotices</code>, as before. If your code
+already cleans up around <code translate="no">agents.disconnect()</code>, remove the
+duplicate.</li>
 </ul>
 <h2 id="checker-0141-a-deleted-address-that-nobody-looked-at">Checker
 0.14.1: a deleted address that nobody looked at</h2>
@@ -97,7 +99,7 @@ href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-versio
 section 6, is <code translate="no">SKIP</code>, and "NOT CHECKED" names it. Before, the
 report did not mention them. The verdict is decided as before. In the
 repository and the kit download now, and in the provider kit on npm from
-the release after 0.1.0-preview.11.</li>
+0.1.0-preview.12.</li>
 </ul>
 <h2 id="guides-five-gaps-that-a-builder-found">Guides: five gaps that a
 builder found</h2>
