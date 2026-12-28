@@ -34,7 +34,7 @@ Start with the skill file. It asks which of the two the user wants and says how 
 
 - [Security](https://xagentconnect.com/developers/security.md): How xAgentConnect stops lookalike handles, injected orders and changed tools: each attack beside the normal flow, and the defence v0.1 requires.
 - [Conformance](https://xagentconnect.com/developers/conformance.md): Check your xAgentConnect implementation: a program for part of the rules, its options, and the full checklists for providers and websites.
-- [Kit and checker](https://xagentconnect.com/developers/kit.md): One download to run xAgentConnect on your machine: the checker, a local provider and shop, JSON Schemas, examples and both starter kits. Node 20 or later.
+- [Kit and checker](https://xagentconnect.com/developers/kit.md): One download to run xAgentConnect on your machine: the checker, a local provider and shop, JSON Schemas and examples. Node 20, no dependencies.
 
 ## More
 
@@ -46,7 +46,7 @@ Start with the skill file. It asks which of the two the user wants and says how 
 
 - [Facts and conversation guide](https://xagentconnect.com/ask.txt): what it is, what exists today, what is planned, what it does not do, and the prompts visitors copy for site owners, agent builders and the curious
 
-Status in short: v0.1 is open for review. First implementation: twoyoo, in beta, whose provider side passed the partial conformance checker with a real connection, most recently on 28 December 2026. Independent implementations are still to come; the button, a provider starter kit and a website starter kit (previews, not yet for production use), a passkey demo on this site, a local demo of both sides and a partial checker exist. Link twoyoo is in beta and separate.
+Status in short: v0.1 is open for review. First implementation: twoyoo, in beta, whose provider side passes the partial conformance checker with a real connection. Independent implementations are still to come; the button, a provider starter kit and a website starter kit (previews, not yet for production use), a passkey demo on this site, a local demo of both sides and a partial checker exist. Link twoyoo is in beta and separate.
 
 ## Setup server (MCP)
 
@@ -58,14 +58,13 @@ An assistant that speaks MCP can connect to https://xagentconnect.com/api/mcp (S
 - [Link twoyoo example, package.json](https://xagentconnect.com/examples/connect-agent/package.json)
 - [Link twoyoo example, env.example](https://xagentconnect.com/examples/connect-agent/env.example)
 - [Schemas and example payloads](https://xagentconnect.com/schemas/index.json): one JSON Schema and example per wire format
-- [Website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit): the website side for a Node server, in the repository and in the kit download (preview, not yet for production use)
+- [Website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit): the website side for a Node server, in the repository (preview, not yet for production use)
 - [Sites that start something](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md): proposal 0007, optional, a draft for v0.2; in both starter kits and in twoyoo (beta), on 0.2 connections only
 - [Hear at once](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md): proposal 0009, optional, a draft for v0.2; the provider rings the site when a reply is ready; in both starter kits
 - [An agent finds your site](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0012-door-without-button.md): proposal 0012, optional, a draft for v0.2; a small public file that leads a person's agent to your page with the button; in the website starter kit
-- [Candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md): v0.1, unchanged, plus the optional modules in one text. Open for comments, not a version: build on v0.1, and adopt a module only if you want to try it
 - [What version 0.2 is](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md): proposal 0013, a draft; v0.1 plus optional modules, and which of them need a connection made under 0.2
 - [Try it](https://demo.xagentconnect.com/restaurant): a pretend restaurant that sends news, asks one thing and offers other tables, to a twoyoo agent (beta, testers admitted one by one)
-- [Kit](https://xagentconnect.com/xagentconnect-kit.tar.gz): provider and website starter kits (previews, not yet for production use), checker, local provider and shop, tests
+- [Kit](https://xagentconnect.com/xagentconnect-kit.tar.gz): provider starter kit (preview, not yet for production use), checker, local provider and shop, tests
 
 ## Steps only a person can do
 
@@ -144,14 +143,12 @@ Website side: https://xagentconnect.com/developers/website.md
 The standard Connect Agent button, its script and what it posts to your server: https://xagentconnect.com/developers/button.md
 Provider side: https://xagentconnect.com/developers/provider.md
 
-Build on v0.1. The candidate draft of 0.2 (v0.1 plus optional modules) is open for comments and not a version, so use a module of it only if the user asks for one: https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md
-
-Checker, local demo, both starter kits and tests in one download. The checker and the demo need Node 20 or later and have no dependencies; the kit's own tests need Node 22:
+Checker, local demo and tests in one download (Node 20 or later, no dependencies):
 
 ```sh
 curl -fsSO https://xagentconnect.com/xagentconnect-kit.tar.gz
 tar xzf xagentconnect-kit.tar.gz && cd xagentconnect-kit
-npm ci --prefix provider-kit && npm test   # optional: the kit works on this machine
+npm test          # the kit works on this machine
 npm run demo      # provider and shop side by side; a person completes it in a browser
 ```
 
@@ -164,8 +161,6 @@ npm run demo -- --site https://your-site.example=http://localhost:3000 --save co
 node conformance/xac-check.mjs site https://your-site.example/.well-known/agent-client/client.json \
   --map https://your-site.example=http://localhost:3000 --connection conn.json --call your_tool --args '{}'
 ```
-
-For a website on a Node server, start from `site-kit/` in the kit, a preview to build and test on, not yet for production use. Its README is the guide.
 
 For a provider, start from `provider-kit/` in the kit, or from npm with `npm install xagentconnect-provider-kit@preview`: it is a preview to build and test on, not yet for production use. Its README is the guide, step by step, and `npm run dev` shows it working. The check for any provider is one command, and a person follows the link it prints: `node conformance/xac-check.mjs --provider your-provider.example --handle name@your-provider.example --map https://your-provider.example=http://localhost:4000 --connect`. Done when it says `PASS`.
 
@@ -240,7 +235,7 @@ Claude Code, Cursor, Codex, ChatGPT, Claude, twoyoo or any other: you choose.
 | Let your AI do the integration            | [Build with your AI](https://xagentconnect.com/developers/quickstart.md)   | Your agent reports the check it ran                                                                             |
 | Put the Connect Agent button on your site | [Connect Agent button](https://xagentconnect.com/developers/button.md)     | A press posts the visitor’s address, at any provider, to your server                                            |
 | Build the site side behind it             | [Site guide](https://xagentconnect.com/developers/website.md)              | A real connection to the local provider, 0 failed with `--connection`, and the list of unchecked items reviewed |
-| Build the provider side                   | [Provider guide](https://xagentconnect.com/developers/provider.md)         | `PASS` from the checker with `--connect`, and the list of unchecked items reviewed                              |
+| Build the provider side                   | [Provider guide](https://xagentconnect.com/developers/provider.md)         | A real connection from the local shop, 0 failed with `--connection`, and the list of unchecked items reviewed   |
 | Connect twoyoo agents today               | [Link twoyoo](https://xagentconnect.com/developers/connect-with-twoyoo.md) | Your page reads “Connected as @you”                                                                             |
 | See it as a person                        | [Guide for people](https://xagentconnect.com/developers/people.md)         | The demo says your agent is connected                                                                           |
 
@@ -282,8 +277,6 @@ Claude Code, Cursor, Codex, ChatGPT, Claude, twoyoo or any other: you choose.
 ## What is ready
 
 **Specification.** [v0.1](https://xagentconnect.com/developers/specification.md), open for review, with [schemas and an example](https://xagentconnect.com/developers/schemas.md) for every message.
-
-**The next version.** The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md): v0.1, unchanged, plus optional modules. Open for comments, not a version. Build on v0.1.
 
 **Something to run.** A [kit](https://xagentconnect.com/developers/kit.md) with a local provider, a shop and a checker. Node 20, no dependencies, no account.
 
@@ -538,11 +531,11 @@ The specification favours no provider. A person brings the agent they want, and 
 
 ## Three ways to be reachable
 
-| The agent                        | How it connects                                                                                                                                              | Today                                                                                                                                                                                                    |
-|----------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| At any provider that speaks v0.1 | The person types their handle. The site finds the provider from it                                                                                           | First implementation: twoyoo, in beta. A local one is in the [kit](https://xagentconnect.com/developers/kit.md)                                                                                          |
-| One you host                     | Build the [provider side](https://xagentconnect.com/developers/provider.md). “Inbox only” is a complete first level                                          | Start from the [provider starter kit](https://xagentconnect.com/developers/provider-kit.md), in preview. It also runs as a [program for one person](https://xagentconnect.com/developers/self-hosted.md) |
-| At twoyoo                        | Through the Connect Agent button, as at any provider, or with its own [Link twoyoo](https://xagentconnect.com/developers/connect-with-twoyoo.md) integration | Working, in closed beta                                                                                                                                                                                  |
+| The agent                        | How it connects                                                                                                     | Today                                                                                                           |
+|----------------------------------|---------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
+| At any provider that speaks v0.1 | The person types their handle. The site finds the provider from it                                                  | First implementation: twoyoo, in beta. A local one is in the [kit](https://xagentconnect.com/developers/kit.md) |
+| One you host                     | Build the [provider side](https://xagentconnect.com/developers/provider.md). “Inbox only” is a complete first level | Specification, schemas, demo and checker are ready to use                                                       |
+| At twoyoo                        | The [Link twoyoo](https://xagentconnect.com/developers/connect-with-twoyoo.md) integration, on your site            | Working, in closed beta                                                                                         |
 
 ## twoyoo: one handle over all of them
 
@@ -556,7 +549,7 @@ twoyoo gives a person one @ designed to bring their channels and assistants unde
 
 **On your site.** Its own integration, Link twoyoo: a button that names twoyoo, identity, messages and approved actions, with an SDK for Node.
 
-**Where it stands.** Closed beta; testers are admitted one by one. First implementation of the specification: its provider side passed the partial checker with a real connection, most recently on 28 December 2026. It announces versions 0.1 and 0.2, which is a draft. Link twoyoo is a separate integration.
+**Where it stands.** Closed beta; testers are admitted one by one. First implementation of the specification: its provider side passes the partial checker with a real connection. Link twoyoo is a separate integration.
 
 ## What keeps the choice open
 
@@ -936,7 +929,9 @@ node conformance/xac-check.mjs site \
 
 Open your site at `http://localhost:3000` while you test. In its test configuration your site sends requests for `https://provider.test` to `http://127.0.0.1:4101`, and the browser to `http://provider.localhost:4101`. [The steps in full](https://xagentconnect.com/examples/demo/README.md). `--call` runs a real action: use test data.
 
-To see how the pieces fit, read `examples/demo/site.mjs` in the [kit](https://xagentconnect.com/developers/kit.md): a readable walkthrough of the site side, for learning. To build on a Node server you already have, start from the [website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit), in the same download: a preview, not yet for production use.
+You do not start from zero. The [website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit) (preview, not yet for production use) is in this download, for a Node server. `npm run dev --prefix site-kit` starts an example shop built on it at that address, and `--call hold_order --args '{"order_id":"A-101"}'` tries one of its actions. `site-kit/README.md` puts it in your site.
+
+To see how the pieces fit, read `examples/demo/site.mjs` in the [kit](https://xagentconnect.com/developers/kit.md): a readable walkthrough of the site side, for learning.
 
 ## What you build
 
@@ -1001,7 +996,7 @@ Mcp-Name: cancel_order
 
 ## Let your site start something
 
-With [proposal 0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md), an optional extension in draft for v0.2, your site can write first in a form the person answers with one decision. It is not part of v0.1. Today twoyoo, in beta, reads it, and so does the provider starter kit when its option is on. It works on connections made under 0.2.
+With [proposal 0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md), an optional extension in draft for v0.2, your site can write first in a form the person answers with one decision. It is not part of v0.1. Today twoyoo, in beta, reads it, and so does the provider starter kit in the repository.
 
 **Publish a playbook.** What your site may start, in public: news, one question, or 2 or 3 of your own actions. Name it in `agent_playbook_url` in your client metadata.
 
@@ -1104,7 +1099,7 @@ GET https://provider.example/.well-known/webfinger
 
 ## What comes next
 
-The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md), open for comments and not a version, has verifiable approval, signed receipts and standing replies as optional modules. The starter kit has them, off by default. Outcome notifications and sites without a server are still open. The [roadmap](https://xagentconnect.com/roadmap.md) has the order; weigh in on the [open questions](https://xagentconnect.com/developers/specification.md).
+Verifiable approval, outcome notifications and sites without a server, among others. The [roadmap](https://xagentconnect.com/roadmap.md) has the order; weigh in on the [open questions](https://xagentconnect.com/developers/specification.md).
 
 ## Be found (optional)
 
@@ -1864,16 +1859,16 @@ These are JavaScript functions in the provider's process. From `0.1.0-preview.3`
 
 **What is shared is the connection. An approval is never shared.** It covers one call, with its exact arguments, and works once. Two agents that need two calls ask for two approvals.
 
-| Question                                         | Answer                                                                                                                                                                                       |
-|--------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Does each agent need its own handle?             | No. One handle for the person is enough. Give an agent its own when sites should tell them apart                                                                                             |
-| How do I narrow what a sub-agent can do?         | A key of its own: what it may do, handles, sites, actions, amount per hour, last day. From `0.1.0-preview.3`                                                                                 |
-| Can a sub-agent pass its reach on?               | No. Make another key, as narrow as you need. Keys have no children                                                                                                                           |
-| Does the person see which agent asks?            | Yes, on the approval screen: "Prepared by your agent orders"                                                                                                                                 |
-| Does the site see it?                            | No. A site knows one agent, the person's                                                                                                                                                     |
-| Can an agent start an action by itself?          | Not in v0.1: it starts with words that the person typed, and one instruction gives one action. The draft of 0.2 lets an agent ask (proposal 0005), and the person still approves each action |
-| Can my permission system say yes for the person? | No. It can only say no                                                                                                                                                                       |
-| Can a scheduled job act overnight?               | It can prepare what the person already asked for. The yes waits for the person                                                                                                               |
+| Question                                         | Answer                                                                                                       |
+|--------------------------------------------------|--------------------------------------------------------------------------------------------------------------|
+| Does each agent need its own handle?             | No. One handle for the person is enough. Give an agent its own when sites should tell them apart             |
+| How do I narrow what a sub-agent can do?         | A key of its own: what it may do, handles, sites, actions, amount per hour, last day. From `0.1.0-preview.3` |
+| Can a sub-agent pass its reach on?               | No. Make another key, as narrow as you need. Keys have no children                                           |
+| Does the person see which agent asks?            | Yes, on the approval screen: "Prepared by your agent orders"                                                 |
+| Does the site see it?                            | No. A site knows one agent, the person's                                                                     |
+| Can an agent start an action by itself?          | No. It starts with words that the person typed, and one instruction gives one action                         |
+| Can my permission system say yes for the person? | No. It can only say no                                                                                       |
+| Can a scheduled job act overnight?               | It can prepare what the person already asked for. The yes waits for the person                               |
 
 ## Reach a person's agent
 
@@ -1911,18 +1906,17 @@ Your agents can also be the ones who write. An A2A agent that takes messages fro
 
 ## What is ready, and what comes next
 
-|                                          |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-|------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Published, open for review**           | Protocol v0.1, schemas and conformance checker                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| **Preview**                              | Provider kit, with messages and actions. Program for [one person on their own domain](https://xagentconnect.com/developers/self-hosted.md), messages only unless you turn more on                                                                                                                                                                                                                                                                                                                  |
-| **Preview, from `0.1.0-preview.3`**      | Local API with a key for each agent. In the program for one person: several agents, actions and that API, all off by default                                                                                                                                                                                                                                                                                                                                                                       |
-| **Yours to build**                       | The isolated model calls, sending events to your orchestrator, account recovery, monitoring                                                                                                                                                                                                                                                                                                                                                                                                        |
-| **Experimental, from `0.1.0-preview.4`** | **Standing permissions** (proposal 0002, a draft for v0.2), in the kit and off by default. They work only on a connection made under 0.2, which both sides must have turned on. The person signs, with a passkey, up to three answers they wrote, for one site and at most 7 days. They start each run of up to 8 hours with one tap, and can end it at any time                                                                                                                                   |
-| **Experimental, in `0.1.0-preview.8`**   | Drafts for v0.2, each off by default: [approval that a site can verify](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0001-verifiable-owner-approval.md) (0001), [receipts signed by the site](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0004-execution-receipts.md) (0004), and [an action that one of your agents asks for](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0005-agent-started-proposals.md) and the person approves (0005) |
-| **Open for comments**                    | The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md): v0.1 plus these and other optional modules, in one text. It is not a version                                                                                                                                                                                                                                                                                              |
-| **On the roadmap**                       | [Both directions, then agent to agent](https://xagentconnect.com/roadmap.md)                                                                                                                                                                                                                                                                                                                                                                                                                       |
+|                                          |                                                                                                                                                                                                                                                                                                                                                    |
+|------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Published, open for review**           | Protocol v0.1, schemas and conformance checker                                                                                                                                                                                                                                                                                                     |
+| **Preview**                              | Provider kit, with messages and actions. Program for [one person on their own domain](https://xagentconnect.com/developers/self-hosted.md), messages only unless you turn more on                                                                                                                                                                  |
+| **Preview, from `0.1.0-preview.3`**      | Local API with a key for each agent. In the program for one person: several agents, actions and that API, all off by default                                                                                                                                                                                                                       |
+| **Yours to build**                       | The isolated model calls, sending events to your orchestrator, account recovery, monitoring                                                                                                                                                                                                                                                        |
+| **Experimental, from `0.1.0-preview.3`** | **Standing permissions** (proposal 0002, a draft for v0.2), in the kit and off by default. Both sides must agree on it, because no published version includes it. The person signs, with a passkey, up to three answers they wrote, for one site and at most 7 days. They start each run of up to 8 hours with one tap, and can end it at any time |
+| **Proposed**                             | [Approval that a site can verify](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0001-verifiable-owner-approval.md) (proposal 0001)                                                                                                                                                                                                |
+| **On the roadmap**                       | [Receipts for both sides, then agent to agent](https://xagentconnect.com/roadmap.md)                                                                                                                                                                                                                                                               |
 
-Version 0.1 has no automatic replies or actions. Standing permissions are a draft for v0.2, and their design can still change. They cover replies only, and let your permission system veto each one.
+Version 0.1 has no automatic replies or actions. Standing permissions need a new version of the protocol, and their design can still change. The draft covers replies only, and lets your permission system veto each one.
 
 ## Before real people use it
 
@@ -6146,9 +6140,7 @@ Node 20 or later, no dependencies. Run it only against systems you own or have p
 |--------|--------|----------|---------------------------------------------------------------|
 | 136    | 0      | 0        | 1: key endorsements (8.3), required only after a key rotation |
 
-The checker covers what software can observe from outside and is not a certification or a security audit; twoyoo and the checker are by the same author. Independent implementations are welcome to be next. Two rules were made more precise later that day (specification, 2.2). One is checked on the site's side and the other is read on the owner's screen, so the provider check itself had no new step that day.
-
-**The latest one.** On 28 December 2026 twoyoo.com passed again, with a real connection and checker 0.8.0, for its entry in the [provider directory](https://xagentconnect.com/directory): 155 checks passed, with no failures or warnings. Later versions of the checker test more.
+The checker covers what software can observe from outside and is not a certification or a security audit; twoyoo and the checker are by the same author. Independent implementations are welcome to be next. Two rules were made more precise later that day (specification, 2.2). One is checked on the site's side and the other is read on the owner's screen, so the provider check itself has no new step.
 
 ## Provider
 
@@ -6372,11 +6364,11 @@ Source: https://xagentconnect.com/developers/kit.md
 
 # Tools.
 
-A checker, a local provider and shop, and the wire formats. One download, for Node 20 or later. The checker and the demo have no dependencies. On Windows, use WSL or Git Bash.
+A checker, a local provider and shop, and the wire formats. One download, Node 20 or later, no dependencies. On Windows, use WSL or Git Bash.
 
 [Download the kit](https://xagentconnect.com/xagentconnect-kit.tar.gz) [Schemas and examples](https://xagentconnect.com/schemas/index.json)
 
-The [provider starter kit](https://xagentconnect.com/developers/provider-kit.md) in this download is a **preview, not yet for production use**. It runs the whole protocol, except the optional sign-up of section 6.6, and passes the conformance checker with a real connection, so you can build and test on it today. It is also on npm: `npm install xagentconnect-provider-kit@preview`. The download also has the [website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit), a preview too.
+The [provider starter kit](https://xagentconnect.com/developers/provider-kit.md) in this download is a **preview, not yet for production use**. It runs the whole protocol, except the optional sign-up of section 6.6, and passes the conformance checker with a real connection, so you can build and test on it today. It is also on npm: `npm install xagentconnect-provider-kit@preview`.
 
 ## Run it all
 
@@ -6385,6 +6377,7 @@ The [provider starter kit](https://xagentconnect.com/developers/provider-kit.md)
 ``` sh
 curl -fsSO https://xagentconnect.com/xagentconnect-kit.tar.gz
 tar xzf xagentconnect-kit.tar.gz && cd xagentconnect-kit
+npm test
 npm run demo -- --save conn.json   # open the link it prints, create the owner, connect the shop
 # keep it running; in a second terminal, once connected:
 node conformance/xac-check.mjs site \
@@ -6406,8 +6399,6 @@ PASS  8.5  that rejection is 409 with reason approval_conflict
 
 53 passed, 0 failed, 0 warnings, 0 skipped
 ```
-
-To run the kit’s own tests: `npm ci --prefix provider-kit` once, then `npm test`, with Node 22 or later.
 
 ## The checker
 
@@ -6474,7 +6465,7 @@ It can write and check the code. A person registers the app, sets the secrets an
 
 ### Which agents can connect?
 
-Any agent at a provider that speaks v0.1. twoyoo, in beta, is the first one, and also has an integration of its own. [The choices](https://xagentconnect.com/developers/agents.md).
+Any agent at a provider that speaks v0.1. twoyoo is one option, with its own integration. [The choices](https://xagentconnect.com/developers/agents.md).
 
 ### Can a self-hosted agent take part?
 
@@ -6492,15 +6483,15 @@ No, that is another project. [Related work](https://xagentconnect.com/developers
 
 ### Can a site act without the person?
 
-No. v0.1 requires the owner’s approval for every reply and every action, and a provider that conforms sends nothing without it. In the draft of 0.2 every action still needs it, and the owner may sign a standing permission for a few fixed replies.
+The specification requires the owner’s approval for every reply and every action, and a provider that conforms sends nothing without it.
 
 ### What comes after v0.1?
 
-Version 0.2: v0.1 plus optional modules. The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md) is published for comments and is not a version yet. After 0.2 come both directions, then agent to agent, devices and machines. The [roadmap](https://xagentconnect.com/roadmap.md) has the order.
+Both directions, then agent to agent, devices and machines. The [roadmap](https://xagentconnect.com/roadmap.md) has the order.
 
 ### Can my site verify that the person approved?
 
-In v0.1 it can verify that the provider sent that exact call. The approval is the provider’s word, so keep your own permissions, and confirm anything irreversible yourself. [Section 9](https://xagentconnect.com/developers/specification.md). An optional module in the [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md) lets the owner’s passkey sign the call for your site.
+It can verify that the provider sent that exact call. The approval is the provider’s word, so keep your own permissions, and confirm anything irreversible yourself. [Section 9](https://xagentconnect.com/developers/specification.md).
 
 ### What does a site learn about the person?
 
@@ -6518,7 +6509,7 @@ The specification is CC BY 4.0. Code, schemas and examples are Apache-2.0.
 
 ### Is it stable?
 
-v0.1 is a draft open for comments. Its changes are few and dated, in the text and in the changelog, and it stays as it is once final. A site and a provider use the highest version both speak. 0.2 is a [candidate draft](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md), and it leaves v0.1 as it is. See the [changelog](https://xagentconnect.com/developers/changelog.md).
+v0.1 is a draft open for comments. Its changes are few and dated, in the text and in the changelog, and it stays as it is once final. A site and a provider use the highest version both speak. See the [changelog](https://xagentconnect.com/developers/changelog.md).
 
 ### How do I report a problem or suggest a change?
 
@@ -6561,7 +6552,7 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - [A table of cases](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/COVERAGE.md): for each case of each module, its vectors, the tests that try it, and what nothing tries.
 - Vectors, good and bad, for 0002, 0003, 0007, 0009 and 0013: 394 cases. `conformance/module-vectors.mjs` runs them against a program in any language. The two kits agree with those that they can run, and nothing in them had to change.
 - Schemas for what each module adds to the metadata, the ID token, a Task and a call, and for the statement and the notice of 0002. The schemas of 0007 now have two limits that the text already had: `revision` up to 1,000,000 and `max_length` up to 200.
-- Provider kit 0.1.0-preview.8 is on npm, as `latest` and `preview`. It is the first release there with what 0.1.0-preview.7 brought, which was not published on npm. It also fixes a fault: it refused a message with more than 20,000 characters, counting its `data` parts with indentation, although 7.1 of v0.1 asks for bodies of 64 KB. **A body of up to 65,536 bytes is no longer refused for its size or its number of parts.** Long data is kept and shown on one line, so it takes about the room that it came with. Larger bodies have the limits of before. If a model of yours reads messages (`draft`, `messages.untrustedText`), a text can now have some 64,000 characters.
+- Provider kit 0.1.0-preview.8 fixes a fault: it refused a message with more than 20,000 characters, counting its `data` parts with indentation, although 7.1 of v0.1 asks for bodies of 64 KB. **A body of up to 65,536 bytes is no longer refused for its size or its number of parts.** Long data is kept and shown on one line, so it takes about the room that it came with. Larger bodies have the limits of before. If a model of yours reads messages (`draft`, `messages.untrustedText`), a text can now have some 64,000 characters.
 - Checker 0.10.0 waits when an inbox answers `429`, as 7.1 lets it, and repeats the same message. A limit that stays makes the result `incomplete`, not a `FAIL`. After a revocation it tries every access token of the connection, not only the last one: before, a provider that answered a refresh without `resource` with a token that never worked could hide that the earlier one still did.
 - The programs that run vectors take less for agreement: a program that ends with an error, answers with a list, or never ends does not agree, and a file without cases is exit code 2.
 - Checker 0.10.0, for providers: one message more, with a body of almost 64 KB (7.1), and one refresh without `resource`, where the report says what the provider did and both answers of today pass (6.1). **A provider that passed before and refuses such a body now fails.**
@@ -6572,9 +6563,14 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - Proposal 0007, section 10: a wrong reference, 0013 section 6, is now section 7. No rule changes.
 - Checker 0.9.0: it reads the form of the draft members in the metadata of both sides, and sends one event signed by nobody known to the address of a site that takes events, which has to refuse it. A connection of 0.1 whose ID token names another version fails.
 
+## The website kit as a package
+
+- Website kit 0.1.0-preview.1: `node site-kit/pack.mjs` makes one file that installs by itself, with its two programs, the example shop and the guide. A test installs it in an empty folder, follows the guide and completes a connection with the provider kit. Still a preview, not yet for production use.
+- `xac-site-rules` makes the folder if it is not there, and the guide shows a first draft of rules.
+
 ## A complete operator (optional, draft)
 
-- Provider kit 0.1.0-preview.7 (on npm from 0.1.0-preview.8) and checker 0.8.0. They have what this section says, and proposals 0010 and 0011 with what the reviews below found.
+- Provider kit 0.1.0-preview.7 and checker 0.8.0. They have what this section says, and proposals 0010 and 0011 with what the reviews below found.
 - **An address is given out once** (proposal 0013, section 6): a rule for every provider that announces 0.2. The provider kit applies it by itself from then on. Use `provider.addresses.reserve([...])` for the addresses that you deleted before, and `claim` or `free` in your sign-up. **If you gave a deleted address to somebody else, the kit serves it for whoever has it when you turn 0.2 on**, and for nobody after.
 - Proposal 0005 in the provider kit, option `starts`: an agent of the owner asks for an action of a catalogue that you write, with closed values, and gets a link and a state. The link approves nothing. `unknown` is never told as a "no", and the same is not asked for twice after it. Helpers have less than their agent, one level, and end with it. The proposal has a new state, `not_run`.
 - Provider kit: the end of an operator (`provider.closing`), with 30 days of notice, no new connections meanwhile, and a notice to each site. `provider.exportOwner(ownerId)`, and a page to download it with the passkey. `recordDays` keeps approved actions and their receipts for longer than 30 days, and `provider.actions.receipts(ownerId)` lists what each site signed.
@@ -6697,7 +6693,7 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - Drafts for v0.2, open for comments, optional and off by default. Nothing in v0.1 changes.
   - [Proposal 0003](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revocation-acknowledgement.md): the site is told that a connection ended, and answers `received`, `stopped` or `already_executed`.
   - [Proposal 0004](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0004-execution-receipts.md): the site signs what it was asked, what evidence it checked, what it ran and for whom.
-  - [Proposal 0005](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0005-agent-started-proposals.md): an agent the owner allows may start a proposal from closed values; the owner still approves each call. Text only on that day; the provider kit implements it since 0.1.0-preview.7.
+  - [Proposal 0005](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0005-agent-started-proposals.md): an agent the owner allows may start a proposal from closed values; the owner still approves each call. Text only, not implemented.
   - [Proposal 0006](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0006-owner-approved-payments.md): payments, in design. The owner approves each one, and xAgentConnect never holds money or card data. Payments are text only, not implemented, and stay outside v0.1.
   - Provider starter kit: `experimental` turns on proposals 0001, 0003 and 0004, and the check time of 0006 (below). The site's side is in [drafts/v0.2](https://github.com/alanlapid/xagentconnect/tree/main/drafts/v0.2).
 - [Proposal 0006](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0006-owner-approved-payments.md): an optional claim, `authority_checked_at`, by which a provider states how old its check of the grant is. In the starter kit's code in the repository with `experimental.checkTime`, off by default; in the npm package from 0.1.0-preview.5. Nothing in v0.1 changes.
@@ -6742,7 +6738,7 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 - A JSON Schema and an example for every wire format, each at an address that stays.
 - A partial checker for providers and sites. With `--connection` it also checks messages, call tokens and errors, and each run lists what to review by hand.
-- A provider starter kit: the provider side in reusable code, with interfaces for your accounts and your database, secure defaults, tests and a guide. It also runs as a program for one person on their own domain, inbox only unless its owner turns more on, beside an agent of their own. It is a preview, not yet for production use.
+- A provider starter kit: the provider side in reusable code, with interfaces for your accounts and your database, secure defaults, tests and a guide. It also runs as a program for one person on their own domain, inbox only, beside an agent of their own. It is a preview, not yet for production use.
 - Provider starter kit, hardening: bounded work for patterns, event streams and links; limits by network that strangers cannot use up for others; events that wait in the store and are tried again; limits for every part of a tool; an answered call is never sent again; the AI mark stays with a text; development settings only with `development: true`.
 - Checker: only calls the provider signed count as evidence, and a step stops at a wrong `iss` or `state`.
 - The checker makes a real connection by itself (`--provider`, `--connect`), gives a verdict, and writes a JSON report with a schema. A pass needs a real connection. It reaches other hosts only under the fetch rules of 10.1.
@@ -6754,4 +6750,3 @@ The first edition, a draft open for comments. Its changes are dated below and in
 ## Implementations
 
 - 24 December 2026: twoyoo is the first implementation to pass the checker, on its live service and with a real connection ([result](https://xagentconnect.com/developers/conformance#first-result)).
-- 28 December 2026: twoyoo passes again, with checker 0.8.0, and is the first entry of the [provider directory](https://xagentconnect.com/directory). It announces versions 0.1 and 0.2 (a draft).

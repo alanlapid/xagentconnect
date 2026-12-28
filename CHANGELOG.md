@@ -39,6 +39,11 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - Proposal 0007, section 10: a wrong reference, 0013 section 6, is now section 7. No rule changes.
 - Checker 0.9.0: it reads the form of the draft members in the metadata of both sides, and sends one event signed by nobody known to the address of a site that takes events, which has to refuse it. A connection of 0.1 whose ID token names another version fails.
 
+### The website kit as a package
+
+- Website kit 0.1.0-preview.1: `node site-kit/pack.mjs` makes one file that installs by itself, with its two programs, the example shop and the guide. A test installs it in an empty folder, follows the guide and completes a connection with the provider kit. Still a preview, not yet for production use.
+- `xac-site-rules` makes the folder if it is not there, and the guide shows a first draft of rules.
+
 ### A complete operator (optional, draft)
 
 - Provider kit 0.1.0-preview.7 (on npm from 0.1.0-preview.8) and checker 0.8.0. They have what this section says, and proposals 0010 and 0011 with what the reviews below found.
