@@ -4,11 +4,12 @@ import { hkdfSync } from "node:crypto";
 import { random, sha256 } from "./jose.mjs";
 import { isHandle, normalizeHandle } from "./handle.mjs";
 import { safeFetch } from "./safe-fetch.mjs";
-import { PAGE_SCRIPT, readCreated, statementChallenge, verifyAssertion } from "./passkey.mjs";
+import { ACCOUNT_KEYS, PAGE_SCRIPT, readAccountKey, readCreated, statementChallenge, verifyAssertion } from "./passkey.mjs";
 import { createPages, STYLE } from "./pages.mjs";
 import { createSites, refuse } from "./sites.mjs";
 import { createConnections } from "./connections.mjs";
 import { createOAuth } from "./oauth.mjs";
+import { signUpProblems } from "./sign-up.mjs";
 import { createSubjects } from "./subjects.mjs";
 import { versionsFor } from "./versions.mjs";
 import { createInbox } from "./inbox.mjs";
@@ -81,6 +82,7 @@ function problems(o) {
   }
   if (o.standing) list.push(...standingProblems(o.standing));
   if (o.starts !== undefined) { list.push(...startsProblems(o.starts)); need(!o.inboxOnly, "starts: an inbox-only provider has no actions to ask for"); }
+  if (o.signUp !== undefined) { list.push(...signUpProblems(o.signUp, issuer && (Array.isArray(o.handleDomains) ? o.handleDomains : [issuer.hostname]))); need(!o.reuseAddresses, "signUp: not together with reuseAddresses, because an address that had a holder is never given to somebody else"); }
   need(o.timestamp === undefined || isFunction(o.timestamp) || (typeof o.timestamp === "string" && /^https?:\/\//.test(o.timestamp) && URL.canParse(o.timestamp)), "timestamp: the URL of a time-stamp authority (RFC 3161), or a function that sends it a request");
   need(o.recordDays === undefined || (Number.isInteger(o.recordDays) && o.recordDays >= 30 && o.recordDays <= 3650), "recordDays: 30 to 3650 days");
   return list;
@@ -103,7 +105,7 @@ export function createProvider(options) {
     list: (...a) => s.list(...a), due: (...a) => s.due(...a), count: (...a) => s.count(...a) };
   const experimental = { ...options.experimental, ...(options.inboxOnly ? { approvalProofs: false, receipts: false, playbook: false, field: false } : {}) };
   const path = "/connections", host = new URL(issuer).hostname;
-  const limits = { perConnection: 20, perDomain: 1200, perOwner: 100, polls: 120, ...options.limits };
+  const limits = { perConnection: 20, perDomain: 1200, perOwner: 100, polls: 120, signUpNames: 10, signUps: 10, ...options.limits };
   const derive = use => Buffer.from(hkdfSync("sha256", options.pairwiseSecret, "", `xagentconnect ${use}`, 32));
   const formKey = derive("forms").toString("base64url");
   const domains = new Set((options.handleDomains ?? [host]).map(d => d.toLowerCase()));
@@ -120,7 +122,7 @@ export function createProvider(options) {
 
   const limit = async (key, max, windowMs = 60_000) => await store.count(key, windowMs) <= max;
   /** By address: each network, and ten times as much for the /48 that somebody with many of them may hold. */
-  const limitVisitor = async (name, ip, max) => { const near = network(ip), wide = near.includes(":") && network(ip, 48); return await limit(`${name}:${near}`, max) && (!wide || await limit(`${name}:${wide}`, max * 10)); };
+  const limitVisitor = async (name, ip, max, windowMs) => { const near = network(ip), wide = near.includes(":") && network(ip, 48); return await limit(`${name}:${near}`, max, windowMs) && (!wide || await limit(`${name}:${wide}`, max * 10, windowMs)); };
   const events = createEvents({ store, now, issuer, path, limit, onEvent, onError }), { emit } = events;
 
   // Only for tests on one machine: some https origins live at a port of this one.
@@ -187,6 +189,17 @@ export function createProvider(options) {
       const { challenge } = await spend(owner, "site passkey", binding, raw);
       try { return { rp_id: rpId, origin: pageOrigin, ...readCreated(raw, { challenge, origin: pageOrigin, rpId }) }; } catch (e) { throw refuse(403, `Nothing was done: ${e.message}.`); }
     },
+    /** The first passkey of an account that does not exist yet (6.6). The person is only known by this browser. */
+    async accountOptions(browser, binding, handle) {
+      const challenge = random(), userHandle = random();
+      await store.create("challenge", sha256(challenge), { content: content({ id: "", session: browser }, "sign up", binding), userHandle }, { expiresAt: now() + 5 * 60_000 });
+      return { challenge, rp: { id: rpId, name }, user: { id: userHandle, name: handle, displayName: handle }, pubKeyCredParams: Object.keys(ACCOUNT_KEYS).map(Number).sort((a, b) => b - a).map(alg => ({ type: "public-key", alg })),
+        authenticatorSelection: { userVerification: "required", residentKey: "required" }, attestation: "none", timeout: 5 * 60_000 };
+    },
+    async account(browser, binding, raw) {
+      const { held, challenge } = await spend({ id: "", session: browser }, "sign up", binding, raw);
+      try { return { ...readAccountKey(raw, { challenge, origin: pageOrigin, rpId }), userHandle: held.userHandle }; } catch (e) { throw refuse(403, `Nothing was done: ${e.message}.`); }
+    },
     /** A site's passkey made for this address of the provider, still usable. */
     siteKeyFits: key => !!key && key.rp_id === rpId && key.origin === pageOrigin,
     /** siteKey: the decision needs the passkey of that site, and no other one of the account will do. Answers what was kept with the challenge. */
@@ -206,8 +219,9 @@ export function createProvider(options) {
   const connections = createConnections({ store, now, agents, emit, ending: { prepare: (...a) => revocations.prepare(...a) }, mark: (...a) => subjects.keep(...a) });
   const sites = createSites({ store, fetch: fetcher, now, limit, onError, issuer, registrableDomain, blocked: options.blocked ?? (() => false) });
   const versions = versionsFor({ ...experimental, standing: !!options.standing, starts: !!options.starts }), subjects = createSubjects({ store, subjectKey: derive("sub"), connections });
-  const addresses = createAddresses({ store, key: derive("addresses"), domains, agents: options.agents, proven: options.domainProven, enforced: versions.includes("0.2") && !options.reuseAddresses, onError });
-  const base = { path, store, issuer, name, now, keys, sites, connections, agents, auth, pages, respond, limit, limitVisitor, limits, inboxUrl, resourceMetadata, inboxOnly, local: map, verify, emit, csrf, onError, draft,
+  const addresses = createAddresses({ store, now, key: derive("addresses"), domains, agents: options.agents, proven: options.domainProven, enforced: (versions.includes("0.2") || !!options.signUp) && !options.reuseAddresses, onError });
+  const signUp = options.signUp && { ...options.signUp, hosts: [host, ...domains], secure: pageOrigin.startsWith("https:") };
+  const base = { path, signUp, addresses, store, issuer, name, now, keys, sites, connections, agents, auth, pages, respond, limit, limitVisitor, limits, inboxUrl, resourceMetadata, inboxOnly, local: map, verify, emit, csrf, onError, draft,
     subjects, versions, fetch: fetcher, experimental, replyDays: 14, keepDays: options.keepDays ?? 30, allowTool: options.allowTool ?? (() => true) };
   // Standing permissions (proposal 0002) exist only when they are asked for. Without them nothing below changes.
   const bell = experimental.bell ? createBell(base) : undefined;
@@ -223,7 +237,7 @@ export function createProvider(options) {
   const oauth = createOAuth(base), inbox = createInbox({ ...base, ...(moves ? { siteMoves: actions.siteMoves, siteAsked: actions.siteAsked, lentOf: asks.lentOf } : {}) }), revocations = createRevocations({ ...base, approvalsOf: actions.approvalsOf });
 
   const metadata = () => ({ issuer, authorization_endpoint: `${issuer}/authorize`, token_endpoint: `${issuer}/token`, revocation_endpoint: `${issuer}/revoke`, jwks_uri: `${issuer}/jwks.json`,
-    response_types_supported: ["code"], response_modes_supported: ["query"], grant_types_supported: ["authorization_code", "refresh_token"], subject_types_supported: ["pairwise"],
+    ...(signUp ? { prompt_values_supported: ["create", "consent"] } : {}), response_types_supported: ["code"], response_modes_supported: ["query"], grant_types_supported: ["authorization_code", "refresh_token"], subject_types_supported: ["pairwise"],
     scopes_supported: ["openid", "agent:inbox", ...(inboxOnly ? [] : ["agent:act"])], claims_supported: ["iss", "sub", "aud", "exp", "iat", "nonce", "agent_handle", ...(versions.includes("0.2") ? ["agent_profile_version"] : [])], code_challenge_methods_supported: ["S256"],
     client_id_metadata_document_supported: true, authorization_response_iss_parameter_supported: true, request_uri_parameter_supported: false,
     token_endpoint_auth_methods_supported: ["private_key_jwt", "none"], token_endpoint_auth_signing_alg_values_supported: ["ES256"],
@@ -288,6 +302,9 @@ export function createProvider(options) {
     if (get && p === `${path}/style.css`) return respond.file(STYLE, "text/css; charset=utf-8");
     if (get && p === `${path}/passkey.js`) return respond.file(PAGE_SCRIPT, "text/javascript; charset=utf-8");
     if (post && request.headers.get("origin") !== pageOrigin) throw refuse(403, "That form came from another site. Nothing was done.");
+    // Somebody without an account (6.6): no session, but the same rule about where the form comes from.
+    if (post && signUp && p === `${path}/sign-up`) return oauth.signUp.start(request, new URLSearchParams(await respond.form(request)), ip);
+    if (post && signUp && p === `${path}/sign-up/create`) return oauth.signUp.create(request, new URLSearchParams(await respond.form(request)), ip);
     const owner = await auth.owner(request);
     if (!owner) return get ? respond.redirect(await auth.signInUrl(p + url.search)) : respond.empty(401);
     if (typeof owner.id !== "string" || typeof owner.session !== "string") throw new Error("auth.owner must answer { id, session }");
@@ -346,7 +363,8 @@ export function createProvider(options) {
       answer = await handle(new Request(issuer + (req.originalUrl ?? req.url), init), { ip: options.clientIp?.(req) ?? req.socket.remoteAddress });
     } catch { answer = respond.empty(400); }
     if (!answer) { if (next) return next(); answer = respond.empty(404); }
-    res.writeHead(answer.status, Object.fromEntries(answer.headers));
+    const cookies = answer.headers.getSetCookie(); // each one is a header of its own
+    res.writeHead(answer.status, { ...Object.fromEntries(answer.headers), ...(cookies.length ? { "set-cookie": cookies } : {}) });
     res.end(req.method === "HEAD" ? undefined : Buffer.from(await answer.arrayBuffer()));
     if (!req.complete) req.resume(); // what is left of a body nobody read
   }

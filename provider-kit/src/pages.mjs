@@ -61,11 +61,22 @@ ${r.recipients.length ? `<table>${r.recipients.map(x => `<tr><th>${inert(x.kind)
 
   return {
     layout,
-    consent: ({ siteHost, claimedName, handle, act, proof, replaces, fields, options }) => layout("Connect this site to your agent?", `<section><p>${host(siteHost)}</p>
-<p class="soft">It calls itself “${inert(claimedName)}”. That is the site’s own claim. Check the address above.</p><p>Your handle: <b>${esc(handle)}</b></p></section>
+    consent: ({ siteHost, claimedName, handle, act, proof, replaces, fields, options, signUp }) => layout(signUp ? "Create your agent and connect this site?" : "Connect this site to your agent?", `<section><p>${host(siteHost)}</p>
+<p class="soft">It calls itself “${inert(claimedName)}”. That is the site’s own claim. Check the address above.</p><p>Your ${signUp ? "new " : ""}handle: <b>${esc(handle)}</b></p></section>
 <h2>The site will be able to</h2><ul><li>Send messages to your agent, and read the replies you approve.</li>${act ? "<li>Offer actions. Each one still needs your approval.</li>" : ""}</ul>
 <p>It receives your handle, and can use it to recognise you on other sites. You can end the connection at any time.</p>${proof === "new" ? "<p>This site asks for a passkey of its own, with which you will approve its actions. You make it in the next step.</p>" : proof === "kept" ? "<p>You keep approving its actions with the passkey you made for this site.</p>" : ""}${replaces ? "<p>This replaces your current connection with this site.</p>" : ""}
-${decision({ action: `${path}/consent`, fields, options, yes: "Connect with passkey", no: "Do not connect" })}`, true),
+${signUp ? `<p>This creates your account at ${esc(name)}, with a passkey. The handle is yours alone: nobody else ever gets it.</p>${signUp.links.length ? `<p class="soft">${signUp.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.text)}</a>`).join(" · ")}</p>` : ""}
+<form method="post" action="${path}/sign-up/create">${hidden({ ...fields, created: "", decision: "" })}<button type="button" class="main" data-site-passkey="${esc(JSON.stringify(options))}">Create it and connect</button><button name="answer" value="refuse">Do not connect</button><p role="alert" data-say></p></form>` : decision({ action: `${path}/consent`, fields, options, yes: "Connect with passkey", no: "Do not connect" })}`, true),
+
+    /** The first page of somebody without an account (6.6). It is drawn from the address alone: nothing was fetched yet. */
+    chooseName: ({ siteHost, at, typed, problem, request, signIn }) => layout("Create your agent", `<section><p>${host(siteHost)} asks to connect to an agent of yours. Create one here, and connect it in the next step.</p></section>
+<form method="post" action="${path}/sign-up">${hidden({ request })}<label for="name">Choose your handle</label><input id="name" name="name" value="${esc(typed)}" required maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false"${problem ? ' aria-invalid="true" aria-describedby="problem"' : ""}>
+${problem ? `<p id="problem" role="alert"><b>${esc(problem)}</b></p>` : ""}<p class="soft">Only the name, without ${esc(at)}. Letters, numbers and hyphens. Sites that you connect see it.</p><button class="main">Continue</button><button name="answer" value="refuse" formnovalidate>Do not connect</button></form>
+<p><a href="${esc(signIn)}">I already have an account here</a></p>`),
+
+    /** Somebody who is signed in and came to create an agent: which of theirs, if any (6.6). */
+    whichAgent: ({ siteHost, agents, back }) => layout(agents.length ? "Which agent do you want to connect?" : "Your account has no agent to connect", `<section><p>${host(siteHost)}</p><p>You are signed in already. ${agents.length ? "Choose the agent for this site. You confirm it in the next step." : "It has no agent that can be connected now. Nothing was connected, and the site has been told nothing."}</p>${agents.map(a => `<p><a href="${esc(a.url)}">${esc(a.handle)}</a></p>`).join("")}</section>
+<p><a href="${esc(back)}" rel="noreferrer">Back to the site</a></p>`),
 
     /** One page for every reason, so that it does not say whether the address exists. */
     notYours: ({ siteHost, back }) => layout("This agent cannot be connected from your account", `<section><p>${host(siteHost)}</p><p>It asked to connect an agent that is not one of yours, or that cannot be connected now. Nothing was connected, and the site has been told nothing.</p></section>

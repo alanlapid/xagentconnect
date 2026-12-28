@@ -3,6 +3,7 @@ import { random, sha256, signJwt } from "./jose.mjs";
 import { normalizeHandle } from "./handle.mjs";
 import { refuse } from "./sites.mjs";
 import { isStorable } from "./store.mjs";
+import { createSignUp } from "./sign-up.mjs";
 
 const MINUTE = 60_000, DAY = 24 * 60 * MINUTE;
 
@@ -12,42 +13,60 @@ export function createOAuth(x) {
   // --- the authorization request, in the owner's browser (6.1, 6.3) --------------------------------
   async function authorize(request, url) {
     if (request.method === "POST") return respond.redirect(`/authorize?${await respond.form(request)}`); // OpenID Connect asks for both methods
-    const owner = await auth.owner(request);
+    // Anything else with "create" in it is refused below, in read().
+    const owner = await auth.owner(request), creating = !!signUp && url.searchParams.get("prompt") === "create";
+    if (!owner && creating) return signUp.ask(request, url.searchParams);
     // Nothing is fetched and nobody is told anything before the owner has signed in.
     if (!owner) return respond.redirect(await auth.signInUrl(url.pathname + url.search));
     await x.closing.refuseNew();
     if (!await limit(`authorize:${owner.id}`, 30)) throw refuse(429, "Too many connection requests. Wait a minute.");
-    const q = url.searchParams, clientId = q.get("client_id"), redirectUri = q.get("redirect_uri");
-    const s = await sites.site(clientId ?? "", { by: owner.id });
+    const q = url.searchParams, r = await read(q, owner.id);
+    if (r.answer) return r.answer;
+
+    let agent;
+    if (creating) {
+      // Somebody who has an account signs in instead, and 6.3 applies in full (6.6). The hint only chooses among their own.
+      const mine = []; for (const a of await agents.ofOwner(owner.id)) { const served = await agents.byHandle(a.handle); if (served?.ownerId === owner.id && served.discoverable !== false) mine.push(served); }
+      agent = mine.find(a => a.handle === hintOf(q)) ?? (mine.length === 1 ? mine[0] : undefined);
+      if (!agent) return respond.page(pages.whichAgent({ siteHost: r.s.host, back: backUrl(r.redirectUri, q.get("state"), { error: "access_denied" }),
+        agents: mine.map(a => { const to = new URLSearchParams(q); to.set("login_hint", a.handle); return { handle: a.handle, url: `/authorize?${to}` }; }) }));
+    } else {
+      // The grant belongs to the account that signed in, never to the hint. One answer for every mismatch.
+      const handle = hintOf(q); agent = handle && await agents.byHandle(handle);
+      if (!agent || agent.ownerId !== owner.id || agent.discoverable === false || q.get("resource") !== inboxUrl(agent.handle))
+        // On a page, and not at once: a site that got the answer without a press could try addresses until one is the visitor's.
+        return respond.page(pages.notYours({ siteHost: r.s.host, back: backUrl(r.redirectUri, q.get("state"), { error: "access_denied" }) }));
+    }
+
+    const id = random(), pending = { ...r.pending, ownerId: owner.id, session: sha256(owner.session), agentId: agent.id, handle: agent.handle }, { s } = r;
+    let held = await connections.find(agent.id, pending.clientId); if (held?.value.ownerId !== owner.id) held = null; // of a person before: nothing of it carries over
+    // Proposal 0001: the site asks for a passkey of its own. A live connection keeps the one it has.
+    const proof = r.wantsProof ? (keyOf(held?.value) ? "kept" : "new") : undefined;
+    await store.create("request", id, { ...pending, ...(proof ? { proof } : {}) }, { expiresAt: now() + 10 * MINUTE });
+    return respond.page(pages.consent({ siteHost: s.host, claimedName: r.claimedName, handle: agent.handle, act: r.act, proof, replaces: !!held && connections.live(held.value),
+      fields: { request: id }, options: await verify.options(owner, "connect", binding(id, pending)) }), 200, [new URL(browserUrl(r.redirectUri)).origin]);
+  }
+  const hintOf = q => { try { return normalizeHandle(q.get("login_hint") ?? "").handle; } catch { /* no agent has it */ } };
+
+  /** What 6.1 and 6.6 ask of a request, whoever sends it. by: the person or the network that it counts for. Answers what the grant will be made of, or { answer } for the site. */
+  async function read(q, by) {
+    const clientId = q.get("client_id"), redirectUri = q.get("redirect_uri"), s = await sites.site(clientId ?? "", { by });
     if (!redirectUri || q.getAll("client_id").length > 1 || q.getAll("redirect_uri").length > 1 || !s.metadata.redirect_uris.includes(redirectUri))
       throw refuse(400, "The site asked to return to an address it has not declared."); // never send anyone there
-    const back = params => respond.redirect(backUrl(redirectUri, q.get("state"), params));
+    const back = params => ({ answer: respond.redirect(backUrl(redirectUri, q.get("state"), params)) });
     if ([...new Set(q.keys())].some(k => q.getAll(k).length > 1)) return back({ error: "invalid_request" });
     if (q.get("request") || q.get("request_uri")) return back({ error: q.get("request") ? "request_not_supported" : "request_uri_not_supported" });
     if (q.get("response_type") !== "code") return back({ error: "unsupported_response_type" });
+    const prompts = (q.get("prompt") ?? "").split(" ");
     if (![null, "query"].includes(q.get("response_mode")) || q.get("code_challenge_method") !== "S256" || !/^[A-Za-z0-9_-]{43}$/.test(q.get("code_challenge") ?? "") ||
-      !versions.includes(q.get("agent_profile_version")) || !q.get("state") || !q.get("nonce") || !isStorable(JSON.stringify([q.get("state"), q.get("nonce")])) || (q.get("prompt") ?? "").split(" ").includes("create")) return back({ error: "invalid_request" });
-    if ((q.get("prompt") ?? "").split(" ").includes("none")) return back({ error: "interaction_required" });
+      !versions.includes(q.get("agent_profile_version")) || !q.get("state") || !q.get("nonce") || !isStorable(JSON.stringify([q.get("state"), q.get("nonce")])) || (prompts.includes("create") && !(signUp && prompts.length === 1 && !q.has("resource")))) return back({ error: "invalid_request" });
+    if (prompts.includes("none")) return back({ error: "interaction_required" });
     const asked = (q.get("scope") ?? "").split(" ");
     if (!asked.includes("openid") || !asked.includes("agent:inbox")) return back({ error: "invalid_scope" });
 
-    // The grant belongs to the account that signed in, never to the hint. One answer for every mismatch.
-    let handle; try { handle = normalizeHandle(q.get("login_hint") ?? "").handle; } catch { /* no agent has it */ }
-    const agent = handle && await agents.byHandle(handle);
-    if (!agent || agent.ownerId !== owner.id || agent.discoverable === false || q.get("resource") !== inboxUrl(agent.handle))
-      // On a page, and not at once: a site that got the answer without a press could try addresses until one is the visitor's.
-      return respond.page(pages.notYours({ siteHost: s.host, back: backUrl(redirectUri, q.get("state"), { error: "access_denied" }) }));
-
     const act = !inboxOnly && asked.includes("agent:act") && s.mcpUrl !== undefined;
-    const scopes = ["openid", "agent:inbox", ...(act ? ["agent:act"] : [])], id = random();
-    const pending = { ownerId: owner.id, session: sha256(owner.session), clientId, redirectUri, agentId: agent.id, handle: agent.handle, scopes, state: q.get("state"), nonce: q.get("nonce"),
-      challenge: q.get("code_challenge"), version: q.get("agent_profile_version"), again: url.pathname + url.search };
-    let held = await connections.find(agent.id, clientId); if (held?.value.ownerId !== owner.id) held = null; // of a person before: nothing of it carries over
-    // Proposal 0001: the site asks for a passkey of its own. A live connection keeps the one it has.
-    const proof = act && experimental.approvalProofs && s.approvalProof ? (keyOf(held?.value) ? "kept" : "new") : undefined;
-    await store.create("request", id, { ...pending, ...(proof ? { proof } : {}) }, { expiresAt: now() + 10 * MINUTE });
-    return respond.page(pages.consent({ siteHost: s.host, claimedName: String(s.metadata.client_name ?? "").slice(0, 100), handle: agent.handle, act, proof, replaces: !!held && connections.live(held.value),
-      fields: { request: id }, options: await verify.options(owner, "connect", binding(id, pending)) }), 200, [new URL(browserUrl(redirectUri)).origin]);
+    return { s, redirectUri, act, claimedName: String(s.metadata.client_name ?? "").slice(0, 100), wantsProof: act && !!experimental.approvalProofs && s.approvalProof,
+      pending: { clientId, redirectUri, scopes: ["openid", "agent:inbox", ...(act ? ["agent:act"] : [])], state: q.get("state"), nonce: q.get("nonce"), challenge: q.get("code_challenge"), version: q.get("agent_profile_version"), again: `/authorize?${q}` } };
   }
   /** The passkey that a live connection has for its site, if it still works here. */
   const keyOf = c => connections.live(c) && verify.siteKeyFits(c.proofKey) ? c.proofKey : undefined;
@@ -66,12 +85,16 @@ export function createOAuth(x) {
       // The passkey of the account has allowed the connection. Now the one for this site is made, on a page of its own: a browser wants a press for each.
       const next = { ...p, allowed: true };
       if (p.allowed || !await store.replace("request", id, held.version, next, { expiresAt: now() + 10 * MINUTE })) throw refuse(403, "This request was answered already.");
-      const host = new URL(p.clientId).host;
-      return respond.page(pages.sitePasskey({ siteHost: host, fields: { request: id }, options: await verify.createOptions(owner, binding(id, p), { of: connections.idOf(p.agentId, p.clientId), name: `${p.handle} · ${host}` }) }), 200, [new URL(browserUrl(p.redirectUri)).origin]);
+      return askSitePasskey(owner, id, p);
     }
     if (!await store.take("request", id)) throw refuse(403, "This request was answered already.");
     const kept = p.proof ? (await connections.find(p.agentId, p.clientId))?.value : undefined;
     return finish(owner, p, kept?.ownerId === owner.id ? keyOf(kept) : undefined);
+  }
+
+  async function askSitePasskey(owner, id, p) {
+    const host = new URL(p.clientId).host;
+    return respond.page(pages.sitePasskey({ siteHost: host, fields: { request: id }, options: await verify.createOptions(owner, binding(id, p), { of: connections.idOf(p.agentId, p.clientId), name: `${p.handle} · ${host}` }) }), 200, [new URL(browserUrl(p.redirectUri)).origin]);
   }
 
   /** The second step, for a site that asked for a passkey of its own (proposal 0001, section 5). */
@@ -92,6 +115,13 @@ export function createOAuth(x) {
     await store.create("code", sha256(code), { ...p, again: undefined, act: p.scopes.includes("agent:act"), grantId: random(16), host: s.host, ...(proofKey ? { proofKey } : {}), ...(experimental.revocationNotices && s.revocationUrl ? { ref: random(16) } : {}) }, { expiresAt: now() + MINUTE });
     return backTo(p.redirectUri, p.state, { code });
   }
+
+  // People without a handle (6.6), only with the option signUp. It ends in the same finish() as every other grant.
+  const signUp = x.signUp && createSignUp({ ...x, read, binding, backTo, browserUrl, finish: async (owner, p) => {
+    if (p.proof !== "new") return finish(owner, p);
+    const id = random(); await store.create("request", id, { ...p, allowed: true }, { expiresAt: now() + 10 * MINUTE });
+    return askSitePasskey(owner, id, p);
+  } }, x.signUp);
 
   // --- the token endpoint (6.4) --------------------------------------------------------------------
   async function issue(connection, id, { nonce, more } = {}) {
@@ -186,5 +216,5 @@ export function createOAuth(x) {
     return e.status === 401 ? oauthError("invalid_client", 401, { "www-authenticate": form.get("client_assertion") ? 'Bearer error="invalid_token"' : "Bearer" }) : oauthError("invalid_client");
   }
 
-  return { authorize, consent, sitePasskey, token, revoke };
+  return { authorize, consent, sitePasskey, signUp, token, revoke };
 }
