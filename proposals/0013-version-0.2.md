@@ -1,6 +1,6 @@
 # Proposal 0013: what version 0.2 is
 
-**Status:** proposal for v0.2, a draft for comments. Nothing here changes v0.1. Both starter kits implement it. Changed on 28 December 2026, while open for comments: section 6 is new, a rule for whoever announces 0.2 that an address is given out once.
+**Status:** proposal for v0.2, a draft for comments. Nothing here changes v0.1. Both starter kits implement it. Changed on 28 December 2026, while open for comments: sections 6 and 9 are new, two rules for whoever announces 0.2: an address is given out once, and which schemas of actions every provider takes. Sections 1 and 3 say more exactly what 0011 changes.
 
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 11 January 2027. Comments: [issue 16](https://github.com/alanlapid/xagentconnect/issues/16).
 
@@ -10,7 +10,7 @@ Section numbers written as "v0.1, 7.2" are those of [v0.1](../spec/xagentconnect
 
 ## 1. In one sentence
 
-**Version 0.2 is v0.1, every rule of it, plus optional modules, and one rule about addresses (section 6).** Each module is one proposal. A connection made under 0.2 in which no module is used behaves as one of v0.1.
+**Version 0.2 is v0.1, every rule of it, plus optional modules, and two rules: about addresses (section 6) and about the schemas of actions (section 9).** Each module is one proposal. A connection made under 0.2 in which neither side has a module on behaves as one of v0.1. One thing depends on the provider alone: if it has 0011, another content under a used `messageId` is refused, also from a site that lists nothing (0011, section 5).
 
 The number exists for one reason: some modules allow what v0.1 forbids. A side that agreed to v0.1 has not agreed to that. So those modules work only on a connection that both sides made under 0.2 (v0.1, 2.1).
 
@@ -29,7 +29,7 @@ The number exists for one reason: some modules allow what v0.1 forbids. A side t
 | [0011](0011-signed-site-messages.md) | The site signs its messages | For a duty to sign, yes | 7.1: a well-formed message is accepted; and a repeated `messageId` is the same message: another content under it is refused, with a proof or without one (0011, section 5) |
 | [0012](0012-door-without-button.md) | A public file that leads to the button | No | none |
 
-- **0.2 alone obliges to no module.** Speaking it is not a promise of any. It brings one rule for everybody: an address is given out once (section 6).
+- **0.2 alone obliges to no module.** Speaking it is not a promise of any. It brings two rules: an address is given out once (section 6), and a common set of schemas for actions (section 9).
 - **Each module is agreed by its own members**, on both sides: what the proposal says about the client metadata and the provider metadata. The version says that a module *may* work. The members say that it *does*. Both are needed, with one exception: the rule of 0011 on a repeated `messageId` holds for every message on 0.2.
 - A module that relaxes a rule MUST NOT work on a connection of 0.1, or of a version that the implementation does not know. An implementation asks "may this module work under this version?" for each module, and not "is this the newest version?".
 - A module that relaxes no rule works under 0.1 and 0.2 alike.
@@ -37,6 +37,7 @@ The number exists for one reason: some modules allow what v0.1 forbids. A side t
 ## 3. Announcing it
 
 - A side SHOULD announce `0.2` only when a module that needs it is on. The announcement costs something: once both sides announce it, every new connection is made under it, and a draft can still change.
+- **0011 alone.** Its duty to sign and its rule on a repeated `messageId` hold only under 0.2, so a side whose only such module is 0011 MAY announce `0.2` for it, and need not: under `0.1` its proofs are still checked and kept. The starter kits announce it only for another module.
 - A side that announces `0.2` MUST go on announcing `0.1`.
 - The highest version in common is used (v0.1, 2.1), and it belongs to the connection. Turning a module on later does not change the connections that exist: **the person has to connect that site again.**
 - When the text of 0.2 is final and differs from what a side implemented, that side MUST ask for the connections made under the draft to be made again, or go on treating them as the draft it knows.
@@ -98,4 +99,54 @@ A site or a contact cannot find out from outside that a provider broke this rule
 | 7 | A person's own domain with a new holder | nothing until control is proved again; then another `sub`, and no message, proposal or permission of the one before |
 | 8 | A site account connects an address that it knew with another `sub`; another account of that site does | the first is told, the second is not; nothing passes to either |
 
+| 9 | An action whose schema uses only the common set of section 9 | offered, and its arguments checked against all of it |
+| 10 | An action with a keyword or a pattern outside it, beside a good one | applied in full, or that action dropped; the good one stays |
+| 11 | A site about to offer a schema outside the set | its own tools say so, because no provider will |
+
 All of them run in `npm test`, between the two starter kits, both by the same author. Cases 6 and 7 are of the provider starter kit alone, and case 8 of the website starter kit. The checker looks at case 3 with `--profile-version 0.2`, and at case 6 with `--retired-handle`, for an address that you name.
+
+## 9. The schema of an action
+
+A site describes the arguments of each action with a JSON Schema (v0.1, 8.1), and the provider rejects arguments that do not fit (v0.1, 8.2, rule 6). v0.1 names no keywords. So a provider written from the text left out every action of a shop that uses `pattern`, and both sides were right. This section names what every provider takes.
+
+**It binds a provider that announces `0.2`.** It SHOULD do the same on its connections of `0.1`: nothing here contradicts v0.1.
+
+**The dialect** is [JSON Schema 2020-12](https://json-schema.org/draft/2020-12/json-schema-core), as in MCP. A schema without `$schema` is of it. A provider MAY drop an action whose `$schema` names another.
+
+**The common set.** Within the limits of v0.1, 8.1, a provider MUST NOT drop an action because of its `inputSchema` if that uses only what is in this table, and MUST apply all of it:
+
+| For | Keywords |
+|---|---|
+| any value | `type` (one name or a list), `enum`, `const` |
+| an object | `properties`, `required`, `additionalProperties`, `minProperties`, `maxProperties` |
+| a list | `items` (one schema), `prefixItems`, `minItems`, `maxItems`, `uniqueItems` |
+| a text | `minLength`, `maxLength` (in Unicode code points), `pattern`, as below |
+| a number | `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf` |
+| combined | `allOf`, `anyOf`, `oneOf`, `not`, and `$ref` to a JSON Pointer inside the same schema (`#` or `#/...`), with `$defs` |
+| notes, which reject nothing | `$schema`, `$comment`, `title`, `description`, `default`, `examples`, `format`, `deprecated`, `readOnly`, `writeOnly`, `contentEncoding`, `contentMediaType` |
+
+- The schema itself has `"type": "object"`, as MCP asks. One inside it may also be `true` or `false`. With each `$ref` written out, at most 32 schemas are one inside another. No text in it has U+0000 or a lone surrogate.
+- `format` is only a note. A provider MAY show it, and a site MUST NOT count on anybody checking it: `pattern` is what gets checked.
+- For the rest of the action, a provider MUST NOT drop one because of a `title` of up to 300 characters, a `description` of up to 8 KB, `annotations` of up to 2 KB or an `outputSchema` of up to 16 KB and 16 levels, while all the actions of the list are within 1 MB.
+
+**Patterns.** A `pattern` is an ECMA-262 regular expression read by code points, as with the flag `u`, and it matches anywhere in the text unless `^` and `$` say otherwise. In the common set are:
+
+- literal characters, `.`, and classes `[...]` and `[^...]` with ranges;
+- `\d`, `\D`, `\w`, `\W`, `\s`, `\S`, `\n`, `\r`, `\t`, `\f`, `\v`, `\xHH`, `\uHHHH`, `\u{H...}`, a backslash before one of `^ $ \ . * + ? ( ) [ ] { } | /`, and `\-` inside a class. A character beyond U+FFFF is written as itself or as `\u{...}`, not as two `\u`;
+- `^` and `$`, without a quantifier;
+- `|`, and groups `(...)` and `(?:...)`, not empty and at most 5 deep;
+- `*`, `+`, `?`, `{n}`, `{n,}` and `{n,m}`, each also with a `?` after it, with counts of at most 4 digits;
+- a pattern of at most 1,000 characters and **400 elements**. An element is one character or class, one `^` or `$`, one alternative of a `|`, or one `*`, `+`, `?` or optional repeat, counted with every repeat written out: `^[a-z]{2,4}$` has 8, and `a+`, which is `aa*`, has 3. All the patterns of a list have at most 4,000 together.
+
+Not in it: look-ahead and look-behind, back references, named groups, `\b`, `\B`, `\p{...}`, `\c`, `\0` and flags. All of the set can run in time linear in the text (v0.1, 8.1). A site SHOULD give a `maxLength` beside each `pattern`: a provider may refuse arguments that take it too long to check.
+
+**What "undeclared" means** (v0.1, 8.2, rule 6). The provider refuses a member that no part of the schema names, also where JSON Schema alone would let it through:
+
+- A member of an object is **declared** if its name is in `properties` of the schema for that object, of what its `$ref` leads to, of a part of its `allOf`, or of a part of its `anyOf` or `oneOf` that the object fits. `not` declares nothing.
+- Without `additionalProperties`, or with `true`, an undeclared member is refused all the same. If `additionalProperties` is a schema, a member that fits it MAY be refused or taken: a site MUST NOT count on either, and SHOULD write `false`.
+- An element of a list is declared by `items` or by its place in `prefixItems`. A provider MAY refuse any other: a site SHOULD give `items` for every list.
+- If two parts of a schema describe the same nested object, a provider MAY ask each one to declare all its members, also one that only says `additionalProperties: true`. A site SHOULD describe it in one place.
+
+**Outside the set.** A provider MUST either apply a keyword or a pattern in full, or drop that action, and only that one. It MUST NOT offer an action whose schema it checks in part. A word that JSON Schema 2020-12 does not define MAY be ignored, or drop the action. What v0.1, 8.1 drops stays dropped: an external `$ref`, a cycle, `x-mcp-header`.
+
+**The site** SHOULD use only the common set. No provider tells it that an action was dropped, so it has to look at its own schemas before it offers them. The website starter kit does it at the start and says what is outside, and the checker warns.

@@ -72,6 +72,9 @@ A site that sets `required` MUST check provider support before authorization, an
 - **A key changes only through a new authorization** started in the owner's authenticated session at the site. There is deliberately no endorsement chain: one signed by the provider would let the provider replace the owner's key, which is the thing being defended against.
 - A site SHOULD treat a changed key on reconnection as a risk event: tell the account holder by a channel the provider does not control, and hold high-risk actions for a while.
 
+- **Connecting again.** The provider MAY give the same key to a new connection of the same owner and site, or make another: both are a new authorization. Credentials for several sites under one `rp_id` need a different user handle each, or the authenticator replaces one with the next.
+- **A site that begins to ask later.** A connection without a recorded key gets none until the person connects again. If the site's metadata now says `required`, the provider SHOULD NOT send a call that the site has to refuse: it tells the owner that this site has to be connected again.
+
 This is **trust on first use**. A lost passkey means reconnecting, and trusting the provider again.
 
 ## 6. Wire format
@@ -101,6 +104,8 @@ UTF-8 JSON, at most 32 KB, with no duplicate object keys:
 ```
 
 `tool` is the **whole tool definition** the provider showed, so the signature covers what the tool claimed to do. `exp` is at most 900 s after `iat` (8.2 rule 4).
+
+**The call ends with its statement.** `iat` is set before the owner signs, so `exp` comes a little before the 15 minutes after the approval in which 8.5 lets a provider repeat. A provider MUST NOT send or repeat the call after `exp`: the site would refuse the expired proof, and the owner would read an unknown outcome as a refusal. It stops there, as 8.5 says for its own limit. It SHOULD set `exp` 900 s after `iat`, and make a new statement if the owner leaves the screen open for long.
 
 ### 6.2 The signature
 

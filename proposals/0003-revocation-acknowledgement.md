@@ -118,7 +118,7 @@ It answers `200` with `Content-Type: application/agent-revocation-ack+jwt`. The 
 
 It checks `typ`, the signature with a current key of the site (v0.1, 5), `iss`, `aud`, `sub`, `connection`, `revocation_id`, that `notice` is the `jti` it has just sent, an `iat` within 60 s, and the rules for `actions` and `status`. **Anything else counts as no answer**: another status code, `202`, an empty body, a bad signature, an answer to an earlier notice.
 
-It repeats the notice after no answer or `received`, first after at least 1 second, then doubling each wait up to one hour and honouring a longer `Retry-After`, and stops at a final answer or 24 hours after the end.
+It repeats the notice after no answer or `received`, first after at least 1 second, then doubling each wait up to one hour and honouring a longer `Retry-After`, and stops at a final answer or 24 hours after the end. If the site's metadata cannot be read when the connection ends, the provider does not take that for a site without an address: it looks again at the same pace, within the same 24 hours.
 
 **What the owner sees.** For each ended connection, for at least 30 days: when it ended and one of these.
 

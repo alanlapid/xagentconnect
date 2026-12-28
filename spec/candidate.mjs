@@ -12,7 +12,7 @@ const root = new URL("../", import.meta.url), read = p => readFileSync(new URL(p
 export const TEXT = "spec/xagentconnect-v0.2-candidate.md", RECORD = "spec/candidate.json", BASE = "spec/xagentconnect-v0.1.md", PREFACE = "spec/candidate-preface.md", CLARIFICATIONS = "spec/candidate-clarifications.md";
 /** The closed list, in the order of the text, with the sections of each proposal that say what to do. The rest says why. */
 export const MODULES = {
-  "0013": [1, 2, 3, 4, 5, 6, 7, 8], "0001": [2, 3, 4, 5, 6, 7, 8], "0002": [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13], "0003": [2, 3, 4, 5, 6, 7, 8, 9, 11], "0004": [2, 3, 4, 5, 6, 7, 9], "0005": [2, 3, 4, 5, 6, 7, 8, 9, 11],
+  "0013": [1, 2, 3, 4, 5, 6, 7, 8, 9], "0001": [2, 3, 4, 5, 6, 7, 8], "0002": [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13], "0003": [2, 3, 4, 5, 6, 7, 8, 9, 11], "0004": [2, 3, 4, 5, 6, 7, 9], "0005": [2, 3, 4, 5, 6, 7, 8, 9, 11],
   "0007": [2, 3, 4, 5, 6, 7, 8, 9, 10, 12], "0009": [2, 3, 4, 5, 6, 7], "0010": [2, 3, 4, 5, 6, 7, 8, 9, 11], "0011": [2, 3, 4, 5, 6, 7, 9], "0012": [2, 3, 4, 5, 6, 7, 8],
 };
 export const fileOf = id => `proposals/${readdirSync(new URL("proposals/", root)).find(f => f.startsWith(`${id}-`))}`;

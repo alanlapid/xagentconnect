@@ -40,7 +40,7 @@ It runs your program once for each case, with `{ "module", "kind", "given", "inp
 | revocation | `status` | what does the site answer for these actions (6)? `effect` is what became of each one, and `other_work` whether anything else of that connection still runs | `status`, `actions` |
 | revocation | `acknowledgement` | does the answer count for the notice of `sent` (7)? | `counts`, `ask_again`, and `status` if it counts |
 | playbook | `playbook` | is the document taken, and what may the owner turn on (0007, 4)? | `accepted`, `offered` |
-| playbook | `move` | what does the provider answer to this body (5)? `agent_act` says whether the connection has the scope `agent:act` | `answer`: `received`, `-32602`, or `ordinary` for a message like any other |
+| playbook | `move` | what does the provider answer to this body (5)? `agent_act` says whether the connection has the scope `agent:act`, and `single_option`, where it matters, whether the provider lists `agent_playbook_single_option_supported` | `answer`: `received`, `-32602`, or `ordinary` for a message like any other |
 | playbook | `value` | may the owner give this value for this datum (4)? | `accepted` |
 | playbook | `operations` | what waits after these events, with every switch on (6 and 9)? | `waiting`: the operation and the revision |
 | playbook | `lent` | does the site keep what it got, and until when (7)? | `kept`, `delete_at` |
@@ -51,6 +51,8 @@ It runs your program once for each case, with `{ "module", "kind", "given", "inp
 | version | `id_token` | does the site connect (4)? | `connects`, `version`, `revoke_tokens` |
 | version | `module` | does the module work on a connection of this version (2)? | `works` |
 | version | `address` | may this holder get the address, after this history (6)? | `given` |
+| version | `schema` | does the provider offer an action with this `inputSchema` (9)? Only where the answer is one for every provider: what is in the common set, and what v0.1 drops | `offered` |
+| version | `arguments` | are these arguments taken (9)? An action that was dropped takes none | `accepted` |
 
 The six booleans of `isolated_call` have the names of this file: 0002 gives their meaning, and a provider calls them as it likes. The risk signals of `message` and `answer` are a few clear ones. To agree with them is little: a filter for real messages needs far more.
 

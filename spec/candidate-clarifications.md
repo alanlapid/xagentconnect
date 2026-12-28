@@ -90,4 +90,23 @@
 
 ### C.19 Testing on one machine (3.2, 4, 10.1)
 
-- **Recommended.** v0.1 has no local mode: everything is `https`, and private addresses are refused. Two ways work without changing a program's rules: an isolated network with a certificate authority and names of its own, and the `--map` option of the checker. A test mode that relaxes 10.1 SHOULD be off by default, and SHOULD NOT exist in a public service.
+- **Already in v0.1.** It has no local mode: everything is `https`, a handle has no port, and private addresses are refused.
+- **Recommended.** Three ways work without changing a public program: an isolated network with a certificate authority and names of its own; the `--map` option of the checker; and a **local map**, which lets two programs of different authors meet if both do the same. In it, every identifier stays as in public, with names of `.test`: the issuer `https://provider.test`, the `client_id` under `https://shop.test`, the handle `ana@provider.test`. Nothing that is published, signed or compared changes. Each program has a table from an `https` origin to an `http` origin of this machine, such as `https://provider.test` to `http://provider.localhost:4000`. It uses it for its own requests, and for the addresses where it sends the browser. Each side has its own loopback name, so that cookies and passkeys stay apart. The one value that cannot stay is the origin of a passkey, which the browser writes: there a test site takes the `http` origin of the map (0001.4 asks for `https`, in public). Both starter kits have this map, as `local`. A test mode SHOULD be off by default, SHOULD accept only loopback addresses in the table, and SHOULD NOT exist in a public service.
+
+### C.20 The registrable domain (5, 7.1, 7.2)
+
+- **Recommended.** v0.1 uses the term and does not define it. It is the public suffix of the host by the [Public Suffix List](https://publicsuffix.org/) and one more label: `shop.example.co.uk` gives `example.co.uk`. A provider SHOULD use the whole list, its private part included, so that two customers of one hosting service are two sites, and SHOULD keep it up to date. For a host that is itself a public suffix, or that has none, it is the whole host. The last two labels of a name are not a substitute: they join every site under `co.uk`. Only the provider works it out, so a site does not need the list. Where a module says "registrable domain" it is this one.
+
+### C.21 Codes and `prompt=none` (6.1, 6.3, 6.4)
+
+- **Already in v0.1.** Granting access takes the owner, so `prompt=none` never makes a grant.
+- **Recommended.** To `prompt=none` a provider SHOULD answer `interaction_required`, `consent_required` or `login_required` of OpenID Connect, and a site SHOULD take the three alike. A code SHOULD live a minute or two, and never more than the 10 minutes of OAuth 2.0. A code that was used SHOULD give `invalid_grant`, and the provider SHOULD then end what the first use gave. A failed exchange MAY use the code up: the site SHOULD start again and not repeat it. A request without `state`, `nonce` or `code_challenge` is one with a parameter missing, as in C.4.
+
+### C.22 No `A2A-Version` (7.4)
+
+- **Recommended.** A2A reads a missing header as its version 0.3. So a provider SHOULD answer a request without `A2A-Version` as one of another version, with `-32009`.
+
+### C.23 Members for generic clients (4.2, 5)
+
+- **Already in v0.1.** The ID token of this profile is always signed with `ES256` (6.4). `RS256` is in the provider's list only because OpenID Connect Discovery asks for it.
+- **Recommended.** A provider SHOULD also publish what that specification requires and 4.2 does not name: `response_types_supported` and `subject_types_supported`, which are `["code"]` and `["pairwise"]` here. A site SHOULD NOT refuse a provider for lacking them. In the client metadata, `token_endpoint_auth_methods_supported` is the member that counts. A site MAY add `token_endpoint_auth_method` of [RFC 7591] with the same value for generic servers, and SHOULD NOT count on a provider of this profile reading it alone.

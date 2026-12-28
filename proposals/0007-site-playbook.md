@@ -1,6 +1,6 @@
 # Proposal 0007: the playbook of a site
 
-**Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1: under v0.1 a site message never creates a proposal. **It works only on a connection made under version 0.2** (v0.1, 2.1). An optional extension offered alongside v0.1. A first implementation of both sides is in this repository, off by default (`experimental.playbook` in the provider starter kit and in the site starter kit); twoyoo, in beta, reads playbooks.
+**Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1: under v0.1 a site message never creates a proposal. **It works only on a connection made under version 0.2** (v0.1, 2.1). An optional extension offered alongside v0.1. A first implementation of both sides is in this repository, off by default (`experimental.playbook` in the provider starter kit and in the site starter kit); twoyoo, in beta, reads playbooks. Changed on 28 December 2026, while open for comments: `propose` may offer a single action, answered yes or no, at a provider that says that it takes one (sections 5 and 8).
 
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 10 January 2027.
 
@@ -26,7 +26,7 @@ v0.1 keeps sites from starting anything (v0.1, 8.2 rule 7) for a reason: whoever
 |---|---|---|
 | `inform` | sends news about something of the owner's | reads it, or not |
 | `ask` | asks for one datum: what, what for, until when, what the owner gets | gives it, gives less, or declines |
-| `propose` | proposes 2 or 3 of its own actions, complete with their values | approves one, or none |
+| `propose` | proposes one, 2 or 3 of its own actions, complete with their values | approves one, or none. With a single one: yes or no |
 | `withdraw` | takes back a question or a proposal | nothing |
 
 **Not covered, ever, by this proposal:** charging or anything that moves money (v0.1, 8.2 rule 9), negotiating a price, acting under a rule given beforehand ([proposal 0002](0002-standing-permissions.md)), offers and advertising.
@@ -107,6 +107,7 @@ All members are new and optional. There is no new endpoint at the provider and n
 |---|---|---|
 | Client metadata | `agent_playbook_url` | where the playbook is |
 | Provider metadata | `agent_playbook_versions_supported` | the versions it reads, `["1"]`. Absent means none |
+| Provider metadata | `agent_playbook_single_option_supported` | `true`: it takes a proposal with one option. Absent, or anything else, means that it takes only 2 or 3 |
 | `SendMessage`, `params.message.metadata` | `agent_move` | the move, below |
 | Task, `metadata` | `agent_move_state` | `"received"`: the provider read the move of this message |
 | Artifact, `metadata` | `agent_lent_datum` | a datum the owner lent (section 7) |
@@ -145,12 +146,13 @@ All members are new and optional. There is no new endpoint at the provider and n
 | `expires_at` | | yes | yes | | RFC 3339 with a time zone. The provider shortens it to its limit |
 | `keep_until` | | yes | | | RFC 3339: until when the site wants to keep the datum. The provider shortens it to `max_keep_days` |
 | `if_ignored` | | | yes | | what happens if the owner does nothing: `nothing_changes`, or `site_decides` if the site will then decide by itself |
-| `options` | | | yes | | 2 or 3, different from each other |
+| `options` | | | yes | | 2 or 3, different from each other. **One** only at a provider that lists `agent_playbook_single_option_supported` |
 | `options[].option_id` | | | yes | | `[A-Za-z0-9_-]{1,32}`, unique in the message |
 | `options[].tool`, `.arguments` | | | yes | | what `tools/call` would carry: a tool name `[A-Za-z0-9_.-]{1,64}` and an object of at most 8 KB and 16 levels, integers within ±(2^53 - 1) |
 
 - One move for each message. The message MUST have a `text` part that makes sense without the move.
 - A site MUST NOT send the member on a grant made under `0.1`, nor to a provider whose metadata does not list the version of the playbook. One that does not know it ignores it (v0.1, 2.1) and shows an ordinary message.
+- **One option.** A provider that takes a proposal with a single option says so with `agent_playbook_single_option_supported`. One that does not say so MUST refuse it with `-32602`, like any other wrong number. So a site learns it from the metadata, before it sends anything and without learning anything about the owner. It MUST NOT send one option to a provider that does not list the member. There it can offer 2 or 3 real options, or write an ordinary message. It MUST NOT add an option that it does not mean, only to reach two. Nothing else changes: the version of the playbook stays `"1"`, no entry changes, and no switch has to be turned on again.
 - On a grant made under `0.2`, a provider that supports this MUST refuse with `-32602`, as v0.1, 7.4, a member that breaks the rules of the table, a request with duplicate object keys, and one on a connection without `agent:act`. These checks look only at the request and at what the site knows about its grant. Unknown members are ignored.
 - In **every other case** the Task MUST carry `"agent_move_state": "received"`, in the answer to `SendMessage` and to every `GetTask`: also when the switch is off, the category is not in the playbook, an option does not fit, the revision is old, a limit was reached, or the owner declined. The answer MUST NOT wait for that decision.
 - A repeated `messageId` is the same message (v0.1, 7.1) and the same move.
@@ -210,6 +212,12 @@ After storing the message, in this order. **The first step that does not pass en
 
 - Every approval needs fresh user verification (v0.1, 8.2.1), with a challenge bound to that option. The approved option is an ordinary `tools/call` (v0.1, 8.3); the others are never sent. The site is told nothing if the owner chooses none.
 - The screen MUST show every option with all its values, highlighted as written by the site; say that this site proposed them and that the owner did not ask; and show `if_ignored` in the provider's own words and the time left. No option is chosen beforehand.
+- **Nobody chooses for the owner.** Neither the provider nor the owner's agent picks an option. If the agent does not know what the owner prefers, it asks the owner. If the owner has said what they prefer, the provider MAY show it beside an option, in its own words, as what the owner said. That approves nothing, marks nothing as chosen and hides no other option.
+- **With one option the owner answers yes or no**, and a question of that kind is easier to push through than a choice. So, in addition:
+  - "Yes" is the approval above, with its fresh user verification. "No" is one press, on the same screen, without a second question or a reason. It is as easy to see and to reach as "yes": the same size and weight, and no "later" in its place. Neither one is chosen, focused or run beforehand, or by a key or a time that runs out.
+  - The question and both answers are in the provider's own words, and ask about the action: whether this action, with these values, is to be sent. No text of the site is in the question or on a button. A site could word it so that "no" sounds like a loss, or means "yes".
+  - Doing nothing is a "no", never a "yes".
+  - The limits of section 9 are the same, and a "no" counts in them like any other refusal. A site SHOULD put the options of one matter in one proposal, and not offer them one after the other.
 - The `text` and the `summary` are not shown on that screen, which MAY link to the message. The `reason` is, as the site's claim, in the words the owner saw when turning the move on.
 - Lists and notices MUST mark these as the site's. A notice cannot approve one, and carries no text of the site.
 - If the switch is off, the grant has ended, or any option's tool has changed when the owner approves, it is cancelled and nothing is sent.
@@ -240,7 +248,8 @@ The limits of v0.1, 7.1 on messages apply as well. A proposal of a site MUST NOT
 | Injected text in any member | **Yes**, for the agent | No model reads it. It is inert text on a screen |
 | A site changes the terms after they were seen | **Yes** | Switches are bound to the entry, approvals to the revision, the option and the tool's definition |
 | A site asks or proposes what the owner would not want | **No** | This is the main new risk. The screen says who asks and shows every value. **A person can still approve without reading** |
-| Three options that are all bad for the owner | **No** | "None" is always there and has no cost at the provider. `site_decides` is the site's own word |
+| One option, or three, that are all bad for the owner | **No** | "No", or "none", is always there and has no cost at the provider. `site_decides` is the site's own word |
+| A yes or no that pushes towards yes | **Limited** | The provider words the question, shows both answers alike and starts from neither (section 8). The `reason`, read when the move was turned on, is still the site's |
 | Approval fatigue | **Limited** | Few, with an end, no bulk approval, off after three refusals |
 | Site learning what the owner allows, saw or refused | **Limited** | Same answer in every case. An approved call or a lent datum tells what it tells. A site that takes an option off its list after it proposed it can work out that the owner approved, from the look at the list that v0.1, 8.1 asks for just before the call ([proposal 0013](0013-version-0.2.md), section 7) |
 | A site keeps or passes on what was lent | **No** | It is a duty, and a copy cannot be detected. The owner can give less, or nothing |
@@ -284,7 +293,7 @@ All of these run in `npm test`, between the two starter kits, both by the same a
 | 3 | Turned off, connection ended or made again with one waiting; turned on with an earlier message | cancelled, and an earlier confirmation is void; none |
 | 4 | Allowed, not allowed, repeated, over a limit, refused | the same answers to the site, and no request to it |
 | 5 | Provider without this | v0.1 behaviour; the site knows from the metadata |
-| 6 | Wrong form, unknown move, one or four options, duplicate key, inexact number, no text | `-32602`, the same whether or not the owner allows it |
+| 6 | Wrong form, unknown move, no option or four, duplicate key, inexact number, no text | `-32602`, the same whether or not the owner allows it |
 | 7 | Unknown tool, arguments that do not fit; tool changed before the approval | none prepared; cancelled |
 | 8 | Markup, instructions and invisible characters | inert on the screen; absent from events and from what agents can read |
 | 9 | Approval without user verification, for another proposal, option or person | refused |
@@ -307,18 +316,22 @@ All of these run in `npm test`, between the two starter kits, both by the same a
 | 26 | Any of cases 1 to 25 on a grant made under `0.1`: good, malformed or unknown moves | nothing prepared; the answer is that of an ordinary message, without `agent_move_state` and without `-32602` |
 | 27 | Turning on, or approving something prepared earlier, on a grant of `0.1` | refused; what was pending is cancelled and nothing runs |
 | 28 | Connecting again, from `0.1` to `0.2` and back | every switch off each time; under `0.1` nothing lent before can be read |
+| 29 | One option: yes; no; left alone until its end | it runs once; nothing is sent, and it does not come back that day; the same. The site gets the same answers in the last two |
+| 30 | The screen of one option | the question in the provider's words; "no" as visible as "yes"; nothing chosen beforehand; every value shown |
+| 31 | One option, and a provider that does not list `agent_playbook_single_option_supported` | the site sends nothing, and can use an ordinary message; if it is sent, `-32602` |
 
 ## 13. Alternatives considered
 
 1. **A tool result that proposes the next step.** v0.1, 8.4 forbids it and this keeps it so.
 2. **An answer that says `off` or `declined`.** Useful to a site, and an oracle about the owner.
 3. **Free text that the provider's model turns into an action.** It would put the site's words in front of a model that chooses.
-4. **A proposal with one action.** The first draft of this text had it. A choice says better that the owner may prefer another; with one, "yes" is the only visible answer.
-5. **Purpose, benefit and reason in each message.** Section 4 says why not.
+4. **Only 2 or 3 options.** This text asked for it until 28 December 2026, because with one "yes" can become the only visible answer. But a site often has one thing to propose, such as "your battery is low: charge the car?", and an invented second option would be worse. Section 8 says how "no" stays visible.
+5. **A new version of the playbook for one option.** Every site would have to publish two documents, or leave out the providers that read only the first. A member of the provider metadata breaks nothing.
+6. **Purpose, benefit and reason in each message.** Section 4 says why not.
 
 ## 14. Open questions
 
-1. Sites often have only one thing to propose. Should 1 option be allowed?
+1. *Decided on 28 December 2026:* one option is allowed, answered yes or no (sections 5 and 8). Comments on it are open like on the rest.
 2. A site that adds a tool or changes its playbook waits up to a day. Should there be a way to ask for a new reading that says nothing about the owner?
 3. Should a site that only informs and asks be able to use this without actions?
 4. Should the owner be able to take a lent datum back without ending the connection?

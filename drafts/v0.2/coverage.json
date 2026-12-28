@@ -26,7 +26,10 @@
     "cases": "site-kit/test/module-cases.test.mjs",
     "starts-standing": "provider-kit/test/starts-standing.test.mjs",
     "site-reference": "conformance/test/site-reference.test.mjs",
-    "checker-connected": "conformance/test/connected.test.mjs"
+    "checker-connected": "conformance/test/connected.test.mjs",
+    "module-vectors": "conformance/test/module-vectors.test.mjs",
+    "parts": "provider-kit/test/parts.test.mjs",
+    "site-parts": "site-kit/test/parts.test.mjs"
   },
   "modules": {
     "0013": {
@@ -37,7 +40,10 @@
       "5": {"tests": ["playbook: under 0.1 a move creates nothing", "playbook: under 0.1 the bell is silent", "standing: a permission does not outlive", "starts: A12"]},
       "6": {"tests": ["addresses: E1 and E7", "addresses: E2: a deleted", "addresses: E2: also when", "addresses: E3"]},
       "7": {"tests": ["addresses: a domain of the person"]},
-      "8": {"tests": ["together: an address that this account", "together: another account hears"]}
+      "8": {"tests": ["together: an address that this account", "together: another account hears"]},
+      "9": {"tests": ["parts: the common set of 0013", "module-vectors: 0013: the code of both kits"]},
+      "10": {"tests": ["parts: outside the common set"]},
+      "11": {"tests": ["site-parts: an action that some providers would leave out", "checker-connected: a tool outside the common set"]}
     },
     "0001": {
       "1": {"tests": ["drafts: 0001: any change to the call"]},
@@ -148,7 +154,10 @@
       "25": {"tests": ["playbook: moves that do not exist here"]},
       "26": {"tests": ["playbook: under 0.1 a move creates nothing"]},
       "27": {"tests": ["playbook: under 0.1 the owner can turn nothing on", "playbook: a connection of 0.1 that already had"]},
-      "28": {"tests": ["playbook: connecting again changes the version"]}
+      "28": {"tests": ["playbook: connecting again changes the version"]},
+      "29": {"tests": ["playbook: one option is answered yes or no"]},
+      "30": {"tests": ["playbook: the screen of one option"]},
+      "31": {"tests": ["playbook: one option goes only to a provider", "checker-versions: one option at a provider"]}
     },
     "0009": {
       "1": {"tests": ["playbook: a reply the owner sends", "playbook: a given datum is at the site"]},

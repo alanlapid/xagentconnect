@@ -41,6 +41,9 @@
         "const": "1"
       }
     },
+    "agent_playbook_single_option_supported": {
+      "type": "boolean"
+    },
     "agent_bell_supported": {
       "type": "boolean"
     },

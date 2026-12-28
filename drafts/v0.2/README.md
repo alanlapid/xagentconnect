@@ -2,7 +2,7 @@
 
 Running code for nine proposals and one claim of a tenth, with schemas and vectors. They are optional, can still change, and are not part of [v0.1](../../spec/xagentconnect-v0.1.md).
 
-**Version 0.2 is v0.1 plus optional modules, one for each proposal, and one rule that is not optional:** a provider that announces 0.2 gives each address out once (0013, section 6). [Proposal 0013](../../proposals/0013-version-0.2.md) is its text: which modules there are, which of them need a connection of 0.2, how to announce it and in which order to deploy. A side that has such a module on announces `0.1` and `0.2`, the site takes the highest version both speak, and the version belongs to the connection (v0.1, 2.1). What relaxes a rule of v0.1 works only on a connection made under 0.2: [0002](../../proposals/0002-standing-permissions.md), [0005](../../proposals/0005-agent-started-proposals.md), 0007 and 0009. A person who connected before has to connect that site again. 0001, 0003, 0004, 0010 and 0012 relax none, and work on both.
+**Version 0.2 is v0.1 plus optional modules, one for each proposal, and two rules that are not optional:** a provider that announces 0.2 gives each address out once (0013, section 6) and takes every action whose schema is in the common set (0013, section 9). [Proposal 0013](../../proposals/0013-version-0.2.md) is its text: which modules there are, which of them need a connection of 0.2, how to announce it and in which order to deploy. A side that has such a module on announces `0.1` and `0.2`, the site takes the highest version both speak, and the version belongs to the connection (v0.1, 2.1). What relaxes a rule of v0.1 works only on a connection made under 0.2: [0002](../../proposals/0002-standing-permissions.md), [0005](../../proposals/0005-agent-started-proposals.md), 0007 and 0009. A person who connected before has to connect that site again. 0001, 0003, 0004, 0010 and 0012 relax none, and work on both.
 
 | Proposal | What it adds | Turned on in the starter kit with |
 |---|---|---|
@@ -11,7 +11,7 @@ Running code for nine proposals and one claim of a tenth, with schemas and vecto
 | [0004](../../proposals/0004-execution-receipts.md) | The site signs what it ran and for whom | `experimental.receipts` |
 | [0005](../../proposals/0005-agent-started-proposals.md) | An agent of the owner asks for an action with closed values, and so do its helpers. The owner approves each one. The site sees nothing new | `starts`, in the provider kit |
 | [0006](../../proposals/0006-owner-approved-payments.md), section 4 only | The provider states how old its check of the grant is | `experimental.checkTime` |
-| [0007](../../proposals/0007-site-playbook.md) | A site publishes a playbook of what it may start: inform, ask for one datum, propose 2 or 3 of its actions, withdraw. The owner turns each one on, and decides on each | `experimental.playbook` |
+| [0007](../../proposals/0007-site-playbook.md) | A site publishes a playbook of what it may start: inform, ask for one datum, propose one, 2 or 3 of its actions, withdraw. The owner turns each one on, and decides on each | `experimental.playbook` |
 | [0009](../../proposals/0009-doorbell.md) | The provider rings the site when a Task has something new to read. And one address, `agent_events_url`, for the events of 0002, 0003 and 0009 | `experimental.bell` |
 | [0010](../../proposals/0010-field-rules-and-holds.md) | A site publishes its rules, and holds a part of a connection with a signed reason, an end and an appeal | `experimental.field` |
 | [0011](../../proposals/0011-signed-site-messages.md) | A site signs what it writes. Required for a move only if both sides list it | `experimental.messageProofs` |
@@ -25,6 +25,7 @@ Running code for nine proposals and one claim of a tenth, with schemas and vecto
 |---|---|---|
 | Client metadata | `agent_playbook_url`, the address of the playbook on the site's origin | [playbook](schemas/playbook.schema.json) |
 | Provider metadata | `agent_playbook_versions_supported: ["1"]` | |
+| Provider metadata | `agent_playbook_single_option_supported: true`: it takes a proposal with one option, answered yes or no | [provider-members](schemas/provider-members.schema.json) |
 | `params.message.metadata` of `SendMessage` | `agent_move` | [site-move](schemas/site-move.schema.json) |
 | `metadata` of the Task | `agent_move_state: "received"`, the same whatever the owner allows or decides | |
 | Client metadata | `agent_rules_url`, the rules file (0010); `agent_message_proofs: ["message-1"]`, a promise to sign every move (0011) | [field-rules](schemas/field-rules.schema.json) |

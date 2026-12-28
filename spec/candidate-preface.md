@@ -10,7 +10,7 @@ This file is made by `node spec/candidate.mjs` from v0.1, the proposals, `spec/c
 
 ## What 0.2 is
 
-**v0.1, every rule of it, plus optional modules, and one rule about addresses for whoever announces 0.2** (0013.6). A connection of 0.2 in which no module is used behaves as one of v0.1.
+**v0.1, every rule of it, plus optional modules, and two rules for whoever announces 0.2: one about addresses** (0013.6) **and one about the schemas of actions** (0013.9). A connection of 0.2 in which neither side has a module on behaves as one of v0.1.
 
 - **Part 1** is v0.1, byte for byte. Nothing in it is changed.
 - **Part 2** has the modules. Each one is the normative part of a proposal, word for word, with its sections numbered after it: `0009.4` is section 4 of proposal 0009. What a proposal says about its reasons, its alternatives and its open questions is left out and stays in the proposal.
@@ -18,7 +18,7 @@ This file is made by `node spec/candidate.mjs` from v0.1, the proposals, `spec/c
 
 **How to read the numbers.** "v0.1, 7.2" is section 7.2 of Part 1. In a module, a number alone is a section of that module: in module 0009, "section 5" is `0009.5`. Module 0001 is the exception, as its proposal says: there a number alone is a section of Part 1. "Proposal 0009" and "0009, section 3" name the module of that number, if it is in the list below.
 
-**What prevails.** Capitalised key words of a module apply only to whoever adopts that module (0013.6 applies to whoever announces 0.2). Where Part 3 and Part 1 differ, Part 1 prevails. Where a module and Part 1 differ, Part 1 prevails, except for the rule that the module relaxes, on a connection made under 0.2, as the next two tables say.
+**What prevails.** Capitalised key words of a module apply only to whoever adopts that module (0013.6 and 0013.9 apply to whoever announces 0.2). Where Part 3 and Part 1 differ, Part 1 prevails. Where a module and Part 1 differ, Part 1 prevails, except for the rule that the module relaxes, on a connection made under 0.2, as the next two tables say.
 
 **Unknown members.** The rule of v0.1, 2.1, to ignore them, stays for everything that v0.1 defines. An object that a module defines as closed follows its module: there a member that the module does not name makes it one that is refused or does not verify. Such are, among others, the notice of a hold, a decision and the file of a case (0010).
 
@@ -26,7 +26,7 @@ This file is made by `node spec/candidate.mjs` from v0.1, the proposals, `spec/c
 
 | Module | What it adds | Needs a connection of 0.2? |
 |---|---|---|
-| [0013](#module-0013) | What 0.2 is, how it is announced, and that an address is given out once | it is 0.2 |
+| [0013](#module-0013) | What 0.2 is, how it is announced, that an address is given out once, and which schemas of actions every provider takes | it is 0.2 |
 | [0001](#module-0001) | The owner's passkey signs the call for the site | no |
 | [0002](#module-0002) | Standing permissions to reply | **yes** |
 | [0003](#module-0003) | The site acknowledges the end of a connection | no |
@@ -59,7 +59,7 @@ These add something and relax nothing, on any connection: the proof of an approv
 
 ## What a side builds
 
-Nothing is obligatory but v0.1. Whoever announces `0.2` also accepts 0013.3 (it goes on announcing `0.1`), 0013.4 (the ID token names the version, and the site compares it) and 0013.6 (an address is given out once). Then, for each module that it adopts, its sections, its schema and its cases.
+Nothing is obligatory but v0.1. Whoever announces `0.2` also accepts 0013.3 (it goes on announcing `0.1`), 0013.4 (the ID token names the version, and the site compares it), 0013.6 (an address is given out once) and 0013.9 (the schemas of actions that every provider takes). Then, for each module that it adopts, its sections, its schema and its cases.
 
 | Module | Schemas ([drafts/v0.2/schemas](../drafts/v0.2/schemas)) | Vectors ([drafts/v0.2/vectors](../drafts/v0.2/vectors/README.md)) |
 |---|---|---|
@@ -103,7 +103,7 @@ Beside those of v0.1, section 13. All are unregistered.
 | `agent_retired_keys_url` | client metadata (0004) and provider metadata (0010) | 0004, 0010 |
 | `com.xagentconnect/receipt-request`, `com.xagentconnect/receipt`, `agent-receipt+jwt` | `_meta` of `tools/call` and of its result, and type of a token | 0004 |
 | `agent-proposal-request+jwt` | type of a token, between an agent and its provider | 0005 |
-| `agent_playbook_versions_supported` | provider metadata | 0007 |
+| `agent_playbook_versions_supported`, `agent_playbook_single_option_supported` | provider metadata | 0007 |
 | `agent_playbook_url` | client metadata | 0007 |
 | `agent_move`, `agent_move_state`, `agent_lent_datum` | metadata of a message, a Task and an Artifact | 0007 |
 | `agent_bell_supported` | provider metadata | 0009 |

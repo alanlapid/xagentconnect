@@ -31,6 +31,7 @@ It proves what was signed. It does not prove that the content is true, that the 
 | `SendMessage`, `params.message.metadata` | `agent_message_proof` | a compact JWS, at most 4 KB |
 
 - **With a move.** The proof is REQUIRED if three things hold: the connection was made under version `0.2`, the provider lists `message-1`, **and the site lists it too**. Then the site MUST add it to every message with an `agent_move`, and the provider MUST refuse a move without a valid one (section 5).
+- **A move is any message whose `metadata` has the member `agent_move`**, whatever its value, and also at a provider that does not have 0007. So the answer does not depend on what else the provider has on.
 - **If the site does not list it**, its moves work as [proposal 0007](0007-site-playbook.md) says. The provider keeps and shows them as **without proof**. So a provider can turn this on without breaking the sites that exist, and a site that lists it gets a protection: whoever steals its access token cannot send moves.
 - The provider uses what the site's metadata says when the message arrives, under the rules of v0.1, 5. A site that begins to sign adds the member after its code signs. One that stops takes it away first, and waits until the providers have read it.
 - **Without a move** a site MAY add it, on a connection of either version. A provider that knows it checks it; one that does not ignores it (v0.1, 2.1). Under 0.1 a proof never decides whether a message is taken (section 5).
