@@ -7,7 +7,7 @@ import * as candidate from "../../spec/candidate.mjs";
 import * as coverage from "../../drafts/v0.2/coverage.mjs";
 
 const root = new URL("../../", import.meta.url), read = p => readFileSync(new URL(p, root), "utf8"), text = read(candidate.TEXT), base = read(candidate.BASE), preface = read(candidate.PREFACE);
-const modules = text.slice(text.indexOf('<a id="part-2"></a>')), { MODULES } = candidate, ids = Object.keys(MODULES);
+const modules = text.slice(text.indexOf('<a id="part-2"></a>'), text.indexOf('<a id="part-3"></a>')), third = text.slice(text.indexOf('<a id="part-3"></a>')), { MODULES } = candidate, ids = Object.keys(MODULES);
 const names = folder => readdirSync(new URL(`${folder}/`, root)).filter(f => f.endsWith(".json")).map(f => f.replace(/(\.schema)?\.json$/, "")).sort();
 /** The numbers of a proposal that are in the candidate: "4", "4.1". */
 const numbered = id => new Set([...modules.matchAll(new RegExp(`^#+ ${id}\\.([\\d.]+) `, "gm"))].map(m => m[1]));
@@ -51,7 +51,18 @@ test("no section that a module names is missing, and every link of the page lead
   assert.deepEqual(missing, []);
   const slugs = new Set([...text.matchAll(/^#+ (.*)$/gm)].map(m => m[1].toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").replace(/ /g, "-")));
   for (const [, a] of text.matchAll(/\]\(#([^)]+)\)/g)) assert.ok(anchors.has(a) || slugs.has(a), `#${a}`);
-  for (const [, to] of (preface + modules).matchAll(/\]\((?!https?:|mailto:|#)([^)#\s]+)/g)) assert.ok(existsSync(new URL(to, new URL("spec/", root))), to);
+  for (const [, to] of (preface + modules + third).matchAll(/\]\((?!https?:|mailto:|#)([^)#\s]+)/g)) assert.ok(existsSync(new URL(to, new URL("spec/", root))), to);
+});
+
+test("the clarifications add no obligation: a MUST only restates v0.1, and each one names sections that are there", () => {
+  assert.ok(third.includes(read(candidate.CLARIFICATIONS).trimEnd())); assert.match(third, /nothing that conforms to v0\.1 stops conforming/i);
+  const inBase = new Set([...base.matchAll(/^#+ (\d+(?:\.\d+)*)\.? /gm)].map(m => m[1])), points = third.split(/^### /m).slice(1); assert.deepEqual(points.map(p => /^C\.(\d+) /.exec(p)?.[1]), points.map((_, i) => String(i + 1)));
+  for (const p of points) {
+    const [title, ...lines] = p.split("\n"), name = title.slice(0, 40), sections = /\(([\d., ]+)\)$/.exec(title)?.[1].split(", "); assert.ok(sections?.length && sections.every(n => inBase.has(n)), name);
+    const said = lines.filter(l => l.startsWith("- ")); assert.ok(said.length >= 1 && said.length <= 2 && said.every(l => /^- \*\*(Already in v0\.1|Recommended)\.\*\* /.test(l)), name);
+    for (const l of said) if (l.startsWith("- **Recommended")) assert.doesNotMatch(l, /\b(MUST|SHALL|REQUIRED)\b/, name);
+  }
+  const defined = new Set([...text.matchAll(/^(\[[^\]]+\]): \S+$/gm)].map(m => m[1])); for (const [r] of third.matchAll(/\[(?:RFC \d+|MCP [\d-]+|UTS #46)\]/g)) assert.ok(defined.has(r), r);
 });
 
 test("the table of identifiers has each one that the modules add, and the table of files each file", () => {

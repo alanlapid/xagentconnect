@@ -1,0 +1,93 @@
+**Status: a draft, like the rest of this text.** An operator and a website were written from the text of v0.1 alone and then connected to the two starter kits. The points below are where two correct readings could fail to understand each other. Both were written by the author of this text, so this is not a test by third parties.
+
+**Nothing here changes v0.1, and nothing that conforms to v0.1 stops conforming.** Part 1 prevails. Each point has up to two parts:
+
+- **Already in v0.1** says in one place what the text of v0.1 requires, with its section. The key words there are those of Part 1.
+- **Recommended** settles what v0.1 leaves open. It has no MUST, because an implementation that does otherwise can conform to v0.1. A later version could require it.
+
+### C.1 Size of a message (7.1)
+
+- **Already in v0.1.** The two minimums are separate: 4,000 Unicode code points of text, and a body of 64 KB. A provider MUST NOT refuse a message because its `data` parts are long while the whole body is within 64 KB and its `text` parts within 4,000 code points. `data` counts towards the body only.
+- **Recommended.** A provider SHOULD count 64 KB as 65,536 bytes, and a site SHOULD stay within 64,000. A site SHOULD NOT send more than 4,000 code points of text, `data` nested more than 32 levels deep or a `messageId` of more than 200 characters: a provider may bound them to protect itself. A provider SHOULD refuse a message that is too large with `413` or with code `-32602`, and the site SHOULD NOT repeat it unchanged.
+
+### C.2 Times in a JWT (6.1, 6.4, 8.3)
+
+- **Recommended.** Whoever signs a JWT of this profile SHOULD write `iat`, `exp` and `nbf` as whole numbers of seconds. The schemas of v0.1 ask for integers and its text does not say it; [RFC 7519] allows a fraction, so a receiver that only knows the text can meet one. Some receivers answer `401` to it.
+
+### C.3 `resource` in a token request (6.1, 6.4, 6.6)
+
+- **Already in v0.1.** The site sends `resource` in every token request, refreshes included. The one exception is the code exchange of 6.6.
+- **Recommended.** Without it where it is due, a provider MAY take the inbox URL of the grant or MAY answer `invalid_target` ([RFC 8707]); a site SHOULD NOT count on the first. If the value is not the inbox URL of the grant, a provider SHOULD answer `invalid_target`.
+
+### C.4 Errors of the authorization request (6.1, 6.3)
+
+- **Already in v0.1.** `invalid_request` for a version that is missing or not listed (2.1), and `access_denied` for a `login_hint` or a `resource` that is not the owner's (6.3).
+- **Recommended.** For any other parameter that is missing or malformed, a provider SHOULD answer `invalid_request`; for a missing `resource`, `invalid_target` or `invalid_request`. A site SHOULD treat every `error`, also one that it does not know, as the end of that attempt.
+
+### C.5 When the site's data is read (5, 6.1)
+
+- **Already in v0.1.** The provider SHOULD read the site's metadata only after the owner has signed in, and it never sends anybody to a `redirect_uri` that it has not compared with that metadata.
+- **Recommended.** So a site SHOULD expect that an error of its request reaches it only after the person signed in, or not at all. For `prompt=none`, a provider MAY read the metadata before.
+
+### C.6 A site that gets a key later (6.4)
+
+- **Already in v0.1.** The authentication method is fixed for each grant, and a client that lists `private_key_jwt` cannot use `none`. It follows that when a public site starts to list `private_key_jwt`, its earlier connections can be neither refreshed nor revoked by it.
+- **Recommended.** Such a site SHOULD tell the people connected before the change to connect again.
+
+### C.7 Errors of the inbox (7.4)
+
+- **Recommended.** For JSON that cannot be read, code `-32700`; for JSON that is not a JSON-RPC request, `-32600`; for a body over the limit, `413`. `-32004` is for the other operations of A2A 1.0: `SendStreamingMessage`, `SubscribeToTask`, `ListTasks`, `CancelTask` and `GetExtendedAgentCard`. `-32003` is for those on push notification configurations. Every other name is `-32601`. A site SHOULD treat a `4xx` or a code that 7.4 does not list as final.
+
+### C.8 Push notifications inside `SendMessage` (2.1, 7.1)
+
+- **Recommended.** A site SHOULD NOT put a push notification configuration in `SendMessage`. A provider that offers none MAY ignore it or answer `-32003`.
+
+### C.9 An empty `tenant` (4.3, 6.4)
+
+- **Recommended.** A provider SHOULD NOT publish an empty `tenant`. Where the agent card has none, a provider SHOULD take an empty `tenant` in a request as none.
+
+### C.10 Keys of an "inbox only" provider (4.2, 8.3, 12.1)
+
+- **Already in v0.1.** The ID token is signed with a key of `jwks_uri` as 8.3 defines it (6.4, 8.3), and `agent_key_endorsements` is present once keys have been rotated (4.2).
+- **Recommended.** An "inbox only" provider SHOULD follow the rest of 8.3 on its signing keys too: a new key and its endorsement published 1 hour before use.
+
+### C.11 Two keys with one `kid` (5, 8.3)
+
+- **Already in v0.1.** Each key in a set MUST have its own `kid`, and a `kid` never decides whether a key is trusted.
+- **Recommended.** If two signing keys of one set share a `kid`, a receiver SHOULD use neither. It MAY refuse the whole set.
+
+### C.12 Keys that cannot be read (2.3, 8.3)
+
+- **Already in v0.1.** The site rejects the call if it cannot read the provider's keys again when its copy is more than 1 hour old. A `401` is final for the provider, and a `5xx` is repeated (8.5).
+- **Recommended.** If the fault is a passing one, the site SHOULD reject the call with `503` and `Retry-After`, not with `401`.
+
+### C.13 `aud` of a call token (8.3)
+
+- **Recommended.** A provider SHOULD write `aud` as one string, the `client_id`, as the schema of v0.1 has it. JWT also allows a list, and a site MAY refuse one.
+
+### C.14 `server/discover` (8.1)
+
+- **Already in v0.1.** The site answers it as MCP requires, and the provider does not need to call it.
+- **Recommended.** The result SHOULD have `resultType`, `supportedVersions` and `capabilities`. The name of the server is optional and goes in the `_meta` of a result, as `io.modelcontextprotocol/serverInfo` ([MCP 2026-07-28]). A provider SHOULD NOT depend on it.
+
+### C.15 Order of the checks of a call (8.1, 8.3)
+
+- **Already in v0.1.** The call token comes first (`401`).
+- **Recommended.** Then the `_meta` fields (`-32602`), the headers against the body (`-32020`), the MCP version (`-32022`) and the method (`-32601`). A provider treats all of them as final, so another order breaks nothing.
+
+### C.16 An unknown tool or wrong arguments (8.5)
+
+- **Already in v0.1.** `400` with `-32602`, `200` with a JSON-RPC error and `200` with a result whose `isError` is true are all final. The provider MUST NOT repeat the call after any of them.
+
+### C.17 A first call that takes long (8.4, 8.5)
+
+- **Already in v0.1.** The site answers within 30 seconds. `409` with `approval_in_progress` says that the first request is still running, and the provider repeats the call later.
+- **Recommended.** A site that cannot finish in time SHOULD give that `409` also to the first request, and store the result when it has it. A provider SHOULD take it as the answer to a first request too.
+
+### C.18 Three characters that implementations treat differently (3.2)
+
+- **Recommended.** 3.2 names no version of [UTS #46], and implementations differ on `≠` (U+2260), `≮` (U+226E) and `≯` (U+226F). A provider SHOULD NOT give out a handle whose domain has one of them, because some sites refuse it.
+
+### C.19 Testing on one machine (3.2, 4, 10.1)
+
+- **Recommended.** v0.1 has no local mode: everything is `https`, and private addresses are refused. Two ways work without changing a program's rules: an isolated network with a certificate authority and names of its own, and the `--map` option of the checker. A test mode that relaxes 10.1 SHOULD be off by default, and SHOULD NOT exist in a public service.

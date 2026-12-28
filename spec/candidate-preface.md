@@ -6,7 +6,7 @@
 
 **Licence:** text under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode); examples, JSON Schemas and code under Apache-2.0. CC BY 4.0 licenses no patent or trademark rights.
 
-This file is made by `node spec/candidate.mjs` from v0.1, the proposals and `spec/candidate-preface.md`. Change those, not this.
+This file is made by `node spec/candidate.mjs` from v0.1, the proposals, `spec/candidate-preface.md` and `spec/candidate-clarifications.md`. Change those, not this.
 
 ## What 0.2 is
 
@@ -14,10 +14,11 @@ This file is made by `node spec/candidate.mjs` from v0.1, the proposals and `spe
 
 - **Part 1** is v0.1, byte for byte. Nothing in it is changed.
 - **Part 2** has the modules. Each one is the normative part of a proposal, word for word, with its sections numbered after it: `0009.4` is section 4 of proposal 0009. What a proposal says about its reasons, its alternatives and its open questions is left out and stays in the proposal.
+- **[Part 3](#part-3)** has clarifications to v0.1, for whoever implements it, with or without 0.2. They restate what v0.1 requires, or recommend. They add no obligation, and nothing that conforms to v0.1 stops conforming.
 
 **How to read the numbers.** "v0.1, 7.2" is section 7.2 of Part 1. In a module, a number alone is a section of that module: in module 0009, "section 5" is `0009.5`. Module 0001 is the exception, as its proposal says: there a number alone is a section of Part 1. "Proposal 0009" and "0009, section 3" name the module of that number, if it is in the list below.
 
-**What prevails.** Capitalised key words of a module apply only to whoever adopts that module (0013.6 applies to whoever announces 0.2). Where a module and Part 1 differ, Part 1 prevails, except for the rule that the module relaxes, on a connection made under 0.2, as the next two tables say.
+**What prevails.** Capitalised key words of a module apply only to whoever adopts that module (0013.6 applies to whoever announces 0.2). Where Part 3 and Part 1 differ, Part 1 prevails. Where a module and Part 1 differ, Part 1 prevails, except for the rule that the module relaxes, on a connection made under 0.2, as the next two tables say.
 
 ## The closed list of modules
 
@@ -116,13 +117,11 @@ Beside those of v0.1, section 13. All are unregistered.
 
 ## What is still open
 
-Whoever reviews this can start here. None of it is solved by this text, which only joins what exists.
+Whoever reviews this can start here. This text solves none of it.
 
 1. **The comments.** Each proposal can still change, and this text with it.
 2. **Errors at the one address for events.** For a ring, 0009.4 asks for one answer to every fault, so that a stranger does not learn which connections exist. For the notice of 0003, at the same address, 0003.5 points to RFC 8935, which has several codes, and the site reference gives them: `access_denied` tells a connection that does not exist from a bad signature. One answer for all events would close it.
 3. **`authority_checked_at`.** 0010.8.1 lets the claims of a call have it. It belongs to 0006, which is not in 0.2. A reader of 0.2 can meet it only from a provider that also has that draft.
 4. **The names of the six answers of 0002.7, step 5.** The text gives their meaning and no names, because they stay inside a provider. The vectors have names of their own.
-5. **What v0.1 leaves open.** Two implementations written from the text of v0.1 alone, a mailbox operator and a website, both by the author of this text, found sixteen places where two correct implementations could fail to understand each other. Part 1 has them as they were, because a change to v0.1 is not made here:
-   - for a provider: whether 8.3 applies without actions (12.1); the error codes of the authorization request and of a missing `resource` (6.1, 6.3, 6.4); when the site's data is read, before or after the sign-in (5, 6.1); the errors of the inbox for JSON that cannot be read and the names of the A2A operations (7.4); a public site that later has keys (6.4); how to test locally, where nothing is `https` (3.2, 4, 10.1);
-   - for a site: `401` or `503` when the provider's keys cannot be read (2.3, 8.3, 8.5); the form of the answer to `server/discover` (8.1); the error for an unknown tool or for wrong arguments (8.1, 8.5); what to answer when a first call takes more than 30 seconds (8.4, 8.5); two keys with one `kid` (8.3); the order of the checks of a request (8.1); the version of Unicode (3.2); whether `aud` of a call token may be a list (8.3).
+5. **What v0.1 leaves open.** Two implementations written from the text of v0.1 alone, a mailbox operator and a website, both by the author of this text, found places where two correct implementations could fail to understand each other. Part 1 has them as they were, because a change to v0.1 is not made here. [Part 3](#part-3) says how to read each one. Most of it is a recommendation, so a side cannot count on the other following it: whether 0.2 should require it is open.
 6. **Other people.** 0.2 cannot be final on the word of one author: it needs a provider and a site written by somebody else.

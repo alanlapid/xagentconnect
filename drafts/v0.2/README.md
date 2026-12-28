@@ -42,7 +42,7 @@ The checker reads a published playbook (checks `0007/…`) and the address for e
 
 `schemas/` holds the shape of each new object, and [`vectors/`](vectors/README.md) holds cases to run your own code against. Beside the objects there is one schema for what each module adds to something of v0.1: [client metadata](schemas/client-members.schema.json), [provider metadata](schemas/provider-members.schema.json), [ID token](schemas/id-token-members.schema.json), [Task and Artifact](schemas/task-members.schema.json) and [`_meta` of a call](schemas/call-members.schema.json).
 
-**One text, and what is tested.** [The candidate draft of 0.2](../../spec/xagentconnect-v0.2-candidate.md) has v0.1 unchanged and the modules of the closed list in one file. It is not a version: the proposals are open for comments and prevail over it. [COVERAGE.md](COVERAGE.md) says for each case of each module where it is tested, and which ones are not.
+**One text, and what is tested.** [The candidate draft of 0.2](../../spec/xagentconnect-v0.2-candidate.md) has v0.1 unchanged the modules of the closed list, and clarifications to v0.1 that add no obligation, in one file. It is not a version: the proposals are open for comments and prevail over it. [COVERAGE.md](COVERAGE.md) says for each case of each module where it is tested, and which ones are not.
 
 **Say it accurately.** "Signed with the passkey registered for this connection" is right. The signature does not prove that the owner saw or read the text, and a receipt or an acknowledgement is the site's own statement.
 

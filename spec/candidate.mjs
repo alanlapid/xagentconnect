@@ -1,5 +1,6 @@
 // Makes the candidate of version 0.2: one text from v0.1, which goes in byte for byte, and the normative sections of the
-// proposals of the closed list, word for word. It adds nothing of its own but the numbers of the sections and the links.
+// proposals of the closed list, word for word, and the clarifications to v0.1. It adds nothing of its own but the numbers
+// of the sections and the links.
 //   node spec/candidate.mjs            writes xagentconnect-v0.2-candidate.md, and candidate.json with the hashes
 //   node spec/candidate.mjs --check    exit code 1 if either is not what the sources give now
 // It is a draft: it is not in versions.json, it freezes nothing, and "npm test" says when it is behind its sources.
@@ -8,7 +9,7 @@ import { readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs"
 import { pathToFileURL } from "node:url";
 
 const root = new URL("../", import.meta.url), read = p => readFileSync(new URL(p, root), "utf8");
-export const TEXT = "spec/xagentconnect-v0.2-candidate.md", RECORD = "spec/candidate.json", BASE = "spec/xagentconnect-v0.1.md", PREFACE = "spec/candidate-preface.md";
+export const TEXT = "spec/xagentconnect-v0.2-candidate.md", RECORD = "spec/candidate.json", BASE = "spec/xagentconnect-v0.1.md", PREFACE = "spec/candidate-preface.md", CLARIFICATIONS = "spec/candidate-clarifications.md";
 /** The closed list, in the order of the text, with the sections of each proposal that say what to do. The rest says why. */
 export const MODULES = {
   "0013": [1, 2, 3, 4, 5, 6, 7, 8], "0001": [2, 3, 4, 5, 6, 7, 8], "0002": [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13], "0003": [2, 3, 4, 5, 6, 7, 8, 9, 11], "0004": [2, 3, 4, 5, 6, 7, 9], "0005": [2, 3, 4, 5, 6, 7, 8, 9, 11],
@@ -49,6 +50,7 @@ export function build() {
     for (const n of wanted) { if (!p.sections.has(n)) throw new Error(`proposal ${id} has no section ${n}`); out.push(placed(id, p.sections.get(n)).join("\n").trimEnd(), ""); }
     for (const r of p.references) { const name = r.split("]:")[0]; if (!known.has(name)) { known.add(name); references.push(r); } }
   }
+  out.push("---", "", '<a id="part-3"></a>', "", "# Part 3. Clarifications to v0.1", "", read(CLARIFICATIONS).trimEnd(), "");
   return `${[...out, ...references].join("\n").trimEnd()}\n`;
 }
 

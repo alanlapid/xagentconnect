@@ -6,7 +6,7 @@
 
 **Licence:** text under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode); examples, JSON Schemas and code under Apache-2.0. CC BY 4.0 licenses no patent or trademark rights.
 
-This file is made by `node spec/candidate.mjs` from v0.1, the proposals and `spec/candidate-preface.md`. Change those, not this.
+This file is made by `node spec/candidate.mjs` from v0.1, the proposals, `spec/candidate-preface.md` and `spec/candidate-clarifications.md`. Change those, not this.
 
 ## What 0.2 is
 
@@ -14,10 +14,11 @@ This file is made by `node spec/candidate.mjs` from v0.1, the proposals and `spe
 
 - **Part 1** is v0.1, byte for byte. Nothing in it is changed.
 - **Part 2** has the modules. Each one is the normative part of a proposal, word for word, with its sections numbered after it: `0009.4` is section 4 of proposal 0009. What a proposal says about its reasons, its alternatives and its open questions is left out and stays in the proposal.
+- **[Part 3](#part-3)** has clarifications to v0.1, for whoever implements it, with or without 0.2. They restate what v0.1 requires, or recommend. They add no obligation, and nothing that conforms to v0.1 stops conforming.
 
 **How to read the numbers.** "v0.1, 7.2" is section 7.2 of Part 1. In a module, a number alone is a section of that module: in module 0009, "section 5" is `0009.5`. Module 0001 is the exception, as its proposal says: there a number alone is a section of Part 1. "Proposal 0009" and "0009, section 3" name the module of that number, if it is in the list below.
 
-**What prevails.** Capitalised key words of a module apply only to whoever adopts that module (0013.6 applies to whoever announces 0.2). Where a module and Part 1 differ, Part 1 prevails, except for the rule that the module relaxes, on a connection made under 0.2, as the next two tables say.
+**What prevails.** Capitalised key words of a module apply only to whoever adopts that module (0013.6 applies to whoever announces 0.2). Where Part 3 and Part 1 differ, Part 1 prevails. Where a module and Part 1 differ, Part 1 prevails, except for the rule that the module relaxes, on a connection made under 0.2, as the next two tables say.
 
 ## The closed list of modules
 
@@ -116,15 +117,13 @@ Beside those of v0.1, section 13. All are unregistered.
 
 ## What is still open
 
-Whoever reviews this can start here. None of it is solved by this text, which only joins what exists.
+Whoever reviews this can start here. This text solves none of it.
 
 1. **The comments.** Each proposal can still change, and this text with it.
 2. **Errors at the one address for events.** For a ring, 0009.4 asks for one answer to every fault, so that a stranger does not learn which connections exist. For the notice of 0003, at the same address, 0003.5 points to RFC 8935, which has several codes, and the site reference gives them: `access_denied` tells a connection that does not exist from a bad signature. One answer for all events would close it.
 3. **`authority_checked_at`.** 0010.8.1 lets the claims of a call have it. It belongs to 0006, which is not in 0.2. A reader of 0.2 can meet it only from a provider that also has that draft.
 4. **The names of the six answers of 0002.7, step 5.** The text gives their meaning and no names, because they stay inside a provider. The vectors have names of their own.
-5. **What v0.1 leaves open.** Two implementations written from the text of v0.1 alone, a mailbox operator and a website, both by the author of this text, found sixteen places where two correct implementations could fail to understand each other. Part 1 has them as they were, because a change to v0.1 is not made here:
-   - for a provider: whether 8.3 applies without actions (12.1); the error codes of the authorization request and of a missing `resource` (6.1, 6.3, 6.4); when the site's data is read, before or after the sign-in (5, 6.1); the errors of the inbox for JSON that cannot be read and the names of the A2A operations (7.4); a public site that later has keys (6.4); how to test locally, where nothing is `https` (3.2, 4, 10.1);
-   - for a site: `401` or `503` when the provider's keys cannot be read (2.3, 8.3, 8.5); the form of the answer to `server/discover` (8.1); the error for an unknown tool or for wrong arguments (8.1, 8.5); what to answer when a first call takes more than 30 seconds (8.4, 8.5); two keys with one `kid` (8.3); the order of the checks of a request (8.1); the version of Unicode (3.2); whether `aud` of a call token may be a list (8.3).
+5. **What v0.1 leaves open.** Two implementations written from the text of v0.1 alone, a mailbox operator and a website, both by the author of this text, found places where two correct implementations could fail to understand each other. Part 1 has them as they were, because a change to v0.1 is not made here. [Part 3](#part-3) says how to read each one. Most of it is a recommendation, so a side cannot count on the other following it: whether 0.2 should require it is open.
 6. **Other people.** 0.2 cannot be final on the word of one author: it needs a provider and a site written by somebody else.
 
 ---
@@ -3154,6 +3153,106 @@ Cases 2, 3 and 16 run in `npm test` for the website starter kit, and so does the
 - A PAP agent that does not know the extension ignores it.
 - Where a platform writes `poppy.json` and the merchant cannot add to it, only the site's own file works.
 - `agent-client` is the one name that v0.1, 13 means to register with IANA ([RFC 8615]). It is not registered yet, and this proposal needs no other.
+
+---
+
+<a id="part-3"></a>
+
+# Part 3. Clarifications to v0.1
+
+**Status: a draft, like the rest of this text.** An operator and a website were written from the text of v0.1 alone and then connected to the two starter kits. The points below are where two correct readings could fail to understand each other. Both were written by the author of this text, so this is not a test by third parties.
+
+**Nothing here changes v0.1, and nothing that conforms to v0.1 stops conforming.** Part 1 prevails. Each point has up to two parts:
+
+- **Already in v0.1** says in one place what the text of v0.1 requires, with its section. The key words there are those of Part 1.
+- **Recommended** settles what v0.1 leaves open. It has no MUST, because an implementation that does otherwise can conform to v0.1. A later version could require it.
+
+### C.1 Size of a message (7.1)
+
+- **Already in v0.1.** The two minimums are separate: 4,000 Unicode code points of text, and a body of 64 KB. A provider MUST NOT refuse a message because its `data` parts are long while the whole body is within 64 KB and its `text` parts within 4,000 code points. `data` counts towards the body only.
+- **Recommended.** A provider SHOULD count 64 KB as 65,536 bytes, and a site SHOULD stay within 64,000. A site SHOULD NOT send more than 4,000 code points of text, `data` nested more than 32 levels deep or a `messageId` of more than 200 characters: a provider may bound them to protect itself. A provider SHOULD refuse a message that is too large with `413` or with code `-32602`, and the site SHOULD NOT repeat it unchanged.
+
+### C.2 Times in a JWT (6.1, 6.4, 8.3)
+
+- **Recommended.** Whoever signs a JWT of this profile SHOULD write `iat`, `exp` and `nbf` as whole numbers of seconds. The schemas of v0.1 ask for integers and its text does not say it; [RFC 7519] allows a fraction, so a receiver that only knows the text can meet one. Some receivers answer `401` to it.
+
+### C.3 `resource` in a token request (6.1, 6.4, 6.6)
+
+- **Already in v0.1.** The site sends `resource` in every token request, refreshes included. The one exception is the code exchange of 6.6.
+- **Recommended.** Without it where it is due, a provider MAY take the inbox URL of the grant or MAY answer `invalid_target` ([RFC 8707]); a site SHOULD NOT count on the first. If the value is not the inbox URL of the grant, a provider SHOULD answer `invalid_target`.
+
+### C.4 Errors of the authorization request (6.1, 6.3)
+
+- **Already in v0.1.** `invalid_request` for a version that is missing or not listed (2.1), and `access_denied` for a `login_hint` or a `resource` that is not the owner's (6.3).
+- **Recommended.** For any other parameter that is missing or malformed, a provider SHOULD answer `invalid_request`; for a missing `resource`, `invalid_target` or `invalid_request`. A site SHOULD treat every `error`, also one that it does not know, as the end of that attempt.
+
+### C.5 When the site's data is read (5, 6.1)
+
+- **Already in v0.1.** The provider SHOULD read the site's metadata only after the owner has signed in, and it never sends anybody to a `redirect_uri` that it has not compared with that metadata.
+- **Recommended.** So a site SHOULD expect that an error of its request reaches it only after the person signed in, or not at all. For `prompt=none`, a provider MAY read the metadata before.
+
+### C.6 A site that gets a key later (6.4)
+
+- **Already in v0.1.** The authentication method is fixed for each grant, and a client that lists `private_key_jwt` cannot use `none`. It follows that when a public site starts to list `private_key_jwt`, its earlier connections can be neither refreshed nor revoked by it.
+- **Recommended.** Such a site SHOULD tell the people connected before the change to connect again.
+
+### C.7 Errors of the inbox (7.4)
+
+- **Recommended.** For JSON that cannot be read, code `-32700`; for JSON that is not a JSON-RPC request, `-32600`; for a body over the limit, `413`. `-32004` is for the other operations of A2A 1.0: `SendStreamingMessage`, `SubscribeToTask`, `ListTasks`, `CancelTask` and `GetExtendedAgentCard`. `-32003` is for those on push notification configurations. Every other name is `-32601`. A site SHOULD treat a `4xx` or a code that 7.4 does not list as final.
+
+### C.8 Push notifications inside `SendMessage` (2.1, 7.1)
+
+- **Recommended.** A site SHOULD NOT put a push notification configuration in `SendMessage`. A provider that offers none MAY ignore it or answer `-32003`.
+
+### C.9 An empty `tenant` (4.3, 6.4)
+
+- **Recommended.** A provider SHOULD NOT publish an empty `tenant`. Where the agent card has none, a provider SHOULD take an empty `tenant` in a request as none.
+
+### C.10 Keys of an "inbox only" provider (4.2, 8.3, 12.1)
+
+- **Already in v0.1.** The ID token is signed with a key of `jwks_uri` as 8.3 defines it (6.4, 8.3), and `agent_key_endorsements` is present once keys have been rotated (4.2).
+- **Recommended.** An "inbox only" provider SHOULD follow the rest of 8.3 on its signing keys too: a new key and its endorsement published 1 hour before use.
+
+### C.11 Two keys with one `kid` (5, 8.3)
+
+- **Already in v0.1.** Each key in a set MUST have its own `kid`, and a `kid` never decides whether a key is trusted.
+- **Recommended.** If two signing keys of one set share a `kid`, a receiver SHOULD use neither. It MAY refuse the whole set.
+
+### C.12 Keys that cannot be read (2.3, 8.3)
+
+- **Already in v0.1.** The site rejects the call if it cannot read the provider's keys again when its copy is more than 1 hour old. A `401` is final for the provider, and a `5xx` is repeated (8.5).
+- **Recommended.** If the fault is a passing one, the site SHOULD reject the call with `503` and `Retry-After`, not with `401`.
+
+### C.13 `aud` of a call token (8.3)
+
+- **Recommended.** A provider SHOULD write `aud` as one string, the `client_id`, as the schema of v0.1 has it. JWT also allows a list, and a site MAY refuse one.
+
+### C.14 `server/discover` (8.1)
+
+- **Already in v0.1.** The site answers it as MCP requires, and the provider does not need to call it.
+- **Recommended.** The result SHOULD have `resultType`, `supportedVersions` and `capabilities`. The name of the server is optional and goes in the `_meta` of a result, as `io.modelcontextprotocol/serverInfo` ([MCP 2026-07-28]). A provider SHOULD NOT depend on it.
+
+### C.15 Order of the checks of a call (8.1, 8.3)
+
+- **Already in v0.1.** The call token comes first (`401`).
+- **Recommended.** Then the `_meta` fields (`-32602`), the headers against the body (`-32020`), the MCP version (`-32022`) and the method (`-32601`). A provider treats all of them as final, so another order breaks nothing.
+
+### C.16 An unknown tool or wrong arguments (8.5)
+
+- **Already in v0.1.** `400` with `-32602`, `200` with a JSON-RPC error and `200` with a result whose `isError` is true are all final. The provider MUST NOT repeat the call after any of them.
+
+### C.17 A first call that takes long (8.4, 8.5)
+
+- **Already in v0.1.** The site answers within 30 seconds. `409` with `approval_in_progress` says that the first request is still running, and the provider repeats the call later.
+- **Recommended.** A site that cannot finish in time SHOULD give that `409` also to the first request, and store the result when it has it. A provider SHOULD take it as the answer to a first request too.
+
+### C.18 Three characters that implementations treat differently (3.2)
+
+- **Recommended.** 3.2 names no version of [UTS #46], and implementations differ on `≠` (U+2260), `≮` (U+226E) and `≯` (U+226F). A provider SHOULD NOT give out a handle whose domain has one of them, because some sites refuse it.
+
+### C.19 Testing on one machine (3.2, 4, 10.1)
+
+- **Recommended.** v0.1 has no local mode: everything is `https`, and private addresses are refused. Two ways work without changing a program's rules: an isolated network with a certificate authority and names of its own, and the `--map` option of the checker. A test mode that relaxes 10.1 SHOULD be off by default, and SHOULD NOT exist in a public service.
 
 [RFC 7800]: https://www.rfc-editor.org/rfc/rfc7800
 [RFC 8417]: https://www.rfc-editor.org/rfc/rfc8417
