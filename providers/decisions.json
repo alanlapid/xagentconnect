@@ -1,5 +1,16 @@
 {
   "blocked": [],
   "distinct": [],
-  "connections": []
+  "connections": [
+    {
+      "domain": "twoyoo.com",
+      "tested": "2026-12-28T13:22:04.799Z",
+      "checker": "0.8.0",
+      "counts": {
+        "passed": 155,
+        "warnings": 0
+      },
+      "thread": 17
+    }
+  ]
 }
