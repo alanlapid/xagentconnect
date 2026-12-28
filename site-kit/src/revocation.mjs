@@ -90,9 +90,47 @@ export function createEndings({ store, connections, grants, now, clientId, signi
   // answer is "received", and the provider comes again.
   const telling = new Map();
   function tell(id, news) {
-    if (!telling.has(id)) telling.set(id, (async () => { try { if (await onEnded(news) === false) return false; await grants.told(id); return true; } catch (e) { onError(e, "onEnded"); return false; } })().finally(() => telling.delete(id)));
+    if (!telling.has(id)) telling.set(id, (async () => { try { if (await onEnded(news) === false) return false; await grants.told(id); await untell(id); return true; } catch (e) { onError(e, "onEnded"); return false; } })().finally(() => telling.delete(id)));
     let timer; const late = new Promise(done => { timer = setTimeout(done, patience, false); });
     return Promise.race([telling.get(id), late]).finally(() => clearTimeout(timer));
+  }
+
+  // An end that began here, with the Disconnect button or disconnect(): the provider sends no notice of it (section 5), so
+  // nobody would come again. What your code has to hear is written down before the connection goes, and tried until it did.
+  const idOf = v => v.ref ? grants.idOf(v) : v.grant, MINUTE = 60_000;
+  const newsOf = ({ iss, sub, ref, grant, account, handle }) => ({ iss, sub, ref, grant, account, handle, tries: 0 });
+  /** Nothing to tell any more. */
+  async function untell(id) {
+    for (let n = 0; n < 20; n++) { const held = await store.get("ending", id); if (!held || await store.replace("ending", id, held.version, {}, { expiresAt: now() - 1 })) return; }
+  }
+  async function leaving(v) {
+    for (let n = 0, id = idOf(v), options = { at: now() + MINUTE, expiresAt: now() + KEEP }; n < 20; n++) {
+      const held = await store.get("ending", id);
+      if (held ? await store.replace("ending", id, held.version, newsOf(v), options) : await store.create("ending", id, newsOf(v), options)) return;
+    }
+    throw new Error("a record is changing too often");
+  }
+  /** Stops what has not taken effect, and tells your code. Never throws: the connection ended, whatever happens here. */
+  async function left(v) {
+    try {
+      const id = idOf(v), g = v.ref ? await grants.end(v) : null; if (g?.told) return void await untell(id);
+      const actions = []; for (const [key, x] of Object.entries(g?.open ?? {})) actions.push({ approvalId: x.id, status: await stop(key, v.grant) });
+      const newer = await connections.ofAccount(v.account);
+      await tell(id, { account: v.account, handle: v.handle, issuer: v.iss, sub: v.sub, by: "site", actions, ...(newer && newer.value.grant !== v.grant ? { reconnected: true } : {}) });
+    } catch (e) { onError(e, "onEnded"); }
+  }
+  /** Again for the ends that your code did not take: after a minute, then twice as long each time, an hour at most, for about two days. */
+  async function settle(limit = 20) {
+    await Promise.all((await store.due("ending", now(), limit)).map(async ({ id, value, version }) => {
+      try {
+        const live = await connections.get(connectionId(value.iss, value.sub));
+        // Written down, and then the process stopped before the connection went: it still stands, and there is nothing to tell.
+        if (live?.value.grant === value.grant) return void await untell(id);
+        // Claimed first, so that two processes do not tell at once.
+        const { expiresAt = now() + KEEP } = value;
+        if (await store.replace("ending", id, version, { ...value, tries: value.tries + 1, expiresAt }, { at: now() + Math.min(MINUTE * 2 ** Math.min(value.tries + 1, 6), HOUR), expiresAt })) await left(value);
+      } catch (e) { onError(e, "onEnded"); }
+    }));
   }
 
   /** A notice that events.mjs took: ends that connection and no other, and answers the signed acknowledgement. Repeating it changes nothing. */
@@ -112,5 +150,5 @@ export function createEndings({ store, connections, grants, now, clientId, signi
     const status = !done || has("received") || has("received", others) ? "received" : has("already_executed") ? "already_executed" : "stopped";
     return signJwt(signingKey, ACK, { iss: clientId, aud: v.iss, sub: v.sub, iat: Math.floor(now() / 1000), jti: randomUUID(), connection: v.ref, revocation_id: notice.revocationId, notice: notice.jti, status, actions });
   }
-  return { read, find, answer };
+  return { read, find, answer, leaving, left, settle };
 }
