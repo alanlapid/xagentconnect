@@ -22,8 +22,9 @@ export function providerKeys(keys) {
 /** The members of a signing key that count, and no other. Never the private one. */
 export const publicPart = k => ({ kty: k.kty, crv: k.crv, x: k.x, y: k.y, kid: k.kid, alg: "ES256", use: "sig" });
 
-/** RFC 7638. Two keys are the same key only if these are equal; the kid says nothing about that. */
-export const thumbprint = k => sha256(JSON.stringify({ crv: k.crv, kty: k.kty, x: k.x, y: k.y }));
+const bytes = v => typeof v === "string" ? Buffer.from(v, "base64url").toString("base64url") : v;
+/** RFC 7638. Two keys are the same key only if these are equal; the kid says nothing about that. The coordinates count as bytes, however base64url wrote them. */
+export const thumbprint = k => sha256(JSON.stringify({ crv: k.crv, kty: k.kty, x: bytes(k.x), y: bytes(k.y) }));
 
 export function newKey() {
   const jwk = generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" });

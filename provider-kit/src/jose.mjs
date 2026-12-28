@@ -11,7 +11,8 @@ export const signingKeys = keys => (Array.isArray(keys) ? keys : []).filter(k =>
   COORDINATE.test(k.x) && COORDINATE.test(k.y) && k.d === undefined && typeof k.kid === "string" && k.kid !== "" &&
   [undefined, "sig"].includes(k.use) && [undefined, "ES256"].includes(k.alg));
 
-export const thumbprint = k => sha256(JSON.stringify({ crv: k.crv, kty: k.kty, x: k.x, y: k.y }));
+const bytes = v => typeof v === "string" ? Buffer.from(v, "base64url").toString("base64url") : v;
+export const thumbprint = k => sha256(JSON.stringify({ crv: k.crv, kty: k.kty, x: bytes(k.x), y: bytes(k.y) }));
 
 /** Signs with signer.sign(bytes), which answers the 64 byte R||S signature. A KMS can do it. */
 export async function signJwt(signer, typ, claims) {

@@ -6,7 +6,7 @@ import { noPrivate } from "./keys.mjs";
 
 /** An address of this origin, as it is written: without query, fragment or credentials. */
 export const ownAddress = (at, u) => typeof at === "string" && !/[?#]/.test(at) && URL.canParse(at) && new URL(at).href === at && new URL(at).origin === u.origin && u.protocol === "https:" && !new URL(at).username && !new URL(at).password;
-const point = k => `${k?.x}.${k?.y}`;
+const bytes = v => typeof v === "string" ? Buffer.from(v, "base64url").toString("base64url") : v, point = k => `${bytes(k?.x)}.${bytes(k?.y)}`; // base64url can write the same 32 bytes in four ways
 /** Do two lists of keys have one in common? */
 export const sameKey = (a, b) => (Array.isArray(a) ? a : []).some(k => (Array.isArray(b) ? b : []).map(point).includes(point(k)));
 

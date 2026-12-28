@@ -21,9 +21,9 @@ export const AGAINST = { version: "it names rules that the site does not publish
  */
 export function opened(jws, max) {
   if (typeof jws !== "string" || jws.length > max || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(jws)) return null;
-  try {
+  try { // the kid is a reference like any other: words in it would go to the arbiter
     const { header: h, claims: c } = decodeJwt(jws); for (const part of jws.split(".").slice(0, 2)) parseIJson(Buffer.from(part, "base64url").toString("utf8"));
-    return isObject(c) && only(h, ["typ", "alg", "kid"]) && h.alg === "ES256" && text(h.kid) ? { h, c } : null;
+    return isObject(c) && only(h, ["typ", "alg", "kid"]) && h.alg === "ES256" && nameable(h.kid) ? { h, c } : null;
   } catch { return null; }
 }
 /** The members of a notice, down to the last level (section 5.1). One more, and it is no notice: the file for an arbiter has it in it as it was signed. */
@@ -32,7 +32,7 @@ const PROBLEMS = ["schema", "size", "encoding"], FACTS_HAVE = ["kind", "from", "
 const DECISION_HAS = ["iss", "aud", "sub", "iat", "jti", "case_id", "outcome", "reason", "decided_by", "until"];
 /** A record of the site has a reference that means nothing to anybody else. The others have the id that was given to them. */
 const isRecord = v => typeof v === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(v), NAME = /^[A-Za-z0-9_.:+/=~-]{1,200}$/;
-/** Can a notice name a call or a message with this id? One with a space or an @ in it could be the words of somebody. */
+/** Can this be a reference: the id of a call or a message, a jti or a kid? One with a space or an @ in it could be the words of somebody. */
 export const nameable = v => typeof v === "string" && NAME.test(v);
 const evidence = e => isObject(e) && only(e, ["kind", "id", "s256"]) && (["call", "message", "receipt"].includes(e.kind) ? nameable(e.id) && isHash(e.s256) : e.kind === "own_record" && e.s256 === undefined && (e.id === undefined || isRecord(e.id)));
 const twice = list => { const names = list.filter(e => e.id !== undefined).map(e => `${e.kind} ${e.id}`); return new Set(names).size !== names.length; };
@@ -48,14 +48,14 @@ function wellFormed({ h, c }) {
   const own = h.typ === HOLD ? c.signer === undefined : h.typ === DELEGATED && text(c.signer);
   const scope = c.scope === "tools" ? text(c.sub) && Array.isArray(c.tools) && c.tools.length > 0 && c.tools.length <= 50 && c.tools.every(isTool) : c.scope === "new_connections" && c.sub === undefined && c.tools === undefined;
   const rule = isObject(c.rule) && only(c.rule, ["id", "rules_version", "s256"]) && isRuleId(c.rule.id) && whole(c.rule.rules_version) && isHash(c.rule.s256);
-  return own && scope && rule && time(c.iat) && time(c.until) && text(c.jti) && /^[A-Za-z0-9_-]{16,100}$/.test(c.case_id) && factsFit(c.facts) &&
+  return own && scope && rule && time(c.iat) && time(c.until) && nameable(c.jti) && /^[A-Za-z0-9_-]{16,100}$/.test(c.case_id) && factsFit(c.facts) &&
     Array.isArray(c.evidence) && c.evidence.length <= 20 && c.evidence.every(evidence) && !twice(c.evidence) && ["rule", "person"].includes(c.decided_by) && typeof c.confirmed === "boolean" && text(c.appeal_url, 2000) && text(c.exit_url, 2000);
 }
 const parse = jws => opened(jws, MAX_NOTICE);
 /** The claims of a notice with the form of section 5.1, or null. Nobody checked who signed it. */
 export const noticeClaims = jws => { const p = parse(jws); return p && wellFormed(p) ? p.c : null; };
 /** The claims of a decision with the members of section 7.1 and no other, or null. Nobody checked who signed it. */
-export const decisionClaims = jws => { const p = opened(jws, MAX_INSIDE); return p?.h.typ === DECISION && only(p.c, DECISION_HAS) && Object.values(p.c).every(v => ["string", "number"].includes(typeof v)) ? p.c : null; };
+export const decisionClaims = jws => { const p = opened(jws, MAX_INSIDE); return p?.h.typ === DECISION && only(p.c, DECISION_HAS) && nameable(p.c.jti) && Object.values(p.c).every(v => ["string", "number"].includes(typeof v)) ? p.c : null; };
 /** The hash of the rules that a notice names, and the kid of its key: what has to be read before it can be judged. */
 export const needsOf = jws => { const p = parse(jws); return p && isHash(p.c.rule?.s256) ? { s256: p.c.rule.s256, kid: p.h.kid, delegated: p.h.typ === DELEGATED } : null; };
 
@@ -139,7 +139,7 @@ export function readNotice(jws, { clientId, issuer, sub, keys, rules, now, past 
 export function readDecision(jws, { clientId, issuer, notice, keys, arbiter, now }) {
   const c = decisionClaims(jws); if (!c) return null;
   const by = c.iss === clientId ? "field" : arbiter && c.iss === arbiter.id ? "arbiter" : null, s = now / 1000;
-  if (!by || c.aud !== issuer || c.case_id !== notice.case_id || c.sub !== notice.sub || !time(c.iat) || c.iat < notice.iat || c.iat > s + SKEW || !text(c.jti)) return null;
+  if (!by || c.aud !== issuer || c.case_id !== notice.case_id || c.sub !== notice.sub || !time(c.iat) || c.iat < notice.iat || c.iat > s + SKEW) return null;
   // Only a person decides, with a reason. And a decision has an end, which nobody writes further away than that of the case.
   const end = c.until ?? caseEnd(notice); if (!["upheld", "lifted"].includes(c.outcome) || !line(c.reason, 200) || ![undefined, "person"].includes(c.decided_by)) return null;
   if (!time(end) || end < holdEnd(notice) || end > caseEnd(notice) || end <= s) return null;

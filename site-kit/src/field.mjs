@@ -48,6 +48,7 @@ export function fieldProblems(o) {
   for (const k of ["onHold", "onAppeal", "onDecision"]) need(f[k] === undefined || typeof f[k] === "function", `${k}: a function`);
   let all; try { all = versionsOf(f.rules, o.origin, o.now?.() ?? Date.now()); } catch (e) { need(false, e.message); return list; }
   const names = (Array.isArray(o.actions) ? o.actions : []).map(a => a?.name), { doc } = all.at(-1), mine = (o.keys?.keys ?? []).map(thumbprint), before = (Array.isArray(o.retiredKeys) ? o.retiredKeys : []).map(r => r?.key);
+  for (const k of o.keys?.keys ?? []) need(nameable(k?.kid), "keys: with field, a kid is at most 200 letters, digits or _ . : + / = ~ -, because it goes in every notice");
   for (const t of new Set([...doc.exit_tools, ...doc.rules.flatMap(r => r.tools)])) need(names.includes(t), `${t} is not one of your actions`);
   for (const { doc: d } of all) {
     if (d.appeal_url !== undefined) need(d.appeal_url === o.origin + APPEALS_PATH, `appeal_url is ${o.origin}${APPEALS_PATH}, the page of this kit`);

@@ -3,7 +3,7 @@
 // offered. With any other one the owner is warned and may try. Nothing here tells the site anything.
 import { decodeJwt, random, sha256, signingKeys, signJwt, thumbprint } from "./jose.mjs";
 import { publicPart } from "./keys.mjs";
-import { refuse } from "./sites.mjs";
+import { ownAddress, refuse } from "./sites.mjs";
 import { isStorable } from "./store.mjs";
 import { stable } from "./schema.mjs";
 import { CASE_DAYS, CASE_FILE, caseEnd, DECISIONS, HELD, holdEnd, HOLDS, MAX_RULES, readRules, sharesKey } from "./field-rules.mjs";
@@ -37,9 +37,9 @@ export function createField({ path, store, now, issuer, keys, sites, fetch, conn
     const id = rulesId(clientId), old = (await store.get("rules", id))?.value; if (old && now() - old.tried < (soon ? SOON : HOUR)) return old;
     const at = now(), stop = at + READING; let next;
     try {
-      const { rulesUrl } = await sites.site(clientId);
+      const { rulesUrl, metadata } = await sites.site(clientId);
       // Without a file nothing new can rest on what was in it.
-      if (!rulesUrl) next = { at, tried: at, current: null, versions: Object.fromEntries(Object.entries(old?.versions ?? {}).map(([h, v]) => [h, { ...v, validUntil: Math.min(v.validUntil ?? at, at) }])) };
+      if (!rulesUrl) next = { at, tried: at, current: null, ...(old?.retired ? { retired: old.retired } : {}), versions: Object.fromEntries(Object.entries(old?.versions ?? {}).map(([h, v]) => [h, { ...v, validUntil: Math.min(v.validUntil ?? at, at) }])) };
       else {
         const text = await load(rulesUrl, stop), doc = parsed(text, clientId), s256 = sha256(text), known = { ...old?.versions }, missing = {};
         /** It was not there, or not the one that counts, at the last reading. changed: it takes the place of other rules, so it waits 7 days (section 4). */
@@ -65,7 +65,8 @@ export function createField({ path, store, now, issuer, keys, sites, fetch, conn
           const said = listed.find(e => e.s256 === h);
           known[h] = { ...v, validUntil: Math.min(said ? Date.parse(said.valid_until) : v.validUntil ?? Infinity, v.doc.rules_version < doc.rules_version ? from : at) };
         }
-        next = { at, tried: at, current: s256, ...(Object.keys(missing).length ? { missing } : {}), versions: Object.fromEntries(Object.entries(known).filter(([, v]) => v.seen > at - KEEP).sort(([, a], [, b]) => b.seen - a.seen).slice(0, VERSIONS)) };
+        const retired = await retiredOf(clientId, metadata, old?.retired ?? [], stop);
+        next = { at, tried: at, current: s256, ...(retired.length ? { retired } : {}), ...(Object.keys(missing).length ? { missing } : {}), versions: Object.fromEntries(Object.entries(known).filter(([, v]) => v.seen > at - KEEP).sort(([, a], [, b]) => b.seen - a.seen).slice(0, VERSIONS)) };
       }
     } catch (e) { onError(e, "rules"); next = { ...(old ?? { current: null, versions: {} }), tried: at, failed: true }; } // the last good copy serves
     for (let n = 0; n < 5; n++) {
@@ -73,6 +74,14 @@ export function createField({ path, store, now, issuer, keys, sites, fetch, conn
       if (held ? held.value.tried > at || await store.replace("rules", id, held.version, next, o) : await store.create("rules", id, next, o)) break;
     }
     return next;
+  }
+  /** The keys that the site says it signed with before (0004, 6.1), added to those that it said before: no list makes one a stranger again. */
+  async function retiredOf(clientId, metadata, known, stop) {
+    const at = ownAddress(new URL(clientId), metadata.agent_retired_keys_url); if (!at) return known;
+    try {
+      const d = JSON.parse(await load(at, stop)); if (d?.client_id !== clientId || !Array.isArray(d.retired_keys)) throw new Error("the list of retired keys of the site is not usable");
+      const all = [...signingKeys(d.retired_keys.slice(0, 50).map(r => r?.key)).map(publicPart), ...known]; return [...new Map(all.map(k => [thumbprint(k), k])).values()].slice(0, 100);
+    } catch (e) { onError(e, "rules"); return known; }
   }
   const rulesOf = async clientId => (await store.get("rules", rulesId(clientId)))?.value;
   /** The rules in force that are about this action, for whoever is about to approve it: [text]. */
@@ -129,7 +138,7 @@ export function createField({ path, store, now, issuer, keys, sites, fetch, conn
     }
   }
 
-  /** Nobody judges a case of their own: neither this provider, nor a site that writes its own key under the name of an arbiter (section 7.1). */
+  /** Nobody judges a case of their own: neither this provider, nor a site that writes a key of its own, of now or of before, under the name of an arbiter (section 7.1). */
   const ownCase = (arbiter, ofSite) => arbiter.id === issuer || sharesKey(arbiter, [...ofSite, ...keys.jwks(), ...(keys.retired?.() ?? []).map(r => r.key)]);
   /**
    * One notice, with all that it takes to judge it. unchecked: something was out of reach, so it stops nothing and is looked at again.
@@ -146,7 +155,7 @@ export function createField({ path, store, now, issuer, keys, sites, fetch, conn
     const read = readNotice(jws, { clientId: c.clientId, issuer, sub: c.sub, keys, rules, now: now(), past: others.filter(k => k !== mine).map(k => k.claims), earlier: mine?.claims, used: mine?.state === "shown" ? 0 : used, sent: ["rate", "repeat"].includes(kind) ? await calls() : undefined });
     const key = (read.signer ? rules.doc.signers.find(s => s.id === read.signer.id).jwks.keys : keys).find(k => k.kid === needs.kid);
     // The addresses that a person is shown are those of the published rules, whatever the notice says.
-    return { ...read, ...(read.rule ? { exits: rules.doc.exit_tools, pages: { exit: rules.doc.exit_url, appeal: rules.doc.appeal_url } } : {}), ...(read.claims && key ? { siteKey: publicPart(key) } : {}), ...(read.claims && rules?.doc.arbiter && !ownCase(rules.doc.arbiter, ofSite) ? { arbiter: rules.doc.arbiter } : {}) };
+    return { ...read, ...(read.rule ? { exits: rules.doc.exit_tools, pages: { exit: rules.doc.exit_url, appeal: rules.doc.appeal_url } } : {}), ...(read.claims && key ? { siteKey: publicPart(key) } : {}), ...(read.claims && rules?.doc.arbiter && !ownCase(rules.doc.arbiter, [...ofSite, ...(copy.retired ?? [])]) ? { arbiter: rules.doc.arbiter } : {}) };
   }
 
   /**

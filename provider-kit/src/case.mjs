@@ -6,7 +6,7 @@
 import { decodeJwt, sha256, signingKeys, verifiedBy } from "./jose.mjs";
 import { canonical, parseIJson } from "./i-json.mjs";
 import { CASE_DAYS, CASE_FILE, caseEnd, COUNTED, isHash, isObject, MAX_FILE, MAX_INSIDE, only, PIECES, plain, readRules, sharesKey } from "./field-rules.mjs";
-import { AGAINST, atOnce, decisionClaims, needsOf, noticeClaims, opened, readDecision, readNotice, stretch } from "./hold-notice.mjs";
+import { AGAINST, atOnce, decisionClaims, nameable, needsOf, noticeClaims, opened, readDecision, readNotice, stretch } from "./hold-notice.mjs";
 
 const SKEW = 30, SLACK = 120, MAX_DECISIONS = 4;
 const text = (v, max = 200) => typeof v === "string" && v !== "" && v.length <= max, time = v => Number.isSafeInteger(v) && v > 0 && v < 1e11;
@@ -19,31 +19,34 @@ const SIGNED = {
   call: { typ: "agent-call+jwt", has: ["iss", "aud", "sub", "iat", "exp", "jti", "htm", "htu", "body_sha256", "approval_id", "authority_checked_at"] },
   message: { typ: "agent-message+jwt", has: ["iss", "aud", "sub", "iat", "message_id", "content_sha256"] },
 };
-/** The signed text of a piece, if it has the members of its type and no other. Nobody checked who signed it. */
+const matches = form => v => typeof v === "string" && form.test(v), address = matches(/^https:\/\/[^\s@]{1,2000}$/);
+/** The form of each of those members. None has a place for words: an arbiter reads them all. */
+const FORM = { iss: address, aud: address, sub: v => text(v), iat: time, exp: time, jti: matches(/^[A-Za-z0-9_.:+/=~-]+$/), htm: matches(/^[A-Z]{1,16}$/), htu: address, body_sha256: isHash, content_sha256: isHash, approval_id: nameable, message_id: nameable, authority_checked_at: time };
+/** The signed text of a piece, if it has the members of its type, in their form, and no other. Nobody checked who signed it. */
 function signedPiece({ kind, jws }) {
   const form = Object.hasOwn(SIGNED, kind) ? SIGNED[kind] : undefined, t = form && opened(jws, MAX_INSIDE);
-  return t && t.h.typ === form.typ && only(t.c, form.has) && Object.values(t.c).every(v => ["string", "number"].includes(typeof v)) ? t.c : null;
+  return t && t.h.typ === form.typ && only(t.c, form.has) && Object.entries(t.c).every(([k, v]) => FORM[k](v)) ? t.c : null;
 }
 function pieceProblem(p) {
   if (!isObject(p) || !only(p, ["kind", "id", "s256", "jws"])) return "a piece has a member that it cannot have";
-  if (p.kind === "own_record" ? p.s256 !== undefined || p.jws !== undefined || (p.id !== undefined && !/^[A-Za-z0-9_-]{1,64}$/.test(p.id)) : !["call", "message", "receipt"].includes(p.kind) || !text(p.id) || !isHash(p.s256)) return "a piece is not of a known kind, with its id and its hash";
+  if (p.kind === "own_record" ? p.s256 !== undefined || p.jws !== undefined || (p.id !== undefined && !/^[A-Za-z0-9_-]{1,64}$/.test(p.id)) : !["call", "message", "receipt"].includes(p.kind) || !nameable(p.id) || !isHash(p.s256)) return "a piece is not of a known kind, with its id and its hash";
   // A receipt has the arguments and the recipients in it. The arbiter gets its hash.
   if (p.kind === "receipt" && p.jws !== undefined) return "it has a whole receipt in it, with what was done and for whom";
-  return p.jws !== undefined && !signedPiece(p) ? "a signed piece has a member that it cannot have, or is not one" : null;
+  return p.jws !== undefined && !signedPiece(p) ? "a signed piece has a member that it cannot have, or not in its form, or is not one" : null;
 }
 /** What only one side can say of its own part: the site when somebody objected, the provider what it found. */
 function sideProblem(c) {
   if (c.appealed_at !== undefined && !time(c.appealed_at)) return "appealed_at is not a time";
   if (c.checked !== undefined && !(isObject(c.checked) && only(c.checked, ["state", "why"]) && STATES.includes(c.checked.state) && (c.checked.why === undefined || Object.hasOwn(AGAINST, c.checked.why)))) return "checked is not one of the closed values";
-  const n = noticeClaims(c.notice); if (!n) return "its notice has a member that a notice does not have, or lacks one";
+  const n = noticeClaims(c.notice); if (!n) return "its notice has a member that a notice does not have, or not in its form, or lacks one";
   if (c.appealed_at !== undefined && c.iss !== n.iss) return "only the site says when somebody objected";
   return c.checked !== undefined && c.iss !== n.aud ? "only the provider says what it found" : null;
 }
 /** What is wrong with the form of a file, or null. It is closed, down to what is signed inside: an arbiter is given hashes and the data of the case, and a member that nobody knows could be anything else. */
 export function fileProblem({ header: h, claims: c }) {
-  if (h.typ !== CASE_FILE || h.alg !== "ES256" || !only(h, ["typ", "alg", "kid"]) || !text(h.kid)) return "it is not a file about a case";
+  if (h.typ !== CASE_FILE || h.alg !== "ES256" || !only(h, ["typ", "alg", "kid"]) || !nameable(h.kid)) return "it is not a file about a case";
   if (!isObject(c) || !only(c, FILE_HAS)) return "it has a member that a file about a case does not have";
-  if (!text(c.iss, 500) || !text(c.aud, 500) || !time(c.iat) || !time(c.exp) || !text(c.jti) || !/^[A-Za-z0-9_-]{16,100}$/.test(c.case_id) || typeof c.notice !== "string") return "a member that it needs is missing or not usable";
+  if (!text(c.iss, 500) || !text(c.aud, 500) || !time(c.iat) || !time(c.exp) || !nameable(c.jti) || !/^[A-Za-z0-9_-]{16,100}$/.test(c.case_id) || typeof c.notice !== "string") return "a member that it needs is missing or not usable";
   const side = sideProblem(c); if (side) return side;
   if (!Array.isArray(c.decisions) || c.decisions.length > MAX_DECISIONS || !c.decisions.every(d => decisionClaims(d))) return `decisions is a list of at most ${MAX_DECISIONS} signed ones, with the members of a decision and no other`;
   if (!Array.isArray(c.pieces) || c.pieces.length > PIECES) return `pieces is a list of at most ${PIECES}`;
@@ -118,14 +121,15 @@ const start = n => canonical([n.iat, n.rule, n.facts]), sameStart = (a, b) => st
  * The hold, with the rules that its hash names, as on the day when it was made. What a side says of it is another matter.
  * A notice that nobody can check does not weigh against one that holds: else a side would spoil a case with a false copy.
  * Both sides may hold one. The site may have made it end sooner since, and then the shorter one counts; or longer, when a
- * second person confirmed it. If anything else differs, the site signed two things about one case.
+ * second person confirmed it. If anything else differs, the site signed two things about one case, whatever each of them is
+ * worth by itself. twice: the reader saw that before, in a file that it does not have any more.
  */
-function readHold(read, { field, validUntil }) {
+function readHold(read, { field, validUntil, twice }) {
   const sure = read.filter(r => r.sure), all = (sure.length ? sure : read.slice(0, 1)).sort((a, b) => a.n.until - b.n.until), { doc } = all[0];
   const judge = r => doc ? readNotice(r.c.notice, { clientId: r.n.iss, issuer: r.n.aud, sub: r.n.sub, keys: everyKey(field, r.n.iat), rules: { doc, validUntil }, now: r.n.iat * 1000, unsigned: !r.sure }) : { state: "unchecked" };
-  const seen = all.map(r => ({ ...judge(r), n: r.n })), grown = seen.find(x => x.n.confirmed && !seen[0].n.confirmed), best = grown ?? seen[0], bad = seen.find(x => x.state !== "shown") ?? (seen.every(x => sameStart(x.n, best.n)) ? undefined : { state: "against_the_rules", why: "again" });
+  const seen = all.map(r => ({ ...judge(r), n: r.n })), grown = seen.find(x => x.n.confirmed && !seen[0].n.confirmed), best = grown ?? seen[0], two = twice || !seen.every(x => sameStart(x.n, best.n)), bad = two ? { state: "against_the_rules", why: "again" } : seen.find(x => x.state !== "shown");
   const { state, why } = bad ?? best, says = { claims: best.n, ...(best.rule ? { rule: best.rule } : {}) };
-  return { doc, all, notice: sure.length ? { state, signed: true, ...(why ? { why } : {}), ...says, ...(!grown && seen.some(x => x.n.until !== best.n.until) ? { shortened: true } : {}) } : { state: "unchecked", signed: false, follows: state === "shown", ...says } };
+  return { doc, all, notice: sure.length ? { state, signed: true, ...(why ? { why } : {}), ...says, ...(two ? { twice: true } : {}), ...(!grown && seen.some(x => x.n.until !== best.n.until) ? { shortened: true } : {}) } : { state: "unchecked", signed: false, follows: state === "shown", ...says } };
 }
 
 // --- the pieces ----------------------------------------------------------------------------------------------
@@ -157,10 +161,14 @@ function readPieces(read, all, claims, parties) {
   }
   return [...found.values()];
 }
-/** Of the calls that somebody else can check, how many the notice names and left as close to each other as its rule says. */
-function carried(pieces, facts) {
+/**
+ * Of the calls that somebody else can check, how many the notice names and left as close to each other as its rule says. A
+ * token says when its call left. Without one nobody here knows, so the call counts only if the provider, which has the times,
+ * found that the notice holds: else a site would hide with a token that its calls were far apart.
+ */
+function carried(pieces, facts, said) {
   const calls = pieces.filter(p => p.kind === "call" && p.named && p.class === "third_party"), timed = calls.filter(p => p.iat !== undefined);
-  return calls.length - timed.length + atOnce(timed.map(p => ({ first: p.iat * 1000, last: p.iat * 1000 })), stretch(facts.window_seconds));
+  return (said?.state === "shown" ? calls.length - timed.length : 0) + atOnce(timed.map(p => ({ first: p.iat * 1000, last: p.iat * 1000 })), stretch(facts.window_seconds));
 }
 
 // --- the decisions -------------------------------------------------------------------------------------------
@@ -184,7 +192,7 @@ const pieceLine = p => `- ${p.kind}${p.id ? ` ${plain(p.id, 200)}` : ""}: ${CLAS
 function holdLines({ claims: c, ...notice }) {
   const f = c.facts, found = { shown: "it follows the rules that the site published.", against_the_rules: `it does NOT follow the site's own rules: ${AGAINST[notice.why]}.`,
     unchecked: notice.signed ? "the site signed it, and it could not be compared with the rules." : `NOBODY CAN SAY that the site signed it: its key is not published.${notice.follows ? " It has the form that the site's rules ask for. The hold can be lifted, and not upheld." : ""}` }[notice.state] ?? "it does not hold.";
-  return [`The hold: ${(c.tools ?? []).map(t => plain(t, 80)).join(", ")}, from ${when(c.iat)} to ${when(c.until)}.`, ...(notice.shortened ? ["The site signed another notice of it with a later end. The sooner one counts."] : []), `The rule: ${notice.rule ? plain(notice.rule.text, 400) : "the rules that the notice names were not found at the site"}`,
+  return [`The hold: ${(c.tools ?? []).map(t => plain(t, 80)).join(", ")}, from ${when(c.iat)} to ${when(c.until)}.`, ...(notice.twice ? ["THE SITE SIGNED TWO NOTICES with this number that say different things. So the hold can be lifted, and not upheld."] : notice.shortened ? ["The site signed another notice of it with a later end. The sooner one counts."] : []), `The rule: ${notice.rule ? plain(notice.rule.text, 400) : "the rules that the notice names were not found at the site"}`,
     `What the site says: ${COUNTED.includes(f.kind) ? `${plain(f.count, 20)} where the limit is ${plain(f.limit, 20)}` : plain(f.kind, 20)}, between ${when(f.from)} and ${when(f.to)}. ${c.decided_by === "person" ? "A person decided it, says the site." : "A program counted it, says the site."}`, `The notice: ${found}`];
 }
 const LIMITS = ["- which action a call was, or what it said: there are only hashes here", "- that the calls of a rule about repeating were the same: only the provider knows that", "- that the person approved it: the provider signs the calls (proposal 0001 is about that)", "- that the site and the provider did not act together", "- who the arbiter of the rules is: the site chose it", "- the time: only the clocks of both sides", "- anything in a legal sense"];
@@ -200,7 +208,8 @@ function report({ read, problems, notice, pieces, decisions, opposed, said, coun
  * files: what the parties gave, one from each at most. id: who reads, as the rules name them. rules: the exact text that the
  * site serves under the hash of the notice, or undefined. validUntil: until when that version counted, in milliseconds, as
  * the newest file says (rulesEnd), or undefined while it is the newest. field, provider: { keys, retired } that the reader
- * fetched from the addresses of that side, or null if it could not. Answers
+ * fetched from the addresses of that side, or null if it could not. twice: this reader saw before that the site signed two
+ * notices of this case that say different things. Answers
  *   read       the sides whose file counts: "field", "provider"
  *   problems   why a file or a decision does not count, in words. Nothing of it does
  *   notice     { state, why, signed, claims }: the hold, judged with the rules as on the day when it was made. follows: nobody
@@ -210,19 +219,19 @@ function report({ read, problems, notice, pieces, decisions, opposed, said, coun
  *   mayUphold  true if what stands behind the hold can carry it. Without that it can only be lifted
  *   until      when the reader deletes all of it, in seconds
  */
-export function readCase(files, { id, rules, validUntil, field = null, provider = null, now = Date.now() }) {
+export function readCase(files, { id, rules, validUntil, field = null, provider = null, twice = false, now = Date.now() }) {
   const read = [], problems = [], parties = { field, provider };
   for (const f of files) { const { r, no } = readFile(String(f).trim(), { id, rules, field, provider, s: Math.floor(now / 1000) }, read); if (r) read.push(r); else problems.push(no); }
   if (!read.length) return { read: [], problems, notice: null, pieces: [], outside: [], decisions: [], opposed: false, mayUphold: false, until: null, lines: ["No file could be used.", ...problems.map(p => `- ${p}`)] };
 
-  const { notice, doc, all } = readHold(read, { field, validUntil }), claims = notice.claims, until = Math.min(...read.map(r => caseEnd(r.n)));
+  const { notice, doc, all } = readHold(read, { field, validUntil, twice }), claims = notice.claims, until = Math.min(...read.map(r => caseEnd(r.n)));
   const pieces = readPieces(read, all, claims, parties), outside = pieces.filter(p => notice.signed && p.class === "third_party");
   // Nobody judges a case of their own, under another name either (section 7.1).
   const shared = !!doc?.arbiter && (doc.arbiter.id === claims.aud || sharesKey(doc.arbiter, [...allKeys(field), ...allKeys(provider)]));
   const { decisions, problems: more } = readDecisions(read, all, { field, arbiter: shared ? undefined : doc?.arbiter, now }); problems.push(...more);
   const opposed = new Set(decisions.map(d => d.outcome)).size > 1, said = read.find(r => r.by === "provider")?.c.checked;
   // A site that counts calls has each one signed by the provider. If it does not show them, the count is only an accusation.
-  const counts = ["rate", "repeat"].includes(claims.facts.kind), count = counts ? { shown: outside.filter(p => p.kind === "call" && p.named).length, close: carried(pieces, claims.facts) } : undefined;
+  const counts = ["rate", "repeat"].includes(claims.facts.kind), count = counts ? { shown: outside.filter(p => p.kind === "call" && p.named).length, close: carried(pieces, claims.facts, said) } : undefined;
   const carries = counts ? count.close >= Math.min(claims.facts.count, PIECES) : pieces.some(p => p.named && ["third_party", "one_party"].includes(p.class));
   const mayUphold = notice.state === "shown" && said?.state !== "against_the_rules" && carries;
   return { read: read.map(r => r.by), problems, caseId: claims.case_id, notice, pieces, outside, decisions, opposed, mayUphold, until, lines: report({ read, problems, notice, pieces, decisions, opposed, said, count, until, shared }) };

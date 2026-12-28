@@ -60,8 +60,8 @@ function ruleProblem(r, exits) {
   return r.then === "hold" && !whole(r.max_hold_hours, 1, LONGEST) ? `${at}: max_hold_hours goes from 1 to ${LONGEST}` : null;
 }
 
-/** Does this arbiter sign with a key that is also in this list? Then it is not somebody else (section 7.1). */
-export const sharesKey = (arbiter, keys) => { const point = k => `${k?.x}.${k?.y}`, theirs = (Array.isArray(keys) ? keys : []).map(point); return !!arbiter?.jwks?.keys?.some(k => theirs.includes(point(k))); };
+/** Does this arbiter sign with a key that is also in this list? Then it is not somebody else (section 7.1). The numbers are compared: base64url can write the same 32 bytes in four ways. */
+export const sharesKey = (arbiter, keys) => { const bytes = v => typeof v === "string" ? Buffer.from(v, "base64url").toString("base64url") : v, point = k => `${bytes(k?.x)}.${bytes(k?.y)}`, theirs = (Array.isArray(keys) ? keys : []).map(point); return !!arbiter?.jwks?.keys?.some(k => theirs.includes(point(k))); };
 
 /** { doc, doubt } for a good rules file, or { problem }, in words. doubt: what its author should look at. text: exactly what was served. */
 export function readRules(text, clientId) {

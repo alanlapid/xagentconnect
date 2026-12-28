@@ -37,6 +37,15 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - The checker reads a published rules file, asks whether its page of appeals answers without a connection, and with `--profile-version 0.2` sends four wrong message proofs to a provider that lists them.
 - 0005 and 0010 say who signs and who answers, and keep types of their own for what somebody signs for another.
 
+### Found by a second review of the case and the arbiter
+
+- **A site could shut the person out of the arbiter by coming first** with another notice of the same case (0010, section 8.2, and the test arbiter). The text now has one rule: each side speaks for itself. No file takes out one of the other side, keeps it out or makes it go sooner. Two notices that the site signed are both kept, and count against it. A case with a decision is not replaced. **An arbiter written from the text before this has to change.**
+- A site that takes away its key and also the rules that the notice names no longer keeps the person out, as long as its newest rules file names the arbiter. The hold can then only be lifted.
+- `jti`, `kid` and what is signed inside a file have a closed form, so no words fit in them. The website kit refuses to start with `field` and a `kid` that does not fit.
+- A call without its token counts for the time of a rule only if the provider found that the notice holds.
+- An arbiter with a key of the site is found also if base64url writes that key in another way, and at the provider also if it is one that the site lists as retired.
+- 8 more vectors, 60 in all, and the limits that stay are in section 9.
+
 ### Found by three reviews of the case and the arbiter
 
 - **The hash of a call could be used to guess its arguments.** With `experimental.field`, the provider kit puts a random value for each approval in `_meta` (`com.xagentconnect/nonce`). It is optional, and v0.1 already lets a site ignore it. Vectors and proposal 0010, section 5.2.
