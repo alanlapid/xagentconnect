@@ -6,6 +6,7 @@ import { decodeJwt, sha256, signingKeys, thumbprint, verifiedBy } from "./jose.m
 import { plain } from "./field-rules.mjs";
 import { leaves, wellFormed } from "./receipts.mjs";
 import { parseStrict, same } from "./schema.mjs";
+import { check as checkTime, stamped } from "./timestamp.mjs";
 
 export { plain };
 const SKEW = 30;
@@ -69,9 +70,10 @@ function receipt(record, siteKeys, retiredKeys) {
  * are only what the site wrote. approval: "confirmed" (the site signed that it checked
  * this signature with this key), "signed" (a signature holds, and the site has not signed for it), "word" (no
  * signature), "broken". execution: the status the site signed, or "unconfirmed", "none", "broken". match: true or false
- * only if the site signed that it checked this very statement and that the action was done; else null.
+ * only if the site signed that it checked this very statement and that the action was done; else null. time: when the
+ * signature and the receipt existed at the latest, only from a token that leads to one of tsaRoots; else null.
  */
-export function readClaim(record, { siteKeys = null, retiredKeys = [], now = Date.now() } = {}) {
+export function readClaim(record, { siteKeys = null, retiredKeys = [], tsaRoots = [], now = Date.now() } = {}) {
   if (!isObject(record) || typeof record.site !== "string" || typeof record.provider !== "string") throw new Error("this is not the record of an action");
   const a = approval(record), r = receipt(record, siteKeys, retiredKeys), s = a?.holds ? a.statement : null, c = r?.claims;
   // Both halves must be about one action, between the site and the provider that the file names.
@@ -89,6 +91,12 @@ export function readClaim(record, { siteKeys = null, retiredKeys = [], now = Dat
   const recipients = bySite ? c.recipients.map(x => ({ kind: x.kind, value: x.value, approved: values ? values.has(x.value) : null })) : [];
 
   const dates = bySite ? dateProblems(c, s, now) : [];
+  // The token is over the signature and the receipt as they are in this file.
+  const stamp = record.timestamp?.token, found = stamp === undefined ? null : typeof stamp === "string" && typeof record.receipt?.jws === "string" ? checkTime(stamp, stamped(record.approved ?? {}, record.receipt.jws), { roots: tsaRoots }) : { holds: false };
+  const proven = found?.holds && found.trusted && execution !== "broken" && approvalState !== "broken";
+  const time = proven ? new Date(found.time).toISOString() : null;
+  const early = proven && bySite && c.iat > found.time / 1000 + SKEW;
+  const timestamp = !found ? "none" : !found.holds ? "broken" : found.trusted ? "trusted" : "untrusted";
   const lines = [`Site: ${plain(URL.canParse(record.site) ? new URL(record.site).href : record.site, 500)}`, `Provider: ${plain(record.provider, 200)}`, `Approval: ${plain(record.approval_id ?? "none", 100)}`, "", "WAS IT SIGNED WITH THE OWNER'S PASSKEY FOR THIS SITE?"];
   lines.push(
     approvalState === "confirmed" ? "The site signed that it checked this statement with this key. The site got that key from the provider." :
@@ -112,7 +120,14 @@ export function readClaim(record, { siteKeys = null, retiredKeys = [], now = Dat
     bySite && execution === "not_done" ? "The site says nothing took effect." :
     bySite && execution !== "done" ? "Not settled: the site does not say that it is done." :
     "Cannot be compared: the site has to sign that it did it, and that it checked this very signature.");
+  lines.push("", "WHEN DID THIS EXIST?");
+  lines.push(!found ? "No independent time-stamp: only the clocks of both sides." :
+    !found.holds ? "The time-stamp in this file does not hold for this signature and receipt. Do not rely on it." :
+    !found.trusted ? `There is a time-stamp that calls itself ${plain(found.authority, 300)}, and it does not lead to a root you gave. Anyone can make one, so its time is not counted.` :
+    !proven ? "There is a time-stamp, but it is on something in this file that does not hold." :
+    `${a ? "The signature and the receipt in this file" : "The receipt in this file (there is no signature in it)"} existed no later than ${time}, says ${plain(found.authority, 300)}. Whether its certificate was revoked was not checked.`,
+    ...(early ? ["WARNING: the receipt says that it was signed after the time-stamp on it. One of the two clocks is wrong."] : []));
   lines.push("", "WHAT THIS DOES NOT SHOW", "- that the site's statement is true", "- that the key is the owner's, or lives in a real passkey: the provider supplied it", "- that provider and site did not act together",
-    "- what the screen showed, or that anybody read it", "- the time: no independent timestamp, only the clocks of both sides", "- anything in a legal sense");
-  return { approval: approvalState, execution, match, recipients, dates, lines };
+    "- what the screen showed, or that anybody read it", time ? "- when the action ran, or that any of this did not exist before the time-stamp" : "- the time: no independent time-stamp that you trust", "- anything in a legal sense");
+  return { approval: approvalState, execution, match, recipients, dates, time, timestamp, lines };
 }

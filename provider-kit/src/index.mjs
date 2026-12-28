@@ -81,6 +81,7 @@ function problems(o) {
   }
   if (o.standing) list.push(...standingProblems(o.standing));
   if (o.starts !== undefined) { list.push(...startsProblems(o.starts)); need(!o.inboxOnly, "starts: an inbox-only provider has no actions to ask for"); }
+  need(o.timestamp === undefined || isFunction(o.timestamp) || (typeof o.timestamp === "string" && /^https?:\/\//.test(o.timestamp) && URL.canParse(o.timestamp)), "timestamp: the URL of a time-stamp authority (RFC 3161), or a function that sends it a request");
   need(o.recordDays === undefined || (Number.isInteger(o.recordDays) && o.recordDays >= 30 && o.recordDays <= 3650), "recordDays: 30 to 3650 days");
   return list;
 }
@@ -217,7 +218,7 @@ export function createProvider(options) {
   const moves = experimental.playbook ? createMoves(base) : undefined, asks = moves && createAsks({ ...base, moves });
   const field = experimental.field ? createField(base) : undefined;
   const starts = options.starts && createStarts({ ...base, field, key: derive("starts"), actions: new Proxy({}, { get: (_, k) => actions[k] }) }, options.starts), startsPages = starts && createStartsPages({ ...base, starts });
-  const actions = createActions({ ...base, moves, asks, field, starts, recordDays: options.recordDays });
+  const actions = createActions({ ...base, moves, asks, field, starts, recordDays: options.recordDays, timestamp: options.timestamp });
   const closing = createClosing({ ...base, actions, asks, field, starts, inbox: { answered: (...a) => inbox.answered(...a) }, revocations: { list: (...a) => revocations.list(...a) } }); Object.assign(base, { closing });
   const oauth = createOAuth(base), inbox = createInbox({ ...base, ...(moves ? { siteMoves: actions.siteMoves, siteAsked: actions.siteAsked, lentOf: asks.lentOf } : {}) }), revocations = createRevocations({ ...base, approvalsOf: actions.approvalsOf });
 

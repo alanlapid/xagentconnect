@@ -246,7 +246,15 @@ createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revo
 npx xac-claim action-record.json
 ```
 
-A prototype. It has no independent timestamp, and a receipt stays the site's own statement.
+**An independent time.** With `timestamp: "<URL of the authority>"` (a time-stamp authority you choose, RFC 3161), the provider asks it for a token over the site's receipt and the owner's signature, if there is one, and puts it in the record. The authority gets a hash and nothing else; many authorities answer only over http, and then others on the way can see that hash too. It is asked after the receipt is read, so the call does not wait for it; if it is away, it is asked again over some hours, and the record stands without it. A time counts only if the reader names the root that it trusts, best one that is used only for time-stamping:
+
+```
+npx xac-claim action-record.json --tsa-roots roots.pem
+```
+
+It shows that both existed no later than that time, not when the action ran. Revocation of the authority's certificate is not checked. A chain with limits on names is not trusted, and a token has to be in DER, signed over SHA-256 or stronger.
+
+A prototype. A receipt stays the site's own statement.
 
 ## A local API
 

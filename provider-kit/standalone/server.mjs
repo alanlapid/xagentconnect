@@ -22,7 +22,7 @@ import { readOptions } from "./options.mjs";
  * experimental: the drafts for v0.2 of the kit, all off if you do not say.
  * localApi: true also answers `api`, for a server of its own (src/local-api.mjs). adapter.propose is its isolated model.
  */
-export function createStandalone({ issuer, handle, handles = [], name = "My agent", store, secrets, registrableDomain, adapter = {}, inboxOnly = true, local, development = false, now, clientIp, extra, allowTool, localApi = false, onError, experimental }) {
+export function createStandalone({ issuer, handle, handles = [], name = "My agent", store, secrets, registrableDomain, adapter = {}, inboxOnly = true, local, development = false, now, clientIp, extra, allowTool, localApi = false, onError, experimental, timestamp }) {
   const origin = local?.browserOrigin ?? issuer, { handle: mine, host } = normalizeHandle(handle);
   const others = [...new Set(handles.map(h => normalizeHandle(h).handle))].filter(h => h !== mine);
   let provider, api;
@@ -31,7 +31,7 @@ export function createStandalone({ issuer, handle, handles = [], name = "My agen
   const layout = (title, body) => provider.layout(title, body);
   const account = createAccount({ store, origin, rpId: new URL(origin).hostname, name, handle: mine, handles: others, asks: !inboxOnly, now, secure: !local, notify, onError, layout, asset: "/connections/passkey.js" });
   provider = createProvider({ issuer, name, store, keys: createKeyRing(secrets.keyRing, { now }), pairwiseSecret: secrets.pairwiseSecret, registrableDomain, agents: account.agents, auth: account.auth,
-    handleDomains: [...new Set([host, ...others.map(h => normalizeHandle(h).host)])], allowTool, onEvent: adapter.notify, draft: adapter.draft, inboxOnly, local, development, now, clientIp, onError, experimental });
+    handleDomains: [...new Set([host, ...others.map(h => normalizeHandle(h).host)])], allowTool, onEvent: adapter.notify, draft: adapter.draft, inboxOnly, local, development, now, clientIp, onError, experimental, timestamp });
   if (localApi) api = createLocalApi({ provider, store, choose: inboxOnly ? undefined : adapter.propose, now, onError });
   const ask = inboxOnly ? undefined : createAsk({ choose: adapter.propose, instructions: () => api?.instructions, onError });
   const tools = form => ({ form, provider, owner: account.auth.owner, layout, origin });

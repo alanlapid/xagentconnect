@@ -10,11 +10,12 @@ import { ActionRefused } from "../src/index.mjs";
 import { newKey, publicPart, signJwt, decodeJwt } from "../src/jose.mjs";
 import { startDev as startKitProvider, HANDLE } from "../../provider-kit/dev/server.mjs";
 import { browser, freePort, passkey, unescape } from "../../provider-kit/test/person.mjs";
+import { authority } from "../../provider-kit/test/tsa.mjs";
 
 const HOLD = { name: "hold_order", description: "Puts an order on hold.", inputSchema: { type: "object", properties: { order_id: { type: "string" } }, required: ["order_id"], additionalProperties: false } };
 
 async function withProvider(experimental, site, body, more = {}) {
-  const shopPort = await freePort(), provider = await startKitProvider({ port: 0, shopPort, experimental, ...more }), me = browser(), ran = [];
+  const shopPort = await freePort(), provider = await startKitProvider({ port: 0, shopPort, experimental, timestamp: more.timestamp, now: more.now }), me = browser(), ran = [];
   const shop = await startDev({ origin: "https://shop.test", port: shopPort, providers: { "https://provider.test": provider.browserOrigin }, experimental: site,
     actions: [{ ...HOLD, run: async (args, ctx) => { ran.push([args, ctx.approval, ctx.evidence]); more.run?.(args, ctx); return "Held."; } }] });
   try {
@@ -45,7 +46,7 @@ const BOTH = { approvalProofs: true, receipts: true }, SITE = { approvalProofs: 
 const FOR = [{ kind: "email", value: "ana@example.org" }];
 
 /** Runs one action and answers the record its owner can download, and the keys the site publishes. */
-async function claim(run, body, kind = run) {
+async function claim(run, body, kind = run, more = {}) {
   await withProvider(BOTH, SITE, async w => {
     const page = await approve(w, w.forSite); await until(() => w.ran.length);
     let path, record;
@@ -57,7 +58,7 @@ async function claim(run, body, kind = run) {
     }
     const siteKeys = (await (await fetch(`${w.shop.browserOrigin}/agent/jwks.json`)).json()).keys;
     await body({ record, siteKeys, w });
-  }, { run: typeof run === "function" ? run : undefined });
+  }, { run: typeof run === "function" ? run : undefined, ...more });
 }
 const honest = (args, { ran }) => ran({ arguments: args, recipients: FOR, reference: "H-1" });
 
@@ -153,4 +154,30 @@ test("a refusal after ran(), two calls of ran(), or values JSON cannot hold: no 
     (args, { ran }) => ran({ get arguments() { throw new Error("boom"); } }),
   ];
   for (const run of cases) await claim(run, ({ record }) => { assert.equal(record.receipt, null); assert.equal(record.status, run === cases[0] ? "site_error" : "sent"); }, "none");
+});
+
+test("with a time-stamp authority, the record says when its two halves existed at the latest", { timeout: 60_000 }, async t => {
+  let tsa; try { tsa = authority(); } catch { return t.skip("no openssl"); }
+  let away = true, asked = 0;
+  const timestamp = async query => { asked++; if (away) throw new Error("the authority is away"); return tsa.stamp(query); };
+  let clock = 0;
+  try {
+    await claim(honest, async ({ record, siteKeys, w }) => {
+      assert.equal(record.receipt.checked, "valid");
+      assert.equal(record.timestamp, undefined); // the verdict did not wait for it
+      const owner = (await w.provider.account.agents.byHandle(HANDLE)).ownerId, [{ id }] = await w.provider.provider.actions.list(owner);
+      await until(() => asked > 0);
+      away = false;
+      clock = 2 * 60_000; // the next try is due a minute later
+      let later; for (let n = 0; n < 100 && !later?.timestamp; n++) { later = await w.provider.provider.actions.record(owner, id); await new Promise(done => setTimeout(done, 50)); }
+      assert.equal(later.timestamp.format, "rfc3161");
+      const result = readClaim(later, { siteKeys, tsaRoots: [tsa.root] });
+      assert.deepEqual([result.timestamp, !!result.time], ["trusted", true], result.lines.join("\n"));
+      assert.match(result.lines.join("\n"), /existed no later than/);
+      assert.deepEqual([readClaim(later, { siteKeys }).timestamp, readClaim(later, { siteKeys }).time], ["untrusted", null]);
+      // The token does not move to another record.
+      const moved = { ...later, approved: { ...later.approved, proof: { ...later.approved.proof, signature: "AAAA" } } };
+      assert.equal(readClaim(moved, { siteKeys, tsaRoots: [tsa.root] }).timestamp, "broken");
+    }, undefined, { timestamp, now: () => Date.now() + clock });
+  } finally { tsa.close(); }
 });

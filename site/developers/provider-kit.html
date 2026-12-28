@@ -643,8 +643,22 @@ site, and those it has retired if it publishes them, checks both
 signatures and the dates, and says what they show and what they do
 not.</p>
 <pre tabindex="0" role="region" aria-label="Example: A claim file"><code>npx xac-claim action-record.json</code></pre>
-<p>A prototype. It has no independent timestamp, and a receipt stays the
-site's own statement.</p>
+<p><strong>An independent time.</strong> With
+<code>timestamp: "&lt;URL of the authority&gt;"</code> (a time-stamp
+authority you choose, RFC 3161), the provider asks it for a token over
+the site's receipt and the owner's signature, if there is one, and puts
+it in the record. The authority gets a hash and nothing else; many
+authorities answer only over http, and then others on the way can see
+that hash too. It is asked after the receipt is read, so the call does
+not wait for it; if it is away, it is asked again over some hours, and
+the record stands without it. A time counts only if the reader names the
+root that it trusts, best one that is used only for time-stamping:</p>
+<pre tabindex="0" role="region" aria-label="Example: A claim file (2)"><code>npx xac-claim action-record.json --tsa-roots roots.pem</code></pre>
+<p>It shows that both existed no later than that time, not when the
+action ran. Revocation of the authority's certificate is not checked. A
+chain with limits on names is not trusted, and a token has to be in DER,
+signed over SHA-256 or stronger.</p>
+<p>A prototype. A receipt stays the site's own statement.</p>
 <h2 id="a-local-api">A local API</h2>
 <p><em>From <code>0.1.0-preview.3</code>.</em></p>
 <p>For an orchestrator that runs apart from the provider, in any

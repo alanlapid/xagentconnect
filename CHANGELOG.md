@@ -32,6 +32,7 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - The holds of 0010 and the requests of 0005 work together: an action that a site holds is refused to an agent and its helpers with `held`, and a request that ran out of time during a hold does not pause the agent. The export has the holds, with what was signed and the keys, so a person can object at the site after the provider closed.
 - Website kit: when an account connects an address that it knew with another agent behind, the person is told on a page, and `addressChanged: true` comes in `onConnected` and `connection(account)`. Other accounts are not told.
 - Checker: `--retired-handle` looks at an address that you deleted.
+- Provider kit, option `timestamp`: an independent time-stamp (RFC 3161) on the record of an action. `xac-claim --tsa-roots` checks it and says when the signature and the receipt existed at the latest.
 
 ### New proposals (drafts for v0.2, open for comments)
 

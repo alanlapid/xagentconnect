@@ -12,11 +12,11 @@ import { pathToFileURL } from "node:url";
 
 export const ISSUER = "https://provider.test", HANDLE = "you@provider.test";
 
-export async function startDev({ port = 4000, sitePort = 4180, shopPort = 4102, inboxOnly = false, handles, localApi, allowTool, adapter, now, store = createMemoryStore({ now }), onError, clientIp, experimental, sites = {}, wrap = x => x } = {}) {
+export async function startDev({ port = 4000, sitePort = 4180, shopPort = 4102, inboxOnly = false, handles, localApi, allowTool, adapter, now, store = createMemoryStore({ now }), onError, clientIp, experimental, timestamp, sites = {}, wrap = x => x } = {}) {
   let listener; const server = http.createServer((req, res) => listener(req, res));
   await new Promise((done, failed) => server.once("error", failed).listen(port, "127.0.0.1", done));
   const browserOrigin = `http://localhost:${server.address().port}`;
-  const made = createStandalone({ issuer: ISSUER, handle: HANDLE, name: "Your provider (development)", store, now, adapter, inboxOnly, handles, localApi, allowTool, onError, clientIp, experimental,
+  const made = createStandalone({ issuer: ISSUER, handle: HANDLE, name: "Your provider (development)", store, now, adapter, inboxOnly, handles, localApi, allowTool, onError, clientIp, experimental, timestamp,
     secrets: { pairwiseSecret: random(48), keyRing: { keys: [newKey()], endorsements: [] } },
     registrableDomain: host => host.split(".").slice(-2).join("."), // development only: a real provider needs the Public Suffix List
     development: true, local: { browserOrigin, origins: { "https://site.test": `http://localhost:${sitePort}`, "https://shop.test": `http://localhost:${shopPort}`, ...sites } } });

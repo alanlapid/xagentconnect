@@ -13,6 +13,7 @@ import { HELD } from "./field-rules.mjs";
 import { createSame, markOf as sameMark } from "./same.mjs";
 import { NONCE } from "./field-rules.mjs";
 import { MAX_RECEIPT, readReceipt, RECEIPT, RECEIPT_REQUEST } from "./receipts.mjs";
+import { obtain, stamped } from "./timestamp.mjs";
 
 const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
 const LEASE = 5 * MINUTE; // more than one step of a call can take
@@ -53,7 +54,7 @@ export function meaning(r) {
   return status === 429 || status >= 500 ? { again: true } : { final: "refused" };
 }
 
-export function createActions({ path, store, issuer, name, now, keys, sites, connections, fetch, pages, respond, verify, emit, limit, allowTool, onError, experimental, moves, asks, field, starts, recordDays = 30 }) {
+export function createActions({ path, store, issuer, name, now, keys, sites, connections, fetch, pages, respond, verify, emit, limit, allowTool, onError, experimental, moves, asks, field, starts, recordDays = 30, timestamp }) {
   // --- one signed request (8.1, 8.3) ----------------------------------------------------------------
   const same = createSame({ store, now, onError, recordDays, lateAfter: p => p.approvedAt + MAX_CALL + LEASE });
   const bodyOf = (method, params, meta) => Buffer.from(JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: { ...params, _meta: { [`${META}protocolVersion`]: MCP, [`${META}clientInfo`]: { name, version: "0.1" }, [`${META}clientCapabilities`]: {}, ...meta } } }));
@@ -345,6 +346,7 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
   async function stepCall(id) {
     const p = (await store.get("proposal", id))?.value;
     if (p?.receipt?.state === "unchecked") return checkReceipt(id, p);
+    if (p?.receipt?.stamp !== undefined && timestamp) return stepStamp(id, p);
     if (p?.status !== "approved") return;
     const over = (status, more) => settle(id, "approved", status, more).then(() => undefined);
     if (finished.has(id)) return finish(id, ...finished.get(id)); // answered, and only the record of it is missing
@@ -416,9 +418,23 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
       if (siteKey || now() - since > HOUR) read = readReceipt(jws, keys, { clientId: p.clientId, issuer, sub: p.sub ?? c?.sub, approvalId: p.approvalId, approvedAt: p.approvedAt, bodies: p.bodies ?? [], tool: p.tool, args: p.args, statement: p.proof?.statement, keyHash: p.proofKey && thumbprint(p.proofKey.jwk), outcome: p.status }, now());
     } catch (e) { if (!e.expected) read = { state: "invalid", why: "form" }; }
     if (!read && now() - since > DAY) read = { state: "invalid", why: "keys" };
-    const next = await amend(id, { receipt: { jws, ...(read ? { ...read, siteKey } : { state: "unchecked", tried, since }) } });
+    const stamp = !!timestamp && !!read && ["valid", "differs"].includes(read.state);
+    const next = await amend(id, { receipt: { jws, ...(read ? { ...read, siteKey, ...(stamp ? { stamp: 0 } : {}) } : { state: "unchecked", tried, since }) } });
     if (!read) return next ? now() + Math.min(2 ** tried * SECOND, HOUR) : undefined;
     if (next && read.state !== "valid") await emit({ type: "receipt", ownerId: p.ownerId, connectionId: p.connection, proposalId: id, state: read.state });
+    if (next && stamp) return now(); // the time-stamp is work of its own: the verdict does not wait for it
+  }
+  /** A time-stamp over the signature and the receipt, from an authority outside both sides. The record stands without it. */
+  async function stepStamp(id, p) {
+    const { stamp, ...receipt } = p.receipt;
+    try { const time = await obtain(timestamp, stamped({ proof: p.proof, key: p.proofKey }, receipt.jws), { now: now() }); await amend(id, { receipt: { ...receipt, time } }); }
+    catch (e) {
+      onError(e, "timestamp");
+      // A later time says less, and nothing false: a few more tries over some hours, then none.
+      if (stamp >= 7) { await amend(id, { receipt }); return; }
+      await amend(id, { receipt: { ...receipt, stamp: stamp + 1 } });
+      return now() + 2 ** stamp * MINUTE;
+    }
   }
   async function amend(id, change) {
     for (let n = 0; n < 5; n++) { const held = await store.get("proposal", id); if (!held) return null; const next = { ...held.value, ...change }; if (await store.replace("proposal", id, held.version, next, proposalOptions(next))) return next; }
@@ -438,7 +454,8 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     return { note,
       approval_id: p.approvalId ?? null, provider: issuer, site: p.clientId, status: p.status, asked: { at: t(p.at), instruction: p.instruction ?? null, ...(p.site ? { proposed_by: "site" } : p.start ? { proposed_by: "agent", agent: p.start.name } : {}), tool: p.tool, arguments: p.args, ...(p.options ? { options: p.options.map(o => ({ option_id: o.id, tool: o.tool, arguments: o.args })), option_id: p.option ?? null } : {}) },
       approved: p.approvalId ? { at: t(p.approvedAt), evidence: p.proof ? "webauthn-1" : "provider_statement", ...(p.proof ? { proof: p.proof, key: p.proofKey } : {}) } : null,
-      receipt: p.receipt?.jws ? { jws: p.receipt.jws, checked: p.receipt.state, site_key: p.receipt.siteKey ?? null } : null };
+      receipt: p.receipt?.jws ? { jws: p.receipt.jws, checked: p.receipt.state, site_key: p.receipt.siteKey ?? null } : null,
+      ...(p.receipt?.time ? { timestamp: { format: "rfc3161", token: p.receipt.time } } : {}) };
   }
   /** The calls of a grant that may have reached the site since then, newest first: what a notice asks about (proposal 0003). */
   async function approvalsOf(ownerId, connection, grantId, since) {
