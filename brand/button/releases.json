@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.2.0",
+    "released": null,
+    "notes": [
+      "“No agent yet?” is now an invitation: a tinted box with one filled button for each provider."
+    ]
+  },
+  {
     "version": "0.1.0",
     "released": "2026-12-24",
     "notes": [

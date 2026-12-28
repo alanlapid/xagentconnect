@@ -87,12 +87,12 @@
         if (!handle) { input.setAttribute("aria-invalid", "true"); return input.focus(); }
         self._send({ handle: handle });
       });
-      var none = el("div", { "class": "none" }, [el("h3", { text: "No agent yet?" })]), list = this.providers;
+      var list = this.providers, none = el("div", { "class": list.length ? "none offer" : "none" }, [el("h3", { text: list.length ? "New here? Get your agent" : "No agent yet?" })]);
       none.appendChild(el("p", { text: list.length
-        ? "Get one at a provider you choose. You create it on their site and come back connected. You can also use any other provider."
+        ? "Create it at a provider you choose and come back here connected. Any other provider works too."
         : "Get one at any provider that speaks xAgentConnect, then come back with its address." }));
       list.forEach(function (p) {
-        var b = el("button", { type: "button", "class": "pick", text: p.name });
+        var b = el("button", { type: "button", "class": "pick", text: "Create my agent with " + p.name });
         b.appendChild(el("small", { text: p.host }));
         b.addEventListener("click", function () { self._send({ provider: p.issuer }); });
         none.appendChild(b);

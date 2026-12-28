@@ -874,17 +874,18 @@ If your content security policy has `form-action`, some browsers also apply it t
 
 ## The button, by version
 
-Each version of `connect-agent.js` has its own address, and its number in the first line of the file. Once released, that file never changes. The current one is [v0.1.0](https://xagentconnect.com/button/v0.1.0/connect-agent.js). Serve it from your own site, and let the browser check it: with `integrity`, a file that differs in one byte does not run.
+Each version of `connect-agent.js` has its own address, and its number in the first line of the file. Once released, that file never changes. The current one is [v0.2.0](https://xagentconnect.com/button/v0.2.0/connect-agent.js). Serve it from your own site, and let the browser check it: with `integrity`, a file that differs in one byte does not run.
 
-**Your page, v0.1.0**
+**Your page, v0.2.0**
 
 ``` html
-<script src="/connect-agent.js" integrity="sha384-sr6XkCpXK+AAcbjQNlcB6gZRldI/+FS3ku+RATeXGNvodtmEy5tF5AuHKGFhcCkm" crossorigin="anonymous" defer></script>
+<script src="/connect-agent.js" integrity="sha384-QKrAQVTuXn6iBLBfOIWok+ZqjBB5R0PXU+UERQsaG2RWVBavIOvGbBiWabrLArgD" crossorigin="anonymous" defer></script>
 ```
 
-| Version                                                            | Date       | What changed                                                                                                     |
-|--------------------------------------------------------------------|------------|------------------------------------------------------------------------------------------------------------------|
-| [v0.1.0](https://xagentconnect.com/button/v0.1.0/connect-agent.js) | 2026-12-24 | First version: the button, its panel for an agent’s address or a provider, and the form post to your own server. |
+| Version                                                            | Date            | What changed                                                                                                     |
+|--------------------------------------------------------------------|-----------------|------------------------------------------------------------------------------------------------------------------|
+| [v0.2.0](https://xagentconnect.com/button/v0.2.0/connect-agent.js) | Open for review | “No agent yet?” is now an invitation: a tinted box with one filled button for each provider.                     |
+| [v0.1.0](https://xagentconnect.com/button/v0.1.0/connect-agent.js) | 2026-12-24      | First version: the button, its panel for an agent’s address or a provider, and the form post to your own server. |
 
 When you update the file, update its hash too. It is the same file as in the downloads.
 

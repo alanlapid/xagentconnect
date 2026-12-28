@@ -17,6 +17,10 @@ input{box-sizing:border-box;width:100%;min-height:48px;padding:0 .85rem;border:1
 .x{flex:none;width:44px;height:44px;margin:-.6rem -.6rem 0 0;border:0;border-radius:10px;background:none;color:inherit;font:1.6rem/1 system-ui,sans-serif;cursor:pointer}
 :focus-visible{outline:3px solid var(--p-accent);outline-offset:2px}
 .none{margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--p-line)}
+.offer{margin-top:1.25rem;padding:1rem;border:2px solid var(--p-accent);border-radius:14px;background:color-mix(in srgb,var(--p-accent) 9%,var(--p-bg))}
+.offer .pick{border-color:var(--p-accent);background:var(--p-accent);color:var(--p-bg);font-weight:700;text-align:center}
+.offer .pick:hover{border-color:var(--p-ink)}
+.offer .pick small{color:inherit}
 .none h3{font-size:1.05rem;margin:0 0 .25rem}.none p{margin-bottom:.75rem}
 .err{margin:.5rem 0 0;color:inherit;font-weight:600}.err:empty{display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
