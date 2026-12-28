@@ -3,7 +3,7 @@
  * every resolved address public, the connection pinned to a validated address, no redirects, size and
  * time limits. Nothing the site sends is passed on: the result holds only our own sentences.
  */
-import { lookup as dnsLookup } from "node:dns/promises";
+import { lookup as dnsLookup, Resolver } from "node:dns/promises";
 import { request as httpsRequest } from "node:https";
 import { BlockList, isIP } from "node:net";
 
@@ -32,6 +32,17 @@ export function publicUrl(input) {
   if (!host.includes(".") || host.endsWith(".") || /\.(local|localhost|internal|home\.arpa|onion)$/.test(host)) return null;
   u.hash = "";
   return u;
+}
+
+/**
+ * Addresses of a name, asked over the network. The system resolver runs on Node's thread pool, where a few name
+ * servers that never answer would hold up every other name lookup of the function, the demo's sign-in among them.
+ */
+export async function resolveName(host, _options, resolver = new Resolver({ timeout: 2000, tries: 2 })) {
+  const [v4, v6] = await Promise.allSettled([resolver.resolve4(host), resolver.resolve6(host)]);
+  const found = [...(v4.value ?? []).map((address) => ({ address, family: 4 })), ...(v6.value ?? []).map((address) => ({ address, family: 6 }))];
+  if (!found.length) throw new Error("not_found");
+  return found;
 }
 
 export async function safeGet(url, { lookup = dnsLookup, request = httpsRequest, timeout = 5000, limit = 512 * 1024, agent = "xagentconnect-verify/1" } = {}) {
@@ -155,14 +166,27 @@ function policyAllows(res) {
   });
 }
 
-export async function verifySite(pageUrl, deps) {
+export const AT_ONCE = 5;
+let visiting = 0;
+
+export async function verifySite(pageUrl, deps = {}) {
   const url = publicUrl(pageUrl);
   if (!url) return { ok: false, error: "Give a public https address on the default port. For localhost, run: curl -s http://localhost:3000/api/connect/session" };
+  if (visiting >= AT_ONCE) return { ok: false, error: "Busy checking other sites. Try again in a moment." };
+  visiting++;
+  try {
+    return await visit(url, deps);
+  } finally {
+    visiting--;
+  }
+}
+
+async function visit(url, deps) {
   const checks = [];
   const check = (name, ok, fix) => checks.push(ok ? { name, result: "pass" } : { name, result: "fail", fix });
   const get = async (path) => {
     try {
-      return await safeGet(new URL(path, url), deps);
+      return await safeGet(new URL(path, url), { lookup: resolveName, ...deps });
     } catch {
       return null;
     }

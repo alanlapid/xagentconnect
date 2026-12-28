@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { test } from "node:test";
-import { metaPolicies, safeGet, verifySite } from "../src/setup/verify.mjs";
+import { AT_ONCE, metaPolicies, resolveName, safeGet, verifySite } from "../src/setup/verify.mjs";
 
 /** a site that answers every path with this page */
 const site = (text, headers = {}) => ({
@@ -79,4 +79,17 @@ test("a name server that never answers does not hold verify_site", { timeout: 50
   await new Promise((r) => setTimeout(r, 120));
   assert.equal(asked, false, "an answer after the deadline starts no request");
   assert.equal((await verifySite("https://a.example.com/", slow(() => new Promise(() => {})))).ok, false);
+});
+
+test("names are asked over the network, and only a few sites are visited at once", { timeout: 20000 }, async () => {
+  const resolver = { resolve4: async () => ["93.184.216.34"], resolve6: async () => { throw new Error("none"); } };
+  assert.deepEqual(await resolveName("a.example.com", {}, resolver), [{ address: "93.184.216.34", family: 4 }]);
+  await assert.rejects(resolveName("a.example.com", {}, { ...resolver, resolve4: resolver.resolve6 }), /not_found/);
+
+  const held = [], never = { ...site("<html></html>"), lookup: () => new Promise((_, fail) => held.push(fail)) };
+  const open = Array.from({ length: AT_ONCE }, (_, i) => verifySite(`https://s${i}.example.com/`, never));
+  assert.match((await verifySite("https://late.example.com/", never)).error, /Busy/);
+  held.forEach((fail) => fail(new Error("gone")));
+  await Promise.all(open);
+  assert.equal((await verifySite("https://late.example.com/", site("<html></html>"))).error, undefined);
 });
