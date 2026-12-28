@@ -16,7 +16,7 @@ Made by `node drafts/v0.2/coverage.mjs` from the proposals, the vectors and `cov
 | [0005](#cases-0005) | 16 | 14 | 1 | 0 | 1 | 36 |
 | [0007](#cases-0007) | 28 | 28 | 0 | 0 | 0 | 110 |
 | [0009](#cases-0009) | 14 | 13 | 1 | 0 | 0 | 50 |
-| [0010](#cases-0010) | 69 | 63 | 5 | 0 | 1 | 106 |
+| [0010](#cases-0010) | 69 | 62 | 6 | 0 | 1 | 106 |
 | [0011](#cases-0011) | 17 | 16 | 0 | 0 | 1 | 26 |
 | [0012](#cases-0012) | 16 | 3 | 2 | 8 | 3 | 18 |
 
@@ -112,15 +112,15 @@ The cases are those of [section 11 of the proposal](../../proposals/0003-revocat
 
 ## 0004: execution receipts
 
-The cases are those of [section 9 of the proposal](../../proposals/0004-execution-receipts.md). Vectors: [receipt-cases](vectors/receipt-cases.json), with 14 more that belong to a section and not to a case.
+The cases are those of [section 9 of the proposal](../../proposals/0004-execution-receipts.md). Vectors: [receipt-cases](vectors/receipt-cases.json), with 1 more that is the good one that those of the cases change.
 
 | Case | Vectors | Tests |
 |---|---|---|
 | 1 |  | [drafts](../../provider-kit/test/drafts.test.mjs): 0004: asked, approved, executed and recipient under one approval_id, signed by the site, also after a lost answer |
-| 2 |  | [drafts](../../provider-kit/test/drafts.test.mjs): 0004: a receipt that is forged, altered, of another call or of another party does not hold, and says nothing about the call |
-| 3 |  | [drafts](../../provider-kit/test/drafts.test.mjs): 0004: a receipt that is forged, altered, of another call or of another party does not hold, and says nothing about the call |
-| 4 |  | [drafts](../../provider-kit/test/drafts.test.mjs): 0004: a receipt that is forged, altered, of another call or of another party does not hold, and says nothing about the call |
-| 5 |  | [drafts](../../provider-kit/test/drafts.test.mjs): 0004: another recipient, other values, or a receipt that contradicts the answer is shown to the owner |
+| 2 | 3 | [drafts](../../provider-kit/test/drafts.test.mjs): 0004: a receipt that is forged, altered, of another call or of another party does not hold, and says nothing about the call |
+| 3 | 1 | [drafts](../../provider-kit/test/drafts.test.mjs): 0004: a receipt that is forged, altered, of another call or of another party does not hold, and says nothing about the call |
+| 4 | 6 | [drafts](../../provider-kit/test/drafts.test.mjs): 0004: a receipt that is forged, altered, of another call or of another party does not hold, and says nothing about the call |
+| 5 | 3 | [drafts](../../provider-kit/test/drafts.test.mjs): 0004: another recipient, other values, or a receipt that contradicts the answer is shown to the owner |
 | 6 |  | [drafts](../../provider-kit/test/drafts.test.mjs): 0004: a key that is not published yet, or a site out of reach, leaves the receipt unchecked and it is looked at again |
 | 7 |  | [drafts](../../provider-kit/test/drafts.test.mjs): 0004: a receipt that is forged, altered, of another call or of another party does not hold, and says nothing about the call |
 | 8 |  | [drafts](../../provider-kit/test/drafts.test.mjs): off by default: the metadata, the ID token, the call and the screens are those of v0.1<br>**Not tested:** the test shows that a provider without the option asks for none; no test looks at a site that gives receipts and is not asked |
@@ -238,7 +238,7 @@ The cases are those of [section 11 of the proposal](../../proposals/0010-field-r
 | 15 |  | [field](../../site-kit/test/field.test.mjs): an appeal that nobody answers in 72 hours ends the hold; an answer in time does not<br>[holds-review](../../site-kit/test/holds-review.test.mjs): neither who decided a longer hold nor who confirmed it answers the objection; alone, only if nobody confirmed |
 | 16 |  | [field](../../site-kit/test/field.test.mjs): a hold goes with the person to a new connection of the same agent, and to nobody else<br>**Not tested:** two people of one provider connected at the same time |
 | 17 |  | **Not tested:** no test has one person with a hold at one site and a connection with another |
-| 18 | 1 | [field](../../conformance/test/field.test.mjs): the code of the provider kit gives what the vectors of 0010 say<br>**Not tested:** it only reads the notice: no starter kit stops the new connections of a provider |
+| 18 | 1 | [field](../../conformance/test/field.test.mjs): the code of the provider kit gives what the vectors of 0010 say<br>**Not tested:** it only reads the notice: no starter kit stops the new connections of a provider, and nothing looks at whether a site that does shows the button |
 | 19 |  | [field](../../site-kit/test/field.test.mjs): what the provider stops, it stops in silence: refused, left alone, held or looked at, the site sees the same<br>[playbook](../../site-kit/test/playbook.test.mjs): the site cannot tell what the owner decided, allowed or saw, and is not contacted because of a proposal (case 4)<br>**Not tested:** a move that a rule of the field stops, beside one that is turned off |
 | 20 |  | [field](../../site-kit/test/field.test.mjs): a call sent all the same: 200, isError, the notice; a repeat gets the same and is no new fact |
 | 21 |  | [case-review](../../site-kit/test/case-review.test.mjs): 31 days after the hold the site has no signed call, also if somebody objected on the last day; until then its file has them<br>[case](../../site-kit/test/case.test.mjs): a case keeps the pieces that its notice names and no other, and 30 days after its end there is nothing on either side |
@@ -261,7 +261,7 @@ The cases are those of [section 11 of the proposal](../../proposals/0010-field-r
 | 38 |  | [case](../../site-kit/test/case.test.mjs): a key of the arbiter that the site took out upholds nothing, and a site does not undo a decision by taking it out |
 | 39 |  | [case](../../site-kit/test/case.test.mjs): the arbiter sees hashes and the data of the case, and nothing else: the form is closed<br>[case-review](../../site-kit/test/case-review.test.mjs): the form is closed inside too: a notice, a decision or a call with a member more is refused |
 | 40 |  | [case](../../site-kit/test/case.test.mjs): only a person decides that a side gives something, and a site only if somebody objected |
-| 41 |  | [case](../../site-kit/test/case.test.mjs): a case keeps the pieces that its notice names and no other, and 30 days after its end there is nothing on either side |
+| 41 |  | [case](../../site-kit/test/case.test.mjs): a case keeps the pieces that its notice names and no other, and 30 days after its end there is nothing on either side<br>**Not tested:** the test looks at the site and the provider; none looks at what the arbiter has 31 days after the end |
 | 42 |  | [case-review](../../site-kit/test/case-review.test.mjs): the hash of a call does not tell what it said: a new random value for each approval, the same for its repeats, in no token and no file |
 | 43 |  | [case-review](../../site-kit/test/case-review.test.mjs): a notice that names a piece twice, or has anything that is not of its form, holds nobody |
 | 44 |  | [case-review](../../site-kit/test/case-review.test.mjs): the form is closed inside too: a notice, a decision or a call with a member more is refused<br>[case-review](../../site-kit/test/case-review.test.mjs): neither side gives a file that an arbiter would refuse |

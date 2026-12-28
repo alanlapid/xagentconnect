@@ -26,7 +26,7 @@ The number exists for one reason: some modules allow what v0.1 forbids. A side t
 | [0007](0007-site-playbook.md) | A site starts something, from its playbook | **Yes** | 8.2, rule 7 |
 | [0009](0009-doorbell.md) | The provider rings the site | **Yes** | 7.2: how often a site may ask |
 | [0010](0010-field-rules-and-holds.md) | Published rules, holds and appeals | No | none |
-| [0011](0011-signed-site-messages.md) | The site signs its messages | For a duty to sign, yes | 7.1: a well-formed message is accepted |
+| [0011](0011-signed-site-messages.md) | The site signs its messages | For a duty to sign, yes | 7.1: a well-formed message is accepted; and a repeated `messageId` is the same message: another content under it is refused, with a proof or without one (0011, section 5) |
 | [0012](0012-door-without-button.md) | A public file that leads to the button | No | none |
 
 - **0.2 alone obliges to no module.** Speaking it is not a promise of any. It brings one rule for everybody: an address is given out once (section 6).

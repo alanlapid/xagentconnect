@@ -35,6 +35,9 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - The programs that run vectors take less for agreement: a program that ends with an error, answers with a list, or never ends does not agree, and a file without cases is exit code 2.
 - Checker 0.10.0, for providers: one message more, with a body of almost 64 KB (7.1), and one refresh without `resource`, where the report says what the provider did and both answers of today pass (6.1). **A provider that passed before and refuses such a body now fails.**
 - The candidate has a third part: clarifications to v0.1, from two implementations written from its text alone. They restate v0.1 or recommend, and nothing that conforms to v0.1 stops conforming.
+- Proposal 0010, section 5.3: **a site that shows the Connect Agent button never holds the new connections of a provider.** Before, the text allowed it, against 12.2 and A.4 of v0.1. The form of a notice does not change, and neither kit makes such a hold.
+- Proposals 0011 and 0013 and the candidate say that on a connection of 0.2 another content under a used `messageId` is refused, with a proof or without one. The provider kit already did so.
+- The clarifications name the errors of OAuth 2.0 for a wrong `scope` or `response_type`, and what `server/discover` answers in full.
 - Proposal 0007, section 10: a wrong reference, 0013 section 6, is now section 7. No rule changes.
 - Checker 0.9.0: it reads the form of the draft members in the metadata of both sides, and sends one event signed by nobody known to the address of a site that takes events, which has to refuse it. A connection of 0.1 whose ID token names another version fails.
 

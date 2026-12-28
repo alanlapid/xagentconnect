@@ -1,6 +1,6 @@
 # Proposal 0010: field rules, holds and appeals
 
-**Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1. Both starter kits implement it behind an option that is off by default, except what section 11 names. It has had no legal review. Changed on 28 December 2026, while open for comments, with what building and reviewing it showed: which facts and rules a hold may rest on (sections 4 and 5), what the provider does with a notice that it cannot check (6), appeals after the end of a hold (7), and the decision, the file of a case and the arbiter (7.1 to 8.2).
+**Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1. Both starter kits implement it behind an option that is off by default, except what section 11 names. It has had no legal review. Changed on 28 December 2026, while open for comments, with what building and reviewing it showed: which facts and rules a hold may rest on (sections 4 and 5), that only a site without the Connect Agent button may hold the new connections of a provider (5.3), what the provider does with a notice that it cannot check (6), appeals after the end of a hold (7), and the decision, the file of a case and the arbiter (7.1 to 8.2).
 
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 11 January 2027. Comments: [issue 13](https://github.com/alanlapid/xagentconnect/issues/13).
 
@@ -78,7 +78,7 @@ It is an `https` address with the origin of `client_id`, without query, fragment
 | `rules[].tools` | REQUIRED: the actions it is about, by their names in `tools/list`. None may be in `exit_tools` |
 | `rules[].limit`, `per`, `window_seconds` | REQUIRED with `rate`, `quantity` and `repeat` (`window_seconds` not with `quantity`). `per` says what is counted together: `connection`, one connection; or `provider`, all the connections of one provider |
 | `rules[].text` | REQUIRED, one line, at most 200 characters |
-| `rules[].then` | REQUIRED: `refuse` (this call only) or `hold` (section 5). With `per` `provider`, a hold can only be of new connections (5.3): what many people did together is no reason to hold one of them |
+| `rules[].then` | REQUIRED: `refuse` (this call only) or `hold` (section 5). With `per` `provider`, a hold can only be of new connections, and only at a site without the Connect Agent button (5.3): what many people did together is no reason to hold one of them |
 | `rules[].max_hold_hours` | REQUIRED with `hold`, 1 to 336 |
 | `exit_tools` | REQUIRED, possibly empty: the actions that let a person undo or leave |
 | `exit_url` | REQUIRED: a page on the site's origin where a person can cancel and leave without an agent and without a connection |
@@ -188,9 +188,10 @@ Two lists can be on their way at the same time. One that was asked for before th
 ### 5.3 A whole provider
 
 - **Never a list of the providers that are accepted.** The button takes any provider that follows the specification (v0.1, A.4).
-- A site MAY stop taking **new** connections from one provider, for facts about that provider, with a notice whose `scope` is `new_connections`, without `sub`, delivered as below. It has a rule, facts, a `case_id`, an `until` of at most 14 days and an appeal, like any other. It is never longer than the `max_hold_hours` of its rule. The site SHOULD publish that it exists. "It competes with us" is not a rule.
+- **A site that shows the Connect Agent button MUST NOT hold the new connections of a provider**, and no rule of its file has `per` `provider` with `then` `hold`. The button means that any conforming provider can complete the connection (v0.1, 12.2 and A.4), and this proposal does not change that. A site that begins to show the button lifts such a hold first. What the button does not touch stays: rules for each connection, and what v0.1 lets a site do about a call or a key.
+- A site **without the button** MAY stop taking **new** connections from one provider, for facts about that provider, with a notice whose `scope` is `new_connections`, without `sub`, delivered as below. It has a rule, facts, a `case_id`, an `until` of at most 14 days and an appeal, like any other. It is never longer than the `max_hold_hours` of its rule. The site SHOULD publish that it exists. "It competes with us" is not a rule.
 - **How it is delivered.** The provider publishes `agent_contact` in its metadata (v0.1, 4.2): a list of 1 to 3 addresses, each a `mailto:` or an `https` page, that a person of the provider reads. The site sends the compact JWS to one of them. If the provider publishes none, the site publishes the notice on a page of its own origin and gives that address to whoever is turned away. A provider MUST NOT fetch an address because of what such a message says.
-- A person who presses the button during that time is told by the site which provider it does not take, until when and where to object, and that another provider works.
+- A person who asks that site to connect an agent of that provider during that time is told by the site which provider it does not take, until when and where to object, and that another provider works.
 - **Connections that exist go on.** People do not pay for their provider.
 - One exception: a provider's signing key that was compromised. The site MAY refuse at once everything signed with that key (v0.1, 8.3). That is not a sanction, and it ends when the keys are right again.
 
@@ -461,7 +462,7 @@ And for a piece that both sides give, again the first that fits:
 | A site invents the facts | **Limited** | The provider compares `rate` and `repeat` with what it sent (5.1). `quantity` and `conduct` it cannot check: `evidence` says of what class they are, and with `own_record` nobody has to believe it |
 | A site makes its rules stricter overnight, or uses some that it took away | **Yes**, at a provider that had read it before | Section 4. Not on the first reading of all |
 | A site shows other rules to each provider | **No** | Each provider sees one file. Whoever compares the copies of two providers sees it: the hash names them |
-| A site shuts out a competitor's provider | **Limited** | No lists, an end and a reason in public. A site can still break the rule |
+| A site shuts out a competitor's provider | **Limited** | Never at a site with the button (5.3). At another one: no lists, an end and a reason in public. A site can still break the rule |
 | Somebody else's notice, or one for another person | **Yes** | Signature, `aud`, `sub` |
 | A site learns what a person allows by watching what is stopped | **Yes**, at a provider that follows this | Section 6 |
 | `case_id` used to follow a person | **Limited** | New for each hold, and shared with nobody else |
@@ -470,7 +471,7 @@ And for a piece that both sides give, again the first that fits:
 
 ## 10. Compatibility, and what v0.2 would change
 
-**It relaxes no rule of v0.1**, so it may be used on connections made under 0.1 and under 0.2. What it forbids to a site about `exit_tools` is about the field's own rules, never about the authorization that v0.1, 8.3 asks for. A provider that does not know it sees a result with `isError` true, which v0.1 has, and unknown members in `_meta`, which it ignores.
+**It relaxes no rule of v0.1**, so it may be used on connections made under 0.1 and under 0.2. That any conforming provider can complete a connection from the button (v0.1, A.4) stays without exception (5.3). What it forbids to a site about `exit_tools` is about the field's own rules, never about the authorization that v0.1, 8.3 asks for. A provider that does not know it sees a result with `isError` true, which v0.1 has, and unknown members in `_meta`, which it ignores.
 
 If accepted, v0.2 would add `agent_rules_url` to v0.1, 5, `agent_contact`, `agent_decisions_url` and `agent_retired_keys_url` to 4.2, the members of `_meta` to 8.1 and 8.5, and the duties of sections 5 to 7 to 9. New identifiers: `agent_rules_url`, `agent_contact`, `agent-hold+jwt`, `agent-hold-delegated+jwt`, `agent-hold-decision+jwt`, `com.xagentconnect/holds`, `com.xagentconnect/hold`, `com.xagentconnect/hold-decisions`, `com.xagentconnect/nonce`, `agent-case-file+jwt`, `agent_decisions_url`, and `agent_retired_keys_url` in the metadata of a provider.
 
@@ -501,7 +502,7 @@ The schemas of the [rules file](../drafts/v0.2/schemas/field-rules.schema.json),
 | 15 | An appeal with no answer for 72 hours; one answered by who confirmed the hold | the hold ends; the answer is refused |
 | 16 | Another person of the same provider, during the hold | not affected |
 | 17 | The same person at another site | not affected, and that site is not told |
-| 18 | A site that stops new connections of a provider | a notice without `sub`; the connections that exist go on |
+| 18 | A site without the Connect Agent button that stops new connections of a provider; one that shows the button and does the same | a notice without `sub`, and the connections that exist go on; the site fails |
 | 19 | The provider stops a call or a move under a rule of the field; the owner refuses; the owner has the move turned off | the site gets the same answers in the three cases, and cannot tell them apart |
 | 20 | A repeat with the same `approval_id` after a lost answer | never a fact of a hold |
 | 21 | 31 days after the hold ended | the frozen pieces are gone on both sides |

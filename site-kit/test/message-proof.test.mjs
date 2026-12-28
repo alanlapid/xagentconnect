@@ -75,6 +75,11 @@ test("a repeat is the same Task with an old or a new proof; another content unde
     w.skip(30 * MINUTE); assert.equal((await w.put(first)).result.task.id, id); assert.equal((await w.put(w.sign(m))).result.task.id, id); assert.equal((await w.put(w.sign(m, { sub: "x" }))).result.task.id, id); assert.deepEqual((await w.store.get("task", id)).value.proof, kept);
     refused(await w.put(w.sign({ ...m, parts: [{ text: "Other." }] }))); refused(await w.put({ ...m, metadata: { agent_move: { ...NEWS.agent_move, subject: "R-9" } } })); assert.equal((await w.store.get("task", id)).value.text, "Hello.");
   } finally { w.close(); }
+  // The same with no proof at all, and from a site that does not list it.
+  const plain = await signed({ site: { playbook: true } }); try {
+    const m = plain.message(), id = (await plain.put(m)).result.task.id; assert.equal((await plain.put(m)).result.task.id, id);
+    refused(await plain.put({ ...m, parts: [{ text: "Other." }] })); assert.equal((await plain.store.get("task", id)).value.text, "Hello.");
+  } finally { plain.close(); }
 });
 
 test("only when both say so: a site that does not list it goes on as before, and one that only signs loses nothing", async () => {

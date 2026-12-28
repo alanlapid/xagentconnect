@@ -22,7 +22,7 @@
 ### C.4 Errors of the authorization request (6.1, 6.3)
 
 - **Already in v0.1.** `invalid_request` for a version that is missing or not listed (2.1), and `access_denied` for a `login_hint` or a `resource` that is not the owner's (6.3).
-- **Recommended.** For any other parameter that is missing or malformed, a provider SHOULD answer `invalid_request`; for a missing `resource`, `invalid_target` or `invalid_request`. A site SHOULD treat every `error`, also one that it does not know, as the end of that attempt.
+- **Recommended.** For the rest, a provider SHOULD use the codes of OAuth 2.0 (RFC 6749, section 4.1.2.1): `unsupported_response_type` for a `response_type` that is not `code`, `invalid_scope` for a `scope` that is missing, unknown or malformed, and `invalid_request` for another parameter that is missing or malformed. For a missing `resource`, `invalid_target` or `invalid_request`. These answers go to the site only if its `client_id` and `redirect_uri` are good. If one of the two is missing or wrong, the provider SHOULD say so to the person on a page of its own, and the browser never returns to the site. A site SHOULD treat every `error`, also one that it does not know, as the end of that attempt.
 
 ### C.5 When the site's data is read (5, 6.1)
 
@@ -68,7 +68,7 @@
 ### C.14 `server/discover` (8.1)
 
 - **Already in v0.1.** The site answers it as MCP requires, and the provider does not need to call it.
-- **Recommended.** The result SHOULD have `resultType`, `supportedVersions` and `capabilities`. The name of the server is optional and goes in the `_meta` of a result, as `io.modelcontextprotocol/serverInfo` ([MCP 2026-07-28]). A provider SHOULD NOT depend on it.
+- **Recommended.** So the result SHOULD have what the `DiscoverResult` of [MCP 2026-07-28] requires: `resultType`, `supportedVersions`, `capabilities`, `ttlMs` and `cacheScope`. The website starter kit gives `ttlMs` 0 and `cacheScope` `private`. MCP also says that a server SHOULD name itself, in the `_meta` of each result, as `io.modelcontextprotocol/serverInfo`. A provider SHOULD NOT depend on that name.
 
 ### C.15 Order of the checks of a call (8.1, 8.3)
 

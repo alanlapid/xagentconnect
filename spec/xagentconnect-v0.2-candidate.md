@@ -20,6 +20,8 @@ This file is made by `node spec/candidate.mjs` from v0.1, the proposals, `spec/c
 
 **What prevails.** Capitalised key words of a module apply only to whoever adopts that module (0013.6 applies to whoever announces 0.2). Where Part 3 and Part 1 differ, Part 1 prevails. Where a module and Part 1 differ, Part 1 prevails, except for the rule that the module relaxes, on a connection made under 0.2, as the next two tables say.
 
+**Unknown members.** The rule of v0.1, 2.1, to ignore them, stays for everything that v0.1 defines. An object that a module defines as closed follows its module: there a member that the module does not name makes it one that is refused or does not verify. Such are, among others, the notice of a hold, a decision and the file of a case (0010).
+
 ## The closed list of modules
 
 | Module | What it adds | Needs a connection of 0.2? |
@@ -40,7 +42,7 @@ This file is made by `node spec/candidate.mjs` from v0.1, the proposals, `spec/c
 
 ## What the modules change in Part 1
 
-Only on a connection made under 0.2, between two sides that both have the module:
+Only on a connection made under 0.2, between two sides that both have the module. The one row that says so needs it only at the provider:
 
 | Rule of v0.1 | Module | The exception |
 |---|---|---|
@@ -49,14 +51,15 @@ Only on a connection made under 0.2, between two sides that both have the module
 | 8.2, rule 7: only the owner's instruction starts a proposal | 0005 | a request of an agent of the owner under a start permission |
 | 8.2, rule 7 | 0007 | an action that the site proposed under a move that the owner turned on. Never from the result of a tool (8.4) |
 | 7.1 and 7.4: a well-formed message is accepted | 0007, 0011 | `-32602` for a move that is malformed, for a wrong proof of a message, and for a move without a proof where both sides list `message-1` |
+| 7.1: a repeated `messageId` is the same message, and gets the same Task | 0011 | `-32602` for another content under a `messageId` that was used, in every message, **with a proof or without one**. It needs the module only at the provider. The same content gets the same Task, as before |
 
 **The owner still approves each action.** No module lets an agent, a model or a site approve one.
 
-These add something and relax nothing, on any connection: the proof of an approval (0001), the notice that a connection ended, which 6.5 of v0.1 does not have (0003), receipts (0004), rules and holds (0010), and the file of 0012.
+These add something and relax nothing, on any connection: the proof of an approval (0001), the notice that a connection ended, which 6.5 of v0.1 does not have (0003), receipts (0004), rules and holds (0010), and the file of 0012. A hold of the new connections of a whole provider (0010.5.3) is only for a site without the Connect Agent button: with it, any conforming provider can complete a connection (v0.1, 12.2 and A.4).
 
 ## What a side builds
 
-Nothing is obligatory but v0.1. Whoever announces `0.2` also accepts 0013.4 (the ID token names the version, and the site compares it) and 0013.6 (an address is given out once). Then, for each module that it adopts, its sections, its schema and its cases.
+Nothing is obligatory but v0.1. Whoever announces `0.2` also accepts 0013.3 (it goes on announcing `0.1`), 0013.4 (the ID token names the version, and the site compares it) and 0013.6 (an address is given out once). Then, for each module that it adopts, its sections, its schema and its cases.
 
 | Module | Schemas ([drafts/v0.2/schemas](../drafts/v0.2/schemas)) | Vectors ([drafts/v0.2/vectors](../drafts/v0.2/vectors/README.md)) |
 |---|---|---|
@@ -123,7 +126,7 @@ Whoever reviews this can start here. This text solves none of it.
 2. **Errors at the one address for events.** For a ring, 0009.4 asks for one answer to every fault, so that a stranger does not learn which connections exist. For the notice of 0003, at the same address, 0003.5 points to RFC 8935, which has several codes, and the site reference gives them: `access_denied` tells a connection that does not exist from a bad signature. One answer for all events would close it.
 3. **`authority_checked_at`.** 0010.8.1 lets the claims of a call have it. It belongs to 0006, which is not in 0.2. A reader of 0.2 can meet it only from a provider that also has that draft.
 4. **The names of the six answers of 0002.7, step 5.** The text gives their meaning and no names, because they stay inside a provider. The vectors have names of their own.
-5. **What v0.1 leaves open.** Two implementations written from the text of v0.1 alone, a mailbox operator and a website, both by the author of this text, found places where two correct implementations could fail to understand each other. Part 1 has them as they were, because a change to v0.1 is not made here. [Part 3](#part-3) says how to read each one. Most of it is a recommendation, so a side cannot count on the other following it: whether 0.2 should require it is open.
+5. **What v0.1 leaves open.** Two implementations written from the text of v0.1 alone, a mailbox operator and a website, both by the author of this text, found places where two correct implementations could fail to understand each other. Part 1 has them as they were, because a change to v0.1 is not made here. [Part 3](#part-3) has the ones that could break interoperability, and not every open point. Most of it is a recommendation, so a side cannot count on the other following it: whether 0.2 should require it is open.
 6. **Other people.** 0.2 cannot be final on the word of one author: it needs a provider and a site written by somebody else.
 
 ---
@@ -964,7 +967,7 @@ The number exists for one reason: some modules allow what v0.1 forbids. A side t
 | [0007](#module-0007) | A site starts something, from its playbook | **Yes** | 8.2, rule 7 |
 | [0009](#module-0009) | The provider rings the site | **Yes** | 7.2: how often a site may ask |
 | [0010](#module-0010) | Published rules, holds and appeals | No | none |
-| [0011](#module-0011) | The site signs its messages | For a duty to sign, yes | 7.1: a well-formed message is accepted |
+| [0011](#module-0011) | The site signs its messages | For a duty to sign, yes | 7.1: a well-formed message is accepted; and a repeated `messageId` is the same message: another content under it is refused, with a proof or without one (0011, section 5) |
 | [0012](#module-0012) | A public file that leads to the button | No | none |
 
 - **0.2 alone obliges to no module.** Speaking it is not a promise of any. It brings one rule for everybody: an address is given out once (section 6).
@@ -1805,7 +1808,7 @@ What it gives is a statement the site cannot later disown while its key stays pu
 
 ### 0004.9 Conformance cases
 
-All of these run in `npm test`, between the starter kit (`experimental.receipts`) and the site reference in [drafts/v0.2](../drafts/v0.2/README.md) or, from case 9, the website starter kit, all by the same author. Cases 2 to 5 are also [plain files](../drafts/v0.2/vectors/README.md). Brennan Zambo wrote [a second checker for them](https://gist.github.com/zambodotdev/40b5a330d522350053e6641eb35a4070) in Python and reports the expected result in all 14 rows (28 December 2026). An independent second implementation of the rest, the site and the behaviour over time, is still needed.
+These run in `npm test`, all but a part of case 8 (no test looks at a site that gives receipts and is not asked), between the starter kit (`experimental.receipts`) and the site reference in [drafts/v0.2](../drafts/v0.2/README.md) or, from case 9, the website starter kit, all by the same author. Cases 2 to 5 are also [plain files](../drafts/v0.2/vectors/README.md). Brennan Zambo wrote [a second checker for them](https://gist.github.com/zambodotdev/40b5a330d522350053e6641eb35a4070) in Python and reports the expected result in all 14 rows (28 December 2026). An independent second implementation of the rest, the site and the behaviour over time, is still needed.
 
 | # | Case | Expected |
 |---|---|---|
@@ -1990,7 +1993,7 @@ Fresh user verification shows that the owner was there, not that the owner under
 
 ### 0005.11 Conformance cases
 
-The provider starter kit has a test for each but case 10 (`provider-kit/test/starts.test.mjs`): there, standing permissions only answer messages and have no way to an action. The checker cannot observe them from outside: they need a starting agent and an owner with a passkey. Cases 4, 11 and 12 are also [vectors](../drafts/v0.2/vectors/README.md).
+The provider starter kit has a test for each (`provider-kit/test/starts.test.mjs`) but case 10 and half of case 12. In the kit, standing permissions only answer messages and have no way to an action, and no test has both kinds of permission on one connection. No test sends an `agent-proposal-request+jwt` to a site as a call token. The checker cannot observe them from outside: they need a starting agent and an owner with a passkey. Cases 4, 11 and 12 are also [vectors](../drafts/v0.2/vectors/README.md).
 
 | # | Case | Expected |
 |---|---|---|
@@ -2453,7 +2456,7 @@ It is an `https` address with the origin of `client_id`, without query, fragment
 | `rules[].tools` | REQUIRED: the actions it is about, by their names in `tools/list`. None may be in `exit_tools` |
 | `rules[].limit`, `per`, `window_seconds` | REQUIRED with `rate`, `quantity` and `repeat` (`window_seconds` not with `quantity`). `per` says what is counted together: `connection`, one connection; or `provider`, all the connections of one provider |
 | `rules[].text` | REQUIRED, one line, at most 200 characters |
-| `rules[].then` | REQUIRED: `refuse` (this call only) or `hold` (section 5). With `per` `provider`, a hold can only be of new connections (5.3): what many people did together is no reason to hold one of them |
+| `rules[].then` | REQUIRED: `refuse` (this call only) or `hold` (section 5). With `per` `provider`, a hold can only be of new connections, and only at a site without the Connect Agent button (5.3): what many people did together is no reason to hold one of them |
 | `rules[].max_hold_hours` | REQUIRED with `hold`, 1 to 336 |
 | `exit_tools` | REQUIRED, possibly empty: the actions that let a person undo or leave |
 | `exit_url` | REQUIRED: a page on the site's origin where a person can cancel and leave without an agent and without a connection |
@@ -2563,9 +2566,10 @@ Two lists can be on their way at the same time. One that was asked for before th
 #### 0010.5.3 A whole provider
 
 - **Never a list of the providers that are accepted.** The button takes any provider that follows the specification (v0.1, A.4).
-- A site MAY stop taking **new** connections from one provider, for facts about that provider, with a notice whose `scope` is `new_connections`, without `sub`, delivered as below. It has a rule, facts, a `case_id`, an `until` of at most 14 days and an appeal, like any other. It is never longer than the `max_hold_hours` of its rule. The site SHOULD publish that it exists. "It competes with us" is not a rule.
+- **A site that shows the Connect Agent button MUST NOT hold the new connections of a provider**, and no rule of its file has `per` `provider` with `then` `hold`. The button means that any conforming provider can complete the connection (v0.1, 12.2 and A.4), and this proposal does not change that. A site that begins to show the button lifts such a hold first. What the button does not touch stays: rules for each connection, and what v0.1 lets a site do about a call or a key.
+- A site **without the button** MAY stop taking **new** connections from one provider, for facts about that provider, with a notice whose `scope` is `new_connections`, without `sub`, delivered as below. It has a rule, facts, a `case_id`, an `until` of at most 14 days and an appeal, like any other. It is never longer than the `max_hold_hours` of its rule. The site SHOULD publish that it exists. "It competes with us" is not a rule.
 - **How it is delivered.** The provider publishes `agent_contact` in its metadata (v0.1, 4.2): a list of 1 to 3 addresses, each a `mailto:` or an `https` page, that a person of the provider reads. The site sends the compact JWS to one of them. If the provider publishes none, the site publishes the notice on a page of its own origin and gives that address to whoever is turned away. A provider MUST NOT fetch an address because of what such a message says.
-- A person who presses the button during that time is told by the site which provider it does not take, until when and where to object, and that another provider works.
+- A person who asks that site to connect an agent of that provider during that time is told by the site which provider it does not take, until when and where to object, and that another provider works.
 - **Connections that exist go on.** People do not pay for their provider.
 - One exception: a provider's signing key that was compromised. The site MAY refuse at once everything signed with that key (v0.1, 8.3). That is not a sanction, and it ends when the keys are right again.
 
@@ -2836,7 +2840,7 @@ And for a piece that both sides give, again the first that fits:
 | A site invents the facts | **Limited** | The provider compares `rate` and `repeat` with what it sent (5.1). `quantity` and `conduct` it cannot check: `evidence` says of what class they are, and with `own_record` nobody has to believe it |
 | A site makes its rules stricter overnight, or uses some that it took away | **Yes**, at a provider that had read it before | Section 4. Not on the first reading of all |
 | A site shows other rules to each provider | **No** | Each provider sees one file. Whoever compares the copies of two providers sees it: the hash names them |
-| A site shuts out a competitor's provider | **Limited** | No lists, an end and a reason in public. A site can still break the rule |
+| A site shuts out a competitor's provider | **Limited** | Never at a site with the button (5.3). At another one: no lists, an end and a reason in public. A site can still break the rule |
 | Somebody else's notice, or one for another person | **Yes** | Signature, `aud`, `sub` |
 | A site learns what a person allows by watching what is stopped | **Yes**, at a provider that follows this | Section 6 |
 | `case_id` used to follow a person | **Limited** | New for each hold, and shared with nobody else |
@@ -2868,7 +2872,7 @@ The schemas of the [rules file](../drafts/v0.2/schemas/field-rules.schema.json),
 | 15 | An appeal with no answer for 72 hours; one answered by who confirmed the hold | the hold ends; the answer is refused |
 | 16 | Another person of the same provider, during the hold | not affected |
 | 17 | The same person at another site | not affected, and that site is not told |
-| 18 | A site that stops new connections of a provider | a notice without `sub`; the connections that exist go on |
+| 18 | A site without the Connect Agent button that stops new connections of a provider; one that shows the button and does the same | a notice without `sub`, and the connections that exist go on; the site fails |
 | 19 | The provider stops a call or a move under a rule of the field; the owner refuses; the owner has the move turned off | the site gets the same answers in the three cases, and cannot tell them apart |
 | 20 | A repeat with the same `approval_id` after a lost answer | never a fact of a hold |
 | 21 | 31 days after the hold ended | the frozen pieces are gone on both sides |
@@ -2992,7 +2996,7 @@ Nothing else of the message is covered. In particular, other members of `metadat
 - **If a move that needs a proof (section 3) comes without one or with a wrong one**, the provider answers `-32602` and stores nothing. The site can work all of this out by itself, so the answer says nothing about the owner. It MUST be the same whatever the owner allows, and MUST come before any look at the owner's choices.
 - **If another message comes with a wrong proof** on a connection of 0.2, it is also `-32602`. A signature that does not hold is not the same as none. On a connection of 0.1 the message is taken, as v0.1, 7.1 asks for a well-formed one, and kept as without proof.
 - If the provider cannot fetch the site's keys, it answers `503` with `Retry-After` (v0.1, 2.3). It MUST NOT accept the message as if it had been checked. On a connection of 0.1 it takes the message and keeps it as without proof.
-- **Another content under the same `messageId`** is `-32602` on a connection of 0.2. On one of 0.1 it is what v0.1, 7.1 says: the same message, with the same Task, and the first content stays.
+- **Another content under the same `messageId`** is `-32602` on a connection of 0.2, for every message: with a proof or without one, with a move or without one, and also if the site does not list `message-1`. On one of 0.1 it is what v0.1, 7.1 says: the same message, with the same Task, and the first content stays.
 - The provider keeps, with the message, the JWS, the public key it was checked with and the time of the check, for as long as it keeps the message or a case freezes it ([proposal 0010](#module-0010)).
 - The proof MUST NOT be given to a model, and MUST NOT be shown to the owner as more than "signed by this site".
 
@@ -3038,7 +3042,7 @@ Both kits are run against each other in `site-kit/test/message-proof.test.mjs`. 
 | 6 | `typ` of a client assertion, a receipt or a call token | `-32602`; and an `agent-message+jwt` is refused wherever those are expected |
 | 7 | `iat` 6 minutes old, or 1 minute ahead | `-32602` |
 | 8 | The same message again, with a new proof; with the first proof, an hour later | the same Task, both times |
-| 9 | The same `messageId` with other content and a good proof of it | on 0.2 `-32602`, on 0.1 the first Task; the first message stays as it was |
+| 9 | The same `messageId` with other content, with a good proof of it or without one | on 0.2 `-32602`, on 0.1 the first Task; the first message stays as it was |
 | 10 | The same content with its keys in another order and other spaces | accepted: the canonical form is the same |
 | 11 | A duplicate key, a lone surrogate, an integer of 2^53 | `-32602` |
 | 12 | The site's keys out of reach | `503` with `Retry-After`; nothing stored |
@@ -3184,7 +3188,7 @@ Cases 2, 3 and 16 run in `npm test` for the website starter kit, and so does the
 ### C.4 Errors of the authorization request (6.1, 6.3)
 
 - **Already in v0.1.** `invalid_request` for a version that is missing or not listed (2.1), and `access_denied` for a `login_hint` or a `resource` that is not the owner's (6.3).
-- **Recommended.** For any other parameter that is missing or malformed, a provider SHOULD answer `invalid_request`; for a missing `resource`, `invalid_target` or `invalid_request`. A site SHOULD treat every `error`, also one that it does not know, as the end of that attempt.
+- **Recommended.** For the rest, a provider SHOULD use the codes of OAuth 2.0 (RFC 6749, section 4.1.2.1): `unsupported_response_type` for a `response_type` that is not `code`, `invalid_scope` for a `scope` that is missing, unknown or malformed, and `invalid_request` for another parameter that is missing or malformed. For a missing `resource`, `invalid_target` or `invalid_request`. These answers go to the site only if its `client_id` and `redirect_uri` are good. If one of the two is missing or wrong, the provider SHOULD say so to the person on a page of its own, and the browser never returns to the site. A site SHOULD treat every `error`, also one that it does not know, as the end of that attempt.
 
 ### C.5 When the site's data is read (5, 6.1)
 
@@ -3230,7 +3234,7 @@ Cases 2, 3 and 16 run in `npm test` for the website starter kit, and so does the
 ### C.14 `server/discover` (8.1)
 
 - **Already in v0.1.** The site answers it as MCP requires, and the provider does not need to call it.
-- **Recommended.** The result SHOULD have `resultType`, `supportedVersions` and `capabilities`. The name of the server is optional and goes in the `_meta` of a result, as `io.modelcontextprotocol/serverInfo` ([MCP 2026-07-28]). A provider SHOULD NOT depend on it.
+- **Recommended.** So the result SHOULD have what the `DiscoverResult` of [MCP 2026-07-28] requires: `resultType`, `supportedVersions`, `capabilities`, `ttlMs` and `cacheScope`. The website starter kit gives `ttlMs` 0 and `cacheScope` `private`. MCP also says that a server SHOULD name itself, in the `_meta` of each result, as `io.modelcontextprotocol/serverInfo`. A provider SHOULD NOT depend on that name.
 
 ### C.15 Order of the checks of a call (8.1, 8.3)
 

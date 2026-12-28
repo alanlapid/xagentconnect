@@ -16,11 +16,13 @@ export function casesOf(id) {
   return readProposal(id).sections.get(SECTION[id]).map(l => (id === "0001" ? /^(\d+)\. (.*)$/ : /^\| (\d+) \|(.*)\|$/).exec(l)).filter(Boolean).map(m => [m[1], m[2].trim()]);
 }
 
+/** Files whose cases are named after the case and a letter: "4b" is one of case 4, and "0" is the good one that the others change. */
+const BY_NAME = new Set(["receipt"]);
 /** How many vectors have each case. Only a number is a case: a text in `of` is a section. */
 export function vectorsOf(id) {
   const count = new Map(); let loose = 0;
   for (const name of VECTORS[id] ?? []) for (const list of Object.values(JSON.parse(read(`drafts/v0.2/vectors/${name}-cases.json`))).map(v => Array.isArray(v) ? v : v?.cases).filter(Array.isArray)) for (const c of list) {
-    const of = c?.of ?? c?.case; if (c?.expected === undefined && of === undefined && c?.holds === undefined) continue;
+    const of = c?.of ?? c?.case ?? (BY_NAME.has(name) && Number.parseInt(c?.id, 10) || undefined); if (c?.expected === undefined && of === undefined && c?.holds === undefined) continue;
     if (Number.isInteger(of)) count.set(String(of), (count.get(String(of)) ?? 0) + 1); else loose++;
   }
   return { count, loose };
@@ -48,7 +50,7 @@ export function build() {
       return `| ${n} | ${count.get(n) ?? ""} | ${[...tests.map(t => { const { file, title } = testOf(files, t); return `[${file.split("/").at(-1).replace(".test.mjs", "")}](../../${file}): ${cell(title)}`; }), ...(missing ? [`**Not tested:** ${cell(missing)}`] : [])].join("<br>")} |`;
     });
     sums.push(`| [${id}](#cases-${id}) | ${said.length} | ${whole} | ${part} | ${only} | ${none} | ${[...count.values()].reduce((a, b) => a + b, 0) + loose || ""} |`);
-    const where = VECTORS[id] ? `Vectors: ${VECTORS[id].map(v => `[${v}-cases](vectors/${v}-cases.json)`).join(", ")}${loose ? `, with ${loose} more that belong to a section and not to a case` : ""}.` : "It has no vectors.";
+    const where = VECTORS[id] ? `Vectors: ${VECTORS[id].map(v => `[${v}-cases](vectors/${v}-cases.json)`).join(", ")}${loose ? `, with ${loose} more that ${VECTORS[id].every(v => BY_NAME.has(v)) ? "is the good one that those of the cases change" : "belong to a section and not to a case"}` : ""}.` : "It has no vectors.";
     out.push(`<a id="cases-${id}"></a>`, "", `## ${id}: ${readProposal(id).title}`, "", `${id === "0001" ? "It has no table of cases: these are the nine checks of the site, in its [section 7]" : `The cases are those of [section ${SECTION[id]} of the proposal]`}(../../${fileOf(id)}). ${where}`, "", "| Case | Vectors | Tests |", "|---|---|---|", ...rows, "");
   }
   return `# Modules of 0.2: what is tested, and where

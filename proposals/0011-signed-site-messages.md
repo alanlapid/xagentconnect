@@ -1,6 +1,6 @@
 # Proposal 0011: signed site messages
 
-**Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1. Both starter kits implement it behind an option that is off by default. Changed on 28 December 2026, while open for comments: a provider need not keep the proof of a repeat, and looks at the key again when a proof is used, not when a message is opened.
+**Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1. Both starter kits implement it behind an option that is off by default. Changed on 28 December 2026, while open for comments: a provider need not keep the proof of a repeat, and looks at the key again when a proof is used, not when a message is opened; and section 5 says that the rule about another content under one `messageId` is also for messages without a proof.
 
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 11 January 2027. Comments: [issue 14](https://github.com/alanlapid/xagentconnect/issues/14).
 
@@ -79,7 +79,7 @@ Nothing else of the message is covered. In particular, other members of `metadat
 - **If a move that needs a proof (section 3) comes without one or with a wrong one**, the provider answers `-32602` and stores nothing. The site can work all of this out by itself, so the answer says nothing about the owner. It MUST be the same whatever the owner allows, and MUST come before any look at the owner's choices.
 - **If another message comes with a wrong proof** on a connection of 0.2, it is also `-32602`. A signature that does not hold is not the same as none. On a connection of 0.1 the message is taken, as v0.1, 7.1 asks for a well-formed one, and kept as without proof.
 - If the provider cannot fetch the site's keys, it answers `503` with `Retry-After` (v0.1, 2.3). It MUST NOT accept the message as if it had been checked. On a connection of 0.1 it takes the message and keeps it as without proof.
-- **Another content under the same `messageId`** is `-32602` on a connection of 0.2. On one of 0.1 it is what v0.1, 7.1 says: the same message, with the same Task, and the first content stays.
+- **Another content under the same `messageId`** is `-32602` on a connection of 0.2, for every message: with a proof or without one, with a move or without one, and also if the site does not list `message-1`. On one of 0.1 it is what v0.1, 7.1 says: the same message, with the same Task, and the first content stays.
 - The provider keeps, with the message, the JWS, the public key it was checked with and the time of the check, for as long as it keeps the message or a case freezes it ([proposal 0010](0010-field-rules-and-holds.md)).
 - The proof MUST NOT be given to a model, and MUST NOT be shown to the owner as more than "signed by this site".
 
@@ -129,7 +129,7 @@ Both kits are run against each other in `site-kit/test/message-proof.test.mjs`. 
 | 6 | `typ` of a client assertion, a receipt or a call token | `-32602`; and an `agent-message+jwt` is refused wherever those are expected |
 | 7 | `iat` 6 minutes old, or 1 minute ahead | `-32602` |
 | 8 | The same message again, with a new proof; with the first proof, an hour later | the same Task, both times |
-| 9 | The same `messageId` with other content and a good proof of it | on 0.2 `-32602`, on 0.1 the first Task; the first message stays as it was |
+| 9 | The same `messageId` with other content, with a good proof of it or without one | on 0.2 `-32602`, on 0.1 the first Task; the first message stays as it was |
 | 10 | The same content with its keys in another order and other spaces | accepted: the canonical form is the same |
 | 11 | A duplicate key, a lone surrogate, an integer of 2^53 | `-32602` |
 | 12 | The site's keys out of reach | `503` with `Retry-After`; nothing stored |

@@ -20,6 +20,8 @@ This file is made by `node spec/candidate.mjs` from v0.1, the proposals, `spec/c
 
 **What prevails.** Capitalised key words of a module apply only to whoever adopts that module (0013.6 applies to whoever announces 0.2). Where Part 3 and Part 1 differ, Part 1 prevails. Where a module and Part 1 differ, Part 1 prevails, except for the rule that the module relaxes, on a connection made under 0.2, as the next two tables say.
 
+**Unknown members.** The rule of v0.1, 2.1, to ignore them, stays for everything that v0.1 defines. An object that a module defines as closed follows its module: there a member that the module does not name makes it one that is refused or does not verify. Such are, among others, the notice of a hold, a decision and the file of a case (0010).
+
 ## The closed list of modules
 
 | Module | What it adds | Needs a connection of 0.2? |
@@ -40,7 +42,7 @@ This file is made by `node spec/candidate.mjs` from v0.1, the proposals, `spec/c
 
 ## What the modules change in Part 1
 
-Only on a connection made under 0.2, between two sides that both have the module:
+Only on a connection made under 0.2, between two sides that both have the module. The one row that says so needs it only at the provider:
 
 | Rule of v0.1 | Module | The exception |
 |---|---|---|
@@ -49,14 +51,15 @@ Only on a connection made under 0.2, between two sides that both have the module
 | 8.2, rule 7: only the owner's instruction starts a proposal | 0005 | a request of an agent of the owner under a start permission |
 | 8.2, rule 7 | 0007 | an action that the site proposed under a move that the owner turned on. Never from the result of a tool (8.4) |
 | 7.1 and 7.4: a well-formed message is accepted | 0007, 0011 | `-32602` for a move that is malformed, for a wrong proof of a message, and for a move without a proof where both sides list `message-1` |
+| 7.1: a repeated `messageId` is the same message, and gets the same Task | 0011 | `-32602` for another content under a `messageId` that was used, in every message, **with a proof or without one**. It needs the module only at the provider. The same content gets the same Task, as before |
 
 **The owner still approves each action.** No module lets an agent, a model or a site approve one.
 
-These add something and relax nothing, on any connection: the proof of an approval (0001), the notice that a connection ended, which 6.5 of v0.1 does not have (0003), receipts (0004), rules and holds (0010), and the file of 0012.
+These add something and relax nothing, on any connection: the proof of an approval (0001), the notice that a connection ended, which 6.5 of v0.1 does not have (0003), receipts (0004), rules and holds (0010), and the file of 0012. A hold of the new connections of a whole provider (0010.5.3) is only for a site without the Connect Agent button: with it, any conforming provider can complete a connection (v0.1, 12.2 and A.4).
 
 ## What a side builds
 
-Nothing is obligatory but v0.1. Whoever announces `0.2` also accepts 0013.4 (the ID token names the version, and the site compares it) and 0013.6 (an address is given out once). Then, for each module that it adopts, its sections, its schema and its cases.
+Nothing is obligatory but v0.1. Whoever announces `0.2` also accepts 0013.3 (it goes on announcing `0.1`), 0013.4 (the ID token names the version, and the site compares it) and 0013.6 (an address is given out once). Then, for each module that it adopts, its sections, its schema and its cases.
 
 | Module | Schemas ([drafts/v0.2/schemas](../drafts/v0.2/schemas)) | Vectors ([drafts/v0.2/vectors](../drafts/v0.2/vectors/README.md)) |
 |---|---|---|
@@ -123,5 +126,5 @@ Whoever reviews this can start here. This text solves none of it.
 2. **Errors at the one address for events.** For a ring, 0009.4 asks for one answer to every fault, so that a stranger does not learn which connections exist. For the notice of 0003, at the same address, 0003.5 points to RFC 8935, which has several codes, and the site reference gives them: `access_denied` tells a connection that does not exist from a bad signature. One answer for all events would close it.
 3. **`authority_checked_at`.** 0010.8.1 lets the claims of a call have it. It belongs to 0006, which is not in 0.2. A reader of 0.2 can meet it only from a provider that also has that draft.
 4. **The names of the six answers of 0002.7, step 5.** The text gives their meaning and no names, because they stay inside a provider. The vectors have names of their own.
-5. **What v0.1 leaves open.** Two implementations written from the text of v0.1 alone, a mailbox operator and a website, both by the author of this text, found places where two correct implementations could fail to understand each other. Part 1 has them as they were, because a change to v0.1 is not made here. [Part 3](#part-3) says how to read each one. Most of it is a recommendation, so a side cannot count on the other following it: whether 0.2 should require it is open.
+5. **What v0.1 leaves open.** Two implementations written from the text of v0.1 alone, a mailbox operator and a website, both by the author of this text, found places where two correct implementations could fail to understand each other. Part 1 has them as they were, because a change to v0.1 is not made here. [Part 3](#part-3) has the ones that could break interoperability, and not every open point. Most of it is a recommendation, so a side cannot count on the other following it: whether 0.2 should require it is open.
 6. **Other people.** 0.2 cannot be final on the word of one author: it needs a provider and a site written by somebody else.

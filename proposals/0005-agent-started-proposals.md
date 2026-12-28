@@ -191,7 +191,7 @@ It adds one identifier to section 13, `agent-proposal-request+jwt`, for provider
 
 ## 11. Conformance cases
 
-The provider starter kit has a test for each but case 10 (`provider-kit/test/starts.test.mjs`): there, standing permissions only answer messages and have no way to an action. The checker cannot observe them from outside: they need a starting agent and an owner with a passkey. Cases 4, 11 and 12 are also [vectors](../drafts/v0.2/vectors/README.md).
+The provider starter kit has a test for each (`provider-kit/test/starts.test.mjs`) but case 10 and half of case 12. In the kit, standing permissions only answer messages and have no way to an action, and no test has both kinds of permission on one connection. No test sends an `agent-proposal-request+jwt` to a site as a call token. The checker cannot observe them from outside: they need a starting agent and an owner with a passkey. Cases 4, 11 and 12 are also [vectors](../drafts/v0.2/vectors/README.md).
 
 | # | Case | Expected |
 |---|---|---|
