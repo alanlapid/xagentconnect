@@ -304,6 +304,11 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       const plain = text => ({ message: { messageId: randomUUID(), role: "ROLE_USER", parts: [{ text }] }, configuration: { returnImmediately: true } });
       const long = await rpc("SendMessage", plain(`Length test. No answer needed. ${"ñ".repeat(4000)}`.slice(0, 4000)), live.access);
       c.ok("7.1", "a message of 4,000 characters is accepted", !!long.json?.result?.task, `status ${long.status}, code ${long.json?.error?.code}`);
+      // 7.1 counts the text and the body apart: 64 KB of data is accepted too. A little under 64,000 bytes, so that no way of counting makes it more.
+      const large = plain("Size test. No answer needed."), rows = []; for (let n = 0, size = 0; size < 63_300; n++) { const row = { item: `item-${n}`, count: n % 10 }; size += JSON.stringify(row).length + 1; rows.push(row); }
+      large.message.parts.push({ data: { rows } });
+      const heavy = await rpc("SendMessage", large, live.access);
+      c.ok("7.1", "a message whose body is almost 64 KB, most of it a data part, is accepted", !!heavy.json?.result?.task, `status ${heavy.status}, code ${heavy.json?.error?.code}`);
       await moves(live, plain, long.json?.result?.task);
       sent = await checkMessaging(c, found, live.access, `Please reply with this text: ${word}. It is a step of the xAgentConnect conformance check.`);
       if (!sent) throw new Skipped("the inbox did not take a message");
@@ -322,7 +327,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       // A text that is there before any reply and is not the text asked for: a notice of the provider, or an automatic reply (7.2 allows none).
       if (!c.ok("7.2", "status.message holds no words of the provider", before === undefined, "the Task has a text in status.message before the owner replied. A fixed notice of the provider is not ruled out by 7.2, and an automatic reply is. This run cannot tell which, so the reply step counts as not done: read that text by hand", "WARN")) c.lacks("connection.notice");
       try {
-        task = await wait({ step: 3, title: "Reply to the newest message", text: "In your agent’s own screens, open the newest message from this site. It begins “Please reply with this text”; the one that begins “Length test” needs no answer. Reply with exactly the text below, and approve it. This page looks for it every 30 seconds.", copy: sent.word },
+        task = await wait({ step: 3, title: "Reply to the newest message", text: "In your agent’s own screens, open the newest message from this site. It begins “Please reply with this text”; the ones that begin “Length test”, “Size test” or “Version test” need no answer. Reply with exactly the text below, and approve it. This page looks for it every 30 seconds.", copy: sent.word },
           done => { const look = async () => { try { const t = await read(); if (t?.artifacts?.length) return done(t); } catch { /* the next look */ } if (!stopped) timer = setTimeout(look, pollEvery); }; timer = setTimeout(look, pollEvery); });
       } finally { stopped = true; clearTimeout(timer); }
       c.shape("7.2", "the Task with a reply is well formed", "get-task-response", { jsonrpc: "2.0", id: 1, result: task });
@@ -386,9 +391,17 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       const r = await exchange(tx, PUBLIC), open = await accept(r, tx, PUBLIC);
       c.ok("5", "agent:act is not granted to a site without private_key_jwt", !open.scope.includes("agent:act"), "it was granted");
       const next = await refresh(open.refresh, PUBLIC); c.ok("6.4", "refresh tokens of a public client are rotated", next.status === 200 && next.json?.refresh_token && next.json.refresh_token !== open.refresh, `${told(next)}, or the same token`);
-      const token = next.json?.refresh_token ?? open.refresh, gone = await post(meta.revocation_endpoint, { token, ...auth(PUBLIC) });
+      let token = next.json?.refresh_token ?? open.refresh, access = next.json?.access_token ?? open.access;
+      // A site sends resource in every token request (6.1). The text does not say what a provider does without it, so tokens for
+      // this inbox and an OAuth error are both right, and the report says which it was. Here, where the connection ends anyway.
+      const bare = await post(meta.token_endpoint, { grant_type: "refresh_token", refresh_token: token, ...auth(PUBLIC) }), given = bare.status === 200 && !!bare.json?.access_token;
+      if (given) { token = bare.json.refresh_token ?? token; access = bare.json.access_token; }
+      const usable = given && ![401, 403].includes((await rpc("GetTask", { id: randomUUID() }, access)).status);
+      if (c.ok("6.1", "a refresh without resource gets tokens for this inbox, or an OAuth error", usable || (!given && refusedWith(bare) && typeof bare.json?.error === "string"), given ? "the token does not work at the inbox" : told(bare), "WARN"))
+        c.note(given ? "it gave tokens. Another provider may refuse this, so sites must always send resource" : `it was refused: ${told(bare)}`);
+      const gone = await post(meta.revocation_endpoint, { token, ...auth(PUBLIC) });
       c.ok("6.5", "the revocation endpoint accepts the site's refresh token", gone.status === 200, told(gone));
-      await dead(next.json?.access_token ?? open.access, "revoking the refresh token stops the access token at once");
+      await dead(access, "revoking the refresh token stops the access token at once");
       const after = await refresh(token, PUBLIC); c.ok("6.5", "a revoked refresh token is refused with invalid_grant", refusedWith(after, "invalid_grant"), told(after));
     });
     if (live) await post(meta.revocation_endpoint, { token: live.refresh, ...auth(CLIENT) }).catch(() => {}); // leave nothing behind

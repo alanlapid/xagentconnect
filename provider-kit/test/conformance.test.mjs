@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Readable } from "node:stream";
 import { startDev, HANDLE } from "../dev/server.mjs";
 import { main } from "../../conformance/xac-check.mjs";
 import { validate } from "../../conformance/lib/validate.mjs";
@@ -99,6 +100,29 @@ test("a provider with faults fails, and each fault is named", { timeout: 60_000 
   const { code, r, failed } = await broken(listener => (req, res) => { if (req.url.startsWith("/revoke")) { req.resume(); return res.writeHead(200).end(); } return listener(req, res); }); // says yes and does nothing
   assert.deepEqual([code, r.verdict], [1, "fail"]);
   assert.deepEqual(failed.sort(), ["6.5/a-revoked-refresh-token-is-refused-with-invalid-grant", "6.5/revoking-the-refresh-token-stops-the-access-token-at-once"]);
+});
+
+/** The kit behind a change of its own requests: edit(path, body) answers another body, or [status, value] to answer at once. */
+const behind = edit => listener => async (req, res) => {
+  if (req.method !== "POST") return listener(req, res);
+  const chunks = []; for await (const c of req) chunks.push(c); const raw = Buffer.concat(chunks), r = edit(req.url, raw.toString("utf8"));
+  if (Array.isArray(r)) return res.writeHead(r[0], { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(r[1]));
+  return listener(Object.assign(Readable.from([raw]), { method: req.method, url: req.url, headers: req.headers, rawHeaders: req.rawHeaders, socket: req.socket, httpVersion: req.httpVersion }), res);
+};
+const NO_RESOURCE = "6.1/a-refresh-without-resource-gets-tokens-for-this-inbox-or-an-oauth-error", bare = (url, body) => url.startsWith("/token") && body.includes("grant_type=refresh_token") && !body.includes("resource=");
+
+test("a provider that counts data as text, and refuses a body that 7.1 asks for, fails", { timeout: 60_000 }, async () => {
+  let sizes = []; const { code, failed } = await broken(behind((url, body) => { if (!url.endsWith("/a2a")) return; sizes.push(Buffer.byteLength(body));
+    const m = JSON.parse(body); if (m.params?.message?.parts?.some(p => p.data !== undefined && JSON.stringify(p.data).length > 20_000)) return [200, { jsonrpc: "2.0", id: m.id, error: { code: -32602, message: "too long" } }]; }));
+  assert.deepEqual([code, failed], [1, ["7.1/a-message-whose-body-is-almost-64-kb-most-of-it-a-data-part-is-accepted"]]);
+  assert.ok(Math.max(...sizes) > 63_000 && Math.max(...sizes) <= 64_000, String(Math.max(...sizes)));
+});
+
+test("a refresh without resource: a provider may refuse it, and the report says what it did; a broken answer is a warning", { timeout: 90_000 }, async () => {
+  for (const [answer, status, verdict] of [[[400, { error: "invalid_target" }], "PASS", "pass"], [[500, {}], "WARN", "pass"], [undefined, "PASS", "pass"]]) {
+    let asked = 0; const { r, failed } = await broken(behind((url, body) => { if (bare(url, body)) { asked++; return answer; } })), check = r.results.find(x => x.id === NO_RESOURCE);
+    assert.deepEqual([asked, check.status, r.verdict, failed], [1, status, verdict, []]); assert.match(check.detail, answer ? new RegExp(`status ${answer[0]}`) : /it gave tokens/);
+  }
 });
 
 for (const [fault, edit] of [["iss", u => u.searchParams.delete("iss")], ["state", u => u.searchParams.set("state", "another")]]) test(`an answer with the wrong ${fault} fails, and its code is never used`, { timeout: 60_000 }, async () => {

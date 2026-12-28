@@ -53,6 +53,8 @@ export function context(options) {
     /** A part that did not run, so that no report claims it: published, handle, connection, a step of it, actions. */
     lacks(part) { if (!missing.includes(part)) missing.push(part); },
     ok: (section, name, cond, detail = "", level = "FAIL") => { add(cond ? "PASS" : level, section, name, cond ? "" : detail); return !!cond; },
+    /** A word about the last check, also when it passed. */
+    note(text) { results.at(-1).detail = printable(text); },
     /** A check that an exception stopped. Out of reach is told apart from wrong. */
     broke(section, name, e, level = "FAIL") { const code = e.code ?? e.cause?.code; add(level, section, name, code && !e.message.includes(code) ? `${e.message} (${code})` : e.message, unreachable(e) ? "unreachable" : undefined); return false; },
     skip: (section, name, detail) => add("SKIP", section, name, detail),
