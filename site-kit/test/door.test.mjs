@@ -51,6 +51,12 @@ test("/agent/connect, where a site without a page of its own leads, goes on to t
   assert.equal((await get(createSiteKit(config({ experimental: { door: true } })), "/agent/connect")).status, 401);
 });
 
+test("behind a door the kit's own page says Connect Agent (0012, 4, rule 8)", async () => {
+  const page = async more => (await get(createSiteKit(config({ account: async () => "me", ...more })), "/agent/connect")).text;
+  assert.match(await page({ experimental: { door: true } }), /<button>Connect Agent<\/button>/);
+  assert.match(await page({}), /<button>Continue<\/button>/);
+});
+
 test("a page address that leaves the site or loops is refused at start", () => {
   for (const connectPage of ["https://evil.example/", "//evil.example", "/a?handle=x", "/a#b", "/../x", "/agent/connect", "/.well-known/agent-client/connect", "/.well-known/x"])
     assert.throws(() => createSiteKit(config({ experimental: { door: true }, connectPage })), /connectPage/, connectPage);

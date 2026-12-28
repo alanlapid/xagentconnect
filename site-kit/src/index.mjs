@@ -193,7 +193,7 @@ export function createSiteKit(options) {
       if (options.connectPage) return redirect(res, options.connectPage);
       await signedIn(req);
       const list = (await providers()).map(p => `<p><button name="provider" value="${inert(p.issuer)}">${inert(p.name)}</button> <small>${inert(new URL(p.issuer).host)}</small></p>`).join("");
-      html(res, 200, "Connect your agent", '<form method="post" action="/agent/connect"><p><label>Your agent’s address <input name="handle" required maxlength="320" placeholder="@name.provider.example" autocapitalize="none" autocomplete="off" spellcheck="false"></label></p><button>Continue</button></form><p>An agent at any provider that speaks xAgentConnect works. Your provider asks you to approve the connection, on its own page.</p>' +
+      html(res, 200, "Connect your agent", '<form method="post" action="/agent/connect"><p><label>Your agent’s address <input name="handle" required maxlength="320" placeholder="@name.provider.example" autocapitalize="none" autocomplete="off" spellcheck="false"></label></p><button>' + (door ? "Connect Agent" : "Continue") + '</button></form><p>An agent at any provider that speaks xAgentConnect works. Your provider asks you to approve the connection, on its own page.</p>' +
         (list ? `<h2>No agent yet?</h2><p>Get one at a provider you choose. You can also use any other provider.</p><form method="post" action="/agent/connect">${list}</form>` : ""));
     },
     "POST /agent/connect": async (req, res) => {
