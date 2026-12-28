@@ -47,7 +47,7 @@ The last lines say `0 failed` and `Result: PASS (local)`, and list what was not 
 
 You need Node 20 or later and nothing else of this project. In your project, or in an empty folder to try it first:
 
-The end notice (proposal 0003), the repeat of an unconfirmed Disconnect, `signIn` and `agents.confirm` are in website kit 0.1.0-preview.2 and later.
+The end notice (proposal 0003), the repeat of an unconfirmed Disconnect, `signIn` and `agents.confirm` are from website kit 0.1.0-preview.2 and later.
 
 ```sh
 npm install xagentconnect-site-kit@preview

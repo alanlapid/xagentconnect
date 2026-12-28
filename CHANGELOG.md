@@ -4,6 +4,10 @@
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+### Provider kit 0.1.0-preview.11 and website kit 0.1.0-preview.3
+
+- Both bring the changes of the section below: one option answered yes or no, the common schema set, and the time of a message in a case. The provider kit also refuses arguments that a schema with `not` or `oneOf` forbids.
+
 ### The candidate of 0.2: one option, yes or no, and the schemas that every provider takes
 
 All of it is a draft. v0.1 is unchanged, and nothing that conforms to it stops conforming. In the repository now, and in the npm packages from their next release.
