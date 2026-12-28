@@ -75,7 +75,7 @@ And a site that takes connections of 0.2:
 
 - MUST take `(iss, sub)` for the identity, as in v0.1, 6.4, and never the address;
 - MUST NOT let an address open, find or recover an account, or carry a preference, a contact or a permission to another `sub`;
-- SHOULD tell the person when an address it knows comes with another `sub`.
+- SHOULD tell the person when an address it knows comes with another `sub`. It tells the account that knew the address, and no other: a new holder must not learn from it that the one before had an account there.
 
 A site or a contact cannot find out from outside that a provider broke this rule. It can only not depend on it, which is why both halves are here. That the same person gets a deleted address back, and that a business passes its address to another legal person, are not covered: the first is up to the provider, and for the second the answer today is a new address.
 
@@ -96,5 +96,6 @@ A site or a contact cannot find out from outside that a provider broke this rule
 | 5 | A module that needs 0.2, on a connection of 0.1 or of an unknown version | it does not work |
 | 6 | An address whose account was deleted; the same after everything about the person is erased; its other form | answered as one that never existed; no connection |
 | 7 | A person's own domain with a new holder | nothing until control is proved again; then another `sub`, and no message, proposal or permission of the one before |
+| 8 | A site account connects an address that it knew with another `sub`; another account of that site does | the first is told, the second is not; nothing passes to either |
 
-All of them run in `npm test`, between the two starter kits, both by the same author. Cases 6 and 7 are of the provider starter kit alone. The checker looks at case 3 with `--profile-version 0.2`, and at case 6 with `--retired-handle`, for an address that you name.
+All of them run in `npm test`, between the two starter kits, both by the same author. Cases 6 and 7 are of the provider starter kit alone, and case 8 of the website starter kit. The checker looks at case 3 with `--profile-version 0.2`, and at case 6 with `--retired-handle`, for an address that you name.

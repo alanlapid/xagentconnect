@@ -213,7 +213,7 @@ export function createProvider(options) {
   Object.assign(base, { standing });
   const moves = experimental.playbook ? createMoves(base) : undefined, asks = moves && createAsks({ ...base, moves });
   const field = experimental.field ? createField(base) : undefined;
-  const starts = options.starts && createStarts({ ...base, key: derive("starts"), actions: new Proxy({}, { get: (_, k) => actions[k] }) }, options.starts), startsPages = starts && createStartsPages({ ...base, starts });
+  const starts = options.starts && createStarts({ ...base, field, key: derive("starts"), actions: new Proxy({}, { get: (_, k) => actions[k] }) }, options.starts), startsPages = starts && createStartsPages({ ...base, starts });
   const actions = createActions({ ...base, moves, asks, field, starts, recordDays: options.recordDays });
   const closing = createClosing({ ...base, actions, asks, field, starts, inbox: { answered: (...a) => inbox.answered(...a) }, revocations: { list: (...a) => revocations.list(...a) } }); Object.assign(base, { closing });
   const oauth = createOAuth(base), inbox = createInbox({ ...base, ...(moves ? { siteMoves: actions.siteMoves, siteAsked: actions.siteAsked, lentOf: asks.lentOf } : {}) }), revocations = createRevocations({ ...base, approvalsOf: actions.approvalsOf });

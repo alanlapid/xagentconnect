@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { decodeJwt, providerKeys, random, sha256, signJwt, thumbprint, verifiedBy } from "./jose.mjs";
 import { refuse, retryAfter, unavailable } from "./errors.mjs";
 import { approvalKeyOf } from "./proof.mjs";
+import { connectionId } from "./connections.mjs";
 
 const MINUTE = 60_000, DAY = 24 * 60 * MINUTE;
 export const SKEW = 30;
@@ -109,11 +110,21 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
     const before = proofs ? (await store.get("proofkey", sha256(account)))?.value.thumbprint : undefined;
     if (proofs && !approvalKey && (proofs === "required" || tx.offersProofs || before)) scopes = scopes.filter(x => x !== "agent:act");
     const { handle, inbox, tenant } = who.agent;
-    const value = { ...(approvalKey ? { approvalKey } : {}), ...tokens, sub: who.claims.sub, account, handle, version: tx.version, inbox, tenant, scopes, access: t.access_token, pinned: who.keys,
+    // An address says who somebody is as little as a telephone number does. If this account knew it with another agent
+    // behind, the person is told (proposal 0013, section 6). Only this account: that others here knew it is their affair.
+    const name = sha256(handle), agent = connectionId(tx.issuer, who.claims.sub), live = await connections.ofAccount(account);
+    const known = (await store.get("address", sha256(account)))?.value.agents[name] ?? (live?.value.handle === handle ? live.id : undefined), addressChanged = known !== undefined && known !== agent;
+    const value = { ...(approvalKey ? { approvalKey } : {}), ...(addressChanged ? { addressChanged } : {}), ...tokens, sub: who.claims.sub, account, handle, version: tx.version, inbox, tenant, scopes, access: t.access_token, pinned: who.keys,
       grant: random(12), connectedAt: now(), refreshedAt: now(), maintainAt: now() + 7 * DAY };
     let other; try { other = await connections.link(value); } catch (e) { await revoke(tokens); throw e; }
     // The new connection stands, and nothing accepts the other one any more: a failure here is not a failure to connect.
     if (other) try { await end(other); } catch (e) { onError(e, "replace"); }
+    try {
+      for (let n = 0, id = sha256(account); n < 5; n++) {
+        const held = await store.get("address", id), { [name]: old, ...rest } = held?.value.agents ?? {}, agents = { ...Object.fromEntries(Object.entries(rest).slice(-19)), [name]: agent }; // the last 20
+        if (old === agent || (held ? await store.replace("address", id, held.version, { agents }) : await store.create("address", id, { agents }))) break;
+      }
+    } catch (e) { onError(e, "address"); }
     // For the site to know: a key that changed is a risk event (section 5). It outlives a disconnection.
     let keyChanged = false;
     if (approvalKey) {

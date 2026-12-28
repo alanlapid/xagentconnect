@@ -32,7 +32,7 @@ const stateOf = p => ({ pending: "pending", approved: "approved", sent: "answere
 class Refused extends Error {}
 const no = code => { throw new Refused(code); };
 
-export function createStarts({ store, now, issuer, path, key, connections, limit, emit, onError, actions }, { catalogue, limits }) {
+export function createStarts({ store, now, issuer, path, key, connections, limit, emit, onError, actions, field }, { catalogue, limits }) {
   const most = { ...START_LIMITS, ...limits }, mac = text => createHmac("sha256", key).update(text).digest("base64url").slice(0, 22);
   const entries = catalogue.map(entry => ({ entry, hash: sha256(stable(entry)) }));
   const responsibleOf = ownerId => `own_${mac(`owner\n${ownerId}`)}`, issId = iss => sha256(`iss\n${iss}`);
@@ -45,7 +45,7 @@ export function createStarts({ store, now, issuer, path, key, connections, limit
   function tidy(v) {
     const late = v.open.filter(x => x.until <= now()), gone = id => { const a = v.agents[id]; return !a || a.until <= now() || (a.parent !== undefined && (!v.agents[a.parent] || v.agents[a.parent].until <= now())); };
     const next = { ...v, open: v.open.filter(x => x.until > now()), used: v.used.filter(x => x.at > now() - DAY), agents: Object.fromEntries(Object.entries(v.agents).filter(([id]) => !gone(id))), on: Object.fromEntries(Object.entries(v.on).filter(([, p]) => !gone(p.agent))) };
-    return late.reduce((r, x) => strike(r, x.permission), next);
+    return late.reduce((r, x) => x.held ? r : strike(r, x.permission), next); // whoever could not approve it did not refuse it
   }
   const read = async ownerId => tidy((await store.get("starts", idOf(ownerId)))?.value ?? blank(ownerId));
   /** fn answers the new record, or undefined to leave it. It may run several times. */
@@ -171,6 +171,7 @@ export function createStarts({ store, now, issuer, path, key, connections, limit
     const { entry, permission, c } = x, args = argumentsOf(entry, values); if (!args) no("bad_values");
     let fitted; try { fitted = await actions.fit(c, permission.connection, entry.tool, args); }
     catch (e) { if (!e.expected) throw e; onError(new Error(`the entry "${entry.label}" does not fit the action: ${e.message}`), "starts"); no("not_available"); }
+    if (await field?.stops(permission.connection, c, entry.tool)) no("held"); // the owner could not approve it now (0010)
     const permissionKey = permissionId(w.root, permission.connection), mark = stable([c.clientId, entry.tool, fitted.value]), start = { agent: w.id, root: w.root, name: w.name, permission: permissionKey, since: permission.since, ref };
     let why, until; await change(ownerId, v => {
       const me = who(v, w.id), on = v.on[permissionKey]; until = undefined;
@@ -263,6 +264,9 @@ export function createStarts({ store, now, issuer, path, key, connections, limit
     catch (e) { onError(e, "starts"); } // the place frees itself when its time runs out
   }
 
+  /** The site holds these actions now (0010). What waits stays for the owner, and does not count against the agent if its time runs out. */
+  const held = async (ownerId, ids) => { await change(ownerId, v => v.open.some(o => ids.includes(o.id) && !o.held) ? { ...v, open: v.open.map(o => ids.includes(o.id) ? { ...o, held: true } : o) } : undefined); };
+
   // --- turning it on and off (section 4) ---------------------------------------------------------------
   async function mine(ownerId, agentId, connectionId) {
     const w = who(await read(ownerId), agentId), c = (await connections.get(connectionId ?? ""))?.value;
@@ -299,5 +303,5 @@ export function createStarts({ store, now, issuer, path, key, connections, limit
       helpers: Object.entries(v.agents).filter(([, h]) => h.parent === id).map(([helperId, h]) => ({ agentId: helperId, name: h.name, until: Math.min(h.until, a.until), perDay: h.perDay, usedToday: usedBy(v, u => u.agent === helperId) })) }));
   }
   const records = async (ownerId, n = 100) => (await store.list("start-log", ownerId, n)).map(r => r.value);
-  return { connect, disconnect: (ownerId, agentId) => remove(ownerId, agentId), byKey, readsSiteText, catalogue: catalogueOf, request, status, signed, delegate, endHelper, stop, list, records, stands, take, release, mine, turnOn, offeredOn, limits: most };
+  return { connect, disconnect: (ownerId, agentId) => remove(ownerId, agentId), byKey, readsSiteText, catalogue: catalogueOf, request, status, signed, delegate, endHelper, stop, list, records, stands, take, release, held, mine, turnOn, offeredOn, limits: most };
 }

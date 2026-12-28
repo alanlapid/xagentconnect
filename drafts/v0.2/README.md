@@ -1,6 +1,6 @@
 # Drafts for v0.2: the site's side
 
-Running code for eight proposals and one claim of a ninth, with schemas and vectors. They are optional, can still change, and are not part of [v0.1](../../spec/xagentconnect-v0.1.md).
+Running code for nine proposals and one claim of a tenth, with schemas and vectors. They are optional, can still change, and are not part of [v0.1](../../spec/xagentconnect-v0.1.md).
 
 **Version 0.2 is v0.1 plus optional modules, one for each proposal.** [Proposal 0013](../../proposals/0013-version-0.2.md) is its text: which modules there are, which of them need a connection of 0.2, how to announce it and in which order to deploy. A side that has such a module on announces `0.1` and `0.2`, the site takes the highest version both speak, and the version belongs to the connection (v0.1, 2.1). What relaxes a rule of v0.1 works only on a connection made under 0.2: [0002](../../proposals/0002-standing-permissions.md), [0005](../../proposals/0005-agent-started-proposals.md), 0007 and 0009. A person who connected before has to connect that site again. 0001, 0003, 0004, 0010 and 0012 relax none, and work on both.
 
@@ -17,7 +17,7 @@ Running code for eight proposals and one claim of a ninth, with schemas and vect
 | [0011](../../proposals/0011-signed-site-messages.md) | A site signs what it writes. Required for a move only if both sides list it | `experimental.messageProofs` |
 | [0012](../../proposals/0012-door-without-button.md) | A public file, `/.well-known/agent-client/door.json`, leads a person's agent to the page with the button | `experimental.door`, in the website kit |
 
-`site.mjs` is the site's side of the first four, in one file, to read and to test your provider against. **It is not production-safe**: its state is in memory. Its comments mark each step that needs one database transaction. It starts after the checks of a call token (v0.1, 8.3), which it does not repeat.
+`site.mjs` is the site's side of 0001, 0003, 0004 and 0006, in one file, to read and to test your provider against. **It is not production-safe**: its state is in memory. Its comments mark each step that needs one database transaction. It starts after the checks of a call token (v0.1, 8.3), which it does not repeat.
 
 **0007, 0009, 0010 and 0011 are not in `site.mjs`.** Their site side is, in the repository (not in the kit download), in the [site starter kit](../../site-kit/README.md#a-playbook-proposal-0007-a-draft). On the wire, all optional:
 

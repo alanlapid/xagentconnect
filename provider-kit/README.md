@@ -184,7 +184,7 @@ for (const ownerId of everyOwner) await provider.connections.keepMarks(ownerId);
 
 Optional additions to the protocol, to try and to comment on. They can still change. Each is off until you turn it on, and a site that does not know them notices nothing.
 
-**Two versions.** The kit announces `agent_profile_versions_supported: ["0.1"]`, and `["0.1", "0.2"]` once you turn on `playbook`, `bell` or `standing`. The site takes the highest version it shares, and it holds for that connection until the person connects again. `0.2` is v0.1 plus optional modules, still a draft: [proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md) says which. The ID token of a connection of `0.2` names it, so that nobody on the way can change it. Turn the modules on here before sites do.
+**Two versions.** The kit announces `agent_profile_versions_supported: ["0.1"]`, and `["0.1", "0.2"]` once you turn on `playbook`, `bell`, `standing` or `starts`. The site takes the highest version it shares, and it holds for that connection until the person connects again. `0.2` is v0.1 plus optional modules, still a draft: [proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md) says which. The ID token of a connection of `0.2` names it, so that nobody on the way can change it. Turn the modules on here before sites do.
 
 - `playbook`, `bell` and [`standing`](#standing-replies-proposal-0002-experimental) relax a rule of v0.1, so they work only on connections made under `0.2`. Under `0.1` a message that carries a move is an ordinary message, with the ordinary answer: nothing is prepared, no switch can be turned on, and the bell does not ring.
 - `approvalProofs`, `receipts`, `revocationNotices`, `checkTime` and `field` work under both. `messageProofs` checks under both, and refuses a message only under `0.2`. None of them announces `0.2`.
@@ -311,7 +311,7 @@ createProvider({ ...options, starts: { catalogue: [{
 - **You say who asks.** `ownerId` and `agentId` come from your own authentication, or from `byKey`, never from the model.
 - The owner turns an agent on at `/connections/starts`, for one site, with the passkey. No function does it.
 - **Tell your model what `unknown` means**: it may have been done, so do not ask again and send the person to the site. The kit refuses the same action and values anyway.
-- Limits: 3 waiting for each site, 5 for each person, 10 a day, a pause after 3 in a row that were not approved. `starts.limits` only lowers them. An agent and its helpers count together.
+- Limits: 3 waiting for each site, 5 for each person, 10 a day, a pause after 3 in a row that were not approved. With `field`, an action that the site holds is refused with `held`, and one that ran out of time during a hold does not count for the pause. `starts.limits` only lowers them. An agent and its helpers count together.
 - Events carry `from: "agent"`. The one of type `proposal` leaves at most once in an hour, with `more: true` when it stands for several.
 - Over HTTP, on the [local API](#a-local-api), with the secret as `Bearer`: `GET /v1/catalogue`, `POST /v1/requests`, `GET /v1/requests/{id}`, `POST /v1/helpers`, `POST /v1/helpers/{id}/end`.
 
@@ -328,7 +328,7 @@ Whoever held an address first is its only holder ([proposal 0013](https://github
 ## Closing your service
 
 1. `provider.closing.announce({ at, owners })`, with a date at least 30 days away. From then on no new connection starts, the person's page says it and offers the download, and each owner gets the event `closing`. Write to them yourself too.
-2. People download their data at `/connections/export`, with the passkey. `provider.exportOwner(ownerId)` gives you the same object. It holds texts of sites: for the person, never for an agent.
+2. People download their data at `/connections/export`, with the passkey. `provider.exportOwner(ownerId)` gives you the same object. With `field` it has the holds of the last 30 days, with the signed notice, the key to check it, the number of the case and the address to object: that works at the site without you. It holds texts of sites: for the person, never for an agent.
 3. On the date, `provider.closing.end(ownerId)` for each owner. With `revocationNotices` each site is told and answers what it stopped.
 4. Keep `tick()` running for a day more. The notices are repeated until each site confirms.
 5. **Keep the domain.** Whoever has it next can publish keys under your name. Keep `/jwks.json` up while anybody may want to check a record.

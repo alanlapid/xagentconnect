@@ -96,7 +96,13 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     if ((await field?.take(id, c, said))?.fresh) await sooner(id, grantId);
     // A proposal made from a definition that is no longer there cannot be approved any more (8.2 rule 3).
     for (const p of await store.list("proposal", c.ownerId, 200)) if (p.value.connection === id && p.value.status === "pending" && (p.value.options ?? [p.value]).some(o => !tools.some(t => t.hash === o.toolHash))) await settle(p.id, "pending", "cancelled", { why: "tool_changed" });
+    if (starts && field) await excuse(id, c);
     return tools;
+  }
+  /** What an agent asked for and the site holds now waits, but not at the cost of that agent (0005, section 8). */
+  async function excuse(id, c) {
+    const ids = []; for (const p of await store.list("proposal", c.ownerId, 200)) if (p.value.start && p.value.connection === id && p.value.status === "pending" && await field.stops(id, c, p.value.tool)) ids.push(p.id);
+    if (ids.length) await starts.held(c.ownerId, ids);
   }
   async function sooner(id, grantId) {
     const key = `tools:${id}:${grantId}`, held = await store.get("job", key); if (!held) return;
@@ -345,7 +351,7 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     if (m.final) {
       // Whatever is in the answer, it is an answer: nothing in it may stop the outcome from being kept, or the call would go out again.
       let more = {}; if (m.result) try { more = { result: resultText(m.result), ...receiptOf(m.result, r) }; } catch (e) { onError(e, "result"); }
-      if (m.final === "site_error" && m.result._meta?.[HELD] !== undefined && (await field?.take(p.connection, c, m.result._meta, false))?.fresh) await sooner(p.connection, p.grantId);
+      if (m.final === "site_error" && m.result._meta?.[HELD] !== undefined && (await field?.take(p.connection, c, m.result._meta, false))?.fresh) { await sooner(p.connection, p.grantId); if (starts) await excuse(p.connection, c); }
       return finish(id, m.final === "refused" && p.attempts > (p.notRun ?? 0) ? "unknown" : m.final, more);
     }
     if (r?.status === 429) await settle(id, "approved", "approved", { notRun: (p.notRun ?? 0) + 1 });

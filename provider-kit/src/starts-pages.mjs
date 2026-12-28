@@ -4,7 +4,7 @@ import { refuse } from "./sites.mjs";
 import { allows } from "./versions.mjs";
 
 const WHAT = { connected: "Connected", disconnected: "Disconnected", helper: "Made by its agent", on: "Allowed to ask", on_with_helpers: "Allowed to ask, also through helpers", off: "Turned off", asked: "Asked for an action", refused: "Refused" };
-const WHY = { not_available: "that action is not open to it", bad_request: "the request was not well formed", bad_values: "a value is not one of those allowed", already_asked: "the same is waiting or being sent", repeated: "you did not approve the same less than a day before", outcome_unknown: "nobody knows whether the same was done already", limit: "a limit was reached", paused: "it is paused", request_id_used: "it used one identifier for two requests", too_much: "a helper cannot get that much" };
+const WHY = { not_available: "that action is not open to it", bad_request: "the request was not well formed", bad_values: "a value is not one of those allowed", already_asked: "the same is waiting or being sent", repeated: "you did not approve the same less than a day before", outcome_unknown: "nobody knows whether the same was done already", limit: "a limit was reached", paused: "it is paused", held: "the site holds that action for now", request_id_used: "it used one identifier for two requests", too_much: "a helper cannot get that much" };
 
 export function createStartsPages({ path, pages, respond, starts, connections, csrf, verify }) {
   const base = `${path}/starts`, inert = v => esc(visible(v)), when = t => `${new Date(t).toISOString().slice(0, 16).replace("T", " ")} UTC`;

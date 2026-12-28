@@ -208,7 +208,8 @@ export function createSiteKit(options) {
     "GET /agent/callback": async (req, res, query) => {
       const secret = secretOf(req), who = await account(req) ?? null;
       const value = await oauth.finish(query, secret, who);
-      if (onConnected) try { await onConnected({ account: value.account, handle: value.handle, issuer: value.iss, sub: value.sub, ...(proofs ? { approvalProof: !!value.approvalKey, approvalKeyChanged: value.keyChanged } : {}) }); } catch (e) { onError(e, "onConnected"); }
+      if (onConnected) try { await onConnected({ account: value.account, handle: value.handle, issuer: value.iss, sub: value.sub, ...(value.addressChanged ? { addressChanged: true } : {}), ...(proofs ? { approvalProof: !!value.approvalKey, approvalKeyChanged: value.keyChanged } : {}) }); } catch (e) { onError(e, "onConnected"); }
+      if (value.addressChanged) return html(res, 200, "Another agent has this address now", `<p>You connected <b>${inert(value.handle)}</b> here before, and another agent was behind it. ${inert(name)} treats the one you connected now as new: nothing of the one before passed to it.</p><p>If you did not change your agent or your provider yourself, somebody else may have the address now. Disconnect it.</p><form method="post" action="/agent/disconnect"><button>Disconnect</button></form><p><a href="${after}">Continue</a></p>`, setCookie("", 0));
       redirect(res, after, setCookie("", 0));
     },
     "POST /agent/disconnect": async (req, res) => { await form(req); await disconnect(await signedIn(req)); redirect(res, after); },
@@ -304,7 +305,7 @@ export function createSiteKit(options) {
     node, providers, disconnect, tick, start, clientId, ...(door ? { poppyExtension: structuredClone(door.extension) } : {}), send: inbox.send, replies: inbox.replies, ...(playbook ? { ...inbox.moves, lent: lent.of, forget: lent.forget } : {}), unsettled: mcp.unsettled, settle: mcp.settle, ...(field ? { field: field.team } : {}),
     async connection(who) {
       const v = (await connections.ofAccount(who))?.value;
-      return v ? { handle: v.handle, issuer: v.iss, scopes: v.scopes.filter(s => s !== "openid"), connectedAt: v.connectedAt, version: v.version ?? "0.1", ...(proofs ? { approvalProof: !!v.approvalKey } : {}), suspended: suspendedNow(v, now()) ?? null } : null;
+      return v ? { handle: v.handle, issuer: v.iss, scopes: v.scopes.filter(s => s !== "openid"), connectedAt: v.connectedAt, version: v.version ?? "0.1", ...(v.addressChanged ? { addressChanged: true } : {}), ...(proofs ? { approvalProof: !!v.approvalKey } : {}), suspended: suspendedNow(v, now()) ?? null } : null;
     },
   };
 }

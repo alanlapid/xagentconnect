@@ -24,6 +24,8 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - Proposal 0005 in the provider kit, option `starts`: an agent of the owner asks for an action of a catalogue that you write, with closed values, and gets a link and a state. The link approves nothing. `unknown` is never told as a "no", and the same is not asked for twice after it. Helpers have less than their agent, one level, and end with it. The proposal has a new state, `not_run`.
 - Provider kit: the end of an operator (`provider.closing`), with 30 days of notice, no new connections meanwhile, and a notice to each site. `provider.exportOwner(ownerId)`, and a page to download it with the passkey. `recordDays` keeps approved actions and their receipts for longer than 30 days, and `provider.actions.receipts(ownerId)` lists what each site signed.
 - Provider kit: a piece of work that two ticks found at the same moment could run twice, so an event could arrive twice. It runs once.
+- The holds of 0010 and the requests of 0005 work together: an action that a site holds is refused to an agent and its helpers with `held`, and a request that ran out of time during a hold does not pause the agent. The export has the holds, with what was signed and the keys, so a person can object at the site after the provider closed.
+- Website kit: when an account connects an address that it knew with another agent behind, the person is told on a page, and `addressChanged: true` comes in `onConnected` and `connection(account)`. Other accounts are not told.
 - Checker: `--retired-handle` looks at an address that you deleted.
 
 ### New proposals (drafts for v0.2, open for comments)

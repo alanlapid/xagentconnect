@@ -6,7 +6,7 @@ import { publicPart } from "./keys.mjs";
 
 const DAY = 24 * 3600_000, NOTICE = 30 * DAY, MOST = 10_000;
 
-export function createClosing({ store, now, issuer, name, keys, agents, connections, emit, pages, respond, verify, actions, inbox, revocations, asks, starts, standing }) {
+export function createClosing({ store, now, issuer, name, keys, agents, connections, emit, pages, respond, verify, actions, inbox, revocations, asks, field, starts, standing }) {
   /** When the operator closes, or undefined. */
   const at = async () => (await store.get("closing", "operator"))?.value.at;
   async function write(value) {
@@ -40,12 +40,13 @@ export function createClosing({ store, now, issuer, name, keys, agents, connecti
     const iso = t => t === undefined ? null : new Date(t).toISOString(), cut = [], all = async kind => { const rows = await store.list(kind, ownerId, MOST); if (rows.length === MOST) cut.push(kind); return rows; };
     const closes = await at(), proposals = await all("proposal"), notices = await all("revocation"), told = new Map((await revocations.list(ownerId)).map(r => [r.id, r.say]));
     return {
-      format: "xagentconnect-export-1", note: "Copied from the records of the provider. Texts under `message`, `tool` and `result` were written by sites.", provider: issuer, made_at: iso(now()), provider_closes_at: iso(closes),
+      format: "xagentconnect-export-1", note: "Copied from the records of the provider. Texts under `message`, `tool`, `result`, `rule` and `reason` were written by sites.", provider: issuer, made_at: iso(now()), provider_closes_at: iso(closes),
       addresses: (await agents.ofOwner(ownerId)).map(a => a.handle), provider_keys: { keys: keys.jwks().map(publicPart), endorsements: keys.endorsements() },
       connections: (await all("connection")).filter(r => r.value.ownerId === ownerId).map(({ id, value: c }) => ({ id, site: c.clientId, address: c.handle, sub: c.sub, version: c.version ?? "0.1", scopes: c.scopes, since: iso(c.since), ended_at: iso(c.endedAt), ended_by: c.endedBy ?? null, approval_key: c.proofKey ?? null })),
       messages: await Promise.all((await all("task")).map(async ({ id, value: t }) => ({ id, connection: t.connection, site: t.clientId, at: iso(t.at), message: t.text, replies: (await inbox.answered(id, t)).map(r => ({ at: iso(r.at), text: r.text, with_ai: !!r.ai, standing_permission: !!r.standing })) }))),
       actions: proposals.map(({ id, value: p }) => ({ id, connection: p.connection, ...actions.recordOf(p), result: p.result ?? null, tool_hash: p.toolHash ?? null })),
       notices_of_the_end: notices.map(({ id, value: r }) => ({ revocation_id: id, connection: r.connection, site_host: r.host, ended_at: iso(r.endedAt), state: r.state, in_words: told.get(id) ?? null, acknowledgement: r.ack ?? null, site_key: r.siteKey ?? null })),
+      holds: field ? (await all("hold")).flatMap(r => field.exported(r.value)) : [],
       questions: asks ? (await all("ask")).map(({ id, value: a }) => ({ id, connection: a.connection, asked_for: a.entry.datum.label, status: a.status, at: iso(a.at), lent: a.given ? { value: a.given.value, until: iso(a.given.keepUntil) } : null })) : [],
       standing_replies: standing ? (await all("standing-record")).map(({ id, value: r }) => ({ message: id, connection: r.connection, at: iso(r.at), result: r.result })) : [],
       agents_that_may_ask: starts ? { agents: await starts.list(ownerId), log: await starts.records(ownerId, MOST) } : null,
@@ -53,7 +54,7 @@ export function createClosing({ store, now, issuer, name, keys, agents, connecti
     };
   }
   const PURPOSE = "export", binding = [issuer];
-  const page = async owner => respond.page(pages.export({ closes: await at(), options: await verify.options(owner, PURPOSE, binding) }));
+  const page = async owner => respond.page(pages.export({ closes: await at(), held: !!field && (await field.list(owner.id)).some(h => h.inForce), options: await verify.options(owner, PURPOSE, binding) }));
   /** With the passkey: whoever finds an open session does not carry everything away. */
   async function download(owner, form, back) {
     if (form.get("decision") !== "approve") return back;

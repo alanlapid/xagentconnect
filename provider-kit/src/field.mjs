@@ -78,7 +78,7 @@ export function createField({ path, store, now, issuer, sites, fetch, connection
     if (!needs.delegated) try { keys = await sites.keys(await sites.site(c.clientId), needs.kid); } catch (e) { if (!e.expected) throw e; return { state: "unchecked" }; }
     let caseId; try { caseId = decodeJwt(jws).claims.case_id; } catch { /* judged below */ }
     const others = Object.values(cases).filter(k => k.claims), read = readNotice(jws, { clientId: c.clientId, issuer, sub: c.sub, keys, rules, now: now(), past: others.filter(k => k.claims.case_id !== caseId).map(k => k.claims), earlier: others.find(k => k.claims.case_id === caseId)?.claims });
-    const key = keys.find(k => k.kid === needs.kid);
+    const key = (read.signer ? rules.doc.signers.find(s => s.id === read.signer.id).jwks.keys : keys).find(k => k.kid === needs.kid);
     return { ...read, ...(read.rule ? { exits: rules.doc.exit_tools } : {}), ...(read.claims && key ? { siteKey: publicPart(key) } : {}), ...(read.claims && rules?.doc.arbiter ? { arbiter: rules.doc.arbiter } : {}) };
   }
 
@@ -107,7 +107,7 @@ export function createField({ path, store, now, issuer, sites, fetch, connection
         const k = Object.hasOwn(cases, c1.claims.case_id) ? cases[c1.claims.case_id] : undefined; if (!k?.claims || k.decision) continue;
         let keys; try { keys = await sites.keys(await sites.site(c.clientId), c1.header.kid); } catch (e) { if (!e.expected) throw e; continue; }
         const d = readDecision(jws, { clientId: c.clientId, issuer, notice: k.claims, keys, arbiter: k.arbiter, now: now() });
-        if (d) { k.decision = { by: d.by, outcome: d.outcome, reason: d.reason, at: d.iat * 1000, jws }; if (d.outcome === "lifted") k.over ??= now(); }
+        if (d) { k.decision = { by: d.by, outcome: d.outcome, reason: d.reason, at: d.iat * 1000, jws, key: publicPart((d.by === "field" ? keys : k.arbiter.jwks.keys).find(x => x.kid === c1.header.kid)) }; if (d.outcome === "lifted") k.over ??= now(); }
       }
       if (listed) for (const [key, k] of Object.entries(cases)) if (!there.has(key)) { if (k.state === "unchecked") delete cases[key]; else k.over ??= now(); }
       const all = Object.entries(cases).sort(([, a], [, b]) => b.at - a.at).slice(0, CASES), value = { ownerId: c.ownerId, sub: c.sub, host: c.host, handle: c.handle, clientId: c.clientId, connection: id, cases: Object.fromEntries(all) };
@@ -138,6 +138,11 @@ export function createField({ path, store, now, issuer, sites, fetch, connection
   const page = async owner => respond.page(pages.holds(await all(owner.id)));
   /** For your software: identifiers, dates and closed values, no text of a site. */
   const list = async ownerId => (await all(ownerId)).map(({ connectionId, host, state, on, until, tools, caseId, decision }) => ({ connectionId, host, state, inForce: on, until: until && new Date(until).toISOString(), tools, caseId, decision: decision?.outcome, url: `${issuer}${path}/holds` }));
+  const iso = t => t === undefined ? null : new Date(t).toISOString();
+  /** For the export of a person: the cases of one record, with what was signed and the keys to check it. The number and the addresses are what it takes to object, or to leave, when this provider is gone. */
+  const exported = v => Object.values(v.cases).filter(young).map(k => { const s = shown(k, v); return { connection: v.connection, site: v.clientId, address: v.handle, case_id: s.caseId ?? null, state: k.state, does_not_follow: s.why ?? s.broken ?? null, in_force: s.on, seen_at: iso(k.at), until: iso(s.until), over_since: iso(k.over), tools: s.tools,
+    rule: s.rule ?? null, facts: k.claims?.facts ?? null, evidence: k.claims?.evidence ?? [], decided_by: s.by ?? null, confirmed: s.confirmed ?? null, appeal_url: s.appealUrl ?? null, exit_url: s.exitUrl ?? null, arbiter: k.arbiter ?? null, signed_for_the_site_by: k.signer ?? null, notice: k.jws, key: k.siteKey ?? null,
+    decision: k.decision ? { by: k.decision.by, outcome: k.decision.outcome, reason: k.decision.reason, at: iso(k.decision.at), jws: k.decision.jws, key: k.decision.key ?? null } : null }; });
   const refuseHeld = h => refuse(409, `The site holds this action until ${date(h.until)}, or sooner if it lifts it. Nothing was sent. How to leave and how to object is on the page of holds.`);
-  return { refresh, about, take, stops, waiting, page, list, refuseHeld };
+  return { refresh, about, take, stops, waiting, page, list, exported, refuseHeld };
 }

@@ -99,6 +99,10 @@ The person comes back from another site, so your session cookie must be `SameSit
 
 Browsers must send `Origin` with these forms, so do not serve the pages that hold them with `Referrer-Policy: no-referrer`. If your pages have a Content-Security-Policy with `form-action`, remember that it also covers the redirect to the provider, which can be any https address.
 
+#### An address is not an identity
+
+An address can pass to somebody else, as a telephone number does. Keep `sub` with `issuer` if you store who an agent is, never the handle ([proposal 0013](../proposals/0013-version-0.2.md), section 6). When an account connects an address that it knew with another agent behind, the kit shows a page that says so before it goes on to `after`, and `connection(account).addressChanged` stays `true` for that connection. To know it, the kit keeps two hashes for each of the last 20 addresses of an account, also after a disconnection: one record of the kind `address`, whose id is the base64url SHA-256 of the account id. Delete it with the account. Another account is told nothing: do not tell it either that somebody here had that address before.
+
 ### 4. Write to the agent
 
 ```js
@@ -275,7 +279,7 @@ Call it once. Without `ran` an action that ran gets no receipt, and the provider
 | `after` | where the person lands after connecting, `/` if you do not say |
 | `providers` | `{ name, issuer }` of the providers you offer to people without an agent. None if you do not say |
 | `page(req, res, { status, code, message })` | your own error page |
-| `onConnected({ account, handle, issuer, sub })`, `onError(error, where)` | to know what happens |
+| `onConnected({ account, handle, issuer, sub })`, `onError(error, where)` | to know what happens. `addressChanged: true` comes with it when [another agent has the address](#an-address-is-not-an-identity) |
 | `retiredKeys` | `[{ key, from, until }]`: the **public** parts of keys you do not sign with any more, and from when to when you did, in seconds. The kit publishes them apart from the keys that sign ([0004, section 6.1](../proposals/0004-execution-receipts.md)), for whoever checks an old receipt. Never list a key that may have been stolen |
 | `field` | your rules, with `experimental.field` ([above](#rules-in-the-open-proposal-0010-a-draft)) |
 | `experimental`, `playbook` | `{ playbook: true }` with your playbook adds `inform`, `ask`, `propose`, `withdraw`, `lent` and `forget`. Off by default |

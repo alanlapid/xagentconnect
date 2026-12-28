@@ -147,10 +147,10 @@ These are maximums. A provider MAY set lower ones.
 | Requests that create a proposal, per owner, all agents together | 10 in 24 hours |
 | The same action and values again after `not_approved` | not for 24 hours |
 | The same action and values again after `unknown` | not at the request of an agent (section 6) |
-| Proposals in a row that end `not_approved` | after 3, the start permission is paused until the owner resumes it |
+| Proposals in a row that end `not_approved` | after 3, the start permission is paused until the owner resumes it. One that ran out of time while the site held the action ([proposal 0010](0010-field-rules-and-holds.md)) does not count: the owner could not approve it |
 | Notices to the owner about them | 1 per hour |
 
-Refused requests count against a rate limit of their own. An agent-started proposal MUST NOT stop the owner from starting one: if the cap of rule 8 is full, the oldest agent-started proposal gives way.
+A request for an action that the site holds is refused at once: the owner could not approve it. Refused requests count against a rate limit of their own. An agent-started proposal MUST NOT stop the owner from starting one: if the cap of rule 8 is full, the oldest agent-started proposal gives way.
 
 The provider records each request, and each change of a start permission, and shows them to the owner.
 
