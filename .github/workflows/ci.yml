@@ -69,7 +69,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - run: python3 build.py
+      # The committed archive is the one people download; site-is-built proves it matches the sources.
       - run: mkdir "$RUNNER_TEMP/kit" && tar xzf site/xagentconnect-kit.tar.gz -C "$RUNNER_TEMP/kit"
       - run: npm ci --prefix provider-kit && npm test
         working-directory: ${{ runner.temp }}/kit/xagentconnect-kit
