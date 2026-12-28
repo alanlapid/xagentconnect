@@ -48,11 +48,10 @@
 <details class="kcmenu"><summary><span>Developers</span> Changelog</summary><nav aria-label="Developer pages"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog" aria-current="page">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></details>
 <nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog" aria-current="page">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
 <div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/changelog.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/changelog.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
-<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#connect-agent-button-v020">Connect Agent button v0.2.0</a></li><li><a href="#provider-kit-0-1-0-preview-9-accounts-created-while-connecti">Provider
-kit 0.1.0-preview.9: accounts created while connecting</a></li><li><a href="#sites-can-start-something-optional-draft">Sites can start
+<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#connect-agent-button-v020">Connect Agent button v0.2.0</a></li><li><a href="#sites-can-start-something-optional-draft">Sites can start
 something (optional, draft)</a></li><li><a href="#version-02-a-draft-beside-v01">Version 0.2, a draft beside
 v0.1</a></li><li><a href="#a-candidate-of-02-draft-not-a-version">A candidate of 0.2
-(draft, not a version)</a></li><li><a href="#the-website-kit-as-a-package">The website kit as a package</a></li><li><a href="#a-complete-operator-optional-draft">A complete operator
+(draft, not a version)</a></li><li><a href="#a-complete-operator-optional-draft">A complete operator
 (optional, draft)</a></li><li><a href="#new-proposals-drafts-for-v02-open-for-comments">New proposals
 (drafts for v0.2, open for comments)</a></li><li><a href="#found-by-a-fourth-review-of-the-arbiter">Found by a fourth
 review of the arbiter</a></li><li><a href="#found-by-a-third-review-of-the-arbiter">Found by a third review
@@ -72,27 +71,6 @@ schemas stay as they are (2.1).</p>
 <li>“No agent yet?” is now an invitation: a tinted box with one filled
 button for each provider a site lists, all alike. Nothing else in the
 button changes. v0.1.0 stays at its address.</li>
-</ul>
-<h2
-id="provider-kit-010-preview9-accounts-created-while-connecting" id="provider-kit-0-1-0-preview-9-accounts-created-while-connecti">Provider
-kit 0.1.0-preview.9: accounts created while connecting</h2>
-<ul>
-<li><strong>Somebody without an agent can create one when they press
-Connect Agent</strong> (6.6 of v0.1, optional): <code>signUp</code>, off
-by default. On, the metadata lists <code>create</code>. The kit asks for
-the name, shows the handle, the site and what it may do, checks the
-first passkey and gives that one grant. Your code makes the account.
-Whoever has one signs in and gets the consent of 6.3.</li>
-<li>With <code>signUp</code>, an address that had a holder is never
-given or served to somebody else, under 0.1 too. Before you turn it on,
-call <code>provider.addresses.reserve([...])</code> with the addresses
-that you deleted.</li>
-<li>Asking for names is limited by network, and a name that somebody
-has, had, or may not have gets one answer.</li>
-<li><a
-href="https://github.com/alanlapid/xagentconnect/blob/main/provider-kit/SIGN-UP-THREATS.md">What
-was considered</a>, row by row, with its tests. Without the option
-nothing changes. The specification is unchanged.</li>
 </ul>
 <h2 id="sites-can-start-something-optional-draft">Sites can start
 something (optional, draft)</h2>
@@ -165,17 +143,30 @@ Task and a call, and for the statement and the notice of 0002. The
 schemas of 0007 now have two limits that the text already had:
 <code>revision</code> up to 1,000,000 and <code>max_length</code> up to
 200.</li>
-<li>Provider kit 0.1.0-preview.8 is on npm, as <code>latest</code> and
-<code>preview</code>. It is the first release there with what
-0.1.0-preview.7 brought, which was not published on npm. It also fixes a
-fault: it refused a message with more than 20,000 characters, counting
-its <code>data</code> parts with indentation, although 7.1 of v0.1 asks
-for bodies of 64 KB. <strong>A body of up to 65,536 bytes is no longer
-refused for its size or its number of parts.</strong> Long data is kept
-and shown on one line, so it takes about the room that it came with.
-Larger bodies have the limits of before. If a model of yours reads
-messages (<code>draft</code>, <code>messages.untrustedText</code>), a
-text can now have some 64,000 characters.</li>
+<li>Provider kit 0.1.0-preview.8 fixes a fault: it refused a message
+with more than 20,000 characters, counting its <code>data</code> parts
+with indentation, although 7.1 of v0.1 asks for bodies of 64 KB.
+<strong>A body of up to 65,536 bytes is no longer refused for its size
+or its number of parts.</strong> Long data is kept and shown on one
+line, so it takes about the room that it came with. Larger bodies have
+the limits of before. If a model of yours reads messages
+(<code>draft</code>, <code>messages.untrustedText</code>), a text can
+now have some 64,000 characters.</li>
+<li>Every case of the modules has a test of a program that acts (<a
+href="https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/COVERAGE.md">table</a>).
+<code>conformance/find-door.mjs</code> looks for the door of a site
+(0012). The site reference in <code>drafts/v0.2/site.mjs</code> takes
+the notice of 0002 and has the site's side of a hold of new connections
+(0010, 5.3).</li>
+<li>Checker 0.11.0 reads more of the modules, and only at a side that
+publishes them: the door of a site (0012), the holds in its answers
+(0010), events with one fault each (0003, 0009), a site that requires
+the owner's proof (0001), and the rings, the notices and the
+<code>agent_connection</code> of a provider (0009, 0003). It checks that
+a site takes neither an event nor a request of an agent as a call token.
+<strong>A site that requires the owner's proof and refused the call of
+the checker got a <code>FAIL</code> before, and was right</strong>: now
+the run is <code>incomplete</code>.</li>
 <li>Checker 0.10.0 waits when an inbox answers <code>429</code>, as 7.1
 lets it, and repeats the same message. A limit that stays makes the
 result <code>incomplete</code>, not a <code>FAIL</code>. After a
@@ -211,22 +202,12 @@ metadata of both sides, and sends one event signed by nobody known to
 the address of a site that takes events, which has to refuse it. A
 connection of 0.1 whose ID token names another version fails.</li>
 </ul>
-<h2 id="the-website-kit-as-a-package">The website kit as a package</h2>
-<ul>
-<li>Website kit 0.1.0-preview.1: <code>node site-kit/pack.mjs</code>
-makes one file that installs by itself, with its two programs, the
-example shop and the guide. A test installs it in an empty folder,
-follows the guide and completes a connection with the provider kit.
-Still a preview, not yet for production use.</li>
-<li><code>xac-site-rules</code> makes the folder if it is not there, and
-the guide shows a first draft of rules.</li>
-</ul>
 <h2 id="a-complete-operator-optional-draft">A complete operator
 (optional, draft)</h2>
 <ul>
-<li>Provider kit 0.1.0-preview.7 (on npm from 0.1.0-preview.8) and
-checker 0.8.0. They have what this section says, and proposals 0010 and
-0011 with what the reviews below found.</li>
+<li>Provider kit 0.1.0-preview.7 and checker 0.8.0. They have what this
+section says, and proposals 0010 and 0011 with what the reviews below
+found.</li>
 <li><strong>An address is given out once</strong> (proposal 0013,
 section 6): a rule for every provider that announces 0.2. The provider
 kit applies it by itself from then on. Use
@@ -672,8 +653,8 @@ what it ran and for whom.</li>
 <li><a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0005-agent-started-proposals.md">Proposal
 0005</a>: an agent the owner allows may start a proposal from closed
-values; the owner still approves each call. Text only on that day; the
-provider kit implements it since 0.1.0-preview.7.</li>
+values; the owner still approves each call. Text only, not
+implemented.</li>
 <li><a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0006-owner-approved-payments.md">Proposal
 0006</a>: payments, in design. The owner approves each one, and
@@ -822,8 +803,8 @@ errors, and each run lists what to review by hand.</li>
 <li>A provider starter kit: the provider side in reusable code, with
 interfaces for your accounts and your database, secure defaults, tests
 and a guide. It also runs as a program for one person on their own
-domain, inbox only unless its owner turns more on, beside an agent of
-their own. It is a preview, not yet for production use.</li>
+domain, inbox only, beside an agent of their own. It is a preview, not
+yet for production use.</li>
 <li>Provider starter kit, hardening: bounded work for patterns, event
 streams and links; limits by network that strangers cannot use up for
 others; events that wait in the store and are tried again; limits for
@@ -855,18 +836,13 @@ verify.</li>
 <li>24 December 2026: twoyoo is the first implementation to pass the
 checker, on its live service and with a real connection (<a
 href="https://xagentconnect.com/developers/conformance#first-result">result</a>).</li>
-<li>28 December 2026: twoyoo passes again, with checker 0.8.0, and is
-the first entry of the <a
-href="https://xagentconnect.com/directory">provider directory</a>. It
-announces versions 0.1 and 0.2 (a draft).</li>
 </ul>
 </section>
 <nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/faq"><span>Previous</span>FAQ</a></nav></div>
-<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#connect-agent-button-v020">Connect Agent button v0.2.0</a></li><li><a href="#provider-kit-0-1-0-preview-9-accounts-created-while-connecti">Provider
-kit 0.1.0-preview.9: accounts created while connecting</a></li><li><a href="#sites-can-start-something-optional-draft">Sites can start
+<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#connect-agent-button-v020">Connect Agent button v0.2.0</a></li><li><a href="#sites-can-start-something-optional-draft">Sites can start
 something (optional, draft)</a></li><li><a href="#version-02-a-draft-beside-v01">Version 0.2, a draft beside
 v0.1</a></li><li><a href="#a-candidate-of-02-draft-not-a-version">A candidate of 0.2
-(draft, not a version)</a></li><li><a href="#the-website-kit-as-a-package">The website kit as a package</a></li><li><a href="#a-complete-operator-optional-draft">A complete operator
+(draft, not a version)</a></li><li><a href="#a-complete-operator-optional-draft">A complete operator
 (optional, draft)</a></li><li><a href="#new-proposals-drafts-for-v02-open-for-comments">New proposals
 (drafts for v0.2, open for comments)</a></li><li><a href="#found-by-a-fourth-review-of-the-arbiter">Found by a fourth
 review of the arbiter</a></li><li><a href="#found-by-a-third-review-of-the-arbiter">Found by a third review

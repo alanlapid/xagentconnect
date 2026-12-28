@@ -48,7 +48,7 @@
 <details class="kcmenu"><summary><span>Developers</span> Conformance</summary><nav aria-label="Developer pages"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance" aria-current="page">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></details>
 <nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance" aria-current="page">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
 <div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/conformance.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/conformance.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
-<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#first-result">First result</a></li><li><a href="#provider">Provider</a></li><li><a href="#site">Site</a></li><li><a href="#a-reader-of-cases">A reader of cases</a></li><li><a href="#the-modules-of-02">The modules of 0.2</a></li><li><a href="#the-result">The result</a></li><li><a href="#the-report">The report</a></li><li><a href="#how-it-treats-other-peoples-servers">How it treats other
+<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#first-result">First result</a></li><li><a href="#provider">Provider</a></li><li><a href="#site">Site</a></li><li><a href="#a-reader-of-cases">A reader of cases</a></li><li><a href="#look-for-a-door">Look for a door</a></li><li><a href="#the-modules-of-02">The modules of 0.2</a></li><li><a href="#the-result">The result</a></li><li><a href="#the-report">The report</a></li><li><a href="#how-it-treats-other-peoples-servers">How it treats other
 people's servers</a></li><li><a href="#provider-checklist">Provider checklist</a></li><li><a href="#site-checklist">Site checklist</a></li></ul></nav></details><section class="hero slim wrap"><h1>Conformance.</h1><p class="lead">What to check before you say your side speaks xAgentConnect v0.1: a program for part of it, and a list for all of it.</p></section><section class="wrap prose"><p class="actions"><a class="btn" href="/xagentconnect-kit.tar.gz" download>Download the checker</a></p><p>One command checks a provider or a website against xAgentConnect v0.1
 and gives a clear result. <strong>It is partial: a pass does not mean
 that everything conforms</strong>, and it is not a certification or a
@@ -315,6 +315,17 @@ any language:</p>
 standard input and writes its answer as JSON. The members are in the <a
 href="https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/vectors/README.md">README
 of the vectors</a>. It is not told what is expected.</p>
+<h2 id="look-for-a-door">Look for a door</h2>
+<pre tabindex="0" role="region" aria-label="Example: Look for a door"><code>node conformance/find-door.mjs shop.example</code></pre>
+<p>It says whether a site takes connections of agents and which address
+a person opens for that, as the draft <a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0012-door-without-button.md">0012</a>
+says. It reads at most two public files at the host, and two at the same
+host with or without <code>www.</code>, sends nothing about anybody and
+connects nothing. <code>--json</code> answers for a program. The exit
+code is 0 for a door, 1 for none, 3 if the file is wrong or could not be
+read, and 2 for bad usage. A door says nothing about whether the site is
+safe.</p>
 <h2 id="the-modules-of-02">The modules of 0.2</h2>
 <p>The cases of five modules of the draft of version 0.2 are vectors
 that your code can run, in any language: standing permissions (<a
@@ -391,7 +402,7 @@ run it:</p>
 <pre tabindex="0" role="region" aria-label="Example: The report (2)"><code>{
   &quot;report&quot;: &quot;xagentconnect-conformance&quot;,
   &quot;reportVersion&quot;: 1,
-  &quot;tool&quot;: { &quot;name&quot;: &quot;xac-check&quot;, &quot;version&quot;: &quot;0.10.0&quot; },
+  &quot;tool&quot;: { &quot;name&quot;: &quot;xac-check&quot;, &quot;version&quot;: &quot;0.11.0&quot; },
   &quot;specification&quot;: &quot;0.1&quot;,
   &quot;kind&quot;: &quot;provider&quot;,
   &quot;target&quot;: &quot;you@your-provider.example&quot;,
@@ -418,9 +429,10 @@ report says nothing about the public service.</li>
 (<code>connection.codes</code>, <code>connection.tokens</code>,
 <code>connection.reply</code>, <code>connection.notice</code>,
 <code>connection.reconnect</code>, <code>connection.public</code>),
-<code>actions</code>, <code>actions.repeat</code> (the stored result of
-a repeated call was not seen) or <code>rate-limited</code> (the site, or
-the inbox of the provider, kept answering <code>429</code>).</li>
+<code>actions</code>, <code>bell</code>, <code>actions.repeat</code>
+(the stored result of a repeated call was not seen) or
+<code>rate-limited</code> (the site, or the inbox of the provider, kept
+answering <code>429</code>).</li>
 <li>Checks <code>0007/…</code> run only for a site that names a playbook
 (a draft for v0.2). They look at the shape of the document, not at every
 rule of the proposal. The two <code>0007/…</code> checks of a provider
@@ -428,8 +440,11 @@ run only with <code>--profile-version 0.2</code>.</li>
 <li>Checks <code>0010/…</code> run only for a site that names a rules
 file (a draft for v0.2). They read the file, its earlier versions and
 whether the page of appeals answers without a connection. No hold is
-provoked and no appeal is sent. A decision about a case that does not
-exist, signed by nobody known, must get <code>400</code> with
+provoked and no appeal is sent. If the list of tools or the answer to
+<code>--call</code> carries a hold of the test connection, its form, its
+signature and its dates are checked, and it may not be about an action
+for leaving. A decision about a case that does not exist, signed by
+nobody known, must get <code>400</code> with
 <code>invalid_request</code> at the <code>appeal_url</code> of a site
 and at the <code>agent_decisions_url</code> of a provider; the list of
 retired keys, if there is one, is read; and the arbiter of the rules may
@@ -442,11 +457,33 @@ get <code>-32602</code>.</li>
 <code>0002/…</code> of a site read <code>agent_events_url</code>,
 <code>agent_events_accepted</code> and
 <code>agent_revocation_url</code>, if it names them. One event goes to
-each address: in good form, about nobody, of a provider that does not
-exist, signed with a key that nobody knows. It must get
+each address, and four more to one that takes rings: another content
+type, no token, no event and two events, which must all get the same
+answer. The first is in good form, about nobody, of a provider that does
+not exist, signed with a key that nobody knows. It must get
 <code>400</code>, and for a ring always <code>invalid_request</code>
 (0009, section 4). <code>503</code> and <code>429</code> are a warning:
-the site did not say. No event that a site should accept is sent.</li>
+the site did not say. With <code>--connection</code>, the key of the
+test connection signs a few events with one fault each
+(<code>typ</code>, <code>aud</code>, <code>sub</code>,
+<code>iat</code>), and each must be refused. No event that a site should
+accept is sent.</li>
+<li>The check <code>0001/…</code> runs with <code>--call</code> at a
+site whose <code>agent_approval_proof</code> is <code>required</code>: a
+call without the owner's proof, and one with a false proof, must be
+refused. This tool has no passkey of an owner, so the action does not
+run and <code>missing</code> holds <code>actions</code>.</li>
+<li>Checks <code>0012/…</code> run only for a site that has
+<code>/.well-known/agent-client/door.json</code>. They look at the file,
+at the same file with a cookie, and at where the address of the door
+leads. The page itself is not opened.</li>
+<li>With <code>--connect</code>, a provider that names
+<code>agent_bell_supported</code> or
+<code>agent_revocation_notices_supported</code> finds an address for
+them at the test site. What it sends there must be in form, no ring may
+come on a connection of 0.1, and each code exchange has an
+<code>agent_connection</code> of its own. A ring that never comes is a
+warning.</li>
 <li>The check <code>0013/…members…</code> looks at the form of the other
 members that the drafts for 0.2 add to the metadata of either side, if
 there are any. A provider that names a module that needs 0.2 and does
@@ -619,7 +656,7 @@ and confirmation for risky operations (9)</label></p></li>
 </ul>
 </section>
 <nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/security"><span>Previous</span>Security</a><a class="next" href="/developers/kit"><span>Next</span>Kit and checker</a></nav></div>
-<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#first-result">First result</a></li><li><a href="#provider">Provider</a></li><li><a href="#site">Site</a></li><li><a href="#a-reader-of-cases">A reader of cases</a></li><li><a href="#the-modules-of-02">The modules of 0.2</a></li><li><a href="#the-result">The result</a></li><li><a href="#the-report">The report</a></li><li><a href="#how-it-treats-other-peoples-servers">How it treats other
+<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#first-result">First result</a></li><li><a href="#provider">Provider</a></li><li><a href="#site">Site</a></li><li><a href="#a-reader-of-cases">A reader of cases</a></li><li><a href="#look-for-a-door">Look for a door</a></li><li><a href="#the-modules-of-02">The modules of 0.2</a></li><li><a href="#the-result">The result</a></li><li><a href="#the-report">The report</a></li><li><a href="#how-it-treats-other-peoples-servers">How it treats other
 people's servers</a></li><li><a href="#provider-checklist">Provider checklist</a></li><li><a href="#site-checklist">Site checklist</a></li></ul></nav></div>
 </div>
 </main>

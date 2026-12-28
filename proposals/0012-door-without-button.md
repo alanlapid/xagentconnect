@@ -104,7 +104,7 @@ Nothing new. The person asks their agent, the provider reads the actions of the 
 | 15 | No door at `shop.example` nor at `www.shop.example`, and one at `book.shop.example` | no door: no other host is tried |
 | 16 | The site's own page for the address of section 4 is that address | the site refuses to start: it would go round for ever |
 
-Cases 2, 3 and 16 run in `npm test` for the website starter kit, and so does the content of the file. The [schema](../drafts/v0.2/schemas/door.schema.json) and the [cases of a file](../drafts/v0.2/vectors/README.md) are there for others to use. The rest are for whoever builds the side that looks. The provider starter kit does not look for doors.
+Cases 2, 3 and 16 run in `npm test` for the website starter kit, and so does the content of the file. The [schema](../drafts/v0.2/schemas/door.schema.json) and the [cases of a file](../drafts/v0.2/vectors/README.md) are there for others to use. The side that looks is `conformance/find-door.mjs`, which runs the others in `npm test`. The provider starter kit does not look for doors.
 
 ## 8. Limits
 

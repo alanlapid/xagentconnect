@@ -10,15 +10,15 @@ Made by `node drafts/v0.2/coverage.mjs` from the proposals, the vectors and `cov
 |---|---|---|---|---|---|---|
 | [0013](#cases-0013) | 8 | 8 | 0 | 0 | 0 | 59 |
 | [0001](#cases-0001) | 9 | 9 | 0 | 0 | 0 |  |
-| [0002](#cases-0002) | 26 | 25 | 0 | 1 | 0 | 114 |
+| [0002](#cases-0002) | 26 | 26 | 0 | 0 | 0 | 114 |
 | [0003](#cases-0003) | 9 | 9 | 0 | 0 | 0 | 61 |
-| [0004](#cases-0004) | 11 | 10 | 1 | 0 | 0 | 14 |
-| [0005](#cases-0005) | 16 | 14 | 1 | 0 | 1 | 36 |
+| [0004](#cases-0004) | 11 | 11 | 0 | 0 | 0 | 14 |
+| [0005](#cases-0005) | 16 | 16 | 0 | 0 | 0 | 36 |
 | [0007](#cases-0007) | 28 | 28 | 0 | 0 | 0 | 110 |
-| [0009](#cases-0009) | 14 | 13 | 1 | 0 | 0 | 50 |
-| [0010](#cases-0010) | 69 | 62 | 6 | 0 | 1 | 106 |
-| [0011](#cases-0011) | 17 | 16 | 0 | 0 | 1 | 26 |
-| [0012](#cases-0012) | 16 | 3 | 2 | 8 | 3 | 18 |
+| [0009](#cases-0009) | 14 | 14 | 0 | 0 | 0 | 50 |
+| [0010](#cases-0010) | 69 | 69 | 0 | 0 | 0 | 106 |
+| [0011](#cases-0011) | 17 | 17 | 0 | 0 | 0 | 26 |
+| [0012](#cases-0012) | 16 | 16 | 0 | 0 | 0 | 18 |
 
 <a id="cases-0013"></a>
 
@@ -88,7 +88,7 @@ The cases are those of [section 12 of the proposal](../../proposals/0002-standin
 | 23 | 27 | [standing](../../provider-kit/test/standing.test.mjs): case 23: a statement outside the limits is refused |
 | 24 | 4 | [standing](../../provider-kit/test/standing.test.mjs): case 24: answers with personal data, money or a commitment are refused; a fact about a business is not |
 | 25 |  | [standing](../../provider-kit/test/standing.test.mjs): case 25: only the owner's own screen creates a permission or starts a run |
-| 26 | 3 | **Not tested:** no starter kit sends or takes this notice: only the vectors have it |
+| 26 | 3 | [site-reference](../../conformance/test/site-reference.test.mjs): 0002, 26: the notice that a permission ended is refused with a wrong aud, a wrong key or a used jti, and stored once otherwise |
 
 <a id="cases-0003"></a>
 
@@ -123,7 +123,7 @@ The cases are those of [section 9 of the proposal](../../proposals/0004-executio
 | 5 | 3 | [drafts](../../provider-kit/test/drafts.test.mjs): 0004: another recipient, other values, or a receipt that contradicts the answer is shown to the owner |
 | 6 |  | [drafts](../../provider-kit/test/drafts.test.mjs): 0004: a key that is not published yet, or a site out of reach, leaves the receipt unchecked and it is looked at again |
 | 7 |  | [drafts](../../provider-kit/test/drafts.test.mjs): 0004: a receipt that is forged, altered, of another call or of another party does not hold, and says nothing about the call |
-| 8 |  | [drafts](../../provider-kit/test/drafts.test.mjs): off by default: the metadata, the ID token, the call and the screens are those of v0.1<br>**Not tested:** the test shows that a provider without the option asks for none; no test looks at a site that gives receipts and is not asked |
+| 8 |  | [drafts](../../provider-kit/test/drafts.test.mjs): off by default: the metadata, the ID token, the call and the screens are those of v0.1<br>[module-cases](../../site-kit/test/module-cases.test.mjs): a site that gives receipts sends none to a provider that does not ask (0004, 8) |
 | 9 |  | [robust](../../site-kit/test/robust.test.mjs): an answer that is too long with its receipt loses its text, never the receipt, and is not taken for no answer (8.4; 0004, 5) |
 | 10 |  | [claim](../../site-kit/test/claim.test.mjs): dates that cannot be right are told, and a key that no longer signs counts only for the time when it did (0004, 6.1) |
 | 11 |  | [claim](../../site-kit/test/claim.test.mjs): dates that cannot be right are told, and a key that no longer signs counts only for the time when it did (0004, 6.1) |
@@ -145,9 +145,9 @@ The cases are those of [section 11 of the proposal](../../proposals/0005-agent-s
 | 7 |  | [starts](../../provider-kit/test/starts.test.mjs): an agent asks, the owner approves the exact call with the passkey, and the agent learns a closed state (8.2; 0005, 6 and 7)<br>[starts](../../provider-kit/test/starts.test.mjs): B: a helper asks for a part of what its agent may, and the owner sees who it was |
 | 8 |  | [starts](../../provider-kit/test/starts.test.mjs): 8 and A2: when the site changes the action, the entry is gone and what waits is cancelled; one that needs more never appears<br>[starts](../../provider-kit/test/starts.test.mjs): A2: a change between the approval and the call stops the call |
 | 9 |  | [starts](../../provider-kit/test/starts.test.mjs): 9 and A7: three wait for a site, five for a person, ten in a day, also with many at once<br>[starts](../../provider-kit/test/starts.test.mjs): 9: after three in a row that were not approved it is paused, and only the passkey resumes it; the same one waits a day<br>[starts](../../provider-kit/test/starts.test.mjs): 9: an undecided one expires within a day, a refused request has a limit of its own, and one notice leaves in an hour<br>[starts](../../provider-kit/test/starts.test.mjs): 9: what an agent asked for never keeps the owner from asking (8.2 rule 8) |
-| 10 |  | **Not tested:** no test has a standing permission (0002) and a start permission on one connection |
+| 10 |  | [starts-standing](../../provider-kit/test/starts-standing.test.mjs): with a standing permission that answers on its own, what an agent asks for still waits for the owner |
 | 11 | 5 | [starts](../../provider-kit/test/starts.test.mjs): 11 and 12: a signed request names who signs and who answers, works once, and is nothing else |
-| 12 | 2 | [starts](../../provider-kit/test/starts.test.mjs): 11 and 12: a signed request names who signs and who answers, works once, and is nothing else<br>**Not tested:** the half about a site: no test sends an `agent-proposal-request+jwt` to a site as a call token |
+| 12 | 2 | [starts](../../provider-kit/test/starts.test.mjs): 11 and 12: a signed request names who signs and who answers, works once, and is nothing else<br>[module-cases](../../site-kit/test/module-cases.test.mjs): a request of an agent is no call token at a site, whatever else it says (0005, 12) |
 | 13 |  | [starts](../../provider-kit/test/starts.test.mjs): A4: a forwarded link signs nothing: nobody, another person and another session get no approval<br>[starts](../../provider-kit/test/starts.test.mjs): A3: the confirmation of one request is not one for another, and a confirmation works once (8.2 rules 2 and 5) |
 | 14 |  | [starts](../../provider-kit/test/starts.test.mjs): A5: an answer that is lost is `unknown`, and nobody can have it done twice by asking again (E9)<br>[starts](../../provider-kit/test/starts.test.mjs): A5: also when it was the owner who asked first and the answer was lost<br>[starts-review](../../provider-kit/test/starts-review.test.mjs): an outcome that nobody knows stays unknown when a later attempt did nothing, and ends when one was done |
 | 15 |  | [starts](../../provider-kit/test/starts.test.mjs): B1 and B7: it cannot have more than its agent: actions, time or number, nor exist if the owner did not allow it<br>[starts](../../provider-kit/test/starts.test.mjs): B2: its quota is taken from that of its agent, and making another one does not start the count again<br>[starts](../../provider-kit/test/starts.test.mjs): B3 and B4: a helper makes no helper, and its secret approves nothing on any address |
@@ -199,7 +199,7 @@ The cases are those of [section 7 of the proposal](../../proposals/0009-doorbell
 | Case | Vectors | Tests |
 |---|---|---|
 | 1 | 2 | [playbook](../../site-kit/test/playbook.test.mjs): a reply the owner sends reaches the site at once, and only then<br>[playbook](../../site-kit/test/playbook.test.mjs): a given datum is at the site without any polling |
-| 2 |  | [playbook](../../site-kit/test/playbook.test.mjs): declining a question rings nothing<br>**Not tested:** that nothing rings when the owner reads or ignores a message, refuses an action, or something expires |
+| 2 |  | [playbook](../../site-kit/test/playbook.test.mjs): declining a question rings nothing<br>[module-cases](../../site-kit/test/module-cases.test.mjs): nothing rings when the owner reads, ignores, refuses or declines, or when something expires; a reply does (0009, 2) |
 | 3 |  | [playbook](../../site-kit/test/playbook.test.mjs): under 0.1 the bell is silent, whatever both sides turned on, and the reply arrives by asking (0009) |
 | 4 | 1 | [playbook](../../site-kit/test/playbook.test.mjs): under 0.1 the bell is silent, whatever both sides turned on, and the reply arrives by asking (0009) |
 | 5 | 16 | [playbook](../../site-kit/test/playbook.test.mjs): no other token opens the site's address for events, and what is refused never says why (0009, 6)<br>[playbook](../../site-kit/test/playbook.test.mjs): a reply the owner sends reaches the site at once, and only then |
@@ -223,8 +223,8 @@ The cases are those of [section 11 of the proposal](../../proposals/0010-field-r
 |---|---|---|
 | 1 | 3 | [field](../../site-kit/test/field.test.mjs): held: reserving does not work, cancelling, writing, answering and leaving do<br>[field](../../site-kit/test/field.test.mjs): the owner is told before approving, and the hold ends as soon as a fresh list has no notice |
 | 2 |  | [field](../../site-kit/test/field.test.mjs): a call sent all the same: 200, isError, the notice; a repeat gets the same and is no new fact |
-| 3 |  | [field](../../site-kit/test/field.test.mjs): held: reserving does not work, cancelling, writing, answering and leaving do<br>**Not tested:** `exit_url` without a session: it is a page of the site, and no kit has one |
-| 4 | 2 | [field](../../site-kit/test/field.test.mjs): a notice that breaks the field's own rules is said to do so, and stops nothing<br>**Not tested:** a `403` to an action of `exit_tools` |
+| 3 |  | [field](../../site-kit/test/field.test.mjs): held: reserving does not work, cancelling, writing, answering and leaving do<br>[module-cases](../../site-kit/test/module-cases.test.mjs): during a hold the page for leaving works for a person without any agent (0010, 3) |
+| 4 | 2 | [field](../../site-kit/test/field.test.mjs): a notice that breaks the field's own rules is said to do so, and stops nothing<br>[module-cases](../../site-kit/test/module-cases.test.mjs): during a hold a way out for something of somebody else is refused as always, and never as a hold (0010, 4)<br>[connected](../../conformance/test/connected.test.mjs): the holds that a list and an answer carry: those of the kit pass, and each fault is a FAIL |
 | 5 | 1 | [field](../../site-kit/test/field.test.mjs): no list of providers: no rules file has one, and the kit has no such option |
 | 6 |  | [field](../../site-kit/test/field.test.mjs): a hold ends by itself, and the same facts never start another one<br>[field](../../site-kit/test/field.test.mjs): the owner is told before approving, and the hold ends as soon as a fresh list has no notice |
 | 7 |  | [field](../../site-kit/test/field.test.mjs): a hold is not made longer, nor made again for the same facts, by a site that tries<br>[holds-review](../../site-kit/test/holds-review.test.mjs): what a site counts is compared with what this provider sent<br>[holds-second](../../site-kit/test/holds-second.test.mjs): calls from before the connection were never made, however long ago the site says that it was |
@@ -236,10 +236,10 @@ The cases are those of [section 11 of the proposal](../../proposals/0010-field-r
 | 13 |  | [field](../../site-kit/test/field.test.mjs): without a connection a person can object, and hears back with a signed answer<br>[holds-review](../../site-kit/test/holds-review.test.mjs): a hold that ended by itself can be objected to for 30 days, and the answer never brings it back |
 | 14 |  | [field](../../site-kit/test/field.test.mjs): without a connection a person can object, and hears back with a signed answer<br>[holds-review](../../site-kit/test/holds-review.test.mjs): a hold that ended by itself can be objected to for 30 days, and the answer never brings it back |
 | 15 |  | [field](../../site-kit/test/field.test.mjs): an appeal that nobody answers in 72 hours ends the hold; an answer in time does not<br>[holds-review](../../site-kit/test/holds-review.test.mjs): neither who decided a longer hold nor who confirmed it answers the objection; alone, only if nobody confirmed |
-| 16 |  | [field](../../site-kit/test/field.test.mjs): a hold goes with the person to a new connection of the same agent, and to nobody else<br>**Not tested:** two people of one provider connected at the same time |
-| 17 |  | **Not tested:** no test has one person with a hold at one site and a connection with another |
-| 18 | 1 | [field](../../conformance/test/field.test.mjs): the code of the provider kit gives what the vectors of 0010 say<br>**Not tested:** it only reads the notice: no starter kit stops the new connections of a provider, and nothing looks at whether a site that does shows the button |
-| 19 |  | [field](../../site-kit/test/field.test.mjs): what the provider stops, it stops in silence: refused, left alone, held or looked at, the site sees the same<br>[playbook](../../site-kit/test/playbook.test.mjs): the site cannot tell what the owner decided, allowed or saw, and is not contacted because of a proposal (case 4)<br>**Not tested:** a move that a rule of the field stops, beside one that is turned off |
+| 16 |  | [field](../../site-kit/test/field.test.mjs): a hold goes with the person to a new connection of the same agent, and to nobody else<br>[module-cases](../../site-kit/test/module-cases.test.mjs): a hold of one person does not touch another person of the same provider, both connected (0010, 16) |
+| 17 |  | [module-cases](../../site-kit/test/module-cases.test.mjs): a hold at one site does not follow the person to another, which is not told (0010, 17) |
+| 18 | 1 | [field](../../conformance/test/field.test.mjs): the code of the provider kit gives what the vectors of 0010 say<br>[site-reference](../../conformance/test/site-reference.test.mjs): 0010, 18: without the button a site stops the new connections of a provider with a notice without sub, and those that exist go on<br>[connected](../../conformance/test/connected.test.mjs): a door, which leads to the button, and a rule that holds a whole provider do not go together |
+| 19 |  | [field](../../site-kit/test/field.test.mjs): what the provider stops, it stops in silence: refused, left alone, held or looked at, the site sees the same<br>[playbook](../../site-kit/test/playbook.test.mjs): the site cannot tell what the owner decided, allowed or saw, and is not contacted because of a proposal (case 4)<br>[module-cases](../../site-kit/test/module-cases.test.mjs): a move that a rule of the site stops, one that the owner refused and one that is off get the same answers (0010, 19) |
 | 20 |  | [field](../../site-kit/test/field.test.mjs): a call sent all the same: 200, isError, the notice; a repeat gets the same and is no new fact |
 | 21 |  | [case-review](../../site-kit/test/case-review.test.mjs): 31 days after the hold the site has no signed call, also if somebody objected on the last day; until then its file has them<br>[case](../../site-kit/test/case.test.mjs): a case keeps the pieces that its notice names and no other, and 30 days after its end there is nothing on either side |
 | 22 | 2 | [field](../../site-kit/test/field.test.mjs): a forged, foreign or unreadable notice gives no valid reason; rules out of reach leave it unchecked, and stop nothing |
@@ -261,7 +261,7 @@ The cases are those of [section 11 of the proposal](../../proposals/0010-field-r
 | 38 |  | [case](../../site-kit/test/case.test.mjs): a key of the arbiter that the site took out upholds nothing, and a site does not undo a decision by taking it out |
 | 39 |  | [case](../../site-kit/test/case.test.mjs): the arbiter sees hashes and the data of the case, and nothing else: the form is closed<br>[case-review](../../site-kit/test/case-review.test.mjs): the form is closed inside too: a notice, a decision or a call with a member more is refused |
 | 40 |  | [case](../../site-kit/test/case.test.mjs): only a person decides that a side gives something, and a site only if somebody objected |
-| 41 |  | [case](../../site-kit/test/case.test.mjs): a case keeps the pieces that its notice names and no other, and 30 days after its end there is nothing on either side<br>**Not tested:** the test looks at the site and the provider; none looks at what the arbiter has 31 days after the end |
+| 41 |  | [case](../../site-kit/test/case.test.mjs): a case keeps the pieces that its notice names and no other, and 30 days after its end there is nothing on either side<br>[module-cases](../../site-kit/test/module-cases.test.mjs): 31 days after a hold ended the arbiter has nothing of its case (0010, 41) |
 | 42 |  | [case-review](../../site-kit/test/case-review.test.mjs): the hash of a call does not tell what it said: a new random value for each approval, the same for its repeats, in no token and no file |
 | 43 |  | [case-review](../../site-kit/test/case-review.test.mjs): a notice that names a piece twice, or has anything that is not of its form, holds nobody |
 | 44 |  | [case-review](../../site-kit/test/case-review.test.mjs): the form is closed inside too: a notice, a decision or a call with a member more is refused<br>[case-review](../../site-kit/test/case-review.test.mjs): neither side gives a file that an arbiter would refuse |
@@ -312,7 +312,7 @@ The cases are those of [section 9 of the proposal](../../proposals/0011-signed-s
 | 11 | 3 | [message-proof](../../site-kit/test/message-proof.test.mjs): JSON that two readers could read differently is not signed; the canonical form is that of RFC 8785 |
 | 12 |  | [message-proof](../../site-kit/test/message-proof.test.mjs): the site's keys out of reach: 503 and nothing kept, then it works |
 | 13 |  | [message-proof](../../site-kit/test/message-proof.test.mjs): under 0.1 a proof decides nothing: a wrong one is an ordinary message without proof |
-| 14 |  | **Not tested:** no test withdraws a key as stolen after the message came |
+| 14 |  | [module-cases](../../site-kit/test/module-cases.test.mjs): a key withdrawn as stolen after a message: the message stays, and its proof is not usable in a case (0011, 14) |
 | 15 |  | [message-proof](../../site-kit/test/message-proof.test.mjs): only when both say so: a site that does not list it goes on as before, and one that only signs loses nothing |
 | 16 |  | [message-proof](../../site-kit/test/message-proof.test.mjs): under 0.1 a proof decides nothing: a wrong one is an ordinary message without proof |
 | 17 | 1 | [message-proof](../../site-kit/test/message-proof.test.mjs): a key that is only among the retired ones signs nothing new |
@@ -325,19 +325,19 @@ The cases are those of [section 7 of the proposal](../../proposals/0012-door-wit
 
 | Case | Vectors | Tests |
 |---|---|---|
-| 1 | 2 | [door](../../site-kit/test/door.test.mjs): on: the file and the extension say the same, to anybody<br>**Not tested:** the same with a cookie |
+| 1 | 2 | [door](../../site-kit/test/door.test.mjs): on: the file and the extension say the same, to anybody<br>[door](../../conformance/test/door.test.mjs): 1: the website kit gives the same bytes with and without a cookie |
 | 2 | 1 | [door](../../site-kit/test/door.test.mjs): off by default: no file and no extension |
 | 3 |  | [door](../../site-kit/test/door.test.mjs): every door leads to one address under the reserved prefix, and the kit sends the person on |
-| 4 | 1 | **Not tested:** no starter kit looks for a door: only the vectors |
-| 5 | 4 | **Not tested:** no starter kit looks for a door: only the vectors |
-| 6 | 1 | **Not tested:** no starter kit looks for a door: only the vectors |
-| 7 | 1 | **Not tested:** no starter kit looks for a door: only the vectors |
-| 8 | 5 | **Not tested:** no starter kit looks for a door: only the vectors |
-| 9 | 1 | **Not tested:** no starter kit looks for a door: only the vectors |
-| 10 |  | **Not tested:** no starter kit looks for a door |
-| 11 |  | [robust](../../site-kit/test/robust.test.mjs): opening a page asks no provider anything, and many looks at once are one (Appendix A)<br>**Not tested:** the page opened after coming through the door |
-| 12 | 1 | **Not tested:** no starter kit looks for a door: only the vectors |
-| 13 |  | **Not tested:** no starter kit looks for a door |
-| 14 | 1 | **Not tested:** no starter kit looks for a door: only the vectors |
-| 15 |  | **Not tested:** no starter kit looks for a door |
+| 4 | 1 | [door](../../conformance/test/door.test.mjs): 1 to 9, 12 and 14: the program reads each answer of the vectors as they say<br>[door](../../conformance/test/door.test.mjs): 4 and 5: a file that names another host, or a client_id that is not under the path of this one, opens no door |
+| 5 | 4 | [door](../../conformance/test/door.test.mjs): 1 to 9, 12 and 14: the program reads each answer of the vectors as they say<br>[door](../../conformance/test/door.test.mjs): 4 and 5: a file that names another host, or a client_id that is not under the path of this one, opens no door |
+| 6 | 1 | [door](../../conformance/test/door.test.mjs): 1 to 9, 12 and 14: the program reads each answer of the vectors as they say<br>[door](../../conformance/test/door.test.mjs): 6: a redirect is no file, also to the same host, and nobody follows it |
+| 7 | 1 | [door](../../conformance/test/door.test.mjs): 1 to 9, 12 and 14: the program reads each answer of the vectors as they say<br>[door](../../conformance/test/door.test.mjs): 7: where the home page answers for any address there is no file, and the PAP file may be read |
+| 8 | 5 | [door](../../conformance/test/door.test.mjs): 1 to 9, 12 and 14: the program reads each answer of the vectors as they say<br>[door](../../conformance/test/door.test.mjs): 8: a file that is JSON and wrong is an error, also with a right PAP file and a right file at the other host |
+| 9 | 1 | [door](../../conformance/test/door.test.mjs): 1 to 9, 12 and 14: the program reads each answer of the vectors as they say<br>[door](../../conformance/test/door.test.mjs): 9: what else the file says is ignored, and nothing of it is given back or shown |
+| 10 |  | [door](../../conformance/test/door.test.mjs): 10: a host that resolves to a private address is refused before any request |
+| 11 |  | [robust](../../site-kit/test/robust.test.mjs): opening a page asks no provider anything, and many looks at once are one (Appendix A)<br>[door](../../conformance/test/door.test.mjs): 11: through the door to the page, and the person does not press: no connection, and no provider hears of it |
+| 12 | 1 | [door](../../conformance/test/door.test.mjs): 1 to 9, 12 and 14: the program reads each answer of the vectors as they say<br>[door](../../conformance/test/door.test.mjs): 12: no version in common: there is a door and the page opens, and the connection does not start |
+| 13 |  | [door](../../conformance/test/door.test.mjs): 13: shop.example leads to www.shop.example, which has the file: its door, and that host is the one shown |
+| 14 | 1 | [door](../../conformance/test/door.test.mjs): 1 to 9, 12 and 14: the program reads each answer of the vectors as they say<br>[door](../../conformance/test/door.test.mjs): 14: the same, and the file at www.shop.example names shop.example: no door |
+| 15 |  | [door](../../conformance/test/door.test.mjs): 15: only the host that was said and the same with or without www. are asked |
 | 16 |  | [door](../../site-kit/test/door.test.mjs): a page address that leaves the site or loops is refused at start |

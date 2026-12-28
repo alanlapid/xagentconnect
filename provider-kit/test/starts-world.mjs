@@ -23,7 +23,7 @@ function onPostgres(now) {
   return createPostgresStore(async (text, params) => { await ready; return pool.query(text, params); }, { now });
 }
 
-export function world({ version = "0.2", catalogue = [entry()], experimental = { receipts: true, revocationNotices: true }, store: given, ...options } = {}) {
+export function world({ version = "0.2", catalogue = [entry()], experimental = { receipts: true, revocationNotices: true }, store: given, accepts = {}, ...options } = {}) {
   let clock = 0; const now = () => Date.now() + clock, keys = createKeyRing({ keys: [newKey()], endorsements: [] }, { now }), events = [], errors = [], notices = [], outside = [];
   const store = given ?? (pg ? onPostgres(now) : createMemoryStore({ now })), people = { a: passkey(), b: passkey() };
   const agents = [{ id: "1", ownerId: "a", handle: "ana@agents.test", discoverable: true }, { id: "2", ownerId: "b", handle: "bo@agents.test", discoverable: true }];
@@ -31,7 +31,7 @@ export function world({ version = "0.2", catalogue = [entry()], experimental = {
   const shop = sites[SHOP], answer = (status, json, text = JSON.stringify(json) ?? "", type = "application/json", headers = {}) => ({ status, headers: new Headers({ "content-type": type, ...headers }), text, json, size: 1 });
   async function net(url, init = {}) {
     const { origin, pathname: path } = new URL(url), site = sites[origin]; outside.push(url); if (!site || site.down) throw Object.assign(new Error("down"), { code: "ECONNREFUSED" });
-    if (path.endsWith("client.json")) return answer(200, { client_id: clientOf(origin), client_name: "Shop", redirect_uris: [`${origin}/back`], token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/jwks.json`, agent_actions_mcp_url: `${origin}/mcp`, agent_execution_receipts: ["execution-1"], agent_revocation_url: `${origin}/revoked` });
+    if (path.endsWith("client.json")) return answer(200, { client_id: clientOf(origin), client_name: "Shop", redirect_uris: [`${origin}/back`], token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/jwks.json`, agent_actions_mcp_url: `${origin}/mcp`, agent_execution_receipts: ["execution-1"], agent_revocation_url: `${origin}/revoked`, ...accepts });
     if (path === "/jwks.json") { const { kty, crv, x, y, kid } = site.key; return answer(200, { keys: [{ kty, crv, x, y, kid, alg: "ES256", use: "sig" }] }); }
     if (path === "/revoked") { notices.push(init.body); const r = await site.ledger.notice(init.body, async () => keys.jwks()); return answer(r.status, undefined, r.body, r.type, r.headers); }
     if (path === "/mcp") {

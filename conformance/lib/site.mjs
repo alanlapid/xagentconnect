@@ -4,7 +4,7 @@ import { signJwt, signingKeys, sha256, randomUUID, randomName, randomToken } fro
 import { challenge, noPrivate, publicEs256 } from "./keys.mjs";
 import { context } from "./context.mjs";
 import { checkDecisions, checkRetired, ownAddress, sameKey } from "./case-checks.mjs";
-import { checkStranger, drafts, ENDED, RING, STANDING } from "./module-checks.mjs";
+import { checkDoor, checkEventFaults, checkHolds, checkProofRequired, checkStranger, drafts, ENDED, RING, STANDING } from "./module-checks.mjs";
 
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 /** The site answered 429 to a request again and again: its limit, not a fault. waited: every wait was kept in full, the
@@ -102,6 +102,7 @@ async function events(c, m, u, keyed) {
   // Without a list the address takes the event of 0002 (0009, section 3). The ring goes first: its answer is the one that says nothing.
   const kind = [RING, ...(takes ?? [STANDING])].find(x => (takes ?? [STANDING]).includes(x) && Object.hasOwn(EVENTS, x));
   if (here && kind) await checkStranger(c, "agent_events_url", at, kind, m.client_id);
+  return here ? { at, kinds: (takes ?? [STANDING]).filter(x => Object.hasOwn(EVENTS, x)) } : undefined;
 }
 
 /** Proposal 0007, a draft for v0.2: only for a site that publishes a playbook. It covers the document, not the moves. */
@@ -196,10 +197,11 @@ async function site(c, clientId, options) {
     c.ok("6.1", "site publishes a public ES256 key", publicEs256(jwks?.keys) && noPrivate(jwks?.keys), "no public P-256 key, or a private member");
   }
 
-  await events(c, m, u, keyed);
+  const told = await events(c, m, u, keyed);
   drafts(c, m, "client-members", ["agent_approval_proof", "agent_standing_replies", "agent_execution_receipts"]);
   await playbook(c, m, u, keyed);
   messageProofs(c, m, keyed); const live = Array.isArray(jwks?.keys) ? jwks.keys : [], field = await rules(c, m, u, live); await checkRetired(c, m.agent_retired_keys_url, { u, of: ["client_id", m.client_id], live });
+  await checkDoor(c, u, field);
 
   const mcp = m.agent_actions_mcp_url;
   if (mcp === undefined) {
@@ -264,13 +266,14 @@ async function site(c, clientId, options) {
   await rejected('rejects an unsigned token (alg "none")', list, "tools/list", unsigned);
   if (!conn) { c.lacks("connection"); c.skip("8.3", "call token verification", "pass --connection with a test key that your test deployment trusts"); return; }
 
-  let tools;
+  let tools; const holder = { field, live, clientId, iss: conn.iss, sub: conn.sub };
   try {
     const r = await post(list, "tools/list", () => token(list));
     if (!c.ok("8.3", "accepts a valid call token for tools/list", r.status === 200 && Array.isArray(r.json?.result?.tools), `status ${r.status}; later rejections would prove nothing`)) return;
     tools = r.json.result.tools;
     c.ok("8.1", "answers as application/json or text/event-stream", /^(application\/json|text\/event-stream)\b/i.test(r.headers.get("content-type") ?? ""), r.headers.get("content-type") ?? "no Content-Type");
     c.shape("8.1", "tools/list is an MCP 2026-07-28 result with at most 50 tools", "tools-list-response", r.json);
+    checkHolds(c, r.json.result, holder);
     for (let page = r, n = 1; page.json?.result?.nextCursor !== undefined; n++) {
       if (!c.ok("8.1", `page ${n} of tools/list leads to another page`, n < 50 && tools.length <= 50, "more than 50 pages or 50 tools")) break;
       const raw = body("tools/list", { cursor: page.json.result.nextCursor });
@@ -311,6 +314,9 @@ async function site(c, clientId, options) {
     ["rejects a token without typ", { header: { typ: undefined } }],
     ["rejects a token whose alg is not ES256", { header: { alg: "HS256" } }],
     ["rejects a token without alg", { header: { alg: undefined } }],
+    // The same key signs these for other uses: an event (0002, 0003, 0009), and what an agent asks of its provider (0005).
+    ["rejects an event token as a call token", { header: { typ: "secevent+jwt" } }],
+    ["rejects a request of an agent as a call token", { header: { typ: "agent-proposal-request+jwt" } }],
     ["rejects a wrong iss", { claims: { iss: `https://${randomName()}.invalid` } }],
     ["rejects a wrong sub", { claims: { sub: randomToken(12) } }],
     ["rejects a wrong aud", { claims: { aud: `https://${randomName()}.invalid/.well-known/agent-client/client.json` } }],
@@ -338,6 +344,8 @@ async function site(c, clientId, options) {
   try { await post(list, "tools/list", once); } catch (e) { if (e instanceof Limited) throw e; }
   await rejected("rejects a reused jti", list, "tools/list", once);
 
+  for (const kind of told?.kinds ?? []) await checkEventFaults(c, told.at, kind, { clientId, iss: conn.iss, sub: conn.sub, key: conn.privateJwk });
+
   if (!options.call) { c.lacks("actions"); c.skip("8.3", "tools/call and approval_id", "pass --call and --args to run a real action on your test deployment"); return; }
   const call = args => body("tools/call", { name: options.call, arguments: args });
   const raw = call(options.args ?? {});
@@ -347,6 +355,11 @@ async function site(c, clientId, options) {
   for (const [what, name] of [["tools/call with another tool in Mcp-Name is 400 with code -32020", randomName()], ["tools/call without the Mcp-Name header is 400 with code -32020", undefined]]) {
     try { const r = await post(raw, "tools/call", () => token(raw, { claims: { approval_id: randomUUID() } }), name); c.ok("8.1", what, r.status === 400 && r.json?.error?.code === -32020, `status ${r.status}, code ${r.json?.error?.code}`); }
     catch (e) { if (e instanceof Limited) throw e; c.broke("8.1", what, e); }
+  }
+  if (m.agent_approval_proof === "required") {
+    try { await checkProofRequired(c, raw, b => post(b, "tools/call", () => token(b, { claims: { approval_id: randomUUID() } }), options.call)); } catch (e) { if (e instanceof Limited) throw e; c.broke("0001", "a site that requires the owner's proof refuses a call without one, and one with a false proof", e); }
+    // To run the action it needs the passkey of an owner, which this tool does not have. A refusal is right, and is no fault.
+    c.lacks("actions"); c.skip("8.3", "an approved tools/call and its repeat", "this site takes a call only with the owner's own proof (0001), which this run cannot make"); return;
   }
   try {
     const approval = randomUUID();
@@ -364,6 +377,7 @@ async function site(c, clientId, options) {
     const repeat = async b => { try { return await send(b); } catch (e) { if (e instanceof Limited && e.waited && !await limitsCalls()) return e.answer; throw e; } };
     const first = await send(raw);
     if (!c.ok("8.3", "accepts an approved tools/call", first.status === 200 && first.json?.result, `status ${first.status}`)) return;
+    checkHolds(c, first.json.result, { ...holder, called: options.call });
     const reason = r => r.json?.error?.data?.reason;
     let retry = await repeat(raw);
     for (let n = 0; n < 5 && retry.status === 409 && reason(retry) === "approval_in_progress"; n++) { await sleep(1000); retry = await repeat(raw); }

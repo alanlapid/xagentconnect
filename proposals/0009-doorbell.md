@@ -104,7 +104,7 @@ A ring tells the site sooner, by up to the interval between two polls, what it w
 | 13 | A good ring for a Task without anything new | `202`, and nobody at the site is told |
 | 14 | `503` with `Retry-After: 600` | no ring to that address for that Artifact for 10 minutes |
 
-These cases run in `npm test`, between the two starter kits, both by the same author. Of case 2, only declining is tried. The website kit takes the ring only. The provider kit sends the ring and the notice of 0003, and does not push the event of 0002, which that proposal leaves optional.
+These cases run in `npm test`, between the two starter kits, both by the same author. The website kit takes the ring only. The provider kit sends the ring and the notice of 0003, and does not push the event of 0002, which that proposal leaves optional.
 
 [RFC 8417]: https://www.rfc-editor.org/rfc/rfc8417
 [RFC 8935]: https://www.rfc-editor.org/rfc/rfc8935

@@ -29,8 +29,8 @@ async function follow(link, person, dev) {
   }
   throw new Error("the check did not finish");
 }
-async function run({ version, wrap, args = [], ...options } = {}) {
-  const sitePort = await freePort();
+async function run({ version, wrap, args = [], onPort, ...options } = {}) {
+  const sitePort = await freePort(); onPort?.(sitePort);
   const dev = await startDev({ port: 0, sitePort, wrap, ...options }), person = browser(), log = console.log, lines = []; let walk;
   try {
     await person.submit(await person.go(`${dev.browserOrigin}/account/setup`), { change: { code: dev.code } }); console.log = l => lines.push(l);
@@ -95,6 +95,28 @@ test("a connection of 0.1 that somebody on the way made one of 0.2 fails (0013, 
   const { of } = await run({ version: "0.1", inboxOnly: true, experimental: { bell: true }, wrap: newer }); assert.ok(of("0013").includes("FAIL 0013/the-id-token-of-a-connection-of-0-1-names-no-other-version"), of("0013").join());
 });
 
+test("a provider that rings and one that names each grant pass, and each fault has its name (0009, 4 and 5; 0003, 4)", { timeout: 120_000 }, async () => {
+  const both = { inboxOnly: true, experimental: { bell: true, revocationNotices: true } }, bad = ({ r }) => r.results.filter(x => ["FAIL", "WARN"].includes(x.status)).map(x => `${x.status} ${x.section} ${x.name}`);
+  const right = await run({ version: "0.2", ...both }); assert.deepEqual([bad(right), right.r.verdict, right.r.missing], [[], "pass", []]); assert.equal(right.of("0009").filter(x => x.startsWith("PASS")).length, 3, right.of("0009").join()); assert.ok(right.of("0003").includes("PASS 0003/the-id-token-of-each-code-exchange-has-an-agent-connection-of-its-own"), right.of("0003").join());
+  assert.ok(right.of("0003").includes("PASS 0003/every-notice-that-a-connection-ended-is-one-signed-event-new-and-in-form"), "the reuse of a refresh token ended one");
+  const older = await run({ version: "0.1", ...both }); assert.deepEqual([bad(older), older.r.verdict], [[], "pass"]); assert.deepEqual(older.of("0009"), ["PASS 0009/a-connection-of-0-1-gets-no-ring"]);
+  // The way to the site is not the provider's: what it changes looks here like a fault of the provider.
+  const between = async (change, at = "/agent/events") => {
+    const s = http.createServer(async (q, a) => { if (q.url.startsWith("/agent/callback")) return void a.writeHead(303, { location: `http://localhost:${port}${q.url}` }).end(); // the person
+      const chunks = []; for await (const c of q) chunks.push(c); const body = Buffer.concat(chunks), headers = { ...q.headers }; delete headers.host; delete headers.connection; delete headers["content-length"];
+      const send = () => fetch(`http://localhost:${port}${q.url}`, { method: q.method, headers, redirect: "manual", ...(body.length ? { body } : {}) }), r = q.url === at ? await change(send) : await send(); a.writeHead(r.status, { "content-type": r.headers.get("content-type") ?? "text/plain" }).end(await r.text()); });
+    await new Promise(done => s.listen(0, "127.0.0.1", done)); let port;
+    try { return bad(await run({ version: "0.2", ...both, onPort: p => { port = p; }, sites: { "https://site.test": `http://localhost:${s.address().port}` } })); } finally { s.closeAllConnections(); s.close(); }
+  };
+  assert.deepEqual(await between(async send => { await send(); return send(); }), ["FAIL 0009 every ring is one signed event for this site, new and in form"], "the same token twice");
+  assert.deepEqual(await between(async () => new Response("", { status: 202 })), ["WARN 0009 the reply rings at agent_events_url"]);
+  assert.deepEqual(await between(async send => { await send(); return send(); }, "/agent/ended"), ["FAIL 0003 every notice that a connection ended is one signed event, new and in form"]);
+  const says = members => listener => (req, res) => { if (req.url !== "/.well-known/openid-configuration") return listener(req, res); const end = res.end.bind(res), head = res.writeHead.bind(res); let h; res.writeHead = (status, headers) => { h = [status, headers]; return res; }; res.end = b => { const { "content-length": _, ...headers } = h[1] ?? {}; head(h[0], headers); return end(JSON.stringify({ ...JSON.parse(String(b)), ...members })); }; return listener(req, res); };
+  assert.deepEqual([...new Set(bad(await run({ inboxOnly: true, wrap: says({ agent_revocation_notices_supported: true }) })))], ["FAIL 0003 the ID token of each code exchange has an agent_connection of its own"]);
+  const newer = listener => (req, res) => { if (req.url.startsWith("/authorize")) req.url = req.url.replace("agent_profile_version=0.1", "agent_profile_version=0.2"); return listener(req, res); };
+  assert.ok(bad(await run({ version: "0.1", ...both, wrap: newer })).includes("FAIL 0009 a connection of 0.1 gets no ring"));
+});
+
 test("--profile-version is 0.1 or 0.2, and only with --connect", async () => {
   const error = console.error; console.error = () => {};
   try { for (const args of [["--connect", "--profile-version", "0.3"], ["--connect", "--profile-version"], ["--profile-version", "0.2"]]) assert.equal(await main(["--provider", "https://provider.test", "--handle", HANDLE, ...args]), 2); } finally { console.error = error; }
@@ -106,7 +128,7 @@ test("a site that names its address for events is read for where it is and what 
   await new Promise(done => server.listen(0, "127.0.0.1", done));
   const of = async m => { more = m; return (await checkSite(id, { map: { [SITE]: `http://127.0.0.1:${server.address().port}` } })).filter(x => ["0003", "0009"].includes(x.section)).map(x => x.status); };
   try {
-    assert.deepEqual(await of({}), []); assert.deepEqual(await of({ agent_events_url: `${SITE}/agent/events` }), ["PASS"]); assert.deepEqual(await of({ agent_events_url: `${SITE}/agent/events`, agent_events_accepted: [TASK] }), ["PASS", "PASS", "PASS", "PASS"]);
+    assert.deepEqual(await of({}), []); assert.deepEqual(await of({ agent_events_url: `${SITE}/agent/events` }), ["PASS"]); assert.deepEqual(await of({ agent_events_url: `${SITE}/agent/events`, agent_events_accepted: [TASK] }), ["PASS", "PASS", "PASS", "PASS", "PASS"]);
     assert.deepEqual(await of({ agent_events_url: `${SITE}/agent/events`, agent_events_accepted: [REVOKED] }), ["PASS", "PASS", "PASS", "FAIL", "PASS"], "no key to sign the acknowledgement"); assert.deepEqual(await of({ agent_events_url: `${SITE}/e`, agent_events_accepted: ["urn:x"] }), ["PASS", "PASS", "WARN"]);
     for (const bad of ["https://evil.example/e", `${SITE}/e?x=1`, `${SITE}/e#`, "http://shop.test/e", "https://a@shop.test/e", "https://shop.test\\@evil.test/e", `${SITE}/a/../e`, 7, null]) assert.deepEqual(await of({ agent_events_url: bad }), ["FAIL"], String(bad));
     for (const bad of [TASK, [TASK, TASK], [7], [""], null, {}]) assert.deepEqual(await of({ agent_events_url: `${SITE}/e`, agent_events_accepted: bad }), ["PASS", "FAIL"], JSON.stringify(bad));

@@ -4,6 +4,7 @@
 // What v0.1 asks of a call token (8.3) comes first and is not repeated here.
 import { createHash, createPublicKey, randomUUID, verify } from "node:crypto";
 import { decodeJwt, isEs256Key, sha256, signingKeys, signJwt, verifyEs256 } from "../../conformance/lib/jwt.mjs";
+import { parseStrict } from "../../conformance/lib/strict.mjs";
 
 export const PROOF = "com.xagentconnect/approval-proof", RECEIPT = "com.xagentconnect/receipt", RECEIPT_REQUEST = "com.xagentconnect/receipt-request";
 export const REVOKED = "urn:agent-handle:event:connection-revoked";
@@ -13,17 +14,7 @@ const stable = v => Array.isArray(v) ? `[${v.map(stable)}]` : isObject(v) ? `{${
 const inexact = v => typeof v === "number" ? Number.isInteger(v) && !Number.isSafeInteger(v) : v !== null && typeof v === "object" && Object.values(v).some(inexact);
 const need = (ok, why) => { if (!ok) throw new Error(why); };
 
-/** JSON of an object in which no object has a key twice. */
-export function parseStrict(text) {
-  const value = JSON.parse(text), stack = [];
-  for (const [t] of text.matchAll(/"(?:[^"\\]|\\.)*"|[{}[\],:]/g)) {
-    const top = stack.at(-1);
-    if (t === "{") stack.push({ keys: new Set(), key: true }); else if (t === "[") stack.push({}); else if (t === "}" || t === "]") stack.pop();
-    else if (t === ",") { if (top.keys) top.key = true; } else if (t === ":") top.key = false;
-    else if (top?.keys && top.key) { const k = JSON.parse(t); need(!top.keys.has(k), "an object has the same key twice"); top.keys.add(k); }
-  }
-  need(isObject(value), "not an object"); return value;
-}
+export { parseStrict };
 
 // --- proposal 0006: how old the provider says its check is -------------------------------------------------------
 
@@ -179,4 +170,59 @@ export function createLedger({ clientId, key, now = Date.now, proofRequired = fa
   }
 
   return { connect, call, confirm, notice, connectionOf: (iss, sub) => live.get(pair(iss, sub)) };
+}
+
+// --- proposal 0002: a standing permission that ended ----------------------------------------------------------
+
+export const STANDING_ENDED = "urn:agent-handle:event:standing-permission-terminated";
+
+/**
+ * What a site does with the notice of 0002, section 8.2. The address answers 202 without a body once the notice is stored, and
+ * that is all that 202 says. ended(connection, s256): the reason, or undefined while this site knows of no end.
+ * keysOf(iss, kid): the provider's keys that this site trusts for the connection now, by the rules of v0.1, 8.3.
+ */
+export function createStandingEnds({ clientId, connectionOf }) {
+  // Nothing in 0002 limits how old a notice may be, so a used jti is kept for as long as the connection: here, for ever.
+  const jtis = new Set(), ends = new Map(), at = (c, s256) => JSON.stringify([c.iss, c.sub, s256]);
+  return {
+    ended: (c, s256) => ends.get(at(c, s256)),
+    async notice(token, keysOf) {
+      const refuse = err => ({ status: 400, type: "application/json", body: JSON.stringify({ err }) });
+      let h, p; try { ({ header: h, claims: p } = decodeJwt(token)); } catch { return refuse("invalid_request"); }
+      const e = p.events?.[STANDING_ENDED];
+      if (h.typ !== "secevent+jwt" || !isObject(e) || Object.keys(p.events).length !== 1 || !/^[A-Za-z0-9_-]{43}$/.test(e.s256) || typeof e.termination_reason !== "string") return refuse("invalid_request");
+      if (p.aud !== clientId) return refuse("invalid_audience");
+      const c = connectionOf(p.iss, p.sub); if (!c) return refuse("access_denied");
+      let keys; try { keys = signingKeys(await keysOf(p.iss, h.kid)); } catch { return { status: 503, type: "application/json", body: "{}", headers: { "retry-after": "60" } }; }
+      if (!keys.some(k => k.kid === h.kid && verifyEs256(token, k))) return refuse("authentication_failed");
+      if (typeof p.jti !== "string" || !p.jti || jtis.has(`${p.iss} ${p.jti}`)) return refuse("invalid_request");
+      // ATOMIC: the jti is used and the end is stored. An end is final, and an unknown reason ends it all the same.
+      jtis.add(`${p.iss} ${p.jti}`); if (!ends.has(at(c, e.s256))) ends.set(at(c, e.s256), e.termination_reason);
+      return { status: 202, body: "" };
+    },
+  };
+}
+
+// --- proposal 0010, section 5.3: a site without the button that stops new connections of a provider -----------------
+
+/**
+ * Only for a site that does NOT show the Connect Agent button: with it, this throws. rules: the text of the rules file in
+ * force. mayConnect(issuer) is asked before a NEW connection and nowhere else, so those that exist go on.
+ */
+export function createProviderHolds({ clientId, key, rules, showsButton, now = Date.now }) {
+  need(showsButton === false, "a site with the Connect Agent button takes every provider that follows the specification");
+  const doc = parseStrict(rules), holds = new Map(), DAY = 86_400;
+  return {
+    /** facts: those of section 5.1, about that provider. decidedBy: "rule" or "person". Answers the notice for its agent_contact. */
+    hold(issuer, { rule: id, facts, evidence = [], decidedBy, hours }) {
+      const rule = doc.rules.find(r => r.id === id), t = Math.floor(now() / 1000); need(rule?.per === "provider" && rule.then === "hold", "no rule of the file holds a provider");
+      need(rule.kind !== "conduct" || decidedBy === "person", "a person decides this"); need(hours > 0 && hours <= Math.min(rule.max_hold_hours, 14 * 24), "it lasts at most 14 days, and no longer than its rule");
+      const until = t + Math.floor(hours * 3600), jws = signJwt({ typ: "agent-hold+jwt", alg: "ES256", kid: key.kid }, { iss: clientId, aud: issuer, iat: t, jti: randomUUID(), case_id: `case-${randomUUID()}`, rule: { id, rules_version: doc.rules_version, s256: sha256(rules) }, scope: "new_connections",
+        facts: { kind: rule.kind, ...facts }, evidence, decided_by: decidedBy, confirmed: false, until, appeal_url: doc.appeal_url, exit_url: doc.exit_url }, key);
+      holds.set(issuer, { until, jws }); return jws;
+    },
+    lift: issuer => holds.delete(issuer),
+    /** What the person who is turned away is told: until when, and where to object. Another provider works. */
+    mayConnect(issuer) { const h = holds.get(issuer); return !h || h.until * 1000 <= now() ? { allowed: true } : { allowed: false, provider: issuer, until: h.until, appealUrl: doc.appeal_url, notice: h.jws }; },
+  };
 }

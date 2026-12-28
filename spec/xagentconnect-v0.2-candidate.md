@@ -2389,7 +2389,7 @@ A ring tells the site sooner, by up to the interval between two polls, what it w
 | 13 | A good ring for a Task without anything new | `202`, and nobody at the site is told |
 | 14 | `503` with `Retry-After: 600` | no ring to that address for that Artifact for 10 minutes |
 
-These cases run in `npm test`, between the two starter kits, both by the same author. Of case 2, only declining is tried. The website kit takes the ring only. The provider kit sends the ring and the notice of 0003, and does not push the event of 0002, which that proposal leaves optional.
+These cases run in `npm test`, between the two starter kits, both by the same author. The website kit takes the ring only. The provider kit sends the ring and the notice of 0003, and does not push the event of 0002, which that proposal leaves optional.
 
 <a id="module-0010"></a>
 
@@ -2849,7 +2849,7 @@ And for a piece that both sides give, again the first that fits:
 
 ### 0010.11 Conformance cases
 
-Both kits are run against each other in `site-kit/test/field.test.mjs`, and from a browser's side in `examples/fair-field`. Sections 7.1 to 8.2 are in `site-kit/test/case.test.mjs`, and with an arbiter for tests in `examples/fair-field/case.mjs`. Not implemented yet: the site's side of a hold of new connections (5.3, case 18), rules with `per` `provider`, and a case against a site (section 8). What two reviews found in the case and its file is in `site-kit/test/case-review.test.mjs` and `case-second.test.mjs`, and what a third one found in the arbiter, in `case-third.test.mjs`. The tests against a site that lies are in `site-kit/test/holds-review.test.mjs`. The provider kit reads the list every hour during a hold, and stops nothing by itself under a published rule.
+Both kits are run against each other in `site-kit/test/field.test.mjs`, and from a browser's side in `examples/fair-field`. Sections 7.1 to 8.2 are in `site-kit/test/case.test.mjs`, and with an arbiter for tests in `examples/fair-field/case.mjs`. Cases with more than one person or more than one site are in `site-kit/test/module-cases.test.mjs`. Not in the kits yet: the site's side of a hold of new connections (5.3, case 18) and rules with `per` `provider`, which only the site reference `drafts/v0.2/site.mjs` has, and a case against a site (section 8). What two reviews found in the case and its file is in `site-kit/test/case-review.test.mjs` and `case-second.test.mjs`, and what a third one found in the arbiter, in `case-third.test.mjs`. The tests against a site that lies are in `site-kit/test/holds-review.test.mjs`. The provider kit reads the list every hour during a hold, and stops nothing by itself under a published rule.
 
 The schemas of the [rules file](../drafts/v0.2/schemas/field-rules.schema.json), the [notice](../drafts/v0.2/schemas/hold-notice.schema.json), the [decision](../drafts/v0.2/schemas/hold-decision.schema.json) and the [file for the arbiter](../drafts/v0.2/schemas/case-file.schema.json), and [vectors](../drafts/v0.2/vectors/README.md) of good and bad ones, are checked in `npm test`.
 
@@ -3150,7 +3150,7 @@ Nothing new. The person asks their agent, the provider reads the actions of the 
 | 15 | No door at `shop.example` nor at `www.shop.example`, and one at `book.shop.example` | no door: no other host is tried |
 | 16 | The site's own page for the address of section 4 is that address | the site refuses to start: it would go round for ever |
 
-Cases 2, 3 and 16 run in `npm test` for the website starter kit, and so does the content of the file. The [schema](../drafts/v0.2/schemas/door.schema.json) and the [cases of a file](../drafts/v0.2/vectors/README.md) are there for others to use. The rest are for whoever builds the side that looks. The provider starter kit does not look for doors.
+Cases 2, 3 and 16 run in `npm test` for the website starter kit, and so does the content of the file. The [schema](../drafts/v0.2/schemas/door.schema.json) and the [cases of a file](../drafts/v0.2/vectors/README.md) are there for others to use. The side that looks is `conformance/find-door.mjs`, which runs the others in `npm test`. The provider starter kit does not look for doors.
 
 ### 0012.8 Limits
 

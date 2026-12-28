@@ -26,8 +26,11 @@ export async function runConnection({ c, found, checkMessaging, site, browser, b
   const { handle, issuer, meta, inbox, rpc, once } = found, REDIRECT = `${site}/agent/callback`, MCP_URL = `${site}/mcp`;
   const CLIENT = `${site}/.well-known/agent-client/client.json`, PUBLIC = `${site}/.well-known/agent-client/public.json`;
   const actions = meta.scopes_supported?.includes?.("agent:act") === true;
+  // Addresses of the drafts, only for a provider that says that it uses them: another one never sees them.
+  const bell = meta.agent_bell_supported === true, notices = meta.agent_revocation_notices_supported === true, EVENTS = `${site}/agent/events`, RING = "urn:agent-handle:event:task-updated";
+  const extra = { ...(bell ? { agent_events_url: EVENTS, agent_events_accepted: [RING] } : {}), ...(notices ? { agent_revocation_url: `${site}/agent/ended` } : {}) };
   const documentOf = id => ({ client_id: id, client_name: "xAgentConnect conformance check", redirect_uris: [REDIRECT], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], id_token_signed_response_alg: "ES256",
-    ...(id === CLIENT ? { token_endpoint_auth_methods_supported: ["private_key_jwt"], jwks_uri: `${site}/agent/jwks.json`, agent_actions_mcp_url: MCP_URL } : { token_endpoint_auth_methods_supported: ["none"] }) });
+    ...(id === CLIENT ? { token_endpoint_auth_methods_supported: ["private_key_jwt"], jwks_uri: `${site}/agent/jwks.json`, agent_actions_mcp_url: MCP_URL, ...extra } : { token_endpoint_auth_methods_supported: ["none"] }) });
 
   // --- the page: one thing to do at a time -----------------------------------------------------------
   const key = rand(18); let view = { title: "One moment", text: "The check is starting." }, pressed, skipped, arrived, turn = 1;
@@ -79,6 +82,25 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     onCall(call);
   }
 
+  /** An event: a ring (0009, section 4), or that the provider ended a connection (0003, section 5). One that the provider did not sign says nothing about it, and is not counted. */
+  const rings = [], ended = [], grants = new Set();
+  async function event(kind, req, res, raw) {
+    const refuse = () => res.writeHead(400, { "content-type": "application/json" }).end('{"err":"invalid_request"}'), token = raw.toString("utf8"); let t;
+    try { t = decodeJwt(token); } catch { return refuse(); }
+    if (!await signerOf(token, t.header.kid)) return refuse();
+    const { header: h, claims: x } = t, now = Date.now() / 1000, bad = [], need = (ok, why) => { if (!ok) bad.push(why); }, kinds = Object.keys(x.events ?? {}), e = x.events?.[kind];
+    need(h.typ === "secevent+jwt" && h.alg === "ES256" && h.crit === undefined, "typ, alg or crit"); need(/^application\/secevent\+jwt\b/i.test(req.headers["content-type"] ?? ""), "Content-Type");
+    need(x.iss === issuer && x.aud === CLIENT && x.sub === sub, "iss, aud or sub"); need(Number.isInteger(x.iat) && x.iat <= now + 30 && x.iat >= now - 90, "iat");
+    need(typeof x.jti === "string" && x.jti && !jtis.has(x.jti), "jti"); jtis.add(x.jti); need(kinds.length === 1 && kinds[0] === kind && e !== null && typeof e === "object", "not one event of the kind that this address takes");
+    if (kind === RING) { need(typeof e?.task === "string" && e.task, "task"); rings.push({ bad, task: e?.task }); if (bad.length) return refuse(); return res.writeHead(202).end(); }
+    const list = Array.isArray(e?.approvals) ? e.approvals : undefined, ran = new Set(calls.filter(y => y.method === "tools/call" && !y.bad.length).map(y => y.claims.approval_id));
+    need(grants.has(e?.connection), "connection is of no grant of this site"); need(typeof e?.revocation_id === "string" && e.revocation_id, "revocation_id"); need(Number.isInteger(e?.revoked_at) && e.revoked_at <= now + 30, "revoked_at");
+    need(list && list.length <= 50 && new Set(list).size === list.length && list.every(y => typeof y === "string" && y), "approvals is not a list of at most 50 different texts"); need(e?.reason === undefined, "it says why");
+    ended.push({ bad }); if (bad.length) return refuse();
+    // The action of this check, which only sends a text back, ended as soon as it was called.
+    res.writeHead(200, { "content-type": "application/agent-revocation-ack+jwt" }).end(signJwt({ typ: "agent-revocation-ack+jwt", alg: "ES256", kid }, { iss: CLIENT, aud: issuer, sub, iat: Math.floor(now), jti: randomUUID(), connection: e.connection, revocation_id: e.revocation_id, notice: x.jti, status: list.some(y => ran.has(y)) ? "already_executed" : "stopped", actions: list.map(approval_id => ({ approval_id, status: ran.has(approval_id) ? "already_executed" : "stopped" })) }, privateJwk));
+  }
+
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, site), p = url.pathname, chunks = []; let size = 0;
@@ -88,6 +110,8 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       if (p === new URL(PUBLIC).pathname) return json(documentOf(PUBLIC));
       if (p === "/agent/jwks.json") return json({ keys: [publicJwk] });
       if (p === "/mcp" && req.method === "POST") return await mcp(req, res, raw);
+      if (p === "/agent/events" && bell && req.method === "POST") return await event(RING, req, res, raw);
+      if (p === "/agent/ended" && notices && req.method === "POST") return await event("urn:agent-handle:event:connection-revoked", req, res, raw);
       // The rest is for the person who holds the link from the terminal.
       const go = to => res.writeHead(303, { location: to, "cache-control": "no-store", "referrer-policy": "no-referrer" }).end();
       if (p === "/start" && url.searchParams.get("k") === key) { res.setHeader("set-cookie", `xac-check=${key}; HttpOnly; SameSite=Lax; Path=/${browser.startsWith("https:") ? "; Secure" : ""}`); return go("/"); }
@@ -183,6 +207,9 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     c.ok("6.4", "agent_handle is the normalized handle", x.agent_handle === handle, `got ${x.agent_handle}`);
     if (profileVersion !== "0.1") c.ok("0013", "the ID token names the version of the connection", x.agent_profile_version === profileVersion, `got ${x.agent_profile_version}`);
     else if (x.agent_profile_version !== undefined) c.ok("0013", "the ID token of a connection of 0.1 names no other version", x.agent_profile_version === "0.1", `got ${x.agent_profile_version}`);
+    if (notices && id === CLIENT) {
+      const ref = x.agent_connection; c.ok("0003", "the ID token of each code exchange has an agent_connection of its own", typeof ref === "string" && ref !== "" && ref !== x.sub && !grants.has(ref), ref === undefined ? "it is missing" : "it is not a text, or it was there before"); grants.add(ref);
+    }
     if (first) sub = x.sub; else c.ok("6.4", "sub is the same for the same site and owner", x.sub === sub, "it changed");
     return { access: r.json.access_token, refresh: r.json.refresh_token, scope: String(r.json.scope ?? "").split(" ") };
   }
@@ -378,6 +405,15 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       c.ok("8.5", "a final answer is not followed by another call", calls.filter(x => x.method === "tools/call").length <= 3, "the call was sent again");
     } catch (e) { if (e instanceof Skipped && strangers) e.message += `. ${strangers} requests without a valid signature of the provider reached the action address, and were not counted`; throw e; } });
 
+    if (bell) await part("bell", "rings", async () => {
+      if (rings.length === 0 && profileVersion !== "0.1") await sleep(Math.min(3000, pollEvery)); // it may come after the reply was read
+      if (profileVersion === "0.1") return void c.ok("0009", "a connection of 0.1 gets no ring", rings.length === 0, `${rings.length} came`);
+      if (!c.ok("0009", "the reply rings at agent_events_url", rings.length > 0, "none came. A ring may be lost, and a site polls all the same", "WARN")) return;
+      c.ok("0009", "every ring is one signed event for this site, new and in form", rings.every(x => !x.bad.length), [...new Set(rings.flatMap(x => x.bad))].join("; "));
+      const silent = []; for (const id of new Set(rings.filter(x => !x.bad.length).map(x => x.task))) { const t = await rpc("GetTask", { id }, live.access); if (!t.json?.result?.task?.artifacts?.length && !t.json?.result?.artifacts?.length) silent.push(id); }
+      c.ok("0009", "a ring is about a Task with something new to read", !silent.length, `${silent.length} Tasks have no Artifact`);
+    });
+
     await part("connection.reconnect", "reconnecting", async () => {
       const old = live.access, tx = await connect(actions ? 5 : 4, "Connect a third time", "Allow the connection again, as when somebody comes back. It should replace the one you have.", CLIENT);
       live = await accept(await exchange(tx, CLIENT), tx, CLIENT);
@@ -415,6 +451,8 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       const after = await refresh(token, PUBLIC); c.ok("6.5", "a revoked refresh token is refused with invalid_grant", refusedWith(after, "invalid_grant"), told(after));
     });
     await leave();
+    // The reuse of a refresh token ends a connection, and the owner may end one: only then there is a notice.
+    if (ended.length) c.ok("0003", "every notice that a connection ended is one signed event, new and in form", ended.every(x => !x.bad.length), [...new Set(ended.flatMap(x => x.bad))].join("; "));
   } finally {
     show({ title: "The check is finished", text: "The result is in the terminal. You can close this page." }); say("Finished.");
     await sleep(300); server.closeAllConnections(); await new Promise(done => server.close(done));

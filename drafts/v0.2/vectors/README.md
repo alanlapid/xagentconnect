@@ -16,7 +16,7 @@ Cases as plain inputs and expected results, so that another implementation can r
 | `bell-cases.json` | [0009](../../../proposals/0009-doorbell.md) | a site that is rung, and a provider that reads where a site takes events |
 | `version-cases.json` | [0013](../../../proposals/0013-version-0.2.md) | both sides |
 
-Small readers written from the text run all of them but the receipts: the first six files in `conformance/test/draft-vectors.test.mjs`, the last five in `conformance/test/module-vectors.test.mjs`. The code of the provider kit runs the receipts (`provider-kit/test/drafts.test.mjs`). The code of the starter kits also runs those of 0010 and 0011, and those of 0002, 0003, 0007, 0009 and 0013 that it can answer without a store or a classifier. No starter kit looks for a door. [COVERAGE.md](../COVERAGE.md) has the table: each case of each module, its vectors and its tests.
+Small readers written from the text run all of them but the receipts: the first six files in `conformance/test/draft-vectors.test.mjs`, the last five in `conformance/test/module-vectors.test.mjs`. The code of the provider kit runs the receipts (`provider-kit/test/drafts.test.mjs`). The code of the starter kits also runs those of 0010 and 0011, and those of 0002, 0003, 0007, 0009 and 0013 that it can answer without a store or a classifier. `conformance/find-door.mjs` looks for a door; no starter kit does. [COVERAGE.md](../COVERAGE.md) has the table: each case of each module, its vectors and its tests.
 
 ## Modules, one question each (0002, 0003, 0007, 0009 and 0013)
 

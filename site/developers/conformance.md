@@ -94,6 +94,14 @@ node conformance/case-vectors.mjs -- python3 my-reader.py
 
 Your program starts once for each case, reads it as JSON from standard input and writes its answer as JSON. The members are in the [README of the vectors](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/vectors/README.md). It is not told what is expected.
 
+## Look for a door
+
+```
+node conformance/find-door.mjs shop.example
+```
+
+It says whether a site takes connections of agents and which address a person opens for that, as the draft [0012](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0012-door-without-button.md) says. It reads at most two public files at the host, and two at the same host with or without `www.`, sends nothing about anybody and connects nothing. `--json` answers for a program. The exit code is 0 for a door, 1 for none, 3 if the file is wrong or could not be read, and 2 for bad usage. A door says nothing about whether the site is safe.
+
 ## The modules of 0.2
 
 The cases of five modules of the draft of version 0.2 are vectors that your code can run, in any language: standing permissions ([0002](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0002-standing-permissions.md)), revocation with acknowledgement ([0003](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revocation-acknowledgement.md)), the playbook ([0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md)), the doorbell ([0009](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md)) and the version itself ([0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md)).
@@ -130,7 +138,7 @@ node conformance/xac-check.mjs --provider your-provider.example \
 {
   "report": "xagentconnect-conformance",
   "reportVersion": 1,
-  "tool": { "name": "xac-check", "version": "0.10.0" },
+  "tool": { "name": "xac-check", "version": "0.11.0" },
   "specification": "0.1",
   "kind": "provider",
   "target": "you@your-provider.example",
@@ -150,10 +158,13 @@ node conformance/xac-check.mjs --provider your-provider.example \
 ```
 
 - **Decide by `verdict`, `environment` and `missing`.** `environment` is `local` as soon as one `--map` was used: such a report says nothing about the public service.
-- `missing` holds `published`, `handle`, `connection`, one of its steps (`connection.codes`, `connection.tokens`, `connection.reply`, `connection.notice`, `connection.reconnect`, `connection.public`), `actions`, `actions.repeat` (the stored result of a repeated call was not seen) or `rate-limited` (the site, or the inbox of the provider, kept answering `429`).
+- `missing` holds `published`, `handle`, `connection`, one of its steps (`connection.codes`, `connection.tokens`, `connection.reply`, `connection.notice`, `connection.reconnect`, `connection.public`), `actions`, `bell`, `actions.repeat` (the stored result of a repeated call was not seen) or `rate-limited` (the site, or the inbox of the provider, kept answering `429`).
 - Checks `0007/…` run only for a site that names a playbook (a draft for v0.2). They look at the shape of the document, not at every rule of the proposal. The two `0007/…` checks of a provider run only with `--profile-version 0.2`.
-- Checks `0010/…` run only for a site that names a rules file (a draft for v0.2). They read the file, its earlier versions and whether the page of appeals answers without a connection. No hold is provoked and no appeal is sent. A decision about a case that does not exist, signed by nobody known, must get `400` with `invalid_request` at the `appeal_url` of a site and at the `agent_decisions_url` of a provider; the list of retired keys, if there is one, is read; and the arbiter of the rules may not have a key of the site. `0010/…` and `0011/…` of a provider look at `agent_contact` and `agent_message_proofs_supported` if it names them; with `--profile-version 0.2`, four wrong message proofs must each get `-32602`.
-- Checks `0009/…`, `0003/…` and `0002/…` of a site read `agent_events_url`, `agent_events_accepted` and `agent_revocation_url`, if it names them. One event goes to each address: in good form, about nobody, of a provider that does not exist, signed with a key that nobody knows. It must get `400`, and for a ring always `invalid_request` (0009, section 4). `503` and `429` are a warning: the site did not say. No event that a site should accept is sent.
+- Checks `0010/…` run only for a site that names a rules file (a draft for v0.2). They read the file, its earlier versions and whether the page of appeals answers without a connection. No hold is provoked and no appeal is sent. If the list of tools or the answer to `--call` carries a hold of the test connection, its form, its signature and its dates are checked, and it may not be about an action for leaving. A decision about a case that does not exist, signed by nobody known, must get `400` with `invalid_request` at the `appeal_url` of a site and at the `agent_decisions_url` of a provider; the list of retired keys, if there is one, is read; and the arbiter of the rules may not have a key of the site. `0010/…` and `0011/…` of a provider look at `agent_contact` and `agent_message_proofs_supported` if it names them; with `--profile-version 0.2`, four wrong message proofs must each get `-32602`.
+- Checks `0009/…`, `0003/…` and `0002/…` of a site read `agent_events_url`, `agent_events_accepted` and `agent_revocation_url`, if it names them. One event goes to each address, and four more to one that takes rings: another content type, no token, no event and two events, which must all get the same answer. The first is in good form, about nobody, of a provider that does not exist, signed with a key that nobody knows. It must get `400`, and for a ring always `invalid_request` (0009, section 4). `503` and `429` are a warning: the site did not say. With `--connection`, the key of the test connection signs a few events with one fault each (`typ`, `aud`, `sub`, `iat`), and each must be refused. No event that a site should accept is sent.
+- The check `0001/…` runs with `--call` at a site whose `agent_approval_proof` is `required`: a call without the owner's proof, and one with a false proof, must be refused. This tool has no passkey of an owner, so the action does not run and `missing` holds `actions`.
+- Checks `0012/…` run only for a site that has `/.well-known/agent-client/door.json`. They look at the file, at the same file with a cookie, and at where the address of the door leads. The page itself is not opened.
+- With `--connect`, a provider that names `agent_bell_supported` or `agent_revocation_notices_supported` finds an address for them at the test site. What it sends there must be in form, no ring may come on a connection of 0.1, and each code exchange has an `agent_connection` of its own. A ring that never comes is a warning.
 - The check `0013/…members…` looks at the form of the other members that the drafts for 0.2 add to the metadata of either side, if there are any. A provider that names a module that needs 0.2 and does not list `0.2` gets a warning. On a connection of 0.1, an ID token that names another version is a `FAIL`.
 - `profileVersion`, only with `--connect`, is the version of the connection that was made. `specification` stays `0.1`: a run with 0.2 also checks what v0.1 asks, plus what is named above, and says nothing else about the drafts.
 - `id` is the stable name of a check. `checks.json` lists those of a complete provider run; `name` and `detail` are for people. `"error": "unreachable"` marks a check that the network stopped.

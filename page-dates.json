@@ -56,12 +56,12 @@
     "updated": "2026-12-24"
   },
   "developers/provider-kit.html": {
-    "text": "bb3b497ed6aa81eb",
+    "text": "e2dabc47f5698ad7",
     "updated": "2026-12-28"
   },
   "developers/self-hosted.html": {
-    "text": "062fd471add0058d",
-    "updated": "2026-12-28"
+    "text": "57c2cd294d397d1a",
+    "updated": "2026-12-26"
   },
   "developers/multi-agent.html": {
     "text": "894a4fbcbbed6aff",
@@ -96,12 +96,12 @@
     "updated": "2026-12-24"
   },
   "developers/conformance.html": {
-    "text": "64a9d201c3a7f361",
+    "text": "a0f63988571c4d22",
     "updated": "2026-12-28"
   },
   "developers/kit.html": {
-    "text": "a8dcf6894af98670",
-    "updated": "2026-12-28"
+    "text": "1d6049cc088f1e50",
+    "updated": "2026-12-25"
   },
   "developers/downloads.html": {
     "text": "9960f66195a59a4b",
@@ -112,7 +112,7 @@
     "updated": "2026-12-24"
   },
   "developers/changelog.html": {
-    "text": "2b7275ae0f8fe21d",
+    "text": "8874045f7d9a6427",
     "updated": "2026-12-28"
   }
 }

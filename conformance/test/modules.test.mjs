@@ -22,7 +22,7 @@ async function site({ members = {}, answer, seen = [] } = {}) {
 }
 
 test("the website kit with the bell on refuses an event that nobody known signed", async () => {
-  const seen = [], r = await site({ seen }); assert.deepEqual(bad(r), []); assert.deepEqual(seen, ["/agent/events"]); assert.ok(r.includes("PASS 0009 agent_events_url answers an event that nobody known signed with 400 and invalid_request"), r.join("\n"));
+  const seen = [], r = await site({ seen }); assert.deepEqual(bad(r), []); assert.deepEqual(seen, Array(5).fill("/agent/events"), "the event, and four things that are no event for it"); assert.ok(r.includes("PASS 0009 agent_events_url answers an event that nobody known signed with 400 and invalid_request"), r.join("\n"));
 });
 
 test("a site that takes it, or that says why it does not, fails; one that cannot tell now is a warning", async () => {
