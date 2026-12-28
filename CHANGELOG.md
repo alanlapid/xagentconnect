@@ -19,6 +19,12 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 - After the owner ends the connection at their provider, the restaurant no longer says “Connected”: it says that the connection ended and shows Connect Agent again.
 
+### The website guide runs as it is written
+
+- Step 2 of the [website kit's guide](https://github.com/alanlapid/xagentconnect/blob/main/site-kit/README.md) is now two whole files with a session, a page, orders and a provider on your machine. A test takes them out of the packed npm package, installs it in an empty folder and connects, approves and runs an action with them.
+- It says what a store that lasts has to do, with the one for Postgres; the playbook example has its `move_booking` action; and the parts that need the whole repository say so.
+- The page [Website side](https://xagentconnect.com/developers/website) says how to install the kit in your site, and that you can offer providers to visitors without an agent.
+
 ### Names that stay as they are in a translated page
 
 - A browser's translation can turn “handle” into a tool part and a brand into other words. These pages now mark names, terms, @addresses and code `translate="no"`. The screens of both starter kits do the same for names, handles, action names and the exact values being approved: in the repository now, and in the npm packages from their next release.

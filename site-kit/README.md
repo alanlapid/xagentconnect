@@ -10,7 +10,13 @@ Node 20 or later. No dependencies. Licence: Apache-2.0.
 
 ## From zero to 0 failed
 
-From the root of the repository, in three terminals:
+This part uses the example shop, and needs **the whole repository**, not only this folder: the demo provider and the checker are in other folders of it. To start from the npm package in a project of your own, go to [Put it in your site](#put-it-in-your-site).
+
+```sh
+git clone https://github.com/alanlapid/xagentconnect && cd xagentconnect
+```
+
+From there, in three terminals:
 
 ```sh
 # 1. A provider on this machine. It prints a setup link
@@ -39,7 +45,13 @@ The last lines say `0 failed` and `Result: PASS (local)`, and list what was not 
 
 ## Put it in your site
 
-`npm install xagentconnect-site-kit@preview`. The code is yours to read and change.
+You need Node 20 or later and nothing else of this project. In your project, or in an empty folder to try it first:
+
+```sh
+npm install xagentconnect-site-kit@preview
+```
+
+The code is yours to read and change.
 
 ### 1. Make your site's key
 
@@ -50,6 +62,8 @@ npx xac-site-keys create site-keys.json
 It is a private key. Keep it in your secret manager, never in the repository.
 
 ### 2. Add the kit to your server
+
+Two files. `server.mjs` is the part that you keep:
 
 ```js
 import http from "node:http";
@@ -72,18 +86,87 @@ const agents = createSiteKit({
       return `Order ${order_id} is now on hold.`;
     },
   }],
+  // Only while you try it on this machine. Take both out when you have a store that lasts (step 5)
+  development: true,
+  local: { browserOrigin: "http://localhost:3000", origins: { "https://provider.test": "http://localhost:4000" } },
 });
 agents.start();                            // keeps idle connections alive, repeats an unconfirmed end, and looks at your `providers`
 
 http.createServer(async (req, res) => {
   if (await agents.node(req, res)) return; // before anything that reads the body
-  pages(req, res);
+  await pages(req, res, agents);
 }).listen(process.env.PORT);
 ```
+
+`my-site.mjs` stands in for what your site has already: accounts, orders and pages. Write your own in its place:
+
+```js
+// my-site.mjs: a stand-in, to try the kit. Everything is lost when it stops
+import { randomBytes } from "node:crypto";
+import { createMemoryStore, inert } from "xagentconnect-site-kit";
+
+export const store = createMemoryStore();  // for development only: see step 5
+
+// A session: a random value in a cookie, which this server knows the account of
+const sessions = new Map();
+const sessionOf = req => /(?:^|; )session=([\w-]+)/.exec(req.headers.cookie ?? "")?.[1];
+export const accountOf = req => sessions.get(sessionOf(req)) ?? null;
+
+const list = [{ id: "A-101", account: "ann", state: "not shipped" }, { id: "A-102", account: "bob", state: "not shipped" }];
+export const orders = {
+  async hold(account, id) {                // only an order of this account
+    const order = list.find(o => o.id === id && o.account === account);
+    if (order) order.state = "on hold";
+    return !!order;
+  },
+};
+
+export async function pages(req, res, agents) {
+  const send = (status, body, headers) => res.writeHead(status, { "content-type": "text/html; charset=utf-8", ...headers }).end(body);
+  if (req.method === "POST" && req.url === "/sign-in") { // your site checks a password or a passkey here
+    const id = randomBytes(32).toString("base64url"); sessions.set(id, "ann");
+    return send(303, "", { location: "/", "set-cookie": `session=${id}; HttpOnly; SameSite=Lax; Path=/` }); // and Secure, on https
+  }
+  if (req.method !== "GET" || req.url !== "/") return send(404, "Not found");
+  const account = accountOf(req);
+  if (!account) return send(200, '<form method="post" action="/sign-in"><button>Sign in as Ann</button></form>');
+  const agent = await agents.connection(account), live = agent && !agent.suspended;
+  send(200, `<h1>Example Shop</h1>
+${list.filter(o => o.account === account).map(o => `<p>Order ${o.id}: ${o.state}</p>`).join("")}
+${agent ? `<p>Your agent: ${inert(agent.handle)}${live ? "" : " (the connection ended)"}</p>
+<form method="post" action="/agent/disconnect"><button>Disconnect</button></form>` : ""}
+${live ? "" : `<script src="/agent/connect-agent.js" defer></script>
+<connect-agent action="/agent/connect"></connect-agent>
+<noscript><a href="/agent/connect">Connect Agent</a></noscript>`}`);
+}
+```
+
+Start it, and open `http://localhost:3000`:
+
+```sh
+PORT=3000 XAC_SITE_KEYS="$(cat site-keys.json)" node server.mjs
+```
+
+To connect an agent to it, run a provider on this machine too. In a second terminal, in the same folder:
+
+```sh
+npm install xagentconnect-provider-kit@preview
+SITE=https://shop.example=http://localhost:3000 npm run dev --prefix node_modules/xagentconnect-provider-kit
+```
+
+It prints a link and a code: make the account of the agent's owner there. Then sign in at your site, press **Connect Agent** and type `you@provider.test`. At `http://localhost:4000/ask`, choose `hold_order` with `{"order_id":"A-101"}` and approve it.
+
+What the kit needs from your own code:
+
+- **`account(req)`** answers an id of the account as text that never changes and never passes to somebody else: not an email address, and not the id of the session. `null` for whoever is not signed in. It can be `async`.
+- **`run`** looks for the order among those of `account`, as `orders.hold` does. The id of an order comes from outside.
+- **`pages`** comes after the kit, for every address that is not the kit's.
 
 In Express: `app.use(agents.node)`, before any body parser.
 
 ### 3. Show the button
+
+The page of step 2 has it already:
 
 ```html
 <script src="/agent/connect-agent.js" defer></script>
@@ -146,10 +229,22 @@ When the person disconnects, blocks your site or deletes their account, the prov
 
 Off unless you pass `experimental: { playbook: true }` and a `playbook`. It is a [proposal for v0.2](../proposals/0007-site-playbook.md), not part of v0.1, and can still change.
 
-A playbook says in public what your site may start with a connected agent. The person turns on each part of it at their provider, or none. Start from the template for reservations, [`playbooks/reservations.json`](playbooks/reservations.json), and change its words: they are what people read before they turn it on. It needs an action called `move_booking`. The kit adds your `client_id`, serves it at `/.well-known/agent-client/playbook.json`, and does not start if something in it is wrong.
+A playbook says in public what your site may start with a connected agent. The person turns on each part of it at their provider, or none. Start from the template for reservations, [`playbooks/reservations.json`](playbooks/reservations.json), and change its words: they are what people read before they turn it on. It needs an action called `move_booking`, which you write: the example has one. The kit adds your `client_id`, serves it at `/.well-known/agent-client/playbook.json`, and does not start if something in it is wrong.
 
 ```js
 import playbook from "xagentconnect-site-kit/playbooks/reservations.json" with { type: "json" };
+
+const moveBooking = {                              // the names that the template uses
+  name: "move_booking",
+  description: "Moves a booking you have to another time that is free.",
+  inputSchema: { type: "object", properties: { booking_id: { type: "string", pattern: "^R-[0-9]{1,6}$" },
+    slot: { type: "string", pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$" } },
+    required: ["booking_id", "slot"], additionalProperties: false },
+  async run({ booking_id, slot }, { account }) {   // bookings.move is yours: only a booking of this account, only a free time
+    if (!await bookings.move(account, booking_id, slot)) throw new ActionRefused("That booking or that time is not there any more.");
+    return `Booking ${booking_id} is now at ${slot}.`;
+  },
+};
 const agents = createSiteKit({ ..., actions: [moveBooking], playbook, experimental: { playbook: true } });
 
 const at = slot => ({ action: "move_booking", args: { booking_id: "R-20", slot } });
@@ -241,31 +336,65 @@ Connections made before you turn on `"required"` have no key: their actions are 
 
 ### 5. Give it a store
 
-Five functions, described at the top of [`src/store.mjs`](src/store.mjs). `createMemoryStore()` is for development only. All the instances of your site must share one store, because that is what makes a call token and an approval work once. Let the kit test yours:
+`createMemoryStore()` is for development only: a restart loses every connection. A real site needs one that lasts. On Postgres, the [provider starter kit](../provider-kit/) has one that fits, with its two tables:
+
+```js
+// npm install pg xagentconnect-provider-kit@preview
+import pg from "pg";
+import { createPostgresStore, POSTGRES_SCHEMA } from "xagentconnect-provider-kit";
+
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+await pool.query(POSTGRES_SCHEMA);         // better with your migrations. It changes nothing that is there
+export const store = createPostgresStore((text, params) => pool.query(text, params));
+setInterval(() => store.prune().catch(console.error), 86400_000); // deletes what expired
+```
+
+On another database, write five functions. They are described at the top of [`src/store.mjs`](src/store.mjs), and the memory store in that file shows each in a line or two. Yours must also:
+
+- **Last.** What `create` or `replace` said it wrote is there after a restart. Never use a cache that may drop records before `expiresAt`: a call token could then work twice.
+- **Be one for all.** Every instance of your site uses the same store, and reads the current data, not a replica that lags. That is what makes a call token and an approval work once.
+- **Decide in the database.** `create`, `replace` and `take` are one atomic statement each, such as `insert ... on conflict do nothing`, `update ... where version = $1` and `delete ... returning`. Never read first and write after.
+- **Forget on time.** A record past its `expiresAt` is never answered, and its id can be created again. One without `expiresAt` stays until it is taken or replaced.
+- **Find by date.** `due` needs an index on `kind` and `at`.
+
+A version is opaque: a number, an ETag or a random text all do, as long as it is another one after every write. Let the kit test yours:
 
 ```js
 import { checkStore } from "xagentconnect-site-kit/store";
 console.log(await checkStore(yourStore)); // [] means that nothing wrong was found
 ```
 
-A version is opaque: a number, an ETag or a random text all do, as long as it is another one after every write.
-
-The functions mean the same as in the [provider starter kit](../provider-kit/), so its `createPostgresStore` and its two tables fit. Some of this kit's tests also run with them on a Postgres database.
-
 **The store holds access and refresh tokens.** Protect it like your sessions. To encrypt them, wrap the five functions.
 
 ### 6. Check your own site
 
-Give your test configuration what the example shop has in [`dev/server.mjs`](dev/server.mjs):
+What your site publishes, with the site of step 2 running and the provider kit installed:
+
+```sh
+npx xac-check site https://shop.example/.well-known/agent-client/client.json \
+  --map https://shop.example=http://localhost:3000
+```
+
+It says `0 failed`, and lists what was not checked. **The checks of messages and calls need a connection that the checker can use**, and only the demo provider saves one. It comes with [the whole repository](https://github.com/alanlapid/xagentconnect) and with [the download](https://xagentconnect.com/xagentconnect-kit.tar.gz), not with the npm packages. Point your test configuration at it:
 
 ```js
 development: true,
 local: { browserOrigin: "http://localhost:3000", origins: { "https://provider.test": "http://provider.localhost:4101" } },
 ```
 
-That is the demo provider. The provider starter kit by itself (`npm run dev` there, with `SITE=https://shop.example=http://localhost:3000`) is at `http://localhost:4000`.
+```sh
+# In the folder of the repository or of the download
+npm run demo -- --site https://shop.example=http://localhost:3000 --save conn.json
 
-Then repeat "From zero to 0 failed" with your origin and one of your actions. `local` and the memory store are refused without `development: true`, and always when `NODE_ENV` is `production`.
+# In another terminal, there too, once alan@provider.test is connected to your site. It runs a real action
+node conformance/xac-check.mjs site https://shop.example/.well-known/agent-client/client.json \
+  --map https://shop.example=http://localhost:3000 \
+  --connection conn.json --call hold_order --args '{"order_id":"A-101"}'
+```
+
+Use your own origin and one of your actions. Delete `conn.json` afterwards: it holds the test keys.
+
+`local` and the memory store are refused without `development: true`, and always when `NODE_ENV` is `production`.
 
 ### A receipt for each action (proposal 0004, a draft)
 
@@ -278,8 +407,9 @@ createSiteKit({ ..., actions, experimental: { approvalProofs: "required", receip
 In `run`, after the effect, say what took effect. Take it from the component that did it, never from the arguments:
 
 ```js
-run: async (args, { ran, evidence }) => {
-  const booking = await moveBooking(args);
+run: async ({ booking_id, slot }, { account, ran, evidence }) => {
+  const booking = await bookings.move(account, booking_id, slot);  // yours, as is keep
+  if (!booking) throw new ActionRefused("That booking or that time is not there any more.");
   ran({ arguments: { id: booking.id, date: booking.date }, recipients: [{ kind: "email", value: booking.sentTo }], reference: booking.ref });
   await keep(booking.id, evidence); // the owner's signature and key: your half of the evidence
   return "Moved.";

@@ -8,7 +8,7 @@ import http from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkStore, createMemoryStore, createSiteKit, inert, normalizeHandle, safeFetch } from "../src/index.mjs";
+import { ActionRefused, checkStore, createMemoryStore, createSiteKit, inert, normalizeHandle, safeFetch } from "../src/index.mjs";
 import { createDiscovery } from "../src/discovery.mjs";
 import { createConnections } from "../src/connections.mjs";
 import { createTrust } from "../src/trust.mjs";
@@ -179,13 +179,27 @@ test("bin/keys.mjs: create, add, use, remove", () => {
 });
 
 test("the code of the guide runs as it is written", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "xac-guide-")), src = new URL("../src/", import.meta.url), code = /```js\n(import http[\s\S]*?)```/.exec(read("../README.md"))[1];
-  writeFileSync(join(dir, "app.mjs"), code.replace('"xagentconnect-site-kit"', JSON.stringify(new URL("index.mjs", src).href)));
-  writeFileSync(join(dir, "my-site.mjs"), `import { createMemoryStore } from ${JSON.stringify(new URL("store.mjs", src).href)}; export const store = { ...createMemoryStore(), durable: true }, accountOf = () => null, orders = { hold: async () => true }, pages = (req, res) => res.end("my page");`);
+  const guide = read("../README.md"), dir = mkdtempSync(join(tmpdir(), "xac-guide-")), here = code => code.replace('"xagentconnect-site-kit"', JSON.stringify(new URL("../src/index.mjs", import.meta.url).href));
+  for (const [file, code] of [["server.mjs", /```js\n(import http[\s\S]*?)```/], ["my-site.mjs", /```js\n(\/\/ my-site\.mjs[\s\S]*?)```/]]) writeFileSync(join(dir, file), here(code.exec(guide)[1]));
   const port = await new Promise(done => { const s = http.createServer().listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => done(port)); }); }), at = `http://127.0.0.1:${port}`;
-  const p = spawn(process.execPath, [join(dir, "app.mjs")], { env: { ...process.env, PORT: String(port), XAC_SITE_KEYS: JSON.stringify({ keys: [newKey()] }) }, stdio: "inherit" });
+  const { NODE_ENV: _, ...env } = process.env, p = spawn(process.execPath, [join(dir, "server.mjs")], { env: { ...env, PORT: String(port), XAC_SITE_KEYS: JSON.stringify({ keys: [newKey()] }) }, stdio: "inherit" });
   try {
-    let page; for (let n = 0; n < 100 && !page; n++) { page = await fetch(at).then(r => r.text()).catch(() => new Promise(done => setTimeout(done, 50))); } assert.equal(page, "my page");
+    let page; for (let n = 0; n < 100 && !page; n++) { page = await fetch(at).then(r => r.text()).catch(() => new Promise(done => setTimeout(done, 50))); } assert.match(page, /Sign in as Ann/);
+    const signedIn = await fetch(`${at}/sign-in`, { method: "POST", redirect: "manual" }), cookie = signedIn.headers.get("set-cookie").split(";")[0]; page = await fetch(at, { headers: { cookie } }).then(r => r.text());
+    assert.ok(page.includes(/```html\n([\s\S]*?)```/.exec(guide)[1].trim()), "the page has the button as step 3 shows it"); assert.match(page, /A-101: not shipped/); assert.doesNotMatch(page, /A-102/);
     assert.deepEqual((await checkSite("https://shop.example/.well-known/agent-client/client.json", { map: { "https://shop.example": at } })).filter(x => ["FAIL", "WARN"].includes(x.status)), []);
   } finally { p.kill(); rmSync(dir, { recursive: true }); }
+});
+
+test("the lines of step 6 for the demo provider are a configuration that starts", () => {
+  const [, lines] = /```js\n(development: true,\nlocal: [\s\S]*?)```/.exec(read("../README.md")), { NODE_ENV } = process.env; delete process.env.NODE_ENV;
+  try { createSiteKit({ ...base(), store: createMemoryStore(), ...new Function(`return {${lines}};`)() }); } finally { if (NODE_ENV !== undefined) process.env.NODE_ENV = NODE_ENV; }
+});
+
+test("the playbook example of the guide starts with the template, and its action moves only what the account has", async () => {
+  const [, code] = /```js\n(import playbook[\s\S]*?)\nconst agents/.exec(read("../README.md")), playbook = JSON.parse(read("../playbooks/reservations.json"));
+  const moved = [], bookings = { move: async (...a) => a[0] === "ann" && moved.push(a) }, moveBooking = new Function("bookings", "ActionRefused", `${code.replace(/^import .*$/m, "")}\nreturn moveBooking;`)(bookings, ActionRefused);
+  createSiteKit({ ...base(), actions: [moveBooking], playbook, experimental: { playbook: true } });
+  const [, booking_id, slot] = /args: \{ booking_id: "([^"]*)", slot \}[\s\S]*?at\("([^"]*)"\)/.exec(read("../README.md")); assert.equal(argumentProblem(moveBooking.inputSchema, { booking_id, slot }), null);
+  assert.equal(await moveBooking.run({ booking_id, slot }, { account: "ann" }), `Booking ${booking_id} is now at ${slot}.`); assert.deepEqual(moved, [["ann", booking_id, slot]]); await assert.rejects(moveBooking.run({ booking_id, slot }, { account: "bob" }), ActionRefused);
 });

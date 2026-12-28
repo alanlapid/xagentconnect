@@ -520,10 +520,15 @@ TOOLS = (intro("Tools.", "A checker, a local provider and shop, and the wire for
         ("fetch failed", "The demo is not running, or <code>--map</code> points to another port. <code>PROVIDER_PORT</code> and <code>SITE_PORT</code> change them."),
         ("served as application/json", "Serve the client metadata with <code>Content-Type: application/json</code> and no redirect.")])))
 
-SITES_EXTRA = (done("your site holds a real connection to the local provider, the checker reports <code>0 failed</code> with <code>--connection</code>, and you have reviewed by hand what it lists as not checked.")
+SITES_KIT = "https://github.com/alanlapid/xagentconnect/tree/main/site-kit"
+SITES_EXTRA = ('<h2 id="install">Put it in your site</h2><p>The <a href="' + SITES_KIT + '">website starter kit</a> does the site side for a Node server that you already have (Node 20 or later, no dependencies). It is a preview, not yet for production use. In your project:</p>'
+  + sh("Terminal", "npm install xagentconnect-site-kit@preview\n\n# Your site's private key. Keep it in your secret manager, never in the repository\nnpx xac-site-keys create site-keys.json")
+  + '<p>Then add the kit to your server, put the button on a page and give it a store. <a href="' + SITES_KIT + '#put-it-in-your-site">The guide</a> has two files that run as they are, with a sign-in, a page and one action, and says what your own accounts and database have to do.</p>'
+  + '<p><b>For visitors without an agent</b>, you can offer the providers of your choice inside the same button, under “No agent yet?”. It is optional and off until you name them (<code>providers</code>), and the kit shows those that say they can create an agent. The address field comes first, and an agent at any other provider works all the same.</p>'
+  + '<h2 id="test">Test it on your machine</h2>' + done("your site holds a real connection to the local provider, the checker reports <code>0 failed</code> with <code>--connection</code>, and you have reviewed by hand what it lists as not checked.")
   + sh("Terminal", f"curl -fsSO {ORIGIN}/{agentkit.KIT}\ntar xzf {agentkit.KIT} && cd xagentconnect-kit\n\n# 1. A local provider that can reach your site on this machine\nnpm run demo -- --site https://your-site.example=http://localhost:3000 --save conn.json\n\n# 2. Connect your site to alan@provider.test, then, in a second terminal:\nnode conformance/xac-check.mjs site \\\n  https://your-site.example/.well-known/agent-client/client.json \\\n  --map https://your-site.example=http://localhost:3000 \\\n  --connection conn.json --call your_tool --args '{{}}'")
   + '<p>Open your site at <code>http://localhost:3000</code> while you test. In its test configuration your site sends requests for <code>https://provider.test</code> to <code>http://127.0.0.1:4101</code>, and the browser to <code>http://provider.localhost:4101</code>. <a href="/examples/demo/README.md">The steps in full</a>. <code>--call</code> runs a real action: use test data.</p>'
-  + '<p>You do not start from zero. The <a href="https://github.com/alanlapid/xagentconnect/tree/main/site-kit">website starter kit</a> (preview, not yet for production use) is on npm (<code>npm install xagentconnect-site-kit@preview</code>) and in this download, for a Node server. <code>npm run dev --prefix site-kit</code> starts an example shop built on it at that address, and <code>--call hold_order --args \'{"order_id":"A-101"}\'</code> tries one of its actions. <code>site-kit/README.md</code> puts it in your site.</p>'
+  + '<p>The same download has an example shop, built on the website starter kit. <code>npm run dev --prefix site-kit</code> starts it at that address, and <code>--call hold_order --args \'{"order_id":"A-101"}\'</code> tries one of its actions.</p>'
   + '<p>To see how the pieces fit, read <code>examples/demo/site.mjs</code> in the <a href="tools.html">kit</a>: a readable walkthrough of the site side, for learning.</p>')
 SITES_FIX = ('<h2>If something fails</h2>' + problems([
     ("client_id has no query, fragment, username or password", "Serve the file at a plain address: nothing after <code>?</code> or <code>#</code>, and no <code>user@</code> before the host."),
@@ -757,7 +762,7 @@ GUIDES_MORE = f"""<section class="wrap why" aria-labelledby="why"><h2 id="why">W
 {standards()}"""
 
 SITES = (intro("What a website builds.",
-               "Your visitor types a handle and your site finds the provider from it. No list of provider buttons and no registration with each one. This is the site side of v0.1.")
+               "Your visitor types a handle and your site finds the provider from it. One button for every provider, and no registration with each one. This is the site side of v0.1.")
  + '<section class="wrap prose">' + SITES_EXTRA + '<h2>What you build</h2>' + rows([
     ("Discovery", "Normalize the handle and resolve it with WebFinger. Hard-code no provider and no path."),
     ("Identity", "One client metadata file under <code>/.well-known/agent-client/</code>."),

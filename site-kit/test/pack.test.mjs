@@ -83,21 +83,18 @@ test("the guide of the installed package, from the keys to an approved action in
     writeFileSync(join(k.app, "parts.mjs"), `import playbook from "xagentconnect-site-kit/playbooks/reservations.json" with { type: "json" };\n${/import \{ checkStore \}[^\n]*\n/.exec(k.guide)[0]}import { createMemoryStore } from "xagentconnect-site-kit";\nconsole.log(playbook.moves.length > 0, (await checkStore(createMemoryStore())).length);`);
     assert.match(execFileSync(process.execPath, ["parts.mjs"], { cwd: k.app, env, encoding: "utf8" }), /^true 0\n$/);
 
-    // 2, 3 and 6. The server of the guide with its button, and the lines that let it find a provider of this machine.
+    // 2 and 3. Both files of the guide as they are written, but for the two ports, and the command that starts them.
     const port = await freePort(), S = `http://localhost:${port}`, P = await provider("https://shop.example", port, person);
-    const [code, button, local] = [/```js\n(import http[\s\S]*?)```/, /```html\n([\s\S]*?)```/, /```js\n(development: true,\nlocal: [\s\S]*?)```/].map(x => x.exec(k.guide)[1]);
-    assert.ok(code.includes("  store,\n")); writeFileSync(join(k.app, "app.mjs"), code.replace("  store,\n", () => `  store,\n${local.replace("http://localhost:3000", S).replace("http://provider.localhost:4101", P)}`));
-    writeFileSync(join(k.app, "my-site.mjs"), `import { createMemoryStore } from "xagentconnect-site-kit";
-export const store = createMemoryStore(), accountOf = req => /(?:^|; )me=(\\w+)/.exec(req.headers.cookie ?? "")?.[1] ?? null, held = [];
-export const orders = { hold: async (account, id) => account === "ann" && id === "A-101" && held.push(id) };
-export const pages = (req, res) => { res.writeHead(200, { "content-type": "text/html", "set-cookie": "me=ann; HttpOnly; SameSite=Lax; Path=/" }); res.end(${JSON.stringify(button)} + "held: " + held.join()); };
-console.log("ready");`);
-    await run(process.execPath, ["app.mjs"], { cwd: k.app, env: { ...env, PORT: String(port), XAC_SITE_KEYS: keys } }, /ready/);
+    const [server, mine, button, start] = [/```js\n(import http[\s\S]*?)```/, /```js\n(\/\/ my-site\.mjs[\s\S]*?)```/, /```html\n([\s\S]*?)```/, /```sh\n(PORT=3000 .*)\n```/].map(x => x.exec(k.guide)[1]);
+    for (const at of ["http://localhost:3000", "http://localhost:4000"]) assert.equal(server.split(at).length, 2, at);
+    writeFileSync(join(k.app, "server.mjs"), server.replace("http://localhost:3000", S).replace("http://localhost:4000", P)); writeFileSync(join(k.app, "my-site.mjs"), mine);
+    run("sh", ["-c", start.replace("PORT=3000", `PORT=${port}`)], { cwd: k.app, env }, /(?!)/).catch(() => {}); // it prints nothing when all is well
     for (let n = 0; ; n++) try { await person.go(`${S}/`); break; } catch (e) { if (n > 100) throw e; await wait(50); }
+    assert.match((await person.go(`${S}/`)).text, /Sign in as Ann/); assert.ok((await person.submit(await person.go(`${S}/`))).text.includes(button.trim()));
     assert.match((await person.go(`${S}/`)).text, /<connect-agent action="\/agent\/connect"><\/connect-agent>/); assert.match((await person.go(`${S}/agent/connect-agent.js`)).text, /customElements\.define\("connect-agent"/);
     const panel = await person.go(`${S}/agent/connect`), consent = await person.submit(panel, { change: { handle: HANDLE } }); assert.ok(consent.url.startsWith(P), consent.text);
     const back = await person.submit(consent); assert.equal(back.url, `${S}/`); assert.match((await person.go(`${P}/connections/`)).text, /shop\.example/);
-    assert.match((await act(person, P, "hold_order", { order_id: "A-101" })).text, /Order A-101 is now on hold/); assert.match((await person.go(`${S}/`)).text, /held: A-101$/);
+    assert.match((await act(person, P, "hold_order", { order_id: "A-101" })).text, /Order A-101 is now on hold/); const after = (await person.go(`${S}/`)).text; assert.match(after, /Order A-101: on hold/); assert.match(after, /Your agent: you@provider\.test<\/p>/); assert.doesNotMatch(after, /<connect-agent/);
     assert.deepEqual((await checkSite("https://shop.example/.well-known/agent-client/client.json", { map: { "https://shop.example": S } })).filter(x => ["FAIL", "WARN"].includes(x.status)), []);
   } finally { stopAll(); k.done(); }
 });
