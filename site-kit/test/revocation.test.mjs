@@ -187,3 +187,15 @@ test("the vectors of 0003 for a site", async () => {
   }
   assert.equal(seen, 33);
 });
+
+test("an end that overlaps a reconnect leaves the new connection linked", async () => {
+  const inner = createMemoryStore(), id = connectionId("https://p.test", "s1");
+  const value = grant => ({ iss: "https://p.test", sub: "s1", account: "me", grant, maintainAt: Date.now() + DAY });
+  let again;
+  const store = { ...inner, get: async (kind, key) => { const found = await inner.get(kind, key); if (kind === "account" && again) { const run = again; again = undefined; await run(); return inner.get(kind, key); } return found; } };
+  const connections = createConnections({ store, now: Date.now });
+  await connections.link(value("g1"));
+  again = () => connections.link(value("g2")); // the person connects again while the old connection is being forgotten
+  await connections.forget({ id, value: value("g1") });
+  assert.equal((await connections.ofAccount("me"))?.value.grant, "g2");
+});

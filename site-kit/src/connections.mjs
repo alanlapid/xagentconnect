@@ -68,8 +68,10 @@ export function createConnections({ store, now, ended: note = async () => {} }) 
       }
       await note(ended);
       await dropLent(id, value.grant);
+      // The link first, then whether the agent is connected again: link() writes the connection before the account, so a
+      // reconnect seen here keeps its link, and one that comes later gives the link a new version that this cannot end.
       const link = await store.get("account", sha256(value.account));
-      if (link?.value.connection === id) await expire("account", sha256(value.account), link.version);
+      if (link?.value.connection === id && !await get(id)) await expire("account", sha256(value.account), link.version);
       return ended;
     },
   };

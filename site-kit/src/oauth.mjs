@@ -36,12 +36,17 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
   // (6.5), so there is nothing left to end then, and the record goes.
   const owe = (id, { iss, endpoints, refresh, refreshedAt, grant }, at) => overwrite(id, { iss, endpoints: { revocation: endpoints.revocation }, refresh, grant, tries: 0, until: refreshedAt + TOKEN_LIFE }, { at, expiresAt: refreshedAt + TOKEN_LIFE });
   async function overwrite(id, value, options) {
-    for (let n = 0; n < 20; n++) { const held = await store.get("revoke", id); if (held ? await store.replace("revoke", id, held.version, value, options) : await store.create("revoke", id, value, options)) return; }
+    for (let n = 0; n < 20; n++) {
+      const held = await store.get("revoke", id);
+      // A newer end of this agent stays: a very slow answer about an older grant must not take its place.
+      if (held && held.value.grant !== value.grant && held.value.until > value.until) return;
+      if (held ? await store.replace("revoke", id, held.version, value, options) : await store.create("revoke", id, value, options)) return;
+    }
     throw new Error("a record is changing too often");
   }
   /** Nothing to end any more, for this grant (or for whatever there is). */
-  async function paid(id, grant) {
-    for (let n = 0; n < 20; n++) { const held = await store.get("revoke", id); if (!held || (grant !== undefined && held.value.grant !== grant) || await store.replace("revoke", id, held.version, {}, { expiresAt: now() - 1 })) return; }
+  async function paid(id, grant, { keep } = {}) {
+    for (let n = 0; n < 20; n++) { const held = await store.get("revoke", id); if (!held || (grant !== undefined && held.value.grant !== grant) || (keep !== undefined && held.value.grant === keep) || await store.replace("revoke", id, held.version, {}, { expiresAt: now() - 1 })) return; }
   }
   /** Asks again for the ends that no provider confirmed yet: after a minute, then twice as long each time, a day at most, until the refresh token is over. */
   async function settle(limit = 20) {
@@ -155,7 +160,8 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
       grant: random(12), connectedAt: now(), refreshedAt: now(), maintainAt: now() + 7 * DAY };
     let other; try { other = await connections.link(value); } catch (e) { await revoke(tokens); throw e; }
     // The provider ended the earlier grant of this agent when it took the code (6.5).
-    try { await paid(agent); } catch (e) { onError(e, "replace"); }
+    // Not the end of this new grant: the person may have pressed Disconnect already.
+    try { await paid(agent, undefined, { keep: value.grant }); } catch (e) { onError(e, "replace"); }
     // The new connection stands, and nothing accepts the other one any more: a failure here is not a failure to connect.
     if (other) try { await end(other); } catch (e) { onError(e, "replace"); }
     try {

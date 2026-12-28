@@ -241,7 +241,7 @@ export function createSiteKit(options) {
       if (revoked || !held) return redirect(res, after);
       // It ended here. The person is the one who can look at the other side, so they are told (6.5).
       const host = new URL(held.value.iss).host;
-      html(res, 200, "Disconnected here. Your provider has not confirmed yet", `<p>${inert(name)} no longer uses the connection with <b translate="no">${inert(held.value.handle)}</b>: it takes nothing more from that agent and sends it nothing.</p><p>Your agent’s provider, <b translate="no">${inert(host)}</b>, did not answer when we told it, so it may still list ${inert(name)} as connected. We keep telling it until it confirms. You do not have to do anything. To be sure now, open your provider and end the connection there too.</p><p><a href="${after}">Continue</a></p>`);
+      html(res, 200, "Disconnected here. Your provider has not confirmed yet", `<p>${inert(name)} no longer uses the connection with <b translate="no">${inert(held.value.handle)}</b>: it takes nothing more from that agent and sends it nothing.</p><p>Your agent’s provider, <b translate="no">${inert(host)}</b>, did not answer when we told it, so it may still list ${inert(name)} as connected. ${held.value.refreshedAt + 90 * 86_400_000 > Date.now() ? "We keep telling it until it confirms, or until the key of this connection runs out. " : ""}To be sure, open your provider and end the connection there too.</p><p><a href="${after}">Continue</a></p>`);
     },
     [`POST ${mcpPath}`]: async (req, res) => {
       const a = await mcp.answer({ method: "POST", headers: req.headers, body: await read(req, 64 * 1024) });

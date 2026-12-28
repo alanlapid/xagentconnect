@@ -5,3 +5,6 @@ node_modules/
 __pycache__/
 *.log
 dist/
+# Test keys that the guides have you write. Never commit them.
+conn.json
+site-keys.json

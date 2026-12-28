@@ -91,7 +91,7 @@ export async function checkProofFaults(c, key, about, send, level) {
     ["approval_id", { statement: { approval_id: randomToken(16) } }], ["tool", { statement: { tool: { ...about.tool, description: `${about.tool.description ?? ""} ${randomName()}` } } }], ["arguments", { statement: { arguments: { ...about.args, [randomName()]: randomName() } } }],
     ["expired", { statement: { iat: t - 1000, exp: t - 100 } }], ["not yet valid", { statement: { iat: t + 100, exp: t + 1000 } }], ["over 900 seconds", { statement: { exp: t + 1800 } }],
     ["another statement", { swap: true }], ["origin", { client: { origin: `https://${randomName()}.invalid` } }], ["type", { client: { type: "webauthn.create" } }], ["crossOrigin", { client: { crossOrigin: true } }],
-    ["RP ID", { rpId: `${randomName()}.invalid` }], ["no user verification", { flags: 0x01 }], ["no user presence", { flags: 0x04 }]]) {
+    ["statement type", { statement: { type: "urn:example:other:1" } }], ["proof type", { type: "webauthn-0" }], ["RP ID", { rpId: `${randomName()}.invalid` }], ["no user verification", { flags: 0x01 }], ["no user presence", { flags: 0x04 }]]) {
     const approvalId = randomToken(16), r = await send(approvalProof(key, { ...about, approvalId }, change), approvalId);
     if (!refusedCall(r)) wrong.push(`${what}: status ${r.status}`); else if (r.status === 200 && !r.json.error) soft = true;
   }

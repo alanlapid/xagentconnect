@@ -2,7 +2,7 @@
 // See README.md, "Test your own side against it", for --site, --provider and --save.
 import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
 import { createTransport } from "./transport.mjs";
 import { createProvider, ISSUER } from "./provider.mjs";
 import { createSite, SITE } from "./site.mjs";
@@ -21,7 +21,7 @@ export async function startDemo({ providerPort = 4101, sitePort = 4102, now, oth
   const transport = createTransport();
   for (const o of others) transport.add(...o);
   // Test keys and tokens only: they belong to this process and mean nothing once it stops.
-  const onConnection = save && (part => writeFileSync(save, JSON.stringify({ ...(existsSync(save) ? JSON.parse(readFileSync(save, "utf8")) : {}), ...part }, null, 2) + "\n", { mode: 0o600 }));
+  const onConnection = save && (part => { writeFileSync(save, JSON.stringify({ ...(existsSync(save) ? JSON.parse(readFileSync(save, "utf8")) : {}), ...part }, null, 2) + "\n", { mode: 0o600 }); chmodSync(save, 0o600); });
   const provider = createProvider({ transport, now, onConnection, retryBase }), site = createSite({ transport, now, onConnection });
   const listen = (server, port) => new Promise((done, failed) => server.once("error", e => failed(e.code === "EADDRINUSE" ? new Error(`Port ${port} is in use. Set PROVIDER_PORT or SITE_PORT to another one.`) : e)).listen(port, "127.0.0.1", () => done(server.address().port)));
   const p = await listen(provider.server, providerPort), s = await listen(site.server, sitePort);

@@ -59,3 +59,12 @@ test("the notice of the provider settles what the site still owed", async t => {
   const w = await owing(t, undefined, { provider: { revocationNotices: true }, site: { revocationNotices: true }, siteMore: { onEnded() {} } }); await w.press(); assert.equal((await w.owed()).length, 1);
   await w.provider.connections.end("a", w.id); await w.until(async () => (await w.owed()).length === 0); await w.until(async () => (await w.provider.connections.ended("a"))[0]?.state === "stopped");
 });
+
+test("Disconnect pressed while the connection is being made is still owed to the provider", async t => {
+  let during;
+  const w = await world({ provider: {}, site: {}, store: s => ({ ...s, get: async (kind, id) => { if (kind === "revoke" && during) { const run = during; during = undefined; await run(); } return s.get(kind, id); } }) }); t.after(w.close);
+  w.siteFetch = async u => { if (u.pathname === "/revoke") throw new Error("no line"); };
+  during = () => w.shop.disconnect("me");
+  await w.connect();
+  assert.equal(await w.shop.connection("me"), null); assert.equal((await w.siteStore.due("revoke", Infinity, 10)).length, 1);
+});

@@ -6,15 +6,19 @@ What changed in the specification, the schemas and the tools.
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
-## Website kit: fixes for the end of a connection (in the repository; on npm with its next release)
+## Website kit 0.1.0-preview.2: fixes for the end of a connection
 
 - **The site can know at once that the owner ended the connection** (proposal 0003, optional, draft). With `experimental: { revocationNotices: true }` and `onEnded`, the kit announces that it takes the provider's signed notice, checks it, ends that connection and no other, deletes what was lent and answers with a signed statement of what became of each action. `stillConnected()` in `run` and `agents.confirm()` keep an action from taking effect after the end. Off by default: without it nothing changes. The specification is unchanged.
 - **An end that the provider did not confirm is not forgotten.** When a person disconnects at the site and the provider does not answer, the kit still stops using the connection at once, and now goes on asking the provider until it confirms or the token is too old to count. The person sees a page that says so. Before, it tried twice, told only the log, and the grant stayed at the provider.
 - **A signed-out person who opens the link of the door has a way on.** With the new option `signIn`, the kit sends them to the site's sign-in, which brings them back to connect. It is a fixed address that no link can change. Without it, the page says what to do, with links. Before, it ended at “Sign in first”.
 
+## Provider kit 0.1.0-preview.10
+
+- Carries checker 0.12.0, and its screens no longer let a translation change names, handles, action names or the values being approved.
+
 ## Checker 0.12.0: a site that requires the owner's proof can pass
 
-- **The checker signs an approval proof of proposal 0001** if the connection file has `approvalKey`, the test key that the site recorded for that connection. A right proof has to run the action; seventeen proofs with one fault each, a call without a proof and one with a false proof have to be refused. Without such a key the call is skipped with the reason and the result is `incomplete`, never `pass`, also at a site that only requests proofs and answers `403`.
+- **The checker signs an approval proof of proposal 0001** if the connection file has `approvalKey`, the test key that the site recorded for that connection. A right proof has to run the action; nineteen proofs with one fault each, a call without a proof and one with a false proof have to be refused. Without such a key the call is skipped with the reason and the result is `incomplete`, never `pass`, also at a site that only requests proofs and answers `403`.
 - The local demo provider makes such a test key with `--save`, for a site that asks for proofs, and signs approved calls with it. It is not an owner's passkey.
 
 ## The fair-field example

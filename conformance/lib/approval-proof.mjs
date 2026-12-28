@@ -25,5 +25,5 @@ export function approvalProof(key, { iss, aud, sub, approvalId, tool, args }, ch
   const client = Buffer.from(JSON.stringify({ type: "webauthn.get", challenge: b64(digest("xac-approval-v1\0", signed)), origin: key.origin, crossOrigin: false, ...change.client }));
   const auth = Buffer.concat([digest(change.rpId ?? key.rp_id), Buffer.from([change.flags ?? 0x05, 0, 0, 0, 0])]);
   const signature = sign("sha256", Buffer.concat([auth, digest(client)]), createPrivateKey({ key: change.key ?? key.privateJwk, format: "jwk" }));
-  return { type: "webauthn-1", statement: b64(statement), authenticatorData: b64(auth), clientDataJSON: b64(client), signature: b64(signature) };
+  return { type: change.type ?? "webauthn-1", statement: b64(statement), authenticatorData: b64(auth), clientDataJSON: b64(client), signature: b64(signature) };
 }
