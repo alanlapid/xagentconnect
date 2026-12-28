@@ -6,7 +6,9 @@
   const ERRORS = { not_a_domain: "That is not a public domain.", rate_limited: "Too many lookups. Try again later.", busy: "Busy. Try again in a moment." };
   const add = (parent, tag, text) => { const el = document.createElement(tag); if (text !== undefined) el.textContent = text; parent.append(el); return el; };
   const facts = (f) => f.servers ? f.servers.map((s) => `${s.name} ${s.version ?? ""} ${s.status ?? ""}`.trim()).join(", ") + (f.more ? ", and more" : "")
-    : Object.entries(f).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => `${k.replace(/_/g, " ")}: ${v}`).join(" · ");
+    : Object.entries(f).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) =>
+      // said only when the domain asks for it, and in words
+      k === "asksNotToBeListed" ? (v ? "asks not to be listed" : "") : `${k.replace(/_/g, " ")}: ${v}`).filter(Boolean).join(" · ");
   let latest = 0; // an answer to an earlier question is dropped
   async function ask(domain) {
     const mine = ++latest;
