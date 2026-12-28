@@ -53,7 +53,7 @@ test("/agent/connect, where a site without a page of its own leads, goes on to t
 
 test("behind a door the kit's own page says Connect Agent (0012, 4, rule 8)", async () => {
   const page = async more => (await get(createSiteKit(config({ account: async () => "me", ...more })), "/agent/connect")).text;
-  assert.match(await page({ experimental: { door: true } }), /<button>Connect Agent<\/button>/);
+  assert.match(await page({ experimental: { door: true } }), /<button translate="no">Connect Agent<\/button>/);
   assert.match(await page({}), /<button>Continue<\/button>/);
 });
 

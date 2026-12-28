@@ -42,7 +42,7 @@ test("each legal page links its other language, and no link or anchor is broken"
 });
 
 test("the cookie page names the cookie the server sets, and nothing else is stored", () => {
-  for (const f of ["cookies.html", "cookies-es.html"]) assert.ok(read(f).includes(`<code>${cookieName(true)}</code>`));
+  for (const f of ["cookies.html", "cookies-es.html"]) assert.ok(read(f).includes(`<code translate="no">${cookieName(true)}</code>`));
   for (const f of readdirSync(site).filter((f) => f.endsWith(".js"))) assert.doesNotMatch(read(f), /localStorage|sessionStorage|indexedDB|document\.cookie/, f);
 });
 

@@ -193,7 +193,7 @@ export function createSiteKit(options) {
       if (options.connectPage) return redirect(res, options.connectPage);
       await signedIn(req);
       const list = (await providers()).map(p => `<p><button name="provider" value="${inert(p.issuer)}">${inert(p.name)}</button> <small>${inert(new URL(p.issuer).host)}</small></p>`).join("");
-      html(res, 200, "Connect your agent", '<form method="post" action="/agent/connect"><p><label>Your agent’s address <input name="handle" required maxlength="320" placeholder="@name.provider.example" autocapitalize="none" autocomplete="off" spellcheck="false"></label></p><button>' + (door ? "Connect Agent" : "Continue") + '</button></form><p>An agent at any provider that speaks xAgentConnect works. Your provider asks you to approve the connection, on its own page.</p>' +
+      html(res, 200, "Connect your agent", '<form method="post" action="/agent/connect"><p><label>Your agent’s address <input name="handle" translate="no" required maxlength="320" placeholder="@name.provider.example" autocapitalize="none" autocomplete="off" spellcheck="false"></label></p>' + (door ? '<button translate="no">Connect Agent' : "<button>Continue") + '</button></form><p>An agent at any provider that speaks <span translate="no">xAgentConnect</span> works. Your provider asks you to approve the connection, on its own page.</p>' +
         (list ? `<h2>No agent yet?</h2><p>Get one at a provider you choose. You can also use any other provider.</p><form method="post" action="/agent/connect">${list}</form>` : ""));
     },
     "POST /agent/connect": async (req, res) => {
@@ -209,7 +209,7 @@ export function createSiteKit(options) {
       const secret = secretOf(req), who = await account(req) ?? null;
       const value = await oauth.finish(query, secret, who);
       if (onConnected) try { await onConnected({ account: value.account, handle: value.handle, issuer: value.iss, sub: value.sub, ...(value.addressChanged ? { addressChanged: true } : {}), ...(proofs ? { approvalProof: !!value.approvalKey, approvalKeyChanged: value.keyChanged } : {}) }); } catch (e) { onError(e, "onConnected"); }
-      if (value.addressChanged) return html(res, 200, "Another agent has this address now", `<p>You connected <b>${inert(value.handle)}</b> here before, and another agent was behind it. ${inert(name)} treats the one you connected now as new: nothing of the one before passed to it.</p><p>If you did not change your agent or your provider yourself, somebody else may have the address now. Disconnect it.</p><form method="post" action="/agent/disconnect"><button>Disconnect</button></form><p><a href="${after}">Continue</a></p>`, setCookie("", 0));
+      if (value.addressChanged) return html(res, 200, "Another agent has this address now", `<p>You connected <b translate="no">${inert(value.handle)}</b> here before, and another agent was behind it. ${inert(name)} treats the one you connected now as new: nothing of the one before passed to it.</p><p>If you did not change your agent or your provider yourself, somebody else may have the address now. Disconnect it.</p><form method="post" action="/agent/disconnect"><button>Disconnect</button></form><p><a href="${after}">Continue</a></p>`, setCookie("", 0));
       redirect(res, after, setCookie("", 0));
     },
     "POST /agent/disconnect": async (req, res) => { await form(req); await disconnect(await signedIn(req)); redirect(res, after); },

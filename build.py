@@ -14,6 +14,7 @@ import implementations
 import connectagent
 import legal
 import providerdir
+from keepnames import keep_names
 from diagrams import HEADLINE, SEAL_ICON, SUBLINE, column, door_scene, hub_diagram, pair
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -883,3 +884,7 @@ agentkit.build(ORIGIN, TWINS, SPEC, groups)
 DATES_FILE.write_text(json.dumps(DATES, indent=2) + "\n", encoding="utf-8")
 (OUT / "status.html").unlink(missing_ok=True)
 providerdir.publish()
+# Last of all, over every page: what a translation must leave as it is. The text twins are made before this.
+for f in sorted(OUT.rglob("*.html")):
+    if "examples" not in f.relative_to(OUT).parts:
+        f.write_text(keep_names(f.read_text(encoding="utf-8")), encoding="utf-8")

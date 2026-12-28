@@ -132,7 +132,7 @@ test("tools: every part has a limit, one connection has one too, and only the kn
 });
 
 test("the mark on a host is right with a port", () => {
-  const pages = createPages({ name: "x", path: "/c", registrableDomain: h => /^\d|localhost/.test(h) ? null : h.split(":")[0].split(".").slice(-2).join(".") }), shown = siteHost => /<section><p><span class="host">(.*?)<\/span>/.exec(pages.consent({ siteHost, claimedName: "", handle: "a@b.c", fields: {}, options: {} }))[1];
+  const pages = createPages({ name: "x", path: "/c", registrableDomain: h => /^\d|localhost/.test(h) ? null : h.split(":")[0].split(".").slice(-2).join(".") }), shown = siteHost => /<section><p><span class="host" translate="no">(.*?)<\/span>/.exec(pages.consent({ siteHost, claimedName: "", handle: "a@b.c", fields: {}, options: {} }))[1];
   assert.equal(shown("shop.example:8443"), "<mark>shop.example</mark>:8443"); assert.equal(shown("paypal.example.evil.test:44444"), "paypal.example.<mark>evil.test</mark>:44444"); assert.equal(shown("a.b.example"), "a.<mark>b.example</mark>"); assert.equal(shown("localhost:80"), "<mark>localhost</mark>:80");
 });
 

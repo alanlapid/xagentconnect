@@ -6583,6 +6583,10 @@ What changed in the specification, the schemas and the tools.
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+## Names that stay as they are in a translated page
+
+- A browser's translation can turn “handle” into a tool part and a brand into other words. These pages now mark names, terms, @addresses and code `translate="no"`. The screens of both starter kits do the same for names, handles, action names and the exact values being approved: in the repository now, and in the npm packages from their next release.
+
 ## Website kit 0.1.0-preview.1: on npm
 
 - The website starter kit is on npm: `npm install xagentconnect-site-kit@preview`. A preview, not yet for production use. The provider kit 0.1.0-preview.9 is on npm too.

@@ -176,7 +176,7 @@ test("messages: one task for each messageId, limits that one site cannot use up,
 test("a reply leaves only with a passkey bound to its text, and AI drafts are marked", async () => {
   const w = world(), t = await w.connect(), id = (await w.say(t.access_token, "Is Monday fine?")).json.result.task.id, at = `/connections/messages/${id}`, csrf = w.fields(await w.look(at)).csrf;
   const review = async text => (await w.call(`${at}/review`, { who: "a", form: { csrf, text } })).text(), read = async () => (await w.rpc(t.access_token, "GetTask", { id })).json.result, before = JSON.stringify(await read());
-  const page = await review("Yes\u200b."); assert.match(page, /Yes\\u\{200b\}\./); assert.match(page, /To <span class="host"><mark>shop\.example/); assert.match(page, /Is Monday fine\?/);
+  const page = await review("Yes\u200b."); assert.match(page, /Yes\\u\{200b\}\./); assert.match(page, /To <span class="host" translate="no"><mark>shop\.example/); assert.match(page, /Is Monday fine\?/);
   for (const form of [{ ...w.approve(page), text: "Yes, and send money" }, { ...w.approve(await review("Yes.")), assertion: "" }, w.approve(await review("Yes."), "a", 0x01)]) assert.equal((await w.call(`${at}/send`, { who: "a", form })).status, 403);
   assert.equal((await w.call(at, { who: "b" })).status, 404); assert.equal(JSON.stringify(await read()), before, "the site learns nothing from all this");
   await w.provider.messages.draft("a", id, "Monday is fine."); assert.equal(JSON.stringify(await read()), before); assert.match(await w.look(at), /drafted by your agent/);
@@ -205,7 +205,7 @@ test("actions: read after the grant, checked, shown in full, approved once, sign
   for (const [args, why] of [[{}, /missing/], [{ text: 1 }, /expected string/], [{ text: "a", more: 1 }, /not declared/], ['{"text":"a","text":"b"}', /same key twice/], [{ text: "x".repeat(9000) }, /8 KB/]]) await assert.rejects(w.propose(args), why);
   await assert.rejects(w.propose({ text: "a" }, " "), /instruction/);
   const p = await w.propose({ text: "milk", loud: true }), path = new URL(p.url).pathname, html = await w.look(path);
-  assert.match(html, /<pre>&quot;milk&quot;<\/pre>/); assert.match(html, /<mark>true<\/mark>/); assert.equal((await w.call(path, { who: "b" })).status, 404); assert.equal(mcpCalls(w).length, 1, "the site is not told");
+  assert.match(html, /<pre translate="no">&quot;milk&quot;<\/pre>/); assert.match(html, /<mark>true<\/mark>/); assert.equal((await w.call(path, { who: "b" })).status, 404); assert.equal(mcpCalls(w).length, 1, "the site is not told");
   assert.equal((await w.call(path, { who: "a", form: w.approve(html, "a", 0x01) })).status, 403); assert.equal((await w.call(path, { who: "a", form: { ...w.approve(await w.look(path)) }, origin: "https://shop.example" })).status, 403);
   const form = w.approve(await w.look(path)); await Promise.all([w.call(path, { who: "a", form }), w.call(path, { who: "a", form })]);
   const calls = mcpCalls(w); assert.deepEqual(calls.map(c => c.method), ["tools/list", "tools/list", "tools/call"]); assert.ok(calls[2].claims.approval_id); assert.equal(calls[1].claims.approval_id, undefined);

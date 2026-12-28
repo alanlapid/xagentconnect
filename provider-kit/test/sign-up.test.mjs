@@ -68,7 +68,7 @@ test("somebody without an agent presses the button, creates one and comes back c
   const first = await me.go(url); assert.equal(first.status, 200); assert.match(first.html, /<mark>shop\.example<\/mark>/); assert.match(first.html, /@agents\.test/); assert.match(first.html, /\/login\?next=%2Fauthorize/);
   const page = await me.name(first, " Eva "), o = me.options(page);
   // The handle, the host and the scopes are on screen before the ceremony, and it asks for user verification (6.6).
-  for (const seen of [/<b>eva@agents\.test<\/b>/, /<mark>shop\.example<\/mark>/, /Send messages to your agent/, /Offer actions/, /recognise you on other sites/, /creates your account/]) assert.match(page.html, seen);
+  for (const seen of [/<b translate="no">eva@agents\.test<\/b>/, /<mark>shop\.example<\/mark>/, /Send messages to your agent/, /Offer actions/, /recognise you on other sites/, /creates your account/]) assert.match(page.html, seen);
   assert.deepEqual([o.authenticatorSelection.userVerification, o.rp.id, o.user.name, p.accounts.length], ["required", "agents.test", "eva@agents.test", 0]); assert.doesNotMatch(Buffer.from(o.user.id, "base64url").toString(), /eva/);
   const done = await me.create(page); assert.equal(done.status, 303); assert.match(done.location, /^https:\/\/shop\.example\/agent\/callback\?.*code=/); assert.equal(new URL(done.location).searchParams.get("iss"), ISSUER);
   assert.deepEqual([...me.jar.keys()].sort(), ["s", "theme"], "your cookies are set, and the one of the form is gone");
@@ -188,12 +188,12 @@ test("T11: the token opens the new inbox and no other", () => using({}, async (w
 
 test("T12: whoever is signed in connects an agent of theirs, with the whole consent of 6.3", () => using({}, async (w, p) => {
   const a = p.add("ana@agents.test"); p.add("bo@agents.test"); const me = w.person({ session: p.signIn(a), key: a.key });
-  for (const hint of [undefined, "bo@agents.test", "nobody@agents.test"]) { const page = await me.go(w.request({ login_hint: hint })); assert.match(page.html, /Your handle: <b>ana@agents\.test/); assert.doesNotMatch(page.html, /bo@|nobody@/); }
+  for (const hint of [undefined, "bo@agents.test", "nobody@agents.test"]) { const page = await me.go(w.request({ login_hint: hint })); assert.match(page.html, /Your handle: <b translate="no">ana@agents\.test/); assert.doesNotMatch(page.html, /bo@|nobody@/); }
   const page = await me.go(await me.press()), form = { ...w.fields(page.html), decision: "approve" }, sign = flags => a.key.get(JSON.parse(unescape(/data-passkey="([^"]*)"/.exec(page.html)[1])), ISSUER, flags);
   assert.equal((await me.go("/connections/consent", { form })).status, 403, "a session is not enough"); const done = await me.go("/connections/consent", { form: { ...form, assertion: sign() } }); assert.equal((await me.back(done.location)).status, 303); assert.equal((await tokens(w))[0].handle, "ana@agents.test"); assert.deepEqual([p.accounts.length, p.asked.length], [2, 0]);
   // Two agents: they choose, and confirm the one they chose. One that is not to be found is not offered.
   a.agents.push({ id: "ag-b", ownerId: a.id, handle: "work@agents.test", discoverable: true }, { id: "ag-c", ownerId: a.id, handle: "hidden@agents.test", discoverable: false }); const which = await me.go(w.request()); assert.match(which.html, /Which agent/); assert.doesNotMatch(which.html, /hidden@|data-passkey/);
-  const link = unescape([...which.html.matchAll(/<a href="([^"]*)">work@/g)][0][1]); assert.match((await me.go(link)).html, /Your handle: <b>work@agents\.test/);
+  const link = unescape([...which.html.matchAll(/<a href="([^"]*)" translate="no">work@/g)][0][1]); assert.match((await me.go(link)).html, /Your handle: <b translate="no">work@agents\.test/);
   a.agents.forEach(x => { x.discoverable = false; }); const none = await me.go(w.request()); assert.match(none.html, /has no agent to connect/); assert.match(none.html, /error=access_denied/);
 }));
 test("T12: somebody who signs in in another tab meanwhile makes no second account", () => using({}, async (w, p) => {
@@ -212,7 +212,7 @@ test("a handle can be a host of its own", () => using({ at: ".agents.test" }, as
 test("T14: the handle that a site suggests fills in the field, is not looked up and can be changed", () => using({}, async (w, p) => {
   p.add("ana@agents.test"); const me = w.person(), looked = []; const by = p.options.agents.byHandle; p.options.agents.byHandle = h => { looked.push(h); return by(h); };
   const page = await me.go(w.request({ login_hint: "ana@agents.test" })); assert.equal(page.status, 200); assert.match(page.html, /name="name" value="ana"/); assert.doesNotMatch(page.html, /taken/); assert.deepEqual(looked, []);
-  for (const hint of ["eva@elsewhere.test", "admin", "\"><script>"]) assert.match((await me.go(w.request({ login_hint: hint }))).html, /name="name" value=""/); assert.match((await me.name(page, "eva")).html, /<b>eva@agents\.test/); assert.ok(looked.includes("eva@agents.test"));
+  for (const hint of ["eva@elsewhere.test", "admin", "\"><script>"]) assert.match((await me.go(w.request({ login_hint: hint }))).html, /name="name" value=""/); assert.match((await me.name(page, "eva")).html, /<b translate="no">eva@agents\.test/); assert.ok(looked.includes("eva@agents.test"));
 }));
 test("T15: accounts are counted by network, whatever the names", () => using({ more: { limits: { signUpNames: 1000, signUps: 2 } }, siteMore: { providers: [] } }, async (w, p) => {
   const one = async (name, ip) => { const me = w.person({ ip }); return (await me.create(await me.name(await me.go(w.request()), name))).status; };
