@@ -7,6 +7,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { validate } from "../lib/validate.mjs";
 import { decodeJwt, signingKeys, verifiedBy } from "../../provider-kit/src/jose.mjs";
 import { parseStrict } from "../../provider-kit/src/schema.mjs";
+import { argumentsOf, catalogueProblems } from "../../provider-kit/src/catalogue.mjs";
 
 const read = p => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8"), vectors = n => JSON.parse(read(`drafts/v0.2/vectors/${n}.json`));
 const schemas = Object.fromEntries(readdirSync(new URL("../../drafts/v0.2/schemas/", import.meta.url)).map(f => [f.replace(".schema.json", ""), JSON.parse(read(`drafts/v0.2/schemas/${f}`))]));
@@ -115,6 +116,15 @@ test("0004, 6.1 and 0005, 6.1: the examples fit, and nothing private or without 
   retired.retired_keys[0].key.d = "x"; assert.equal(fits("retired-keys", retired), false);
   const header = { typ: "agent-proposal-request+jwt", alg: "ES256", kid: "k" }; assert.deepEqual(validate(schemas["proposal-request"], { header, claims: request }), []);
   const { responsible, ...without } = request; assert.equal(fits("proposal-request", { header, claims: without }), false); assert.equal(fits("proposal-request", { header: { ...header, typ: "agent-call+jwt" }, claims: request }), false);
+});
+
+test("0005: who signs and who answers for a request, the closed values, and the states", () => {
+  const v = vectors("start-cases"), { issuer, now, agents } = v.provider_knows;
+  const holds = jws => { const p = parts(jws), x = p.claims, a = agents.find(a => a.iss === x.iss); return fits("proposal-request", p) && Object.keys(x).length === 7 && !!a && x.responsible === a.responsible && x.aud === issuer && x.exp - x.iat <= 60 && x.iat <= now + 30 && x.exp > now && signedBy(jws, [a.key]); };
+  for (const c of v.requests) assert.equal(holds(c.request), c.expected.holds, c.name); assert.ok(v.requests.filter(c => c.expected.holds).length === 1 && v.requests.length > 10);
+  assert.deepEqual(catalogueProblems([v.catalogue_entry]), []); for (const c of v.values) assert.deepEqual(argumentsOf(v.catalogue_entry, c.values), c.expected.arguments, c.name);
+  // The states of the text are those of the vectors, and one that nobody could learn the end of is never a "no".
+  const text = read("proposals/0005-agent-started-proposals.md"); for (const s of new Set(v.states.map(s => s.expected))) assert.ok(text.includes(`\`${s}\``), s); assert.ok(v.states.filter(s => s.approved).every(s => s.expected !== "not_approved"));
 });
 
 test("no vector has a private key, and every schema is one that the checker can read", () => {

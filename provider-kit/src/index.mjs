@@ -23,6 +23,10 @@ import { VERSION as PLAYBOOK } from "./playbook.mjs";
 import { createRevocations } from "./revocation.mjs";
 import { createStanding, standingProblems } from "./standing.mjs";
 import { createStandingPages } from "./standing-pages.mjs";
+import { createStarts, startsProblems } from "./starts.mjs";
+import { createStartsPages } from "./starts-pages.mjs";
+import { createAddresses } from "./addresses.mjs";
+import { createClosing } from "./closing.mjs";
 import { network } from "./network.mjs";
 import { storable } from "./store.mjs";
 
@@ -30,6 +34,7 @@ export { createKeyRing } from "./keys.mjs";
 export { createMemoryStore, createPostgresStore, checkStore, POSTGRES_SCHEMA } from "./store.mjs";
 export { safeFetch, isPublicAddress } from "./safe-fetch.mjs";
 export { normalizeHandle } from "./handle.mjs";
+export { toolHash } from "./catalogue.mjs";
 
 const SECURITY = { "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "same-origin" };
 /** Drafts for v0.2, all off unless you ask for them: proposals 0001, 0004 and 0003, the check time of 0006, 0007 (playbook), 0009 (bell), 0010 (field) and 0011 (messageProofs). */
@@ -65,12 +70,15 @@ function problems(o) {
   const trying = o.development === true && process.env.NODE_ENV !== "production", only = "only with development: true, and never in production";
   need(!o.local || trying, `local: ${only}`);
   need(o.store?.durable !== false || trying, `store: the memory store loses everything on a restart, so ${only}`);
+  need(!o.reuseAddresses || trying, `reuseAddresses: ${only}. An address is given out once (proposal 0013, section 6)`);
   if (o.local?.browserOrigin !== undefined) need(/^http:\/\/(127\.0\.0\.1|([a-z0-9-]+\.)*localhost)(:\d+)?$/.test(o.local.browserOrigin), "local.browserOrigin: an http origin of this machine");
   for (const [from, to] of Object.entries(o.local?.origins ?? {})) {
     let a, b; try { a = new URL(from); b = new URL(to); } catch { /* reported */ }
     need(a?.protocol === "https:" && b?.protocol === "http:" && /^(127\.0\.0\.1|([a-z0-9-]+\.)*localhost)$/.test(b.hostname), `local.origins: ${from} must be an https origin that points to this machine`);
   }
   if (o.standing) list.push(...standingProblems(o.standing));
+  if (o.starts !== undefined) { list.push(...startsProblems(o.starts)); need(!o.inboxOnly, "starts: an inbox-only provider has no actions to ask for"); }
+  need(o.recordDays === undefined || (Number.isInteger(o.recordDays) && o.recordDays >= 30 && o.recordDays <= 3650), "recordDays: 30 to 3650 days");
   return list;
 }
 
@@ -101,8 +109,8 @@ export function createProvider(options) {
     if (!agent) return null;
     if (!isHandle(agent.handle)) throw new Error(`agents: "${agent.handle}" is not a normalized handle`);
     const h = normalizeHandle(agent.handle).host, parent = h.slice(h.indexOf(".") + 1);
-    if (domains.has(h) || (!agent.handle.includes("@") && domains.has(parent))) return agent;
-    return options.domainProven && await options.domainProven(agent) === true ? agent : null;
+    if (!domains.has(h) && (agent.handle.includes("@") || !domains.has(parent)) && !(options.domainProven && await options.domainProven(agent) === true)) return null;
+    return await addresses.serves(agent) ? agent : null; // an address is given out once (0013, section 6)
   };
   const agents = { byHandle: async h => { const a = await mayServe(await options.agents.byHandle(h)); return a?.handle === h ? a : null; }, byId: async id => mayServe(await options.agents.byId(id)), ofOwner: id => options.agents.ofOwner(id) };
 
@@ -193,7 +201,8 @@ export function createProvider(options) {
   const pages = createPages({ name, stylesheet: options.stylesheet, path, registrableDomain });
   const connections = createConnections({ store, now, agents, emit, ending: { prepare: (...a) => revocations.prepare(...a) }, mark: (...a) => subjects.keep(...a) });
   const sites = createSites({ store, fetch: fetcher, now, limit, onError, issuer, registrableDomain, blocked: options.blocked ?? (() => false) });
-  const versions = versionsFor({ ...experimental, standing: !!options.standing }), subjects = createSubjects({ store, subjectKey: derive("sub"), connections });
+  const versions = versionsFor({ ...experimental, standing: !!options.standing, starts: !!options.starts }), subjects = createSubjects({ store, subjectKey: derive("sub"), connections });
+  const addresses = createAddresses({ store, key: derive("addresses"), domains, agents: options.agents, proven: options.domainProven, enforced: versions.includes("0.2") && !options.reuseAddresses, onError });
   const base = { path, store, issuer, name, now, keys, sites, connections, agents, auth, pages, respond, limit, limitVisitor, limits, inboxUrl, resourceMetadata, inboxOnly, local: map, verify, emit, csrf, onError, draft,
     subjects, versions, fetch: fetcher, experimental, replyDays: 14, keepDays: options.keepDays ?? 30, allowTool: options.allowTool ?? (() => true) };
   // Standing permissions (proposal 0002) exist only when they are asked for. Without them nothing below changes.
@@ -204,7 +213,9 @@ export function createProvider(options) {
   Object.assign(base, { standing });
   const moves = experimental.playbook ? createMoves(base) : undefined, asks = moves && createAsks({ ...base, moves });
   const field = experimental.field ? createField(base) : undefined;
-  const actions = createActions({ ...base, moves, asks, field });
+  const starts = options.starts && createStarts({ ...base, key: derive("starts"), actions: new Proxy({}, { get: (_, k) => actions[k] }) }, options.starts), startsPages = starts && createStartsPages({ ...base, starts });
+  const actions = createActions({ ...base, moves, asks, field, starts, recordDays: options.recordDays });
+  const closing = createClosing({ ...base, actions, asks, field, starts, inbox: { answered: (...a) => inbox.answered(...a) }, revocations: { list: (...a) => revocations.list(...a) } }); Object.assign(base, { closing });
   const oauth = createOAuth(base), inbox = createInbox({ ...base, ...(moves ? { siteMoves: actions.siteMoves, siteAsked: actions.siteAsked, lentOf: asks.lentOf } : {}) }), revocations = createRevocations({ ...base, approvalsOf: actions.approvalsOf });
 
   const metadata = () => ({ issuer, authorization_endpoint: `${issuer}/authorize`, token_endpoint: `${issuer}/token`, revocation_endpoint: `${issuer}/revoke`, jwks_uri: `${issuer}/jwks.json`,
@@ -269,10 +280,12 @@ export function createProvider(options) {
     if (typeof owner.id !== "string" || typeof owner.session !== "string") throw new Error("auth.owner must answer { id, session }");
     const [, kind, id, what] = p.slice(path.length).split("/"), form = post ? new URLSearchParams(await respond.form(request)) : null;
     const own = () => { if (form.get("csrf") !== csrf(owner)) throw refuse(403, "That page was too old. Open it again."); };
-    if (get && !kind) return respond.page(pages.home({ agents: await agents.ofOwner(owner.id), connections: await connections.list(owner.id), messages: await inbox.list(owner.id), proposals: inboxOnly ? [] : await actions.list(owner.id), ended: experimental.revocationNotices ? await revocations.list(owner.id) : undefined, csrf: csrf(owner), standing: !!standing, asks: moves ? await asks.list(owner.id) : undefined, holds: !!field }));
+    if (get && !kind) return respond.page(pages.home({ agents: await agents.ofOwner(owner.id), connections: await connections.list(owner.id), messages: await inbox.list(owner.id), proposals: inboxOnly ? [] : await actions.list(owner.id), ended: experimental.revocationNotices ? await revocations.list(owner.id) : undefined, csrf: csrf(owner), standing: !!standing, asks: moves ? await asks.list(owner.id) : undefined, holds: !!field, starts: !!starts, closes: await closing.at() }));
+    if (kind === "export" && !id) return get ? closing.page(owner) : closing.download(owner, form, respond.redirect(`${path}/`));
     if (post && kind === "consent" && !id) return oauth.consent(owner, form);
     if (post && kind === "consent" && id === "passkey" && !what) return oauth.sitePasskey(owner, form);
     if (get && kind === "proposals" && id && what === "record" && !inboxOnly) return respond.json(await actions.record(owner.id, id), 200, { "content-disposition": 'attachment; filename="action-record.json"' });
+    if (kind === "starts" && starts) return startsPages(owner, id, what, form);
     if (kind === "standing" && standing) return standingPages(owner, id, what, form);
     if (kind === "playbook" && id && moves) {
       if (get && !what) return moves.page(owner, id);
@@ -358,17 +371,28 @@ export function createProvider(options) {
     /** tools: written by the site, so only for the proposing model of README.md, step 6, or your own screens. Never for the agent. */
     actions: { tools: actions.tools, propose: inboxOnly ? async () => { throw new Error("this provider is inbox only"); } : actions.propose, list: actions.list, get: actions.get,
       /** What was asked and approved, with the owner's signature and the site's receipt if there are any. It holds text of the site: for the owner, not for the agent. */
-      record: actions.record },
+      record: actions.record,
+      /** Approved actions with what became of the site's receipt (proposal 0004). Only with experimental.receipts. */
+      receipts: actions.receipts },
     /** Only with `standing`. Your own software may end a run or revoke a permission. It cannot create one or start a run (5.4). */
     ...(standing ? { standing: { endRun: standing.endRun, revoke: standing.revoke, records: standing.records } } : {}),
     /** Only with experimental.playbook. Your own software may look, and turn moves off. Turning one on, and giving a datum, take the owner's passkey on the kit's pages. */
     ...(moves ? { playbook: { state: moves.state, stop: async (ownerId, id, { move, category } = {}) => actions.stopSite(ownerId, id, move === undefined ? undefined : `${move}:${category}`) }, asks: { list: asks.list, get: asks.get } } : {}),
     /** Only with experimental.field. The holds of sites from the last 30 days: identifiers, dates and closed values, no text of a site. */
     ...(field ? { holds: { list: field.list } } : {}),
-    /** Ends every connection and deletes what the kit holds about a person. */
+    /** Only with `starts` (proposal 0005). An agent of the owner asks for an action of your catalogue. There is no call here that allows it or approves: both take the owner's passkey on the kit's pages. */
+    ...(starts ? { starts: { connect: starts.connect, disconnect: starts.disconnect, list: starts.list, records: starts.records, stop: starts.stop, readsSiteText: starts.readsSiteText, byKey: starts.byKey, catalogue: starts.catalogue, request: starts.request, signed: starts.signed, status: starts.status, delegate: starts.delegate, endHelper: starts.endHelper } } : {}),
+    /** Who had each address first. An address of yours is given out once (proposal 0013, section 6). */
+    addresses: { claim: addresses.claim, free: addresses.free, reserve: addresses.reserve, newHolder: addresses.newHolder },
+    /** The end of your service: announce({ at, owners }), cancel(), at(), end(ownerId). */
+    closing: { announce: closing.announce, cancel: closing.cancel, at: closing.at, end: closing.end },
+    /** What the kit holds about a person, to give to that person. It has texts of sites: never for an agent. */
+    exportOwner: closing.exportOwner,
+    /** Ends every connection and deletes what the kit holds about a person. The marks of their addresses stay: nobody gets those again. */
     async eraseOwner(ownerId) {
+      for (const h of new Set([...(await options.agents.ofOwner(ownerId)).map(a => a.handle).filter(isHandle), ...(await store.list("connection", ownerId, 10_000)).map(r => r.value.handle)])) await addresses.claim(ownerId, h);
       for (const c of await connections.list(ownerId)) await connections.end(c.id, "owner");
-      for (const kind of ["task", "proposal", "suggestion", "site-proposal", "ask", "site-no", "tools", "connection", "event", "revocation", "standing", "standing-record", "standing-job", "bell", "hold", "instruction", "api-key"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) {
+      for (const kind of ["task", "proposal", "suggestion", "site-proposal", "ask", "site-no", "tools", "connection", "event", "revocation", "standing", "standing-record", "standing-job", "bell", "hold", "instruction", "api-key", "starts", "start-key", "start-request", "start-log"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) {
         // A mark without a name stays, so that whoever gets this agent id later is not taken for this person (6.4).
         if (kind === "connection") await subjects.keep(r.value.agentId, r.value.clientId, ownerId);
         await store.take(kind, r.id);

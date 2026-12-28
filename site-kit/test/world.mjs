@@ -42,7 +42,7 @@ export async function world({ provider = { playbook: true, bell: true }, site = 
     actions: ["hold_order", "cancel_order"].map(name => ({ name, description: `Does ${name}.`, inputSchema: { type: "object", properties: { order_id: { type: "string" }, note: { type: "string" } }, required: ["order_id"], additionalProperties: false }, run: async (args, context) => { w.runs.push([name, args]); return await run?.(args, context) ?? "Done it."; } })), ...siteMore });
   S = await listen((q, a) => w.shop.node(q, a, () => { a.writeHead(404); a.end(); }));
   w.keys = kit.createKeyRing({ keys: [providerKey()], endorsements: [] }, { now });
-  w.provider = kit.createProvider({ issuer: ISSUER, name: "Agents", store: kept, keys: w.keys, pairwiseSecret: "p".repeat(40), registrableDomain: h => h.split(".").slice(-2).join("."), now, development: true, experimental: provider,
+  w.provider = kit.createProvider({ issuer: ISSUER, name: "Agents", store: kept, keys: w.keys, pairwiseSecret: "p".repeat(40), registrableDomain: h => h.split(".").slice(-2).join("."), now, development: true, reuseAddresses: true, /* so that the second line of defence, a new `sub`, is tested too */ experimental: provider,
     limits: { perConnection: 1000, perOwner: 2000, perDomain: 2000, polls: 1000 },
     fetch: async (url, init = {}) => { const u = new URL(url), to = u.pathname; assert.equal(u.origin, SITE); w.toSite.push(to); if (to === "/agent/events") w.bells.push({ ...init, at: now() }); if (init.body && to === "/mcp") w.calls.push(JSON.parse(init.body).method);
       const r = await shaped(await fetch(S.at + to, { method: init.method, headers: init.headers, body: init.body, redirect: "manual" })); return await w.fault?.(to, init, r) ?? r; },

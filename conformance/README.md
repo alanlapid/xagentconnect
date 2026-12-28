@@ -42,6 +42,8 @@ Where your provider is decides how it reaches that website:
 
 Use `localhost` and not `127.0.0.1` in `--map`: passkeys need a name.
 
+**A deleted address.** `--retired-handle old@your-provider.example` names one whose account you deleted. It must be answered as one that never was ([proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 6): anything else is a `FAIL` for a provider that lists 0.2, and a warning for one that does not. The checker cannot know your deleted addresses, so without the option it says nothing about them.
+
 A test connection that you already have can be used too, and tests less: `--connection conn.json` with `{"inbox": "...", "accessToken": "..."}`, or `XAC_ACCESS_TOKEN` with `--inbox`. The token is sent only when the inbox URL found is exactly the one you gave and its resource metadata matches. Take that URL from your own provider, not from the output of a check. The local shop of the [demo](https://xagentconnect.com/examples/demo/README.md) writes such a file.
 
 ## Site

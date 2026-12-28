@@ -175,5 +175,5 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
   }
 
   const list = async ownerId => Promise.all((await store.list("task", ownerId, 100)).map(async ({ id, value: t }) => ({ id, connectionId: t.connection, host: t.host, at: t.at, open: open(t), replies: (await answered(id, t)).length })));
-  return { rpc, proof, page, review, sendReply, suggest, setDraft, list, mine };
+  return { rpc, proof, page, review, sendReply, suggest, setDraft, list, mine, answered };
 }

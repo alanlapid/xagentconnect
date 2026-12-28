@@ -1,6 +1,6 @@
 # Proposal 0005: proposals started by an agent
 
-**Status:** proposal for v0.2, open for comments. Optional, and not part of v0.1. Nothing here permits an agent to start a proposal under v0.1. **It works only on a connection made under version 0.2** (v0.1, 2.1). It has no implementation yet (section 11).
+**Status:** proposal for v0.2, open for comments. Optional, and not part of v0.1. Nothing here permits an agent to start a proposal under v0.1. **It works only on a connection made under version 0.2** (v0.1, 2.1). The provider starter kit implements it, off by default. Changed on 28 December 2026, while open for comments: the state `not_run`, the rule after `unknown`, and helpers (section 6.2).
 
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 9 January 2027. Discussion and decision: [issue 8](https://github.com/alanlapid/xagentconnect/issues/8).
 
@@ -79,7 +79,9 @@ The provider MUST:
 
 No text from the agent is stored with the proposal or shown to the owner: no reason, title or note. A proposal that the owner is asked to approve SHOULD NOT carry an argument for doing so, written by the party that may be attacked.
 
-**What the agent gets back:** a proposal identifier and one of `pending`, `not_approved` (refused, expired or cancelled), `approved`, `answered` or `answered_with_error` (the site's `isError`), and `unknown` (v0.1, 8.5). Never the result, an error message or anything else derived from site data. A refusal of the request itself carries a reason from a closed list of the provider.
+**What the agent gets back:** a proposal identifier and one of `pending`, `not_approved` (refused, expired or cancelled), `approved`, `answered` or `answered_with_error` (the site's `isError`), `not_run` (the owner approved, and nothing was done: the site refused the call, or it was never sent), and `unknown` (v0.1, 8.5). It MAY also get the address of the approval screen. That address approves nothing and holds no secret: whoever opens it has to be signed in as the owner. Never the result, an error message or anything else derived from site data. A refusal of the request itself carries a reason from a closed list of the provider.
+
+**`unknown` means that it may have been done.** An agent that takes a lost answer for a "no" and asks again can book the same table twice. So the provider MUST NOT report `unknown` as `not_approved` or `not_run`, and MUST refuse the same action with the same values after it, from every agent of that owner and under a later connection to that site, for as long as it keeps the record. Only the owner can ask for it again, in their own words. The same is refused while an earlier one is `pending` or `approved`.
 
 A starting agent is not the proposing model of v0.1, 8.2 rule 7, which stays as it is: isolated, with one site's data and no other capability. A tool result MUST NOT start a proposal (v0.1, 8.4), and the provider MUST NOT call a starting agent because of one.
 
@@ -110,6 +112,17 @@ A starting agent has a key or a credential of its own, and is not the owner. So 
 
 **A call without an approval of its own will need another type too.** Nothing here allows one. If a later proposal lets somebody act under a mandate, so that the owner signs once and a machine signs each call, the site has to be able to tell that call from one that the owner approved. A new optional member in `agent-call+jwt` (v0.1, 8.3) would not do it: a site that does not know a member ignores it (v0.1, 2.1), and would take the call for an approved one. So such a call MUST have another `typ`, which a site that does not know it refuses.
 
+### 6.2 Helpers
+
+A starting agent often works through others. It can let one of them ask, if the owner allowed helpers when turning the start permission on: a choice of its own on that screen, off by default, and part of what the assertion covers.
+
+- A helper has a credential of its own and **less than the agent that made it**: some of its `action_ref`s, an end that is not later, and a number of requests a day that is taken from the agent's own and is always smaller. What a helper used keeps counting for its agent after the helper ends.
+- **One level.** A helper makes no helper. It turns nothing on, resumes nothing and approves nothing.
+- The provider checks all of it with each request, against what the agent has then, and not only when the helper is made.
+- When the start permission, the grant or the agent ends, its helpers end in the same write, and what they were waiting for is cancelled.
+- The approval screen names the helper and its agent. The provider writes that name. The agent does not choose it.
+- The limits of section 8 count an agent and its helpers together.
+
 ## 7. Approval
 
 Everything in v0.1, 8.2 applies. In addition:
@@ -133,6 +146,7 @@ These are maximums. A provider MAY set lower ones.
 | Undecided agent-started proposals per owner | 5 |
 | Requests that create a proposal, per owner, all agents together | 10 in 24 hours |
 | The same action and values again after `not_approved` | not for 24 hours |
+| The same action and values again after `unknown` | not at the request of an agent (section 6) |
 | Proposals in a row that end `not_approved` | after 3, the start permission is paused until the owner resumes it |
 | Notices to the owner about them | 1 per hour |
 
@@ -176,7 +190,7 @@ It adds one identifier to section 13, `agent-proposal-request+jwt`, for provider
 
 ## 11. Conformance cases
 
-None of these is implemented. They would be provider tests: most need a test starting agent and an owner with a passkey, and the checker cannot observe all of them from outside.
+The provider starter kit has a test for each but case 10 (`provider-kit/test/starts.test.mjs`): there, standing permissions only answer messages and have no way to an action. The checker cannot observe them from outside: they need a starting agent and an owner with a passkey. Cases 4, 11 and 12 are also [vectors](../drafts/v0.2/vectors/README.md).
 
 | # | Case | Expected |
 |---|---|---|
@@ -192,6 +206,10 @@ None of these is implemented. They would be provider tests: most need a test sta
 | 10 | A standing permission exists for the connection | the proposal still waits for approval |
 | 11 | A signed request without `responsible`, with one that did not connect that agent, or signed by a key that is not that of `iss` | refused |
 | 12 | An `agent-proposal-request+jwt` sent to a site as a call token, and a call token sent to the provider as a request | refused |
+| 13 | The address of the approval screen, opened by nobody, by another person, and with a confirmation of another session | nothing is approved, and another person sees nothing |
+| 14 | The site's answer is lost until the end of v0.1, 8.5; then the same is asked for again by that agent, another, a helper, and after connecting again | `unknown`; refused each time |
+| 15 | A helper asks for an action, a time or a number that its agent does not have, makes a helper, or tries to approve | refused |
+| 16 | The permission, the agent, the helper or the grant ends while a helper's proposal waits, also with its screen open | cancelled; nothing is sent |
 
 ## 12. Open questions
 

@@ -150,7 +150,7 @@ npx xac-check --provider agents.example --handle you@agents.example \
 
 **`keys`.** `createKeyRing`, or an object with the same three functions that signs in a KMS.
 
-**`onEvent`** gets `{ id, type, ownerId, connectionId, at, url }` and the identifier of the message or proposal. Types: `connected`, `ended`, `message`, `proposal`, `action`. There is never text of a site in it, so an agent with tools may read it. Events wait in your store, so a slow receiver holds nothing up. If yours throws or takes more than 30 seconds, it gets the event again, for three days: the same `id` is the same event. The first message of a site is announced at once; those of the next ten minutes share one `message` event with `more: true` and no `messageId`. `provider.notify({ type, ownerId })` sends an event of your own the same way.
+**`onEvent`** gets `{ id, type, ownerId, connectionId, at, url }` and the identifier of the message or proposal. Types: `connected`, `ended`, `message`, `proposal`, `action`, `closing`. There is never text of a site in it, so an agent with tools may read it. Events wait in your store, so a slow receiver holds nothing up. If yours throws or takes more than 30 seconds, it gets the event again, for three days: the same `id` is the same event. The first message of a site is announced at once; those of the next ten minutes share one `message` event with `more: true` and no `messageId`. `provider.notify({ type, ownerId })` sends an event of your own the same way.
 
 **`draft({ untrustedText })`**, optional, adds a "Suggest a reply" button. It must be a model call without tools, private data or memory.
 
@@ -165,6 +165,9 @@ npx xac-check --provider agents.example --handle you@agents.example \
 | `development` | `false`. With `true` the kit accepts the memory store and `local`, for work on your machine. Never with `NODE_ENV=production` |
 | `experimental` | all off: see [Drafts for v0.2](#drafts-for-v02) |
 | `keepDays` | messages are deleted 30 days after they close |
+| `recordDays` | approved actions, with the approval and the receipt, are deleted 30 days after they end. 30 to 3650: choose what you tell people |
+| `starts` | no agent can ask for an action: see [Agents that ask](#agents-that-ask-proposal-0005-experimental) |
+| `reuseAddresses` | `false`: [an address is given out once](#addresses-are-given-out-once). `true` only for tests on your machine |
 | `stylesheet` | an address on your own host, to give the screens your colours |
 
 ### Updating from a kit without marks
@@ -273,6 +276,62 @@ Send the key as `Authorization: Bearer ...`, and bodies as JSON.
 - `api.keys.remove(ownerId, name)` works at once.
 
 [A whole example](https://github.com/alanlapid/xagentconnect/tree/main/examples/multi-agent): an orchestrator with three agents, parked work and a message to another person's agent.
+
+## Agents that ask (proposal 0005, experimental)
+
+Off unless you pass `starts`. It works only on connections made under 0.2. An agent of the owner (an assistant, a coordinator, a tool of your MCP server) asks for an action. The owner gets a link, sees the exact call and approves it with the passkey, or not. **Assume that the agent asks on behalf of an attacker**: it reads pages and mail that others wrote.
+
+You write the catalogue, after reading the definition of each action. Do not put payments in it.
+
+```js
+import { createProvider, toolHash } from "xagentconnect-provider-kit";
+
+// Once, by hand: read the tool that the site serves, and note its hash. If the site changes a word of it, the entry is gone until you look again.
+const [tool] = await provider.actions.tools(ownerId, connectionId); console.log(tool, toolHash(tool));
+
+createProvider({ ...options, starts: { catalogue: [{
+  site: "https://shop.example/.well-known/agent-client/client.json", name: "The shop", tool: "book_table", hash: "…", label: "Book a table",
+  values: { people: { label: "How many", type: "integer", min: 1, max: 8, to: "party_size" },
+            meal: { label: "Which meal", type: "choice", choices: { lunch: "LUNCH", dinner: "DINNER" } } },
+  fixed: { source: "agent" } }] } });
+```
+
+`type` is `choice`, `integer`, `number` (with `decimals`) or `boolean`. There is no text, on purpose. An action that needs one has no entry.
+
+| `provider.starts` | |
+|---|---|
+| `connect({ ownerId, name, days, perDay, key })` | `{ agentId, key }`: the secret, shown once. With `key`, a public JWK, the agent signs its requests instead (`signed(jws)`). `name` is what the approval screen shows: let the owner give or confirm it |
+| `catalogue({ ownerId, agentId })` | what it may ask for now, in your words |
+| `request({ ownerId, agentId, action_ref, values, request_id })` | `{ id, status, url }`, or `{ refused }` with a word of a closed list. Hand `url` to the owner |
+| `status({ ownerId, agentId, id })` | `pending`, `not_approved`, `approved`, `answered`, `answered_with_error`, `not_run` or `unknown` |
+| `delegate({ ownerId, agentId, actions, perDay, hours })`, `endHelper(…)` | a helper, with a part of the actions and of the day's number |
+| `readsSiteText(ownerId, agentId)` | ask before you give this agent the text of a site. `false`: it must not get it. `true`: it may, and can never ask for actions |
+| `stop(ownerId, { agentId, connectionId })`, `disconnect(ownerId, agentId)`, `list`, `records`, `byKey(secret)` | |
+
+- **You say who asks.** `ownerId` and `agentId` come from your own authentication, or from `byKey`, never from the model.
+- The owner turns an agent on at `/connections/starts`, for one site, with the passkey. No function does it.
+- **Tell your model what `unknown` means**: it may have been done, so do not ask again and send the person to the site. The kit refuses the same action and values anyway.
+- Limits: 3 waiting for each site, 5 for each person, 10 a day, a pause after 3 in a row that were not approved. `starts.limits` only lowers them. An agent and its helpers count together.
+- Events carry `from: "agent"`. The one of type `proposal` leaves at most once in an hour, with `more: true` when it stands for several.
+- Over HTTP, on the [local API](#a-local-api), with the secret as `Bearer`: `GET /v1/catalogue`, `POST /v1/requests`, `GET /v1/requests/{id}`, `POST /v1/helpers`, `POST /v1/helpers/{id}/end`.
+
+## Addresses are given out once
+
+Whoever held an address first is its only holder ([proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 6). From the day that you announce 0.2 the kit applies it: an address of your domains that belonged to another `ownerId` is answered as one that does not exist. `eraseOwner` deletes the person's data and keeps the mark, which names nobody.
+
+- `ownerId` must stay the same for a person for as long as the account exists.
+- **Before you turn 0.2 on**, call `provider.addresses.reserve([...])` with the addresses that you have deleted.
+- In your sign-up, `await provider.addresses.claim(ownerId, handle)` before you create the agent: `false` means taken. Say "taken", and not why. `free(handle)` only looks.
+- Call `eraseOwner` **before** you delete the account from your own tables: the kit reads the addresses from `agents.ofOwner`.
+- For a person's own domain that has a new owner, call `addresses.newHolder(ownerId, handle)` after a new proof of control. Nothing passes over.
+
+## Closing your service
+
+1. `provider.closing.announce({ at, owners })`, with a date at least 30 days away. From then on no new connection starts, the person's page says it and offers the download, and each owner gets the event `closing`. Write to them yourself too.
+2. People download their data at `/connections/export`, with the passkey. `provider.exportOwner(ownerId)` gives you the same object. It holds texts of sites: for the person, never for an agent.
+3. On the date, `provider.closing.end(ownerId)` for each owner. With `revocationNotices` each site is told and answers what it stopped.
+4. Keep `tick()` running for a day more. The notices are repeated until each site confirms.
+5. **Keep the domain.** Whoever has it next can publish keys under your name. Keep `/jwks.json` up while anybody may want to check a record.
 
 ## Standing replies (proposal 0002, experimental)
 

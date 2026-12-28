@@ -33,6 +33,13 @@ test("a fault is a FAIL with exit status 1, and so is a handle of another provid
   const one = await run("--provider", "provider.test", "--handle", "alan@provider.test", "--map", map, "--json"); assert.equal(one.code, 1); assert.deepEqual(JSON.parse(one.out).results.filter(x => x.status === "FAIL").map(x => x.id), ["4.1/access-control-allow-origin-is-sent"]);
   const two = await run("--provider", "other.example", "--handle", "alan@provider.test", "--map", map, "--json"); assert.equal(two.code, 1); assert.ok(JSON.parse(two.out).results.some(x => x.status === "FAIL" && /belongs-to-the-provider/.test(x.id)));
 }));
+test("--retired-handle: an address that was deleted has no agent again, a FAIL under 0.2 and a warning under 0.1 (0013)", async () => {
+  const look = async (map, handle) => { const { code, out } = await run("--provider", "provider.test", "--retired-handle", handle, "--map", map, "--json"), r = JSON.parse(out); assert.deepEqual(validate(schema, r), []); return [code, r.results.find(x => x.id === "0013/a-deleted-address-is-answered-as-one-that-never-was").status]; };
+  await serving(createProvider({ broken: [] }), async map => { assert.deepEqual(await look(map, "gone@provider.test"), [3, "PASS"]); assert.deepEqual(await look(map, "alan@provider.test"), [3, "WARN"]); });
+  const next = said => http.createServer((q, s) => { s.setHeader("content-type", "application/json"); s.setHeader("access-control-allow-origin", "*"); if (q.url.includes("openid-configuration")) return s.end(JSON.stringify({ issuer: "https://provider.test", agent_profile_versions_supported: ["0.1", "0.2"] })); return /gone/.test(q.url) ? said(s) : s.writeHead(404).end(); });
+  for (const said of [s => s.end(JSON.stringify({ subject: "acct:gone@provider.test" })), s => s.writeHead(404).end('{"error":"retired"}'), s => s.writeHead(410).end()]) await serving(next(said), async map => assert.equal((await look(map, "gone@provider.test"))[1], "FAIL"));
+  await serving(next(s => s.writeHead(404).end()), async map => assert.equal((await look(map, "gone@provider.test"))[1], "PASS")); assert.equal((await run("--site", "https://a.example/x", "--retired-handle", "a@b.example")).code, 2);
+});
 test("out of reach is its own verdict", async () => {
   let map; await serving(http.createServer(), async m => { map = m; }); // a port where nobody listens any more
   const { code, out } = await run("--provider", "provider.test", "--handle", "alan@provider.test", "--map", map, "--json"), r = JSON.parse(out); assert.deepEqual(validate(schema, r), []); assert.deepEqual([code, r.verdict], [4, "unreachable"]);

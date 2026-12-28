@@ -18,6 +18,7 @@ const USAGE = `xAgentConnect v0.1 partial conformance check
 --connect          makes a real connection: it starts a small website on this machine and prints a link. A person
                    approves with a passkey, answers one message and approves one action. A provider needs it for a pass.
 --profile-version V  the version the connection of --connect is made with: 0.1 (the default) or 0.2, the draft.
+--retired-handle H  an address of your provider whose account was deleted: it must not have an agent again (proposal 0013).
 --listen PORT      the port of that website (4180). The provider knows it as https://site.test, sent to this machine.
 --public <origin>  its https origin instead, if your proxy or tunnel leads to that port. For a provider on the internet.
 --json             prints the report as JSON, and nothing else, on standard output.
@@ -48,6 +49,7 @@ export async function main(argv, { say = line => console.error(line), hooks } = 
       else if (name === "--report") file = value();
       else if (name === "--provider" && !short) { kind = "provider"; options.provider = issuerOf(value()); }
       else if (name === "--handle" && !short) target = value();
+      else if (name === "--retired-handle") options.retired = normalizeHandle(value()).handle;
       else if (name === "--site" && !short) { kind = "site"; target = value(); }
       else if (name === "--listen") { port = Number(value()); if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("--listen needs a port"); }
       else if (name === "--public") { at = new URL(value()); if (at.protocol !== "https:" || at.pathname !== "/") throw new Error("--public needs an https origin"); }
@@ -60,6 +62,7 @@ export async function main(argv, { say = line => console.error(line), hooks } = 
     }
     if (!kind) { console.log(USAGE); return 2; }
     if (kind === "site") new URL(target); else if (target !== undefined) normalizeHandle(target);
+    if (options.retired && kind !== "provider") throw new Error("--retired-handle is for a provider");
     if (profileVersion && !connect) throw new Error("--profile-version needs --connect");
     if (connect) {
       if (!options.provider || !target) throw new Error("--connect needs --provider and --handle");

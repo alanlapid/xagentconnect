@@ -19,6 +19,7 @@ export async function runProvider(input, options = {}) {
   const c = context(options), found = {};
   // Whatever a stranger's server answers, the run ends with a result.
   try { await provider(c, input, options, found); } catch (e) { c.lacks("published"); c.broke("4", "every answer has a shape that can be read", e); }
+  if (options.retired) await retiredHandle(c, options.retired, found.meta);
   if (options.connect) {
     const version = options.connect.profileVersion ?? "0.1", listed = [].concat(found.meta?.agent_profile_versions_supported ?? []).includes(version);
     if (found.meta && !listed) { c.lacks("connection"); c.skip("2.1", "a connection with the version of --profile-version", `the provider does not list ${version}`); }
@@ -34,6 +35,19 @@ async function unknownHandles(c, host, hostForm) {
     const [a, b] = await Promise.all([c.request(finger()), c.request(finger())]);
     c.ok("4.4", "unknown handles get an identical 404 (SHOULD)", a.status === 404 && b.status === 404 && a.text === b.text, `status ${a.status} and ${b.status}`, "WARN");
   } catch (e) { c.broke("4.4", "unknown handles get an identical 404 (SHOULD)", e, "WARN"); }
+}
+
+/**
+ * Proposal 0013, section 6: an address is given out once, so one whose account was deleted is answered as one that never
+ * was. Only you know which those are. Under 0.1 there is no such rule: then it is a warning.
+ */
+async function retiredHandle(c, input, meta) {
+  const { handle, host, resource } = normalizeHandle(input), level = [].concat(meta?.agent_profile_versions_supported ?? []).includes("0.2") ? "FAIL" : "WARN", name = "a deleted address is answered as one that never was";
+  const other = resource.startsWith("acct:") ? `acct:${randomName()}@${host}` : `https://${randomName()}.${host.slice(host.indexOf(".") + 1)}`, finger = r => c.request(`https://${host}/.well-known/webfinger?resource=${encodeURIComponent(r)}`);
+  try {
+    const [gone, never] = await Promise.all([finger(resource), finger(other)]);
+    c.ok("0013", name, gone.status === 404 && gone.text === never.text, gone.status === 200 ? `${handle} has an agent again` : `status ${gone.status}, and ${never.status} for an address that never was`, level);
+  } catch (e) { c.broke("0013", name, e, level); }
 }
 
 async function provider(c, input, options, found) {

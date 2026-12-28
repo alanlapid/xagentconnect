@@ -7,9 +7,10 @@ Cases as plain inputs and expected results, so that another implementation can r
 | `receipt-cases.json` | [0004](../../../proposals/0004-execution-receipts.md) | a provider that checks receipts |
 | `message-proof-cases.json` | [0011](../../../proposals/0011-signed-site-messages.md) | a provider that checks signed messages, and a site that signs them |
 | `hold-cases.json` | [0010](../../../proposals/0010-field-rules-and-holds.md) | a provider that reads rules, notices and decisions |
+| `start-cases.json` | [0005](../../../proposals/0005-agent-started-proposals.md) | a provider that lets an agent ask for actions |
 | `door-cases.json` | [0012](../../../proposals/0012-door-without-button.md) | whoever looks for a door |
 
-`conformance/test/draft-vectors.test.mjs` runs the last three with small readers written from the text. The code of the provider kit runs the first two of those as well, in `conformance/test/field.test.mjs` and `site-kit/test/message-proof.test.mjs`. No starter kit looks for a door.
+`conformance/test/draft-vectors.test.mjs` runs all but the first with small readers written from the text. The code of the provider kit runs those of 0011 and 0010 as well, in `conformance/test/field.test.mjs` and `site-kit/test/message-proof.test.mjs`. No starter kit looks for a door.
 
 ## Message proofs (0011)
 
@@ -18,6 +19,10 @@ Cases as plain inputs and expected results, so that another implementation can r
 ## Rules, holds and decisions (0010)
 
 `rules_file` is the exact text of the file, and `rules_s256` its hash. Every file of `bad_rules_files` is refused as a whole. In `cases`, `now` is in seconds, and `expected` is `shown`, `against_the_rules` (the owner is told that the hold does not follow the field's own rules, and can still approve the action) or `no_valid_reason`. In `decisions`, `holds` says whether the decision counts for the case `of_case`.
+
+## Requests of an agent (0005)
+
+In `requests`, check each signed request against `provider_knows`: `now` is in seconds, and each agent has the key and the `responsible` that the provider learned when the owner connected it. In `values`, `expected.arguments` is what goes to the site for these `values` of `catalogue_entry`, or `null` if the request is refused. The form of the entry is the kit's: the proposal fixes none. `states` says what the agent is told.
 
 ## Doors (0012)
 

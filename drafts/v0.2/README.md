@@ -9,6 +9,7 @@ Running code for eight proposals and one claim of a ninth, with schemas and vect
 | [0001](../../proposals/0001-verifiable-owner-approval.md) | The owner's passkey for this site signs the exact call, and the site checks it | `experimental.approvalProofs` |
 | [0003](../../proposals/0003-revocation-acknowledgement.md) | The site is told that a connection ended, and answers what it stopped | `experimental.revocationNotices` |
 | [0004](../../proposals/0004-execution-receipts.md) | The site signs what it ran and for whom | `experimental.receipts` |
+| [0005](../../proposals/0005-agent-started-proposals.md) | An agent of the owner asks for an action with closed values, and so do its helpers. The owner approves each one. The site sees nothing new | `starts`, in the provider kit |
 | [0006](../../proposals/0006-owner-approved-payments.md), section 4 only | The provider states how old its check of the grant is | `experimental.checkTime` |
 | [0007](../../proposals/0007-site-playbook.md) | A site publishes a playbook of what it may start: inform, ask for one datum, propose 2 or 3 of its actions, withdraw. The owner turns each one on, and decides on each | `experimental.playbook` |
 | [0009](../../proposals/0009-doorbell.md) | The provider rings the site when a Task has something new to read. And one address, `agent_events_url`, for the events of 0002, 0003 and 0009 | `experimental.bell` |

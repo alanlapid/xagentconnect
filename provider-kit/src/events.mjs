@@ -18,11 +18,10 @@ export function createEvents({ store, now, issuer, path, limit, onEvent, onError
   }
   const queue = createQueue({ store, kind: "event", now, step, onError, group: v => v.event.ownerId });
 
-  /** Never throws, and never waits for onEvent. */
-  async function emit(event) {
+  /** Never throws, and never waits for onEvent. at: not before then. */
+  async function emit(event, at = now()) {
     if (!onEvent) return;
     try {
-      let at = now();
       if (event.type === "message") {
         // The first message of a site is announced at once. What follows within ten minutes shares one notice (7.1).
         const { messageId, ...rest } = event;

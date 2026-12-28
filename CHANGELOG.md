@@ -18,6 +18,14 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - Provider kit: `standing.version` takes only `"0.2"`.
 - Checker 0.7.0: a provider run fails if a connection of 0.1 applies 0007, or if a version is not written `major.minor`; one listed twice is a warning. On a connection of 0.2 it asks for the version in the ID token. `--profile-version 0.2` connects with the draft. For a site it reads `agent_events_url` and `agent_events_accepted`. A provider run now sends four messages.
 
+### A complete operator (optional, draft)
+
+- **An address is given out once** (proposal 0013, section 6): a rule for every provider that announces 0.2. The provider kit applies it by itself from then on. Use `provider.addresses.reserve([...])` for the addresses that you deleted before, and `claim` or `free` in your sign-up. **If you gave a deleted address to somebody else, the kit serves it for whoever has it when you turn 0.2 on**, and for nobody after.
+- Proposal 0005 in the provider kit, option `starts`: an agent of the owner asks for an action of a catalogue that you write, with closed values, and gets a link and a state. The link approves nothing. `unknown` is never told as a "no", and the same is not asked for twice after it. Helpers have less than their agent, one level, and end with it. The proposal has a new state, `not_run`.
+- Provider kit: the end of an operator (`provider.closing`), with 30 days of notice, no new connections meanwhile, and a notice to each site. `provider.exportOwner(ownerId)`, and a page to download it with the passkey. `recordDays` keeps approved actions and their receipts for longer than 30 days, and `provider.actions.receipts(ownerId)` lists what each site signed.
+- Provider kit: a piece of work that two ticks found at the same moment could run twice, so an event could arrive twice. It runs once.
+- Checker: `--retired-handle` looks at an address that you deleted.
+
 ### New proposals (drafts for v0.2, open for comments)
 
 - [0010](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0010-field-rules-and-holds.md): a site publishes its rules, holds a part of a connection with a signed reason and an end, never what lets a person leave, and can be answered back. Both starter kits have it behind `experimental.field`, off by default: rules by version and hash, signed holds that end by themselves, actions that no rule stops, a page of appeals that needs no connection, and answers given only by a signed-in person. The provider kit stops offering an action only for a notice that follows the published rules, and tells the site nothing. With a demo, `examples/fair-field`. Building it changed the text: all the facts of a new hold are new, a case keeps its start, a notice that breaks the rules blocks nothing, and an appeal has a code.

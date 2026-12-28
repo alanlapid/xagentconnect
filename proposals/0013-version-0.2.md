@@ -10,7 +10,7 @@ Section numbers written as "v0.1, 7.2" are those of [v0.1](../spec/xagentconnect
 
 ## 1. In one sentence
 
-**Version 0.2 is v0.1, every rule of it, plus optional modules.** Each module is one proposal. A connection made under 0.2 in which no module is used behaves as one of v0.1.
+**Version 0.2 is v0.1, every rule of it, plus optional modules, and one rule about addresses (section 6).** Each module is one proposal. A connection made under 0.2 in which no module is used behaves as one of v0.1.
 
 The number exists for one reason: some modules allow what v0.1 forbids. A side that agreed to v0.1 has not agreed to that. So those modules work only on a connection that both sides made under 0.2 (v0.1, 2.1).
 
@@ -29,7 +29,7 @@ The number exists for one reason: some modules allow what v0.1 forbids. A side t
 | [0011](0011-signed-site-messages.md) | The site signs its messages | For a duty to sign, yes | 7.1: a well-formed message is accepted |
 | [0012](0012-door-without-button.md) | A public file that leads to the button | No | none |
 
-- **0.2 alone obliges to nothing.** Speaking it is not a promise of any module.
+- **0.2 alone obliges to no module.** Speaking it is not a promise of any. It brings one rule for everybody: an address is given out once (section 6).
 - **Each module is agreed by its own members**, on both sides: what the proposal says about the client metadata and the provider metadata. The version says that a module *may* work. The members say that it *does*. Both are needed.
 - A module that relaxes a rule MUST NOT work on a connection of 0.1, or of a version that the implementation does not know. An implementation asks "may this module work under this version?" for each module, and not "is this the newest version?".
 - A module that relaxes no rule works under 0.1 and 0.2 alike.
@@ -60,13 +60,32 @@ The ID token is signed and bound to this request by its `nonce`, so whoever chan
 
 v0.1 keeps the name of the project out of its identifiers. A few modules use a key under `com.xagentconnect/`, or `xagentconnect.com/door`. That is a written exception: MCP asks that a key in `_meta` begins with a domain name that its author holds, and the Personal Agent Protocol asks the same of an extension. Everything that this project names by itself stays without it: `agent_…` members, `agent-…+jwt` types, `urn:agent-handle:` and addresses under `/.well-known/agent-client/`.
 
-## 6. Known limits
+## 6. An address is given out once
+
+Telephone companies give a number to a new customer some time after the last one left. The new one gets the messages meant for the one before, and can sometimes get into their accounts, because others took the number for the person. An address of an agent must not repeat that. The name is a shop window. What is behind it is always new.
+
+A provider that announces `0.2` accepts this rule:
+
+- **It MUST NOT give an address to another holder**, ever: not after the account is deleted, not after a wait, not in another form of the same name (`ana@provider.example` and `ana.provider.example` are one address). To do so it keeps a mark of each address it gave out. The mark SHOULD not say whose it was, and it stays when the person's data is erased.
+- An address that had a holder and has none now MUST be answered like one that never existed (v0.1, 4.4).
+- **Nothing passes over.** Connections end with the address (v0.1, 6.5), and messages, permissions, proposals and standing permissions never show for another account.
+- **A person's own domain is the one exception**, because no provider decides who owns it. It MAY be served again for another holder, only after that holder proves control anew (v0.1, 3.3). The new holder gets a `sub` that no site has seen, and inherits nothing.
+
+And a site that takes connections of 0.2:
+
+- MUST take `(iss, sub)` for the identity, as in v0.1, 6.4, and never the address;
+- MUST NOT let an address open, find or recover an account, or carry a preference, a contact or a permission to another `sub`;
+- SHOULD tell the person when an address it knows comes with another `sub`.
+
+A site or a contact cannot find out from outside that a provider broke this rule. It can only not depend on it, which is why both halves are here. That the same person gets a deleted address back, and that a business passes its address to another legal person, are not covered: the first is up to the provider, and for the second the answer today is a new address.
+
+## 7. Known limits
 
 - **A site can see that an approved action changed.** v0.1, 8.1 has the provider read the site's list of actions just before it sends an approved call. A site that offers an action, takes it off the list and is then asked for the list, but gets no call, can work out that the owner approved. It learns nothing if the owner refuses or does not answer. This follows from v0.1, and no module removes it. A provider that also read the list at other times, for no reason that the owner gave, would hide it; whether that is worth the requests is open.
 - **A site can learn whether a visitor owns an address, if the visitor helps.** v0.1, 6.3 has the provider refuse a request that names an agent of somebody else, with `access_denied`. A provider SHOULD show a page of its own first and return only when the visitor chooses to, so that a site cannot try addresses without being seen. It cannot hide the difference from a visitor who goes back.
 - **A provider can ring for nothing.** 0009, section 5 lets a site put a limit on it. A ring costs the site one check of a signature.
 
-## 7. Conformance cases
+## 8. Conformance cases
 
 | # | Case | Expected |
 |---|---|---|
@@ -75,5 +94,7 @@ v0.1 keeps the name of the project out of its identifiers. A few modules use a k
 | 3 | Both have one | the connection is made under 0.2, and the ID token says so |
 | 4 | `agent_profile_version` changed on the way, down or up | the site refuses the connection and revokes the tokens |
 | 5 | A module that needs 0.2, on a connection of 0.1 or of an unknown version | it does not work |
+| 6 | An address whose account was deleted; the same after everything about the person is erased; its other form | answered as one that never existed; no connection |
+| 7 | A person's own domain with a new holder | nothing until control is proved again; then another `sub`, and no message, proposal or permission of the one before |
 
-All of them run in `npm test`, between the two starter kits, both by the same author. The checker looks at case 3 with `--profile-version 0.2`.
+All of them run in `npm test`, between the two starter kits, both by the same author. Cases 6 and 7 are of the provider starter kit alone. The checker looks at case 3 with `--profile-version 0.2`, and at case 6 with `--retired-handle`, for an address that you name.

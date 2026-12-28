@@ -15,6 +15,7 @@ export function createOAuth(x) {
     const owner = await auth.owner(request);
     // Nothing is fetched and nobody is told anything before the owner has signed in.
     if (!owner) return respond.redirect(await auth.signInUrl(url.pathname + url.search));
+    await x.closing.refuseNew();
     if (!await limit(`authorize:${owner.id}`, 30)) throw refuse(429, "Too many connection requests. Wait a minute.");
     const q = url.searchParams, clientId = q.get("client_id"), redirectUri = q.get("redirect_uri");
     const s = await sites.site(clientId ?? "", { by: owner.id });
@@ -85,6 +86,7 @@ export function createOAuth(x) {
 
   async function finish(owner, p, proofKey) {
     if (p.proof && !proofKey) throw refuse(403, "The connection changed meanwhile. Start again at the site.");
+    await x.closing.refuseNew();
     const s = await sites.site(p.clientId, { by: owner.id }); // still allowed?
     const code = random();
     await store.create("code", sha256(code), { ...p, again: undefined, act: p.scopes.includes("agent:act"), grantId: random(16), host: s.host, ...(proofKey ? { proofKey } : {}), ...(experimental.revocationNotices && s.revocationUrl ? { ref: random(16) } : {}) }, { expiresAt: now() + MINUTE });

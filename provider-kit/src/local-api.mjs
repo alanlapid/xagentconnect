@@ -6,6 +6,7 @@
 import { random, sha256 } from "./jose.mjs";
 import { isHandle } from "./handle.mjs";
 import { createInstructions } from "./instructions.mjs";
+import { createStartsApi, isStartKey } from "./starts-api.mjs";
 
 const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
 const MAY = ["read", "prepare", "draft", "end"], NAME = /^[a-z0-9][a-z0-9_-]{0,31}$/, TOOL = /^[A-Za-z0-9_.-]{1,64}$/;
@@ -67,7 +68,7 @@ export function createPreparer({ provider, choose }) {
  */
 export function createLocalApi({ provider, store, choose, allow, now = Date.now, perMinute = 300, onError = (e, where) => console.error(`[xagentconnect] ${where}: ${e.message}`) }) {
   const keys = createApiKeys({ store, now }), instructions = createInstructions({ store, now, notify: provider.notify });
-  const prepare = choose && createPreparer({ provider, choose }), waiting = new Map();
+  const prepare = choose && createPreparer({ provider, choose }), waiting = new Map(), startsApi = createStartsApi({ provider });
   const json = (value, status = 200, headers = {}) => new Response(JSON.stringify(value), { status, headers: { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff", ...headers } });
 
   async function bodyOf(request) {
@@ -127,6 +128,7 @@ export function createLocalApi({ provider, store, choose, allow, now = Date.now,
   async function route(request) {
     // Your agents are programs. A page in a browser has no business here, whatever it knows.
     if (request.headers.get("origin") !== null || request.headers.get("sec-fetch-site") !== null) throw closed(403, "no_browsers");
+    if (isStartKey(request.headers.get("authorization"))) { if (await store.count(`api:${sha256(request.headers.get("authorization"))}`, MINUTE) > perMinute) throw closed(429, "too_many"); return startsApi(request, { bodyOf, json, closed }); }
     const token = /^Bearer (xak_[A-Za-z0-9_-]{43})$/.exec(request.headers.get("authorization") ?? "")?.[1], key = token && await keys.find(token);
     if (!key) return json({ error: "invalid_key" }, 401, { "www-authenticate": "Bearer" });
     if (await store.count(`api:${key.id}`, MINUTE) > perMinute) throw closed(429, "too_many");

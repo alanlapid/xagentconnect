@@ -8,9 +8,9 @@ const SECOND = 1000, LEASE = 180 * SECOND;
  * to change in the value. A step that throws is tried again when its lease ends.
  */
 export function createQueue({ store, kind, now, step, onError, group = () => undefined }) {
-  /** Runs one piece if nobody else has it. The lease lets another process take over after a crash. */
-  async function run(id) {
-    const held = await store.get(kind, id); if (!held) return false;
+  /** Runs one piece if nobody else has it. The lease lets another process take over after a crash. seen: the record as due() gave it, so that one that somebody took since then is left alone. */
+  async function run(id, seen) {
+    const held = seen ?? await store.get(kind, id); if (!held) return false;
     const options = { group: group(held.value) };
     // The lease says whose it is. A version of the store says only that something was written (store.mjs).
     const lease = random(12), { lease: _, ...value } = held.value;
@@ -25,7 +25,7 @@ export function createQueue({ store, kind, now, step, onError, group = () => und
   /** Everything that is due. Several processes may do this at once. */
   async function tick(limit = 20) {
     const due = await store.due(kind, now(), limit);
-    return (await Promise.all(due.map(x => run(x.id).catch(e => { onError(e, kind); return false; })))).filter(Boolean).length;
+    return (await Promise.all(due.map(x => run(x.id, x).catch(e => { onError(e, kind); return false; })))).filter(Boolean).length;
   }
   return { add, run, tick };
 }
