@@ -37,6 +37,14 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - The checker reads a published rules file, asks whether its page of appeals answers without a connection, and with `--profile-version 0.2` sends four wrong message proofs to a provider that lists them.
 - 0005 and 0010 say who signs and who answers, and keep types of their own for what somebody signs for another.
 
+### Found by a third review of the arbiter
+
+- **A side could change a case at the arbiter by publishing something else afterwards**: with another key under the same `kid`, a site took out the file of the person and got its hold upheld (0010, section 8.2, and the test arbiter). What is checked when a file comes in now stays as it was found, with the keys and the rules of that moment. **An arbiter written from the text before this has to change.** `readCase` takes that with each file.
+- Another key under the same `kid`, or an end of the rules that the site writes afterwards, no longer keeps the person out. The hold can then only be lifted, and whoever decides reads why. For the first the provider has to sign that it had checked the notice.
+- A site can no longer keep a case for longer, or make it grow, with one notice after another. A decision is not kept after its own `until`, and nobody gets an opposite one because of that.
+- Whoever decides on a notice that nobody can check is told to ask the site first. The limits that stay are in section 9: a false notice with a real `case_id`, and a site whose addresses answer `403` or `500`.
+- A test of the export waited for a fixed time, and failed at times on Postgres. It waits for the result now.
+
 ### Found by a second review of the case and the arbiter
 
 - **A site could shut the person out of the arbiter by coming first** with another notice of the same case (0010, section 8.2, and the test arbiter). The text now has one rule: each side speaks for itself. No file takes out one of the other side, keeps it out or makes it go sooner. Two notices that the site signed are both kept, and count against it. A case with a decision is not replaced. **An arbiter written from the text before this has to change.**

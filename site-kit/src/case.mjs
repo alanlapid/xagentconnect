@@ -99,8 +99,8 @@ export function signedNotice(notice, { rules, field }) {
 }
 
 // --- which files count ---------------------------------------------------------------------------------------
-/** One file: { r } if it counts, or { no }, why not, in words. read: those that count already. */
-function readFile(raw, { id, rules, field, provider, s }, read) {
+/** One file: { r } if it counts, or { no }, why not, in words. read: those that count already. said: what the reader found out about its notice before, if it did. */
+function readFile(raw, { id, rules, validUntil, field, provider, signed: said, s }, read) {
   let t; try { if (raw.length > MAX_FILE) throw new Error("too large"); t = decodeJwt(raw); for (const part of raw.split(".").slice(0, 2)) parseIJson(Buffer.from(part, "base64url").toString("utf8")); } catch { return { no: "It cannot be read." }; }
   const c = t.claims, bad = fileProblem(t); if (bad) return { no: `${bad[0].toUpperCase()}${bad.slice(1)}.` };
   if (c.aud !== id) return { no: "It is for another arbiter." };
@@ -111,8 +111,8 @@ function readFile(raw, { id, rules, field, provider, s }, read) {
   if (signed !== "yes") return { no: signed === "no" ? "It was changed after it was signed." : "Its signature cannot be checked with the keys that its side publishes." };
   if (read.some(r => r.by === by)) return { no: "There is another file of the same side." };
   if (read.length && ["case_id", "iss", "aud", "sub"].some(k => read[0].n[k] !== n[k])) return { no: "It is about another case." };
-  const says = signedNotice(c.notice, { rules, field }); if (says === "no") return { no: "The site did not sign its notice." };
-  return { r: { by, c, n, doc: rulesOf(n, rules), sure: says === "yes" } };
+  const says = said ?? signedNotice(c.notice, { rules, field }); if (says === "no") return { no: "The site did not sign its notice." };
+  return { r: { by, c, n, doc: rulesOf(n, rules), validUntil, parties: { field, provider }, sure: says === "yes" } };
 }
 
 // --- the hold ------------------------------------------------------------------------------------------------
@@ -124,9 +124,10 @@ const start = n => canonical([n.iat, n.rule, n.facts]), sameStart = (a, b) => st
  * second person confirmed it. If anything else differs, the site signed two things about one case, whatever each of them is
  * worth by itself. twice: the reader saw that before, in a file that it does not have any more.
  */
-function readHold(read, { field, validUntil, twice }) {
-  const sure = read.filter(r => r.sure), all = (sure.length ? sure : read.slice(0, 1)).sort((a, b) => a.n.until - b.n.until), { doc } = all[0];
-  const judge = r => doc ? readNotice(r.c.notice, { clientId: r.n.iss, issuer: r.n.aud, sub: r.n.sub, keys: everyKey(field, r.n.iat), rules: { doc, validUntil }, now: r.n.iat * 1000, unsigned: !r.sure }) : { state: "unchecked" };
+function readHold(read, twice) {
+  const sure = read.filter(r => r.sure), all = (sure.length ? sure : read.slice(0, 1)).sort((a, b) => a.n.until - b.n.until), docOf = r => read.find(x => x.doc && x.n.rule.s256 === r.n.rule.s256)?.doc, doc = docOf(all[0]);
+  // Who signed it was looked at when the file was read (sure), and it is not asked again here.
+  const judge = r => { const d = docOf(r); return d ? readNotice(r.c.notice, { clientId: r.n.iss, issuer: r.n.aud, sub: r.n.sub, rules: { doc: d, validUntil: r.validUntil }, now: r.n.iat * 1000, unsigned: true }) : { state: "unchecked" }; };
   const seen = all.map(r => ({ ...judge(r), n: r.n })), grown = seen.find(x => x.n.confirmed && !seen[0].n.confirmed), best = grown ?? seen[0], two = twice || !seen.every(x => sameStart(x.n, best.n)), bad = two ? { state: "against_the_rules", why: "again" } : seen.find(x => x.state !== "shown");
   const { state, why } = bad ?? best, says = { claims: best.n, ...(best.rule ? { rule: best.rule } : {}) };
   return { doc, all, notice: sure.length ? { state, signed: true, ...(why ? { why } : {}), ...says, ...(two ? { twice: true } : {}), ...(!grown && seen.some(x => x.n.until !== best.n.until) ? { shortened: true } : {}) } : { state: "unchecked", signed: false, follows: state === "shown", ...says } };
@@ -153,9 +154,9 @@ function together(a, b) {
   return { class: "third_party", why: "both", iat: a.iat ?? b.iat };
 }
 /** All the pieces, each once. named: every notice names it, so it can carry the hold. */
-function readPieces(read, all, claims, parties) {
+function readPieces(read, all, claims) {
   const found = new Map(), naming = p => all.every(r => r.n.evidence.some(e => e.kind === p.kind && e.id === p.id && e.s256 === p.s256));
-  for (const { by, c } of read) for (const p of c.pieces) {
+  for (const { by, c, parties } of read) for (const p of c.pieces) {
     const key = p.id === undefined ? `own ${found.size}` : `${p.kind} ${p.id} ${p.s256 ?? ""}`, had = found.get(key), w = weigh(p, by, claims, parties);
     found.set(key, { kind: p.kind, ...(p.id === undefined ? {} : { id: p.id }), ...(p.s256 ? { s256: p.s256 } : {}), by: [...(had?.by ?? []), by], named: naming(p), ...(had ? together(had, w) : w) });
   }
@@ -173,9 +174,9 @@ function carried(pieces, facts, said) {
 
 // --- the decisions -------------------------------------------------------------------------------------------
 /** Both sides bring the same one, and a site signs its own again each time that it sends it: it is one decision. */
-function readDecisions(read, all, { field, arbiter, now }) {
+function readDecisions(read, all, { arbiter, now }) {
   const decisions = [], seen = new Set(), problems = [];
-  for (const d of read.flatMap(r => r.c.decisions)) {
+  for (const { d, field } of read.flatMap(r => r.c.decisions.map(d => ({ d, field: r.parties.field })))) {
     const own = decisionClaims(d), mark = canonical([own.iss, own.jti ?? null, own.outcome ?? null, own.iat ?? null, own.reason ?? null]); if (seen.has(mark)) continue;
     // The two sides may hold notices with different ends (readHold), and it was made for one of them.
     const x = all.map(({ n }) => readDecision(d, { clientId: n.iss, issuer: n.aud, notice: n, keys: everyKey(field, own.iat), arbiter, now })).find(Boolean);
@@ -205,7 +206,10 @@ function report({ read, problems, notice, pieces, decisions, opposed, said, coun
 }
 
 /**
- * files: what the parties gave, one from each at most. id: who reads, as the rules name them. rules: the exact text that the
+ * files: what the parties gave, one from each at most. Each is the text of the file or, for a reader that took it before,
+ * { file, signed, rules, validUntil, field, provider }: what that reader found out then, which counts for this file in place
+ * of what is passed for all. signed: what signedNotice said. So no side changes what was checked by publishing something else
+ * later (section 8.2). id: who reads, as the rules name them. rules: the exact text that the
  * site serves under the hash of the notice, or undefined. validUntil: until when that version counted, in milliseconds, as
  * the newest file says (rulesEnd), or undefined while it is the newest. field, provider: { keys, retired } that the reader
  * fetched from the addresses of that side, or null if it could not. twice: this reader saw before that the site signed two
@@ -220,15 +224,15 @@ function report({ read, problems, notice, pieces, decisions, opposed, said, coun
  *   until      when the reader deletes all of it, in seconds
  */
 export function readCase(files, { id, rules, validUntil, field = null, provider = null, twice = false, now = Date.now() }) {
-  const read = [], problems = [], parties = { field, provider };
-  for (const f of files) { const { r, no } = readFile(String(f).trim(), { id, rules, field, provider, s: Math.floor(now / 1000) }, read); if (r) read.push(r); else problems.push(no); }
+  const read = [], problems = [], s = Math.floor(now / 1000);
+  for (const f of files) { const own = isObject(f) ? f : { file: f }, { r, no } = readFile(String(own.file).trim(), { rules, validUntil, field, provider, ...own, id, s }, read); if (r) read.push(r); else problems.push(no); }
   if (!read.length) return { read: [], problems, notice: null, pieces: [], outside: [], decisions: [], opposed: false, mayUphold: false, until: null, lines: ["No file could be used.", ...problems.map(p => `- ${p}`)] };
 
-  const { notice, doc, all } = readHold(read, { field, validUntil, twice }), claims = notice.claims, until = Math.min(...read.map(r => caseEnd(r.n)));
-  const pieces = readPieces(read, all, claims, parties), outside = pieces.filter(p => notice.signed && p.class === "third_party");
+  const { notice, doc, all } = readHold(read, twice), claims = notice.claims, until = Math.min(...read.map(r => caseEnd(r.n)));
+  const pieces = readPieces(read, all, claims), outside = pieces.filter(p => notice.signed && p.class === "third_party");
   // Nobody judges a case of their own, under another name either (section 7.1).
-  const shared = !!doc?.arbiter && (doc.arbiter.id === claims.aud || sharesKey(doc.arbiter, [...allKeys(field), ...allKeys(provider)]));
-  const { decisions, problems: more } = readDecisions(read, all, { field, arbiter: shared ? undefined : doc?.arbiter, now }); problems.push(...more);
+  const shared = !!doc?.arbiter && (doc.arbiter.id === claims.aud || sharesKey(doc.arbiter, read.flatMap(r => [...allKeys(r.parties.field), ...allKeys(r.parties.provider)])));
+  const { decisions, problems: more } = readDecisions(read, all, { arbiter: shared ? undefined : doc?.arbiter, now }); problems.push(...more);
   const opposed = new Set(decisions.map(d => d.outcome)).size > 1, said = read.find(r => r.by === "provider")?.c.checked;
   // A site that counts calls has each one signed by the provider. If it does not show them, the count is only an accusation.
   const counts = ["rate", "repeat"].includes(claims.facts.kind), count = counts ? { shown: outside.filter(p => p.kind === "call" && p.named).length, close: carried(pieces, claims.facts, said) } : undefined;

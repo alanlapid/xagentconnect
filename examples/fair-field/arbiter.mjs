@@ -21,7 +21,8 @@ export function createArbiter({ id, name, url, interest, sites, key = newKey(), 
   const get = async (address, limit = 64 * 1024) => { const r = await fetch(address, { timeout: 5000, limit, headers: { accept: "application/json" } }); if (r.status !== 200) throw Object.assign(new Error(`${address} answered ${r.status}`), { gone: [404, 410].includes(r.status) }); return r; };
   /** What a side took away is not there: it does not keep anybody out. What is only out of reach is for later. */
   const published = (...a) => get(...a).catch(e => { if (e.gone) return undefined; throw e; });
-  const tidy = () => { for (const [k, c] of cases) { for (const [side, f] of c.files) if (f.until * 1000 <= now()) c.files.delete(side); if (!c.files.size) cases.delete(k); } }; // what is over is gone
+  /** What is over is gone. Of a decision whose own end came before that of the case, what stays is that there was one, so that nobody gets an opposite one. */
+  const tidy = () => { const over = t => t !== undefined && t * 1000 <= now(); for (const [k, c] of cases) { for (const [side, f] of c.files) if (over(f.until)) c.files.delete(side); if (!c.files.size) cases.delete(k); c.decisions = c.decisions.map(d => over(d.until) ? { outcome: d.outcome, starts: d.starts, over: true } : d); } };
   const listOf = async address => { if (!address) return []; try { return (await get(address)).json?.retired_keys ?? []; } catch { return []; } };
 
   /**
@@ -42,12 +43,15 @@ export function createArbiter({ id, name, url, interest, sites, key = newKey(), 
     const { json: m } = await get(`${issuer}/.well-known/openid-configuration`); if (m?.issuer !== issuer) throw new Error("that provider does not name itself so");
     return { keys: (await get(ownAddress(u, m.jwks_uri))).json?.keys, retired: await listOf(ownAddress(u, m.agent_retired_keys_url)), decisionsUrl: ownAddress(u, m.agent_decisions_url) };
   }
-  const start = n => canonical([n.iat, n.rule, n.facts]);
+  const start = n => sha256(canonical([n.iat, n.rule, n.facts]));
   /**
-   * Takes the file of one side. Answers the key of its case. What either side publishes is read again each time. If nobody can
-   * say that the site signed the notice, because its key is not published any more, the person is heard all the same: the
-   * notice has to be as the site's own rules ask, those rules have to name us, and then the hold can be lifted and not upheld.
-   * If the site does not publish those rules either, it is enough that its newest ones name us.
+   * Takes the file of one side. Answers the key of its case. If nobody can say that the site signed the notice, because its key
+   * is not published any more, the person is heard all the same: the notice has to be as the site's own rules ask, those rules
+   * have to name us, and then the hold can be lifted and not upheld. If the site does not publish those rules either, it is
+   * enough that its newest ones name us.
+   *
+   * What is found out here about a file is kept with it, with the keys and the rules that it was found out with, and it is
+   * never worked out again from what a side publishes later. Only what nobody could check is looked at again.
    *
    * Who can take what out of a case (section 8.2): each side has a place of its own, and only its own later file goes there. No
    * file takes out one of the other side, keeps it from coming in, or makes it go sooner. Two notices that the site signed and
@@ -57,39 +61,55 @@ export function createArbiter({ id, name, url, interest, sites, key = newKey(), 
     tidy(); const raw = String(jws).trim(); if (raw.length > MAX_FILE) throw new Error("The file is too large.");
     let c, n; try { c = decodeJwt(raw).claims; n = decodeJwt(c.notice).claims; } catch { throw new Error("That is not a file about a case."); }
     if (!sites.includes(n.iss)) throw new Error("That site did not name us in its rules."); if (n.aud === id) throw new Error("We do not decide a case of our own.");
-    const k = sha256(JSON.stringify([n.iss, n.aud, n.sub, n.case_id])), side = c.iss === n.iss ? "field" : "provider", site = await siteOf(n.iss, n.rule?.s256), says = signedNotice(c.notice, { rules: site.rules, field: site });
-    const refused = () => new Error("Nobody can say that the site signed that notice.");
+    const k = sha256(JSON.stringify([n.iss, n.aud, n.sub, n.case_id])), side = c.iss === n.iss ? "field" : "provider", site = await siteOf(n.iss, n.rule?.s256), notes = [], refused = () => new Error("Nobody can say that the site signed that notice.");
+    // This very notice may have been good before, in a file that is here. Then it still is.
+    const known = [...cases.get(k)?.files.values() ?? []].find(f => f.signed === "yes" && f.notice === c.notice), rules = site.rules ?? known?.rules;
+    let signed = signedNotice(c.notice, { rules, field: site }), field = site, end = site.broken ? 0 : site.endOf(n.rule?.rules_version);
+    if (signed !== "yes" && known) { signed = "yes"; ({ end } = known); if (side === "provider") ({ field } = known); }
+    // The name of a key is only a hint, and the site can put another key under it. A provider that signs that it checked the notice when it came is heard as if the key was gone.
+    if (signed === "no" && side === "provider" && ["shown", "against_the_rules"].includes(c.checked?.state)) { signed = "unknown"; notes.push("ANOTHER KEY: the site publishes a key with the name of the one that signed this notice, and it is not that one. The provider says that it checked the notice when it came. Either the site put another key under that name, or the notice is not the site's."); }
     // The address of the provider came with the file, so the notice is looked at first.
-    if (says === "no" || (says === "unknown" && !(side === "provider" && (site.rules === undefined ? site.arbiter : JSON.parse(site.rules).arbiter?.id) === id))) throw refused();
-    const provider = await providerOf(n.aud), found = readCase([raw], { id, rules: site.rules, validUntil: site.endOf(n.rule.rules_version), field: site, provider, now: now() }); if (!found.read.length) throw new Error(found.problems[0]);
-    if (says === "unknown" && site.rules !== undefined && !found.notice.follows) throw refused();
+    if (signed === "no" || (signed === "unknown" && !(side === "provider" && (rules === undefined ? site.arbiter : JSON.parse(rules).arbiter?.id) === id))) throw refused();
+    // The site may have written the end of those rules after the person had the notice. It keeps nobody out: such a hold can only be lifted in any case.
+    if (signed === "unknown") { if (end !== undefined && !site.broken && n.facts?.to * 1000 > end) notes.push("ENDED: the newest rules file of the site says that these rules had ended before the facts. It could write that afterwards."); end = undefined; }
+    const provider = await providerOf(n.aud), mine = { file: raw, notice: c.notice, n, start: start(n), until: caseEnd(n), signed, rules, validUntil: end, field, provider, notes };
+    const found = readCase([mine], { id, now: now() }); if (!found.read.length) throw new Error(found.problems[0]);
+    if (signed === "unknown" && rules !== undefined && !found.notice.follows) throw refused();
 
     // From here on nothing waits, so of two files that arrive together both are there.
-    const x = cases.get(k) ?? { files: new Map(), texts: new Map(), signed: new Set(), decisions: [] }, own = start(n), until = caseEnd(n), held = x.files.get(side), last = x.decisions.at(-1), other = more => new Error(`There is a case with that number here, and its notice says something else.${more ?? ""}`);
+    const x = cases.get(k) ?? { files: new Map(), signed: [], decisions: [] }, own = mine.start, held = x.files.get(side), last = x.decisions.at(-1), other = more => new Error(`There is a case with that number here, and its notice says something else.${more ?? ""}`);
+    // What the site signed stays signed. Two that say different things are all that there is to know: a third one adds nothing.
+    const remember = f => { if (f.signed === "yes" && x.signed.length < 2 && !x.signed.includes(f.start)) x.signed.push(f.start); };
+    // What nobody could check until now may be good with what the site publishes today. The text of rules is known by its hash, so it is the same for every file.
+    for (const f of x.files.values()) { if (rules !== undefined && f.n.rule.s256 === n.rule.s256) f.rules ??= rules; if (f.signed === "unknown" && signedNotice(f.notice, { rules: f.rules, field: site }) === "yes") Object.assign(f, { signed: "yes", notes: [], validUntil: site.broken ? 0 : site.endOf(f.n.rule.rules_version) }); remember(f); }
     // A side does not take back what it gave. Only a notice that nobody can check gives way, to one of the same side that the site did sign.
-    if (held && held.start !== own && (says !== "yes" || x.signed.has(held.start))) throw other();
-    if (held && says === "unknown" && x.signed.size && !x.signed.has(own)) throw other(" Yours is kept beside it, and nobody can check it.");
-    // Once a hold is lifted, nothing that the site says of it matters any more. The person can always come.
-    if (side === "field" && last?.outcome === "lifted" && !last.starts.includes(own)) throw other();
-    if (held && last && until < held.until) throw new Error("This case is decided, and no file makes it go sooner.");
-    x.files.set(side, { raw, n, start: own, until }); Object.assign(x, { site, provider }); if (site.rules !== undefined) x.texts.set(n.rule.s256, site.rules);
-    // What the site signed once stays so, also if it takes its key away afterwards, or if the file goes at its end.
-    for (const f of x.files.values()) if (signedNotice(decodeJwt(f.raw).claims.notice, { rules: x.texts.get(f.n.rule.s256), field: site }) === "yes") x.signed.add(f.start);
+    if (held && held.start !== own && (signed !== "yes" || x.signed.includes(held.start))) throw other();
+    if (held && signed === "unknown" && x.signed.length && !x.signed.includes(own)) throw other(" Yours is kept beside it, and nobody can check it.");
+    // Once a hold is lifted, nothing that the site says of it matters any more, unless nobody could tell that it was about a notice of the site. The person can always come.
+    if (side === "field" && last?.outcome === "lifted" && !last.starts.includes(own) && last.starts.some(s => x.signed.includes(s))) throw other();
+    if (side === "field" && x.signed.length === 2 && !x.signed.includes(own)) throw other(" The site signed two of them already.");
+    // A later notice of the site does not keep the case for longer than the one that the person has. Only a second person makes a hold longer.
+    const theirs = x.files.get("provider"); if (side === "field" && theirs?.signed === "yes" && !(theirs.start === own && n.confirmed)) mine.until = Math.min(mine.until, theirs.until);
+    if (held && last && mine.until < held.until) throw new Error("This case is decided, and no file makes it go sooner.");
+    x.files.set(side, mine); remember(mine);
+    // Where a decision goes: the address that a side publishes now, or the one before if it took it away.
+    x.to = { site: site.appealUrl ?? x.to?.site, provider: provider.decisionsUrl ?? x.to?.provider };
     cases.set(k, x); return k;
   }
   /** What the files of a case are worth together. A notice that nobody can check is set aside if the site signed another one: it is told, and weighs nothing. */
   function look(c) {
-    const all = [...c.files.entries()], sure = all.filter(([, f]) => c.signed.has(f.start)), counted = sure.length ? sure : all, [, f] = counted.find(([side]) => side === "provider") ?? counted[0];
-    const found = readCase(counted.map(([, { raw }]) => raw), { id, rules: c.texts.get(f.n.rule.s256), validUntil: c.site.broken ? 0 : c.site.endOf(f.n.rule.rules_version), field: c.site, provider: c.provider, twice: c.signed.size > 1, now: now() });
+    const all = [...c.files.entries()], sure = all.filter(([, f]) => f.signed === "yes" || c.signed.includes(f.start)), counted = sure.length ? sure : all;
+    const found = readCase(counted.map(([, f]) => f), { id, twice: c.signed.length > 1, now: now() });
     const aside = all.filter(x => !counted.includes(x)).map(([side]) => `The file of ${side === "field" ? "the site" : "the provider"} has another notice with this number. Nobody can say that the site signed it, so it does not count. If the site took a key away without saying so, that is its fault and not the person's.`);
-    return { ...found, problems: [...found.problems, ...aside], lines: [...aside.map(t => `SET ASIDE: ${t}`), ...found.lines] };
+    const notes = [...all.flatMap(([, f]) => f.notes), ...(sure.length || c.decisions.length ? [] : ["BEFORE YOU LIFT IT, ask the site for its file: nobody can say that this notice is the site's, and a hold that was lifted does not come back."])];
+    return { ...found, problems: [...found.problems, ...aside], lines: [...aside.map(t => `SET ASIDE: ${t}`), ...notes, ...found.lines] };
   }
   const caseOf = k => { tidy(); const c = cases.get(k); if (!c) throw new Error("There is no such case here."); return c; };
   /** Brings a decision to both sides, to the addresses that they publish. Answers what each one said. It may be done again. */
   async function send(k) {
-    const c = caseOf(k), d = c.decisions.at(-1); if (!d) throw new Error("Nothing is decided yet.");
+    const c = caseOf(k), d = c.decisions.at(-1); if (!d) throw new Error("Nothing is decided yet."); if (d.over) throw new Error("That decision is over.");
     const to = async address => { if (!address) return "it takes none"; try { const r = await fetch(address, { method: "POST", timeout: 5000, limit: 1024, headers: { "content-type": "application/jwt" }, body: d.jws }); return r.status === 202 ? "taken" : `answered ${r.status}`; } catch { return "out of reach"; } };
-    return d.sent = { site: await to(c.site.appealUrl), provider: await to(c.provider.decisionsUrl) };
+    return d.sent = { site: await to(c.to.site), provider: await to(c.to.provider) };
   }
   /** A second look can only lift, and only if the first one did not, or if a notice came since that it was not about. */
   const open = (c, outcome) => { const last = c.decisions.at(-1); if (last && !(outcome === "lifted" && (last.outcome === "upheld" || [...c.files.values()].some(f => !last.starts.includes(f.start))))) throw new Error("This case is decided. A second look can only lift the hold."); };
@@ -103,10 +123,10 @@ export function createArbiter({ id, name, url, interest, sites, key = newKey(), 
     const all = [...c.files.values()], [{ n }] = all, starts = all.map(f => f.start), end = Math.min(...all.map(f => f.until)), fits = all.every(f => end >= holdEnd(f.n));
     const jws = await signJwt(signer, DECISION, { iss: id, aud: n.aud, sub: n.sub, iat: Math.floor(now() / 1000), jti: random(16), case_id: n.case_id, outcome, reason, decided_by: "person", ...(fits ? { until: end } : {}) });
     open(c, outcome); // somebody else may have decided while this one was signed
-    c.decisions.push({ outcome, reason, by, jws, starts }); return { jws, sent: await send(k) };
+    c.decisions.push({ outcome, reason, by, jws, starts, ...(fits ? { until: end } : {}) }); return { jws, sent: await send(k) };
   }
-  const mayLift = k => { try { open(caseOf(k), "lifted"); return true; } catch { return false; } };
-  return { id, entry: { id, name, url, ...(interest ? { interest } : {}), jwks: { keys: [publicPart(key)] } }, take, look: k => look(caseOf(k)), decide, send, mayLift, decided: k => caseOf(k).decisions, list: () => { tidy(); return [...cases.keys()]; }, signer };
+  const may = outcome => k => { try { open(caseOf(k), outcome); return true; } catch { return false; } }, mayLift = may("lifted"), mayUphold = k => may("upheld")(k) && look(caseOf(k)).mayUphold;
+  return { id, entry: { id, name, url, ...(interest ? { interest } : {}), jwks: { keys: [publicPart(key)] } }, take, look: k => look(caseOf(k)), decide, send, mayLift, mayUphold, decided: k => caseOf(k).decisions.filter(d => !d.over), list: () => { tidy(); return [...cases.keys()]; }, signer };
 }
 
 /** The arbiter with its pages on this machine. origins: { origin on the wire: where it is here }. */
@@ -132,7 +152,7 @@ export async function startArbiter({ port = 5000, id = "https://arbiter.example"
     if (u.pathname === "/cases") return say(res, "Cases", arbiter.list().map(c => `<p><a href="/case?case=${c}">${inert(arbiter.look(c).caseId)}</a></p>`).join("") || "<p>None.</p>");
     if (u.pathname === "/case") {
       const x = arbiter.look(k), done = arbiter.decided(k);
-      return say(res, "A case", `<pre>${inert(x.lines.join("\n"))}</pre>${done.map(d => `<p>Decided by ${inert(d.by)}: ${d.outcome}. The site: ${inert(d.sent?.site)}. The provider: ${inert(d.sent?.provider)}.</p>`).join("")}${done.length ? button(`/send?case=${k}`, "Bring it again") : ""}${done.length && !arbiter.mayLift(k) ? "" : `<form method="post" action="/decide?case=${k}"><label>Reason <input name="reason" required maxlength="200"></label><button name="outcome" value="lifted">Lift the hold</button>${done.length ? "" : x.mayUphold ? '<button name="outcome" value="upheld">Do not lift it</button>' : "<p>It can only be lifted: what there is does not carry the hold.</p>"}</form>`}`);
+      return say(res, "A case", `<pre>${inert(x.lines.join("\n"))}</pre>${done.map(d => `<p>Decided by ${inert(d.by)}: ${d.outcome}. The site: ${inert(d.sent?.site)}. The provider: ${inert(d.sent?.provider)}.</p>`).join("")}${done.length ? button(`/send?case=${k}`, "Bring it again") : ""}${!arbiter.mayLift(k) ? "" : `<form method="post" action="/decide?case=${k}"><label>Reason <input name="reason" required maxlength="200"></label><button name="outcome" value="lifted">Lift the hold</button>${done.length ? "" : arbiter.mayUphold(k) ? '<button name="outcome" value="upheld">Do not lift it</button>' : "<p>It can only be lifted: what there is does not carry the hold.</p>"}</form>`}`);
     }
     res.writeHead(404).end();
   } catch (e) { if (!res.headersSent) res.writeHead(400, { "content-type": "text/plain; charset=utf-8" }); res.end(e.message); } });
