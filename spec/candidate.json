@@ -1,17 +1,18 @@
 {
   "status": "candidate draft, not a version",
   "text": {
-    "xagentconnect-v0.2-candidate.md": "d9718a9e1d3317472d66a08a2baf1e4c0595aa416aca1164fa4e282caa0d2830"
+    "xagentconnect-v0.2-candidate.md": "9162667c5fbd5b61f1e39c7b6d6dd71ada4f4356c9fd072ff9036f1ea75b37c9"
   },
   "schemas": {
     "approval-proof.schema.json": "79f6ba6733eeb413f18300046aa2f66c8349adbe42a18c1764a9c57aa4707352",
     "approval-statement.schema.json": "76525d5e5b81d006eff45c66ee474dbc8fab87973fc13fa303ad660b6e09ec54",
     "call-members.schema.json": "15fd4e2c9ed3750d5344b1dfcc1a5b34c6c7eb01959dbac0b6ecca809a589fa5",
     "case-file.schema.json": "a766f0ef08883be5a2cbeeadcf22587cd3c4e030b2365e931e480b76f8ee73e9",
+    "case-request.schema.json": "06289b3c8b197be594127d576c7e4c60e5e56c9a4a733152a7372324292521c2",
     "client-members.schema.json": "6e4b9e74f183bcbe065d018a2442c0d11c9697424b52ad8bf7de38a6598b4ae4",
     "door.schema.json": "4a12eb4a30dafda2290307d89b8fb46d7b2f694b1aa52c2125d8275dd0a01b3d",
     "execution-receipt.schema.json": "55dce7b6a41ab24bec066e05744ef812eeba7af531ba4d48a6c881603e4d2b16",
-    "field-rules.schema.json": "58959a34c2bc607f03b2bb928b838bdd19ef33b73e579e20cd50041ea03aefc5",
+    "field-rules.schema.json": "e933853d1a3c6f018e9cc3559c7de1135b2356083d042933b71437dd62a7e6b0",
     "hold-decision.schema.json": "b9e676a292a00009cf521ce00c003ca2728aa31e02cef925253d46bfcf0c9b9d",
     "hold-notice.schema.json": "3eb8497401c461edc7fa5e6ee6ec1dcb1f161183cb134f3076421b94c9518e67",
     "id-token-members.schema.json": "9aafbe5a7a18e4c25b468c4c0000977d2a43a02953a8697ce2009e68eeded8c3",
@@ -31,10 +32,10 @@
   },
   "vectors": {
     "bell-cases.json": "205061da17c3ec03b7b10779ec5b0137db2c1a21a9ffa0aaeee616924bfd8483",
-    "case-cases.json": "c89383c3dfccbabd45aa34adfe16158939b6aadd4989b1c49a3ec5fd7e1bdb06",
+    "case-cases.json": "8f52651129238e9d192e9c6dbf6b0670b463ce7c28057496c581adb8cabafb7f",
     "door-cases.json": "0b6a35aa9ccda2ca822ae6ba5b4c51f9a1a3385d26e68629ccea1546e59b7fb0",
     "hold-cases.json": "96d8bbebca6dfc1a368b013226679f3e02c7002e042e451e24d54685653b002a",
-    "message-proof-cases.json": "81d59e3a0e99aec69d9a1b5a66a165bc40d807274a63f3c524436e4320374aa4",
+    "message-proof-cases.json": "dfa18357dabd658acdfe811ee7a7b2b7b675f4b7c6c2da6b77f4456c4ba51f8b",
     "playbook-cases.json": "12fb76e7fd826bbbf20a1667245027ab430069f0cbecf6e2f2c04e5714c0f933",
     "receipt-cases.json": "4949f04ecb245b3af33c25f5e3d9a7a59deef3ece68041d558518de151cb7ddc",
     "revocation-cases.json": "0d785928421b7233356dd60a392a8e6008286922565797ad0177fbdced824052",

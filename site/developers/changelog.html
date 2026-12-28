@@ -48,7 +48,8 @@
 <details class="kcmenu"><summary><span>Developers</span> Changelog</summary><nav aria-label="Developer pages"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button"><x-t><x-n translate="no">Connect Agent</x-n> button</x-t></a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a translate="no" href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog" aria-current="page">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></details>
 <nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button"><x-t><x-n translate="no">Connect Agent</x-n> button</x-t></a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a translate="no" href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog" aria-current="page">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
 <div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/changelog.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/changelog.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
-<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#website-kit-0-1-0-preview-2-fixes-for-the-end-of-a-connectio">Website
+<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#the-candidate-of-0-2-fourteen-places-that-could-be-read-in-t">The
+candidate of 0.2: fourteen places that could be read in two ways</a></li><li><a href="#website-kit-0-1-0-preview-2-fixes-for-the-end-of-a-connectio">Website
 kit 0.1.0-preview.2: fixes for the end of a connection</a></li><li><a href="#provider-kit-010-preview10">Provider kit 0.1.0-preview.10</a></li><li><a href="#checker-0-12-0-a-site-that-requires-the-owner-s-proof-can-pa">Checker
 0.12.0: a site that requires the owner's proof can pass</a></li><li><a href="#the-fair-field-example">The fair-field example</a></li><li><a href="#the-website-guide-runs-as-it-is-written">The website guide runs
 as it is written</a></li><li><a href="#names-that-stay-as-they-are-in-a-translated-page">Names that
@@ -72,6 +73,44 @@ three reviews, and corrected in both kits</a></li><li><a href="#a-site-hears-at-
 <p>The first edition, a draft open for comments. Its changes are dated
 below and in the specification (2.2). Once it is final, its text and
 schemas stay as they are (2.1).</p>
+<h2
+id="the-candidate-of-02-fourteen-places-that-could-be-read-in-two-ways" id="the-candidate-of-0-2-fourteen-places-that-could-be-read-in-t">The
+candidate of 0.2: fourteen places that could be read in two ways</h2>
+<p>Somebody built a site and an arbiter from the text alone and wrote
+down where it left a choice. Each now has one answer, in the proposals,
+the vectors, both kits, the test arbiter and the checker. All of it is
+optional and a draft; v0.1 is unchanged. In the repository now, and in
+the npm packages from their next release.</p>
+<ul>
+<li><strong>Holds and appeals (0010).</strong> A site that puts another
+key under the same name does not take out the person's file: one rule
+for every reader. Each side has one place at the arbiter, and an old
+copy of a file does not push out a newer one. An arbiter can publish an
+address for files (<code translate="no">files_url</code>) and can ask the site for its
+file (<code translate="no">agent-case-request+jwt</code>); the answers never say
+whether there is a case. It upholds nothing before the person gave their
+file or had 72 hours, and nothing gets longer meanwhile. The word of one
+side is not enough to uphold: it takes signed calls for the whole count,
+or one signed piece where nothing is counted. An arbiter that depends on
+the site has to say so. <code translate="no">count</code> includes the call that was
+refused. One changed byte of a rules file needs a new version.</li>
+<li><strong>The owner's proof (0001).</strong> A bad or missing proof
+gets <code translate="no">403</code>. The signature is the DER one of WebAuthn, not
+that of a JWS. With <code translate="no">required</code>, a provider without proofs can
+still connect, for messages only.</li>
+<li><strong>Signed messages (0011).</strong> A number is an integer by
+its value and not by how it is written: <code translate="no">1e21</code> is refused,
+<code translate="no">1e3</code> is 1000.</li>
+<li><strong>Vectors.</strong> 13 more for cases and 5 for messages. Two
+changed, 24 and 25: a notice that the provider signs that it had checked
+is read, and the hold can only be lifted.</li>
+<li><strong>Checker 0.13.0</strong> looks at the address for files, and
+warns about an arbiter on the domain of the site without a word of its
+interest.</li>
+<li><strong>Website kit.</strong> <code translate="no">onFileRequest</code> tells you
+that the arbiter asks for your file. <code translate="no">rulesFile</code> asks for
+<code translate="no">interest</code> if the arbiter is on your own domain.</li>
+</ul>
 <h2
 id="website-kit-010-preview2-fixes-for-the-end-of-a-connection" id="website-kit-0-1-0-preview-2-fixes-for-the-end-of-a-connectio">Website
 kit 0.1.0-preview.2: fixes for the end of a connection</h2>
@@ -972,7 +1011,8 @@ announces versions 0.1 and 0.2 (a draft).</li>
 </ul>
 </section>
 <nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/faq"><span>Previous</span>FAQ</a></nav></div>
-<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#website-kit-0-1-0-preview-2-fixes-for-the-end-of-a-connectio">Website
+<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#the-candidate-of-0-2-fourteen-places-that-could-be-read-in-t">The
+candidate of 0.2: fourteen places that could be read in two ways</a></li><li><a href="#website-kit-0-1-0-preview-2-fixes-for-the-end-of-a-connectio">Website
 kit 0.1.0-preview.2: fixes for the end of a connection</a></li><li><a href="#provider-kit-010-preview10">Provider kit 0.1.0-preview.10</a></li><li><a href="#checker-0-12-0-a-site-that-requires-the-owner-s-proof-can-pa">Checker
 0.12.0: a site that requires the owner's proof can pass</a></li><li><a href="#the-fair-field-example">The fair-field example</a></li><li><a href="#the-website-guide-runs-as-it-is-written">The website guide runs
 as it is written</a></li><li><a href="#names-that-stay-as-they-are-in-a-translated-page">Names that

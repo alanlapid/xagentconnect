@@ -609,9 +609,12 @@ deletes it 30 days after the hold ends. It shows 60 holds of a
 connection at most: a later one is explained as not checked, and stops
 nothing.</li>
 <li><code translate="no">readCase</code> in <code translate="no">provider-kit/src/case.mjs</code> is
-for an arbiter. It says what each piece shows, and decides nothing. An
-arbiter that keeps cases passes each file with what it found out when it
-took it
+for an arbiter. It says what each piece shows, and decides nothing. It
+takes a notice under a changed key if the provider signs that it had
+checked it, and it says that a hold can be upheld only on what somebody
+else can check. That the person was heard first is for the arbiter to
+see to (0010, 8.2). An arbiter that keeps cases passes each file with
+what it found out when it took it
 (<code translate="no">{ file, signed, rules, validUntil, field, provider }</code>), so
 that no side changes that by publishing something else later.
 <code translate="no">examples/fair-field/arbiter.mjs</code> shows how.</li>

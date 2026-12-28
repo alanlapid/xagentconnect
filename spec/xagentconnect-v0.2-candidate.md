@@ -71,7 +71,7 @@ Nothing is obligatory but v0.1. Whoever announces `0.2` also accepts 0013.3 (it 
 | 0005 | `proposal-request` | `start-cases` |
 | 0007 | `playbook`, `site-move`, `lent-datum`, `task-members` | `playbook-cases` |
 | 0009 | `task-updated` | `bell-cases` |
-| 0010 | `field-rules`, `hold-notice`, `hold-decision`, `case-file`, `retired-keys`, `call-members` | `hold-cases`, `case-cases` |
+| 0010 | `field-rules`, `hold-notice`, `hold-decision`, `case-file`, `case-request`, `retired-keys`, `call-members` | `hold-cases`, `case-cases` |
 | 0011 | `message-proof` | `message-proof-cases` |
 | 0012 | `door` | `door-cases` |
 
@@ -112,7 +112,7 @@ Beside those of v0.1, section 13. All are unregistered.
 | `agent_contact`, `agent_decisions_url` | provider metadata | 0010 |
 | `agent_rules_url` | client metadata | 0010 |
 | `com.xagentconnect/holds`, `com.xagentconnect/hold`, `com.xagentconnect/hold-decisions`, `com.xagentconnect/nonce` | `_meta` of `tools/list`, of a result and of `tools/call` | 0010 |
-| `agent-hold+jwt`, `agent-hold-delegated+jwt`, `agent-hold-decision+jwt`, `agent-case-file+jwt` | types of tokens | 0010 |
+| `agent-hold+jwt`, `agent-hold-delegated+jwt`, `agent-hold-decision+jwt`, `agent-case-file+jwt`, `agent-case-request+jwt` | types of tokens | 0010 |
 | `agent_message_proofs_supported` | provider metadata | 0011 |
 | `agent_message_proofs` | client metadata | 0011 |
 | `agent_message_proof`, `agent-message+jwt` | metadata of a message, and type of a token | 0011 |
@@ -1096,6 +1096,8 @@ A provider that supports this MUST include the member when the client asked for 
 
 A site that sets `required` MUST check provider support before authorization, and MUST NOT treat the connection as able to act if the member is missing.
 
+**A provider without proofs can still connect, for messages only.** The site then asks for `agent:inbox` without `agent:act`. If `agent:act` was granted and the ID token has no usable key, the site keeps the connection and offers no action on it. It SHOULD NOT refuse the connection for this, and tells the account holder that actions need another provider.
+
 ### 0001.5 Keys
 
 - The provider MUST use a **different credential for each site** (per registrable domain). One shared key would let sites link the owner, which pairwise `sub` is meant to avoid. The same applies to `credential_id`.
@@ -1143,6 +1145,8 @@ challenge = SHA-256( "xac-approval-v1" || 0x00 || statement_bytes )
 
 The provider asks for a WebAuthn assertion with that challenge, the recorded `rp_id` and `credential_id`, and user verification `required`.
 
+The signature is the one that the authenticator returned, byte for byte: for ES256 that is an ASN.1 DER sequence of two integers ([WebAuthn](https://www.w3.org/TR/webauthn-3/), section 6.5.5). It is **not** the 64 bytes of a JWS, which the call token, receipts and all other signatures of this profile have.
+
 The signature covers the **bytes as sent**, so no JSON canonicalization is needed. This is the same approach as `body_sha256` in 8.3. The statement contains a fresh nonce and the content, so this one assertion also serves as the single-use, content-bound verification that 8.2 rule 5 requires for a sensitive action. A routine approval of a site that asks for proofs needs the passkey too.
 
 #### 0001.6.3 Carrying it
@@ -1156,7 +1160,7 @@ In `params._meta` of `tools/call`, so that `body_sha256` covers it:
     "statement": "base64url(statement_bytes)",
     "authenticatorData": "base64url",
     "clientDataJSON": "base64url",
-    "signature": "base64url"
+    "signature": "base64url(DER)"
   }
 }
 ```
@@ -1185,7 +1189,9 @@ The signature counter is not relied on. Replay is stopped by the one-execution r
 
 Numbers outside the range that JSON parsers keep exactly could compare equal when they differ. A provider MUST NOT sign, and a site MUST reject, an integer beyond 2^53 - 1.
 
-On a connection with a recorded key and `required`, a `tools/call` with a missing or bad proof MUST be refused. There is no fallback to a call token alone. `tools/list` needs no proof.
+On a connection with a recorded key and `required`, a `tools/call` with a missing or bad proof MUST be refused, with `403` (8.5): it is final, nothing ran, and the site answers the same for every check that fails. The body MAY be a JSON-RPC error whose `data.reason` is `approval_proof`. There is no fallback to a call token alone. `tools/list` needs no proof.
+
+Whoever tests such a site from outside needs a key that can sign. The [checker](../conformance/README.md) takes one for its test connection, as `approvalKey`, and signs the proofs itself, so a site with `required` can pass.
 
 ### 0001.8 Threat analysis
 
@@ -2415,7 +2421,7 @@ These cases run in `npm test`, between the two starter kits, both by the same au
 | **Hold** | A temporary refusal by a field of some actions of one connection (section 5). |
 | **Hold notice** | The field's signed statement of a hold. |
 | **Case** | The record of one hold and its appeal (section 8). |
-| **Arbiter** | A person or a body, not a party, that the field names to decide appeals it does not settle. |
+| **Arbiter** | A person or a body that the field names to decide appeals it does not settle. It has keys of its own, and says what its interest is (section 7). |
 
 ### 0010.4 The rules file
 
@@ -2439,6 +2445,7 @@ It is an `https` address with the origin of `client_id`, without query, fragment
   "exit_url": "https://shop.example/bookings",
   "appeal_url": "https://shop.example/agent-appeals",
   "arbiter": { "id": "https://arbiter.example", "name": "Example Chamber of Commerce", "url": "https://arbiter.example/shop",
+    "files_url": "https://arbiter.example/files", "interest": "None in this shop.",
     "jwks": { "keys": [ { "kty": "EC", "crv": "P-256", "x": "...", "y": "...", "kid": "a-1", "use": "sig", "alg": "ES256" } ] } },
   "earlier": [
     { "rules_version": 2, "s256": "Yk3v...", "url": "https://shop.example/.well-known/agent-client/rules-2.json", "valid_until": "2027-01-15T00:00:00Z" } ]
@@ -2461,11 +2468,11 @@ It is an `https` address with the origin of `client_id`, without query, fragment
 | `exit_tools` | REQUIRED, possibly empty: the actions that let a person undo or leave |
 | `exit_url` | REQUIRED: a page on the site's origin where a person can cancel and leave without an agent and without a connection |
 | `appeal_url` | REQUIRED if any rule can hold: section 7 |
-| `arbiter` | OPTIONAL: `id`, an `https` address without a path that names it in what it signs; `name`; `url`, a page for people; `jwks`, its public signing keys; and `interest`, OPTIONAL, one line of at most 200 characters: what it could gain or lose by the outcome, in its own words |
+| `arbiter` | OPTIONAL: `id`, an `https` address without a path that names it in what it signs; `name`; `url`, a page for people; `jwks`, its public signing keys; `files_url`, OPTIONAL, where it takes the files of a case (8.3): an `https` address with the origin of `id`, without query, fragment or credentials; and `interest`, one line of at most 200 characters: what it could gain or lose by the outcome, in its own words. `interest` is REQUIRED if the arbiter has one (section 7), and OPTIONAL otherwise |
 | `signers` | OPTIONAL: who may sign a hold in the name of the site with a key of their own (section 5.4) |
 | `earlier` | REQUIRED from the second version: every version of the last 90 days, each at an address of its own that never changes |
 
-- **The hash.** A version is identified by `s256`: base64url without padding of the SHA-256 of the exact bytes served. A notice names it. The same `rules_version` with other bytes is a broken file, and no hold can rest on it.
+- **The hash.** A version is identified by `s256`: base64url without padding of the SHA-256 of the exact bytes served. A notice names it. The same `rules_version` with other bytes is a broken file, and no hold can rest on it. **One byte is enough**: another space, another line end, or a tool that formats the file when it is deployed. Then the holds in force name bytes that nobody can read any more, and they stop nothing at the provider. So a site stores the text of each version, serves those bytes, and gives every change a new `rules_version`.
 - **A new version waits 7 days at the provider too.** A provider that had read other rules of this site before does not take a new version's word for its `valid_from`: no hold rests on it for facts of the first 7 days after the last reading in which it was not there. The first file that a provider ever reads counts from its `valid_from`.
 - **Every version but the newest has an end.** It is its `valid_until` in `earlier` or, if the newest file does not name it, the `valid_from` of that file. No hold rests on facts after it.
 - `earlier` names those that ended in the last 90 days. One that ended before that MAY be left out.
@@ -2529,7 +2536,7 @@ A JWS signed with ES256 and a key of the site (v0.1, 5), with `typ` `agent-hold+
 | `kind` | Also REQUIRED |
 |---|---|
 | `rate`, `repeat` | `limit`, `count`, `window_seconds` |
-| `quantity` | `limit`, `count` |
+| `quantity` | `limit`, `count`: how many are open, and one more if a call asked for one more and was refused for it |
 | `form` | `problem`: `schema`, `size` or `encoding` |
 | `conduct` | nothing more. What a person saw is in the answer to an appeal, not in a notice |
 
@@ -2544,7 +2551,7 @@ A JWS signed with ES256 and a key of the site (v0.1, 5), with `typ` `agent-hold+
 
 - There is no free text. The words that a person reads are those of the rule, and of the provider's own screen. An `own_record` has a reference that means nothing to anybody else, never a name or a note. The other ids, the `jti` and the `kid` have 1 to 200 letters, digits or `_ . : + / = ~ -`, and so no space and no `@`. Below, that is **the form of a reference**.
 - **The form is closed**: an arbiter gets the notice as it was signed, so a member more could be anything about the person. The header has `typ`, `alg` and `kid`. The claims, `rule`, `facts` and each piece have the members of this section and no other, and none twice. `evidence` names each piece once. A notice that breaks this is one that does not verify (section 6), from the first day and not only when somebody asks an arbiter.
-- The facts fit the rule: the same `limit` and `window_seconds`, a `count` above the limit, `from` not after `to`, `to` not after `iat`, and for `rate` and `repeat` no more than the window between them. For `quantity`, `from` is when the oldest of those that are open began. `appeal_url` and `exit_url` are those of the rules file.
+- The facts fit the rule: the same `limit` and `window_seconds`, a `count` above the limit, `from` not after `to`, `to` not after `iat`, and for `rate` and `repeat` no more than the window between them. For `quantity`, `from` is when the oldest of those that are open began. **`count` includes the call that was refused**: with a limit of 2 and two open, the third call starts the hold with a `count` of 3, although it opened nothing. Nothing else that is not open is counted. `appeal_url` and `exit_url` are those of the rules file.
 - The facts happened while that version counted: not before its `valid_from`, nor after the `valid_until` that a later version gives it, nor before a moment when the provider read the file and that version was not there.
 - **What a site counts, the provider counts too.** For `rate` and `repeat`, `evidence` names at least one `call`, and every call that it names is one that the provider sent on this connection at that time, for an action of the rule, with that `body_sha256`. The provider sent at least `count` of them; for `repeat`, with the same action and arguments. If not, the notice does not follow the field's own rules. Two minutes of difference between the clocks change nothing. That moves all the calls alike, so it adds nothing to the window: the `count` calls also left close enough to each other. There were no calls before the connection was made. **What the provider has no record of any more it cannot compare, and then the notice is one that could not be checked** (section 6), which stops nothing. A provider keeps that record for 60 days at least. For `quantity` the provider cannot know: something may have been opened without the agent. Its screen says that this is what the site says.
 - `iat` is at most 30 seconds ahead of the provider's clock. The longest time counts from it, so a later one would make the hold longer.
@@ -2620,8 +2627,8 @@ This is the other half of rule 6. A provider that answered "your proposal was st
 - A **person** answers, in writing, with the outcome and the reason. If a person decided the hold, another one answers if there is one. Whoever confirmed a longer hold decided it too: where two people did, a third answers, or the hold ends.
 - **An appeal without an answer after 72 hours ends the hold**, or at `until` if that is sooner.
 - The answer is signed, so that it can be shown later (section 7.1). The words for the person are the site's own page or mail.
-- If the answer is no and the rules file names an arbiter, the answer says how to go there. The arbiter MUST NOT be a provider or a site that competes with a party, and a provider MUST NOT decide a case of another provider. Any interest of the arbiter in the outcome is published beside its name, in `interest`. A decision by the provider of the case itself counts for nothing.
-- Objecting MUST NOT cost anything, and MUST NOT make the hold longer or start another.
+- If the answer is no and the rules file names an arbiter, the answer says how to go there, that it costs nothing, and that the arbiter does not uphold the hold before the person has had 72 hours to give their side (8.2). The arbiter MUST NOT be a provider or a site that competes with a party, and a provider MUST NOT decide a case of another provider. **An arbiter with an interest is not forbidden, and it is never hidden.** If it belongs to the site or to a company of the same group, works for it, is paid by it, or could gain or lose by the outcome in any other way, `interest` MUST say so. A file without `interest` says that there is none. Whoever names the arbiter to the person, the site in its answer and the provider on its screen, shows `interest`, if there is one, beside the name. A decision by the provider of the case itself counts for nothing.
+- Objecting, also at the arbiter, MUST NOT cost the person anything, and MUST NOT make the hold longer or start another.
 - None of this takes away a right that the person has under the law, or a way to use it.
 
 #### 0010.7.1 The decision
@@ -2718,7 +2725,7 @@ What a site did after a revocation, or that it did something other than its rece
 
 #### 0010.8.1 The file for the arbiter
 
-Each side can give the arbiter one file: a JWS signed with ES256 and the key that signs for that side now, with `typ` `agent-case-file+jwt`, at most 96 KB. It goes as it is, a compact JWS, and over HTTP or as a download it has the type `application/jwt`.
+Each side has one file at the arbiter at a time (8.2): a JWS signed with ES256 and the key that signs for that side now, with `typ` `agent-case-file+jwt`, at most 96 KB. It goes as it is, a compact JWS, and over HTTP or as a download it has the type `application/jwt`. Section 8.3 says how it is handed in.
 
 ```json
 {
@@ -2751,8 +2758,8 @@ Each side can give the arbiter one file: a JWS signed with ES256 and the key tha
 - **The arbiter sees hashes and the data of the case, and nothing else.** The form is closed: unlike elsewhere (v0.1, 2.1), a reader MUST refuse a file with a member that it does not know, **and one with such a member in what is signed inside**. The notice and the decisions have those of sections 5.1 and 7.1. A token of a call has `iss`, `aud`, `sub`, `iat`, `exp`, `jti`, `htm`, `htu`, `body_sha256`, `approval_id` and, with proposal 0006, `authority_checked_at`. The proof of a message has `iss`, `aud`, `sub`, `iat`, `message_id` and `content_sha256`. Each one has a form with no room for words: `jti`, `kid`, `approval_id` and `message_id` have the characters of a reference (the `jti` of a token may be longer), the hashes are hashes, `iss`, `aud` and `htu` are `https` addresses without a space or an `@`, `htm` is a method, and `iat`, `exp` and `authority_checked_at` are whole seconds. There is no place for what the person wrote, their address, arguments, or a key. A `receipt` goes as its hash only, because the receipt itself has the arguments and the recipients.
 - **Whoever makes a file reads it first as the arbiter will** (section 8.2), and gives nobody one that would be refused. A signed piece that is too large, or has another member or another form in it, goes as its hash, without `jws`. If the file is still over 96 KB, the largest `jws` go out first. The notice, the decisions and the hashes always fit.
 - The provider lists only pieces that it has itself: that it sent this call, or got this message. It does not copy the list of the notice.
-- **The person decides whether their side gives anything**, with a passkey or an equal step, and takes it to the arbiter. The provider MUST NOT send it by itself, nor tell the site.
-- A site gives its file only in a case in which somebody objected, and a person of the site does it.
+- **The person decides whether their side gives anything**, with a passkey or an equal step, and takes it to the arbiter. The provider MUST NOT send it by itself, nor tell the site. It MAY hand it in for the person (8.3) if they ask for that in the same step.
+- A site gives its file only in a case in which somebody objected, or for which the arbiter of its rules asked (8.3), and a person of the site does it.
 - A provider that wants its old calls to be checkable lists the keys that it retired as 0004, section 6.1 says for a site. `agent_retired_keys_url` in its metadata is the address, on the issuer's origin, and the document has `issuer` in place of `client_id`. Everything that 0004 says about that list holds, above all that a stolen key is never in it.
 
 #### 0010.8.2 Reading a file
@@ -2761,7 +2768,7 @@ The reader takes from a file neither a key nor a verdict. It fetches the keys, t
 
 **Until when a version counted** is in the newest rules file: the `valid_until` that `earlier` gives it, or the `valid_from` of the newest if it is not listed there any more. Facts after that moment do not follow the rules, whatever the notice says. If there is no newest file that can be read, no hold is upheld.
 
-A file counts if its form, its signature, its `aud`, its dates and its notice hold. One file counts for each side, the first. **A notice whose signature nobody can check**, because its `kid` is not among the keys that the site publishes, does not hold and is not false either. If everything else in it is as section 5 and the site's rules ask, and those rules name this arbiter, a file of the provider with it counts, and **the hold can be lifted and never upheld**. The same goes if the site does not publish the rules with that hash either, as long as its newest rules file names this arbiter: a site does not close the door by taking away two things in place of one. A `kid` that the site publishes with a signature that does not hold is a false one, and the file does not count.
+A file counts if its form, its signature, its `aud`, its dates and its notice hold. **One file counts for each side: the one that has its place.** Of two files of one side that a reader is given at once, that is the first one that counts. An arbiter that keeps cases gives the place to a later one only as "What an arbiter holds" says below, and to no other. **A notice whose signature nobody can check**, because its `kid` is not among the keys that the site publishes, does not hold and is not false either. If everything else in it is as section 5 and the site's rules ask, and those rules name this arbiter, a file of the provider with it counts, and **the hold can be lifted and never upheld**. The same goes if the site does not publish the rules with that hash either, as long as its newest rules file names this arbiter: a site does not close the door by taking away two things in place of one. **Another key under the same `kid`.** A signature that does not hold under a `kid` that the site publishes is a false one, and the file does not count. There is one exception, for every reader: in a file of the provider whose `checked` says `shown` or `against_the_rules`, such a notice is one that nobody can check, as above. The provider signs there that it verified the notice when it came, and the site may have put another key under that name since. So everything else has to fit, the hold can be lifted and never upheld on that notice, and whoever decides is told. Without the exception a site would take the person's file out by changing a key. If the site then gives another notice, signed with the new key, that one is judged by itself (below, and section 9).
 
 If both files count and one notice has a sooner `until`, that one counts, unless the later one is `confirmed` and the other is not. If their `iat`, `rule` or `facts` differ, the site signed two things about one case, and the notice does not follow the rules, whatever each of them is worth by itself. If the site's signature holds only in one, only that one counts.
 
@@ -2786,27 +2793,70 @@ And for a piece that both sides give, again the first that fits:
 
 - **A signature shows something against whoever made it.** Made by the side that it helps, it is only that side's word.
 - **Only a piece that the notice names, with the same `kind`, `id` and `s256`, can carry the hold**, and if there are two notices, only one that both name. Any other is shown as one that the notice does not name.
-- **An arbiter MUST NOT uphold** a hold on indications alone, nor one whose notice does not hold or does not follow the rules of that day, nor one of which the provider says in `checked` that it is `against_the_rules`. To uphold changes nothing of the hold, so a provider that says so without a reason takes little from the site, and the arbiter sees both. For `rate` and `repeat` it MUST NOT uphold without `third_party` calls for the whole `count`, or for 20 if there are more, **that left as close to each other as the rule says**: the `iat` of their tokens fit in `window_seconds` and a little more, a quarter of it and at most 30 seconds. The time is in the token. A call that both sides give without it counts for the time of the rule only if the provider says `shown` in `checked`: it has the times, and it compared them. Else a site would keep the tokens back to hide that its calls were far apart. It can always lift.
+- **An arbiter MUST NOT uphold** a hold on indications alone, nor one whose notice does not hold or does not follow the rules of that day, nor one of which the provider says in `checked` that it is `against_the_rules`. To uphold changes nothing of the hold, so a provider that says so without a reason takes little from the site, and the arbiter sees both. For `rate` and `repeat` it MUST NOT uphold without `third_party` calls for the whole `count`, or for 20 if there are more, **that left as close to each other as the rule says** (below): the `iat` of their tokens fit in `window_seconds` and a little more, a quarter of it and at most 30 seconds. The time is in the token. A call that both sides give without it counts for the time of the rule only if the provider says `shown` in `checked`: it has the times, and it compared them. Else a site would keep the tokens back to hide that its calls were far apart. It can always lift.
+- **What is enough to uphold.** The word of one side is not, however often it is given. It takes pieces of the class `third_party` that the notice names:
+
+| `kind` | At least |
+|---|---|
+| `rate`, `repeat` | calls for the whole `count`, or for 20 if there are more, within the time of the rule |
+| `quantity` | calls for the whole `count`, or for 20 if there are more. What was opened without the agent has only the word of the site, and cannot make up the number |
+| `form`, `conduct` | one piece |
+
+  That is the least, and not a verdict: the pieces show what was sent, and a person still decides whether it broke the rule. An `own_record` can be shown to whoever decides, and never makes up the number. A hold that cannot be upheld is not a wrong one: it goes on until its `until`, or until the arbiter lifts it.
+- **The person is heard first.** An arbiter MUST NOT uphold before one of these two:
+  - it has had a file of the person's side in this case; or
+  - it has a file of the site with a decision of the site that says `upheld`, which is what tells the person that there is an arbiter (sections 7 and 7.1), and **72 hours** have passed since it got the first such file, and since the `iat` of that decision.
+
+  Meanwhile it takes the file of the person at its `url`, without an account and without a fee. Silence makes nothing longer: the hold ends at its `until` all the same, and the case at its own end, decided or not. If the person comes after an `upheld`, the hold can still be lifted. To lift, nobody has to wait for the person.
 - A decision is one and the same if `iss`, `jti`, `outcome`, `iat` and `reason` are: both sides bring it, and a site signs its own again each time that it sends it. It counts if it holds for one of the two notices.
 - **Only `third_party` pieces may be used outside this connection.** They show that a call was sent or a message was written, and not that somebody did wrong.
 - What a file does not show: which action a call was, or what it said; that the person approved it (0001); that the calls of a `repeat` rule were the same, which only the provider knows; that the two sides did not act together.
 
 **What an arbiter holds, and who can take it away.** One rule: **each side speaks for itself. No file of one side takes out a file of the other, keeps it from coming in, or makes it go sooner.** So:
 
-- There is one place for each side. A later file of the same side takes the place of the one before only if its notice has the same start (`iat`, `rule` and `facts`), or if nobody could check the one before and the site did sign the new one.
+- There is one place for each side, and the first file that counts gets it. A later file of the same side takes the place only if its notice has the same start (`iat`, `rule` and `facts`) and the file was not made before the other (its own `iat`), or if nobody could check the notice of the one before and the site did sign the new one. So nobody puts an old copy of a file in the place of a newer one. A file that does not get the place changes nothing of the one that has it.
 - **Two notices of one case with another start, both signed by the site, are both kept**, in whatever order they come. The site signed two things, and that counts against the site and against nobody else: the hold can be lifted, and not upheld. The arbiter MUST NOT refuse the second one because the first came sooner. If it did, a site would shut the person out by coming first with another notice.
 - **What was checked when a file came in stays as it was found.** The arbiter keeps with each file what it found out then, and with what: the keys of both sides, the rules with that hash, and until when they counted. It MUST NOT work any of it out again from what a side publishes later. Else a side would take a file out of the case, or a signature out of a file, by putting another key under the same `kid`, which is only a hint (v0.1, 8.3), or by writing another `valid_until`. A later file is read with what is published when it comes.
 - What the site signed stays signed. The arbiter remembers, for as long as it has the case, that a notice was good or that there were two, also when one of the files goes at its end. Only a notice that nobody could check is looked at again, and it can only become a good one.
 - **Two starts are all that there is to know.** Once the site signed two notices with another start, a third one adds nothing, and the site's file with it is refused. That of the person's side is not.
-- **Another key under the same `kid`.** A notice that does not hold under a `kid` that the site publishes is a false one for whoever reads a file by itself. An arbiter that is given it by the provider, with a `checked` that says `shown` or `against_the_rules`, treats it as one that nobody can check: the provider signs that it verified it when it came, and the site may have changed the key since. So everything else has to fit, the hold can be lifted and never upheld **on that notice**, and whoever decides is told. If the site then gives another notice, signed with the new key, that one is judged by itself (below, and section 9).
 - **An end that nobody had seen.** For a notice that nobody can check, a `valid_until` before the facts does not keep the file out: the site can write it afterwards. Whoever decides is told, and the hold can only be lifted.
 - A notice that nobody can check is **set aside** beside another one that the site did sign: kept, shown to whoever decides, and without weight. Whoever decides is also shown what the provider says in the `checked` of that file. If the key is published again, it counts.
 - **A case with a decision is not replaced, and does not go sooner.** After `lifted`, a notice of the site with another start is refused: there is nothing left to say. It comes in only if nobody could check the one that was decided on, so that it is seen, and the hold stays lifted. The file of the person's side always comes in, also after a decision that the site got alone, and then the hold can be lifted.
 - Each file goes at its own end (section 8.1), and the case with the last one. An early end that one side writes is only that of its own file. A later one does not keep the case longer either: the file of a site that comes when the person's side has a notice that the site signed goes no later than that one, unless a second person confirmed the same hold.
-- **Before lifting a hold on a notice that nobody can check, the arbiter SHOULD ask the site for its file**, at an address that it already knew, and wait a reasonable time. A lifted hold does not come back.
-
+- **Before lifting a hold on a notice that nobody can check, the arbiter SHOULD ask the site for its file** (8.3), and wait until it comes or 24 hours have passed, whichever is first. A lifted hold does not come back. If the site does not take the question, there is nothing to wait for.
 
 [Vectors](../drafts/v0.2/vectors/README.md) have a case for each row, and `node conformance/case-vectors.mjs` runs them against a reader in any language.
+
+#### 0010.8.3 Handing a file in, and asking the site for its own
+
+**Handing in.** An arbiter MAY publish `files_url` in the rules file. Whoever has a file for it sends it there with a `POST` of the type `application/jwt`, with the compact JWS as the body and no other credential: the signature is enough. Without `files_url`, the file goes to the arbiter by the page at `url`.
+
+| Answer | When |
+|---|---|
+| `202` | the file counts by itself, as section 8.2 says |
+| `400` with `{"error":"invalid_request"}` | it does not, for whatever reason |
+| `503` with `Retry-After` | an address of one of the sides is out of reach, so nobody can say now. The same file can be sent again |
+
+- **The answer is about the file and never about the case.** A file that counts by itself and does not get the place, because of another file or of a decision, gets `202` like any other. So nobody learns here whether there is a case, who else came, or what was decided. The page at `url` says no more than this to somebody who is not of the arbiter.
+- More than 96 KB is `413`, another type `415`, another method `405`, and too many from one network `429`, as in section 7.2.
+- To send the same file again changes nothing.
+
+**Asking.** The arbiter sends to the `appeal_url` of the site, where its decisions go (7.2), a `POST` of the type `application/jwt` with a JWS signed with ES256 and one of its `jwks`, with `typ` `agent-case-request+jwt`:
+
+```json
+{
+  "iss": "https://arbiter.example",
+  "aud": "https://shop.example/.well-known/agent-client/client.json",
+  "iat": 1801055000,
+  "jti": "unique",
+  "case_id": "c-7Jm2qk1YV0bH3xT9"
+}
+```
+
+- The form is closed: these members and no other, with a `jti` and a `kid` in the form of a reference (section 5.1), in at most 4 KB. `iat` is at most 5 minutes old and at most 30 seconds ahead.
+- The site answers `202` if the arbiter of the rules of that case signed it and the site still has the case, also when nobody objected at the site. It answers `400` with `{"error":"invalid_request"}` to everything else, as in section 7.2. A site that does not know this type answers `400` too. The question can come again: it changes nothing.
+- After a `202`, a person of the site gives the file, at `files_url` or `url`. The site MUST NOT send it by itself. The question is not an objection: it ends no hold, and starts no time.
+- A `400` is no proof that the notice is false. Whoever decides is told what the site answered.
 
 ### 0010.9 Security considerations
 
@@ -2829,7 +2879,11 @@ And for a piece that both sides give, again the first that fits:
 | A provider signs a file with a notice that the site never signed, under a key that nobody publishes | **Limited** | The reader cannot tell it from the row above. It has to follow the site's rules, or, if the site does not publish those, its newest file has to name the arbiter. All it can bring is a decision to lift a hold. The site answers `400` to a case that it does not have. **If the `case_id` is that of a real one, the hold is lifted**, and it stays lifted when the site shows the notice that it did sign. The same goes for a false notice under a `kid` that the site publishes, if the provider signs that it had checked it. So the arbiter asks the site first (8.2). The file is signed, and shows which provider did it |
 | The keys of a side change during a case | **Yes** | Retired keys, with their dates. What a stolen key signed is no more than an indication |
 | A decision made up, late or repeated; two that are opposed | **Yes** | Sections 7.1 and 7.2. Both are kept and shown |
-| An arbiter that depends on the site | **No** | The site names it. The person sees who it is and its `interest`, and an arbiter can only make a hold shorter. One that signs with a key of a side counts for nothing, also with one that the side lists as retired. **One that the site made up, with a key of its own that nobody has seen before or that it does not list as retired, cannot be told from a real one** |
+| An arbiter that depends on the site | **No** | The site names it. If it depends on the site, `interest` has to say so, and nobody can check that it does. The person sees who it is and its `interest`, and an arbiter can only make a hold shorter. One that signs with a key of a side counts for nothing, also with one that the side lists as retired. **One that the site made up, with a key of its own that nobody has seen before or that it does not list as retired, cannot be told from a real one** |
+| A site takes its case to the arbiter before the person knows of it | **Limited** | The arbiter waits for the person, or 72 hours (8.2). A site that hides its answer from the person can still get an `upheld`. That changes nothing of the hold, and the person can come afterwards and have it lifted |
+| Somebody brings an old copy of a file to push out a newer one | **Yes** | A file made before the one that is there does not take its place (8.2) |
+| Somebody asks the address for files whether there is a case | **Yes** | The answer is about the file alone (8.3) |
+| Somebody else asks a site for its file | **Yes** | Only the arbiter of the rules is answered with `202`, and a person of the site gives the file to nobody but that arbiter |
 | The arbiter learns what the person does | **Limited** | Hashes, times, the pairwise `sub`, the actions held, the rule and the reasons of the decisions |
 | Somebody finds out what a call said by trying values against its hash | **Yes**, for a provider that sends the random value of 5.2 | **Not for a message**: the hash of 0011 is that of its text, and a short one can be guessed. A random value there would have to be part of 0011 |
 | A site writes something about the person where only references go | **Limited** | The form is closed, and so is that of every id, `jti` and `kid`. A site that wants to can still hide something in what looks like a random text, or write it as a reason |
@@ -2837,7 +2891,7 @@ And for a piece that both sides give, again the first that fits:
 | A provider says `shown` of calls that were far apart, and nobody brings the tokens | **Limited** | It speaks against its own person there, and the site that keeps the tokens back is not asked why |
 | The arbiter keeps the files after the end of the case | **No** | To delete them is an obligation. Nobody can check it from outside |
 | A site makes a hold longer at the moment when the connection ends | **Limited** | It MUST NOT (section 5). If both happen at once the provider may not learn of it, and then its record has the sooner end |
-| A site invents the facts | **Limited** | The provider compares `rate` and `repeat` with what it sent (5.1). `quantity` and `conduct` it cannot check: `evidence` says of what class they are, and with `own_record` nobody has to believe it |
+| A site invents the facts | **Limited** | The provider compares `rate` and `repeat` with what it sent (5.1). `quantity` and `conduct` it cannot check: `evidence` says of what class they are, and with `own_record` nobody has to believe it. An arbiter cannot uphold on that alone (8.2) |
 | A site makes its rules stricter overnight, or uses some that it took away | **Yes**, at a provider that had read it before | Section 4. Not on the first reading of all |
 | A site shows other rules to each provider | **No** | Each provider sees one file. Whoever compares the copies of two providers sees it: the hash names them |
 | A site shuts out a competitor's provider | **Limited** | Never at a site with the button (5.3). At another one: no lists, an end and a reason in public. A site can still break the rule |
@@ -2849,9 +2903,9 @@ And for a piece that both sides give, again the first that fits:
 
 ### 0010.11 Conformance cases
 
-Both kits are run against each other in `site-kit/test/field.test.mjs`, and from a browser's side in `examples/fair-field`. Sections 7.1 to 8.2 are in `site-kit/test/case.test.mjs`, and with an arbiter for tests in `examples/fair-field/case.mjs`. Cases with more than one person or more than one site are in `site-kit/test/module-cases.test.mjs`. Not in the kits yet: the site's side of a hold of new connections (5.3, case 18) and rules with `per` `provider`, which only the site reference `drafts/v0.2/site.mjs` has, and a case against a site (section 8). What two reviews found in the case and its file is in `site-kit/test/case-review.test.mjs` and `case-second.test.mjs`, and what a third one found in the arbiter, in `case-third.test.mjs`. The tests against a site that lies are in `site-kit/test/holds-review.test.mjs`. The provider kit reads the list every hour during a hold, and stops nothing by itself under a published rule.
+Both kits are run against each other in `site-kit/test/field.test.mjs`, and from a browser's side in `examples/fair-field`. Sections 7.1 to 8.3 are in `site-kit/test/case.test.mjs`, and with an arbiter for tests in `examples/fair-field/case.mjs`. Cases with more than one person or more than one site are in `site-kit/test/module-cases.test.mjs`. Not in the kits yet: the site's side of a hold of new connections (5.3, case 18) and rules with `per` `provider`, which only the site reference `drafts/v0.2/site.mjs` has, and a case against a site (section 8). What two reviews found in the case and its file is in `site-kit/test/case-review.test.mjs` and `case-second.test.mjs`, and what a third one found in the arbiter, in `case-third.test.mjs`. Handing a file in, asking for one, and what an arbiter waits for are in `case-hand-in.test.mjs`. The tests against a site that lies are in `site-kit/test/holds-review.test.mjs`. The provider kit reads the list every hour during a hold, and stops nothing by itself under a published rule.
 
-The schemas of the [rules file](../drafts/v0.2/schemas/field-rules.schema.json), the [notice](../drafts/v0.2/schemas/hold-notice.schema.json), the [decision](../drafts/v0.2/schemas/hold-decision.schema.json) and the [file for the arbiter](../drafts/v0.2/schemas/case-file.schema.json), and [vectors](../drafts/v0.2/vectors/README.md) of good and bad ones, are checked in `npm test`.
+The schemas of the [rules file](../drafts/v0.2/schemas/field-rules.schema.json), the [notice](../drafts/v0.2/schemas/hold-notice.schema.json), the [decision](../drafts/v0.2/schemas/hold-decision.schema.json) the [file for the arbiter](../drafts/v0.2/schemas/case-file.schema.json) and the [request for one](../drafts/v0.2/schemas/case-request.schema.json), and [vectors](../drafts/v0.2/vectors/README.md) of good and bad ones, are checked in `npm test`.
 
 | # | Case | Expected |
 |---|---|---|
@@ -2924,6 +2978,13 @@ The schemas of the [rules file](../drafts/v0.2/schemas/field-rules.schema.json),
 | 67 | A hold lifted on a notice that the site never signed, and then the site gives its own | it comes in and is shown; the hold stays lifted |
 | 68 | The site changes its key before the person comes, and signs another notice with the new one | the person's is set aside, and shown with what the provider found; that of the site is judged by itself |
 | 69 | After a decision, a side gives again the very file that is there | taken; nothing changes |
+| 70 | Two files of one side with the same start: a newer one, and then the older one again | the newer one has the place, in any order |
+| 71 | `files_url`: a file that counts; the same one again; one that counts, in a case with another start or a decision; one that does not count; an address of a side out of reach; more than 96 KB | `202`, `202`, `202`; `400`; `503`; `413` |
+| 72 | The arbiter asks the site for its file; the same with another key, for a case that is not there, 6 minutes old, or with a member more | `202`, and a person of the site can give the file, also if nobody objected; `400` in the others |
+| 73 | Only the file of the site is there, with its own `upheld`: before 72 hours, and after; without that decision; then the person comes | cannot be upheld; can; cannot; can be lifted |
+| 74 | A `quantity` hold with calls for the whole `count`; with one call; with records of the site; a `conduct` or `form` hold with one signed call; with a record only | can be upheld; cannot; cannot; can; cannot |
+| 75 | A limit of 2, two open, and a third call | the notice says a `count` of 3 |
+| 76 | An arbiter on the domain of the site, with `interest`, and without it | shown beside its name; the checker warns |
 
 <a id="module-0011"></a>
 
@@ -2976,7 +3037,7 @@ A JWS signed with ES256 and a key of the site's `jwks` or `jwks_uri` (v0.1, 5), 
 | `message_id` | the `messageId` of the message |
 | `content_sha256` | base64url without padding of the SHA-256 of the **content** |
 
-**The content** is a JSON object with the member `parts`, as in the message, and the member `agent_move`, as in its metadata, if there is one. It is written in the canonical form of [RFC 8785]. Elsewhere this project signs the bytes as they are sent (0001, 0004). That does not work here: the proof travels inside the request, and a provider stores a message as values and not as bytes. To keep the canonical form safe, a message with a proof MUST be I-JSON ([RFC 7493]): no duplicate keys, no lone surrogates, and integers within ±(2^53 - 1).
+**The content** is a JSON object with the member `parts`, as in the message, and the member `agent_move`, as in its metadata, if there is one. It is written in the canonical form of [RFC 8785]. Elsewhere this project signs the bytes as they are sent (0001, 0004). That does not work here: the proof travels inside the request, and a provider stores a message as values and not as bytes. To keep the canonical form safe, a message with a proof MUST be I-JSON ([RFC 7493]): no duplicate keys, no lone surrogates, and integers within ±(2^53 - 1). **What counts is the value and not how it is written**: after reading a number as an IEEE 754 double, it is an integer if it has no fraction. So `1e21` and `9007199254740993.0` are integers beyond the limit and are refused, `1e3` and `1000.0` are the integer 1000 and are signed as `1000`, and `0.5` is no integer and is allowed. A number too large for a double is refused. A larger number goes as a text.
 
 The hash above is that of this content, which is also the first case of [the vectors](../drafts/v0.2/vectors/README.md):
 
@@ -3044,7 +3105,7 @@ Both kits are run against each other in `site-kit/test/message-proof.test.mjs`. 
 | 8 | The same message again, with a new proof; with the first proof, an hour later | the same Task, both times |
 | 9 | The same `messageId` with other content, with a good proof of it or without one | on 0.2 `-32602`, on 0.1 the first Task; the first message stays as it was |
 | 10 | The same content with its keys in another order and other spaces | accepted: the canonical form is the same |
-| 11 | A duplicate key, a lone surrogate, an integer of 2^53 | `-32602` |
+| 11 | A duplicate key, a lone surrogate, an integer of 2^53, also written as `1e21` | `-32602` |
 | 12 | The site's keys out of reach | `503` with `Retry-After`; nothing stored |
 | 13 | A move with a good proof on a connection of 0.1 | an ordinary message, with the ordinary answer: the proof does not turn anything on |
 | 14 | The key was withdrawn as stolen after the message | the message stays; when the proof is used in a case, it is found not usable |

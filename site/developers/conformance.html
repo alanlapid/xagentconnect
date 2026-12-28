@@ -407,7 +407,7 @@ run it:</p>
 <pre translate="no" tabindex="0" role="region" aria-label="Example: The report (2)"><code translate="no">{
   &quot;report&quot;: &quot;xagentconnect-conformance&quot;,
   &quot;reportVersion&quot;: 1,
-  &quot;tool&quot;: { &quot;name&quot;: &quot;xac-check&quot;, &quot;version&quot;: &quot;0.12.0&quot; },
+  &quot;tool&quot;: { &quot;name&quot;: &quot;xac-check&quot;, &quot;version&quot;: &quot;0.13.0&quot; },
   &quot;specification&quot;: &quot;0.1&quot;,
   &quot;kind&quot;: &quot;provider&quot;,
   &quot;target&quot;: &quot;you@your-provider.example&quot;,
@@ -452,9 +452,12 @@ for leaving. A decision about a case that does not exist, signed by
 nobody known, must get <code translate="no">400</code> with
 <code translate="no">invalid_request</code> at the <code translate="no">appeal_url</code> of a site
 and at the <code translate="no">agent_decisions_url</code> of a provider; the list of
-retired keys, if there is one, is read; and the arbiter of the rules may
-not have a key of the site. <code translate="no">0010/…</code> and <code translate="no">0011/…</code>
-of a provider look at <code translate="no">agent_contact</code> and
+retired keys, if there is one, is read; the arbiter of the rules may not
+have a key of the site, and its <code translate="no">files_url</code> has its own
+origin; and an arbiter on the domain of the site without
+<code translate="no">interest</code> is a warning. Nothing is sent to the arbiter.
+<code translate="no">0010/…</code> and <code translate="no">0011/…</code> of a provider look at
+<code translate="no">agent_contact</code> and
 <code translate="no">agent_message_proofs_supported</code> if it names them; with
 <code translate="no">--profile-version 0.2</code>, four wrong message proofs must each
 get <code translate="no">-32602</code>.</li>

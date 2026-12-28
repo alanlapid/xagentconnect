@@ -16,8 +16,8 @@ Made by `node drafts/v0.2/coverage.mjs` from the proposals, the vectors and `cov
 | [0005](#cases-0005) | 16 | 16 | 0 | 0 | 0 | 36 |
 | [0007](#cases-0007) | 28 | 28 | 0 | 0 | 0 | 110 |
 | [0009](#cases-0009) | 14 | 14 | 0 | 0 | 0 | 50 |
-| [0010](#cases-0010) | 69 | 69 | 0 | 0 | 0 | 106 |
-| [0011](#cases-0011) | 17 | 17 | 0 | 0 | 0 | 26 |
+| [0010](#cases-0010) | 76 | 76 | 0 | 0 | 0 | 119 |
+| [0011](#cases-0011) | 17 | 17 | 0 | 0 | 0 | 31 |
 | [0012](#cases-0012) | 16 | 16 | 0 | 0 | 0 | 18 |
 
 <a id="cases-0013"></a>
@@ -217,7 +217,7 @@ The cases are those of [section 7 of the proposal](../../proposals/0009-doorbell
 
 ## 0010: field rules, holds and appeals
 
-The cases are those of [section 11 of the proposal](../../proposals/0010-field-rules-and-holds.md). Vectors: [hold-cases](vectors/hold-cases.json), [case-cases](vectors/case-cases.json), with 60 more that belong to a section and not to a case.
+The cases are those of [section 11 of the proposal](../../proposals/0010-field-rules-and-holds.md). Vectors: [hold-cases](vectors/hold-cases.json), [case-cases](vectors/case-cases.json), with 61 more that belong to a section and not to a case.
 
 | Case | Vectors | Tests |
 |---|---|---|
@@ -283,13 +283,20 @@ The cases are those of [section 11 of the proposal](../../proposals/0010-field-r
 | 60 |  | [case-second](../../site-kit/test/case-second.test.mjs): a call that both sides give without its token counts for the time of a rule only if the provider found that the notice holds |
 | 61 |  | [case-second](../../site-kit/test/case-second.test.mjs): a key written in another way is the same key<br>[case-second](../../site-kit/test/case-second.test.mjs): a key that the site signed with before is no arbiter at the provider either, also after the site takes it off its list |
 | 62 |  | [case-third](../../site-kit/test/case-third.test.mjs): a site that puts another key under the same name does not take out the file of the person, nor get its hold upheld |
-| 63 |  | [case-third](../../site-kit/test/case-third.test.mjs): another key under the same name does not keep the person out: with the word of the provider that it checked the notice, the hold can be lifted |
+| 63 | 4 | [case-third](../../site-kit/test/case-third.test.mjs): another key under the same name does not keep the person out: with the word of the provider that it checked the notice, the hold can be lifted |
 | 64 |  | [case-third](../../site-kit/test/case-third.test.mjs): a site that takes its key away and says that those rules had ended before does not keep the person out |
 | 65 |  | [case-third](../../site-kit/test/case-third.test.mjs): a later notice of the site does not keep the case for longer than the one that the person has<br>[case-third](../../site-kit/test/case-third.test.mjs): a site does not make a case grow with one notice after another |
 | 66 |  | [case-third](../../site-kit/test/case-third.test.mjs): a decision is not kept after its own end, and nobody gets an opposite one because of that |
 | 67 |  | [case-third](../../site-kit/test/case-third.test.mjs): with a notice that nobody can check, whoever decides is told to ask the site first, and the site can still give its own afterwards |
 | 68 |  | [case-second](../../site-kit/test/case-second.test.mjs): a notice that nobody can check, beside another one that the site signed, is set aside and told, in any order; it counts again when the key is back |
 | 69 |  | [case-third](../../site-kit/test/case-third.test.mjs): a side may give the very file that is there again, also after the decision, and the case goes when it would have |
+| 70 |  | [case-hand-in](../../site-kit/test/case-hand-in.test.mjs): an old copy of a file does not take the place of a newer one, in any order |
+| 71 |  | [case-hand-in](../../site-kit/test/case-hand-in.test.mjs): the answer to a file is about the file and never about the case<br>[case-hand-in](../../site-kit/test/case-hand-in.test.mjs): a test arbiter over HTTP: files_url takes both files, and it asks the site before anybody lifts what nobody can check |
+| 72 |  | [case-hand-in](../../site-kit/test/case-hand-in.test.mjs): the arbiter asks the site for its file: only that arbiter, about a case that is there, and a person gives it |
+| 73 |  | [case-hand-in](../../site-kit/test/case-hand-in.test.mjs): nobody upholds before the person was heard or had 72 hours, and silence makes nothing longer |
+| 74 | 8 | [case-hand-in](../../site-kit/test/case-hand-in.test.mjs): the word of one side is not enough for any kind of rule |
+| 75 |  | [case-hand-in](../../site-kit/test/case-hand-in.test.mjs): a hold for how many are open counts the call that was refused |
+| 76 |  | [case-hand-in](../../site-kit/test/case-hand-in.test.mjs): an arbiter of the house says so, the rules say where it takes files, and both are shown<br>[field](../../conformance/test/field.test.mjs): an arbiter of the house without a word of its interest is a warning, and an address for files elsewhere is a fault |
 
 <a id="cases-0011"></a>
 
@@ -308,8 +315,8 @@ The cases are those of [section 9 of the proposal](../../proposals/0011-signed-s
 | 7 | 2 | [message-proof](../../site-kit/test/message-proof.test.mjs): a stolen access token cannot send a move, and the answer is the same whatever the owner allows |
 | 8 |  | [message-proof](../../site-kit/test/message-proof.test.mjs): a repeat is the same Task with an old or a new proof; another content under its id is refused |
 | 9 |  | [message-proof](../../site-kit/test/message-proof.test.mjs): a repeat is the same Task with an old or a new proof; another content under its id is refused<br>[message-proof](../../site-kit/test/message-proof.test.mjs): under 0.1 a proof decides nothing: a wrong one is an ordinary message without proof |
-| 10 | 2 | [message-proof](../../site-kit/test/message-proof.test.mjs): JSON that two readers could read differently is not signed; the canonical form is that of RFC 8785 |
-| 11 | 3 | [message-proof](../../site-kit/test/message-proof.test.mjs): JSON that two readers could read differently is not signed; the canonical form is that of RFC 8785 |
+| 10 | 4 | [message-proof](../../site-kit/test/message-proof.test.mjs): JSON that two readers could read differently is not signed; the canonical form is that of RFC 8785 |
+| 11 | 6 | [message-proof](../../site-kit/test/message-proof.test.mjs): JSON that two readers could read differently is not signed; the canonical form is that of RFC 8785 |
 | 12 |  | [message-proof](../../site-kit/test/message-proof.test.mjs): the site's keys out of reach: 503 and nothing kept, then it works |
 | 13 |  | [message-proof](../../site-kit/test/message-proof.test.mjs): under 0.1 a proof decides nothing: a wrong one is an ordinary message without proof |
 | 14 |  | [module-cases](../../site-kit/test/module-cases.test.mjs): a key withdrawn as stolen after a message: the message stays, and its proof is not usable in a case (0011, 14) |
