@@ -9,7 +9,7 @@ const fail = () => { throw new Error("unsupported pattern"); };
 const inside = (ranges, c) => { let lo = 0, hi = ranges.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1, [a, b] = ranges[m]; if (c < a) hi = m - 1; else if (c > b) lo = m + 1; else return true; } return false; };
 const invert = ranges => { const out = []; let next = 0; for (const [a, b] of [...ranges].sort((x, y) => x[0] - y[0])) { if (a > next) out.push([next, a - 1]); next = Math.max(next, b + 1); } if (next <= 0x10ffff) out.push([next, 0x10ffff]); return out; };
 
-/** budget: { left }, shared by the patterns of one tool list, so that many costly ones cannot add up. */
+/** budget: { left }, shared by the patterns of one tool, so that many costly ones cannot add up. */
 export function compile(source, budget = { left: STEPS }) {
   const p = [...source]; let i = 0, size = 0, steps = 0;
   if (p.length > 1000) fail();

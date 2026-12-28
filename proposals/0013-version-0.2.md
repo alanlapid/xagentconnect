@@ -98,7 +98,6 @@ A site or a contact cannot find out from outside that a provider broke this rule
 | 6 | An address whose account was deleted; the same after everything about the person is erased; its other form | answered as one that never existed; no connection |
 | 7 | A person's own domain with a new holder | nothing until control is proved again; then another `sub`, and no message, proposal or permission of the one before |
 | 8 | A site account connects an address that it knew with another `sub`; another account of that site does | the first is told, the second is not; nothing passes to either |
-
 | 9 | An action whose schema uses only the common set of section 9 | offered, and its arguments checked against all of it |
 | 10 | An action with a keyword or a pattern outside it, beside a good one | applied in full, or that action dropped; the good one stays |
 | 11 | A site about to offer a schema outside the set | its own tools say so, because no provider will |
@@ -125,7 +124,9 @@ A site describes the arguments of each action with a JSON Schema (v0.1, 8.1), an
 | combined | `allOf`, `anyOf`, `oneOf`, `not`, and `$ref` to a JSON Pointer inside the same schema (`#` or `#/...`), with `$defs` |
 | notes, which reject nothing | `$schema`, `$comment`, `title`, `description`, `default`, `examples`, `format`, `deprecated`, `readOnly`, `writeOnly`, `contentEncoding`, `contentMediaType` |
 
-- The schema itself has `"type": "object"`, as MCP asks. One inside it may also be `true` or `false`. With each `$ref` written out, at most 32 schemas are one inside another. No text in it has U+0000 or a lone surrogate.
+- The schema itself has `"type": "object"`, as MCP asks. One inside it may also be `true` or `false`. With each `$ref` written out, at most 32 schemas are one inside another, and there are at most **1,000** in all. No text in it has U+0000 or a lone surrogate.
+- To count the 1,000, a schema is 1, also `true` or `false`, plus the count of every schema directly in it, those of `$defs` too, plus that of what its `$ref` leads to. Each schema needs to be counted only once, and nothing has to be written out: a few KB of `$ref` can stand for more schemas than any computer could visit.
+- `multipleOf` reads both numbers as binary64, as JSON.parse does. If both are whole, there is no remainder. If not, with `q` the quotient in binary64: `q` is finite, it is not 0 unless the number is 0, and it differs from the nearest whole number by at most |q| × 2^-51, which is the rounding of the two decimals and of the division. So 19.99 and 1234567.89 are multiples of 0.01, and 0.015 is not; 1.0000000001 is not a multiple of 1.
 - `format` is only a note. A provider MAY show it, and a site MUST NOT count on anybody checking it: `pattern` is what gets checked.
 - For the rest of the action, a provider MUST NOT drop one because of a `title` of up to 300 characters, a `description` of up to 8 KB, `annotations` of up to 2 KB or an `outputSchema` of up to 16 KB and 16 levels, while all the actions of the list are within 1 MB.
 
@@ -136,9 +137,16 @@ A site describes the arguments of each action with a JSON Schema (v0.1, 8.1), an
 - `^` and `$`, without a quantifier;
 - `|`, and groups `(...)` and `(?:...)`, not empty and at most 5 deep;
 - `*`, `+`, `?`, `{n}`, `{n,}` and `{n,m}`, each also with a `?` after it, with counts of at most 4 digits;
-- a pattern of at most 1,000 characters and **400 elements**. An element is one character or class, one `^` or `$`, one alternative of a `|`, or one `*`, `+`, `?` or optional repeat, counted with every repeat written out: `^[a-z]{2,4}$` has 8, and `a+`, which is `aa*`, has 3. All the patterns of a list have at most 4,000 together.
+- a pattern of at most 1,000 characters and **400 elements**. An element is one character or class, one `^` or `$`, one alternative of a `|`, or one `*`, `+`, `?` or optional repeat, counted with every repeat written out: `^[a-z]{2,4}$` has 8, and `a+`, which is `aa*`, has 3. What is repeated `{0}` or `{0,0}` times counts as if it were there once, so nothing counts 0: `(?:a{0}){50}` has 50. All the patterns of a list have at most 4,000 together.
 
-Not in it: look-ahead and look-behind, back references, named groups, `\b`, `\B`, `\p{...}`, `\c`, `\0` and flags. All of the set can run in time linear in the text (v0.1, 8.1). A site SHOULD give a `maxLength` beside each `pattern`: a provider may refuse arguments that take it too long to check.
+Not in it: look-ahead and look-behind, back references, named groups, `\b`, `\B`, `\p{...}`, `\c`, `\0` and flags. All of the set can run in time linear in the text (v0.1, 8.1). A site SHOULD give a `maxLength` beside each `pattern`, because of the next paragraph.
+
+**How much work the arguments may take.** A provider bounds the work of checking (v0.1, 8.1), and refuses arguments that go past its bound. It MUST NOT refuse them for that reason while checking them takes at most **10,000 steps**, and it MAY past that. The steps are:
+
+- each time a schema is applied to a value, one, and one more for each 100 characters, or part of them, of that value as JSON. What a `$ref` leads to and each part of `allOf`, `anyOf`, `oneOf` and `not` is a schema applied again;
+- each time a `pattern` is applied to a text, its characters times the elements of the pattern, divided by 100 and rounded up.
+
+A pattern of 20 elements over a text of 200 characters takes 40. A provider may count in another way, if it takes everything within these steps.
 
 **What "undeclared" means** (v0.1, 8.2, rule 6). The provider refuses a member that no part of the schema names, also where JSON Schema alone would let it through:
 
@@ -147,6 +155,6 @@ Not in it: look-ahead and look-behind, back references, named groups, `\b`, `\B`
 - An element of a list is declared by `items` or by its place in `prefixItems`. A provider MAY refuse any other: a site SHOULD give `items` for every list.
 - If two parts of a schema describe the same nested object, a provider MAY ask each one to declare all its members, also one that only says `additionalProperties: true`. A site SHOULD describe it in one place.
 
-**Outside the set.** A provider MUST either apply a keyword or a pattern in full, or drop that action, and only that one. It MUST NOT offer an action whose schema it checks in part. A word that JSON Schema 2020-12 does not define MAY be ignored, or drop the action. What v0.1, 8.1 drops stays dropped: an external `$ref`, a cycle, `x-mcp-header`.
+**Outside the set.** A provider MUST either apply a keyword or a pattern in full, or drop that action, and only that one: what a bad action costs to read MUST NOT make it drop a good one of the same list. It MUST NOT offer an action whose schema it checks in part. A word that JSON Schema 2020-12 does not define MAY be ignored, or drop the action. What v0.1, 8.1 drops stays dropped: an external `$ref`, a cycle, `x-mcp-header`.
 
 **The site** SHOULD use only the common set. No provider tells it that an action was dropped, so it has to look at its own schemas before it offers them. The website starter kit does it at the start and says what is outside, and the checker warns.

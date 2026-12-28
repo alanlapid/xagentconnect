@@ -4,7 +4,9 @@ import { compile } from "./regex.mjs";
 import { isStorable } from "./store.mjs";
 
 const NOTES = new Set(["$schema", "$comment", "title", "description", "default", "examples", "format", "deprecated", "readOnly", "writeOnly", "contentEncoding", "contentMediaType"]);
-const COMPILE = 50_000; // steps of building patterns, for a whole list of tools
+const COMPILE = 50_000; // steps of building patterns, for one tool: the bad patterns of one take nothing from another, and a list has 50 tools
+const SCHEMAS = 1000; // schemas in one definition with each $ref written out (proposal 0013, section 9)
+const WORK = 20_000; // steps of checking one set of arguments: at least what 0013, section 9 asks, counted no higher than twice as it counts
 const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v);
 const kind = v => v === null ? "null" : Array.isArray(v) ? "array" : typeof v;
 const size = v => Number.isInteger(v) && v >= 0;
@@ -29,16 +31,20 @@ function pointer(root, ref) {
   return v;
 }
 
-/** Reads a definition once: every keyword known, no cycles, patterns compiled. Throws if it cannot be checked in full. */
+/**
+ * Reads each part of a definition once: every keyword known, no cycles, patterns compiled, and not too many schemas once
+ * each $ref is written out. Throws if it cannot be checked in full.
+ */
 export function prepare(root, budget = { left: COMPILE }) {
-  const patterns = new Map(), open = new Set(), done = new Set();
+  const patterns = new Map(), refs = new Map(), open = new Set(), done = new Map();
+  /** Answers how many schemas there are from here on, with each $ref written out. */
   const walk = (s, depth) => {
-    if (typeof s === "boolean") return;
+    if (typeof s === "boolean") return 1;
     if (!isObject(s) || depth > 32) throw new Error("not a schema");
     if (open.has(s)) throw new Error("a reference leads back to itself");
-    if (done.has(s)) return;
-    open.add(s);
-    const sub = v => walk(v, depth + 1), list = v => { if (!Array.isArray(v) || !v.length) throw new Error("not a list of schemas"); v.forEach(sub); };
+    if (done.has(s)) return done.get(s);
+    open.add(s); let all = 1;
+    const sub = v => { all += walk(v, depth + 1); }, list = v => { if (!Array.isArray(v) || !v.length) throw new Error("not a list of schemas"); v.forEach(sub); };
     for (const [k, v] of Object.entries(s)) {
       if (NOTES.has(k)) continue;
       const good = {
@@ -48,19 +54,30 @@ export function prepare(root, budget = { left: COMPILE }) {
         required: () => Array.isArray(v) && v.every(x => typeof x === "string"),
         additionalProperties: () => (sub(v), true), items: () => (sub(v), true), not: () => (sub(v), true), prefixItems: () => (list(v), true),
         allOf: () => (list(v), true), anyOf: () => (list(v), true), oneOf: () => (list(v), true),
-        $ref: () => (sub(pointer(root, v)), true),
+        $ref: () => { const to = pointer(root, v); refs.set(v, to); sub(to); return true; },
         pattern: () => typeof v === "string" && !!patterns.set(v, patterns.get(v) ?? compile(v, budget)),
         minLength: () => size(v), maxLength: () => size(v), minItems: () => size(v), maxItems: () => size(v), minProperties: () => size(v), maxProperties: () => size(v),
         uniqueItems: () => typeof v === "boolean",
-        minimum: () => typeof v === "number", maximum: () => typeof v === "number", exclusiveMinimum: () => typeof v === "number", exclusiveMaximum: () => typeof v === "number",
-        multipleOf: () => typeof v === "number" && v > 0,
+        minimum: () => Number.isFinite(v), maximum: () => Number.isFinite(v), exclusiveMinimum: () => Number.isFinite(v), exclusiveMaximum: () => Number.isFinite(v),
+        multipleOf: () => Number.isFinite(v) && v > 0,
       };
       if (!Object.hasOwn(good, k) || !good[k]()) throw new Error(`the keyword ${k} is not supported here`);
     }
-    open.delete(s); done.add(s);
+    if (all > SCHEMAS) throw new Error("too many schemas");
+    open.delete(s); done.set(s, all); return all;
   };
   walk(root, 0);
-  return patterns;
+  return { patterns, refs };
+}
+
+/**
+ * multipleOf, for numbers as they are in JSON.parse (binary64). Two whole numbers: no remainder. Any other: the quotient
+ * is finite, is not zero for a number that is not, and is a whole number but for the rounding of the two decimals and of
+ * the division itself. So 19.99 is a multiple of 0.01, and 0.015 is not.
+ */
+export function isMultiple(v, of) {
+  if (Number.isInteger(v) && Number.isInteger(of)) return v % of === 0;
+  const q = v / of; return Number.isFinite(q) && (q !== 0 || v === 0) && Math.abs(q - Math.round(q)) <= Math.abs(q) * 2 ** -51;
 }
 
 /**
@@ -68,32 +85,41 @@ export function prepare(root, budget = { left: COMPILE }) {
  * depth, also where the schema itself would let them through (8.2 rule 6).
  */
 export function problemWith(root, value) {
-  const patterns = prepare(root); let work = 0;
+  let patterns, refs, work = 0;
+  const spend = n => { if ((work += n) > WORK) throw new Error("too much to check"); };
+  /** The same text for the same JSON value, made once for each object; its length is what looking at the value costs. */
+  const texts = new WeakMap(), sets = new WeakMap(), textOf = v => {
+    if (v === null || typeof v !== "object") return typeof v === "number" ? String(v) : JSON.stringify(v);
+    let t = texts.get(v); if (t === undefined) texts.set(v, t = Array.isArray(v) ? `[${v.map(textOf)}]` : `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${textOf(v[k])}`)}}`);
+    return t;
+  };
+  const setOf = (list, f = x => x) => { let s = sets.get(list); if (!s) sets.set(list, s = new Set(list.map(f))); return s; };
   /** Problems go up as text; `known` collects the members that a matching part of the schema declares. */
   const check = (s, v, at, known) => {
-    if (++work > 20_000) throw new Error("too much to check");
+    // A schema costs one step, and one more for each 100 characters of the value that it looks at.
+    spend(1 + (typeof v === "string" ? v.length : textOf(v).length) / 100);
     if (s === true) return null;
     if (s === false) return `${at}: not allowed`;
-    const t = kind(v), types = s.type === undefined ? null : [].concat(s.type);
+    const t = kind(v), types = s.type === undefined ? null : Array.isArray(s.type) ? [...setOf(s.type)] : [s.type];
     if (types && !types.some(x => x === t || (x === "integer" && t === "number" && Number.isInteger(v)))) return `${at}: expected ${types.join(" or ")}`;
-    if (s.const !== undefined && !same(s.const, v)) return `${at}: not the allowed value`;
-    if (s.enum && !s.enum.some(x => same(x, v))) return `${at}: not one of the allowed values`;
+    if (s.const !== undefined && textOf(s.const) !== textOf(v)) return `${at}: not the allowed value`;
+    if (s.enum && !setOf(s.enum, textOf).has(textOf(v))) return `${at}: not one of the allowed values`;
     if (t === "string") {
       const n = [...v].length;
       if (n < (s.minLength ?? 0)) return `${at}: too short`;
       if (n > (s.maxLength ?? Infinity)) return `${at}: too long`;
-      if (s.pattern !== undefined) { const matches = patterns.get(s.pattern); work += Math.ceil(n * matches.cost / 1000); if (work > 20_000) throw new Error("too much to check"); if (!matches(v)) return `${at}: not in the expected format`; }
+      if (s.pattern !== undefined) { const matches = patterns.get(s.pattern); spend(n * matches.cost / 1000); if (!matches(v)) return `${at}: not in the expected format`; }
     }
     if (t === "number") {
       if (!Number.isFinite(v)) return `${at}: not a number`;
       if (v < (s.minimum ?? -Infinity) || v <= (s.exclusiveMinimum ?? -Infinity)) return `${at}: too small`;
       if (v > (s.maximum ?? Infinity) || v >= (s.exclusiveMaximum ?? Infinity)) return `${at}: too large`;
-      if (s.multipleOf && Math.abs(v / s.multipleOf - Math.round(v / s.multipleOf)) > 1e-9) return `${at}: not a multiple of ${s.multipleOf}`;
+      if (s.multipleOf && !isMultiple(v, s.multipleOf)) return `${at}: not a multiple of ${s.multipleOf}`;
     }
     if (t === "array") {
       if (v.length < (s.minItems ?? 0)) return `${at}: too few`;
       if (v.length > (s.maxItems ?? Infinity)) return `${at}: too many`;
-      if (s.uniqueItems) for (let i = 0; i < v.length; i++) for (let j = 0; j < i; j++) { if (++work > 20_000) throw new Error("too much to check"); if (same(v[i], v[j])) return `${at}: repeated values`; }
+      if (s.uniqueItems && new Set(v.map(textOf)).size < v.length) return `${at}: repeated values`;
       const first = s.prefixItems ?? [];
       for (let i = 0; i < v.length; i++) {
         const rule = i < first.length ? first[i] : s.items;
@@ -106,7 +132,7 @@ export function problemWith(root, value) {
     if (t === "object") {
       const keys = Object.keys(v);
       if (keys.length < (s.minProperties ?? 0) || keys.length > (s.maxProperties ?? Infinity)) return `${at}: wrong number of members`;
-      for (const k of s.required ?? []) if (!Object.hasOwn(v, k)) return `${at}: "${k}" is missing`;
+      for (const k of s.required ? setOf(s.required) : []) if (!Object.hasOwn(v, k)) return `${at}: "${k}" is missing`;
       for (const k of keys) {
         const declared = isObject(s.properties) && Object.hasOwn(s.properties, k), rule = declared ? s.properties[k] : s.additionalProperties;
         if (rule === undefined || (rule === true && !declared)) continue; // `true` as additionalProperties declares nothing
@@ -115,7 +141,7 @@ export function problemWith(root, value) {
         if (p) return p;
       }
     }
-    if (s.$ref !== undefined) { const p = check(pointer(root, s.$ref), v, at, known); if (p) return p; }
+    if (s.$ref !== undefined) { const p = check(refs.get(s.$ref), v, at, known); if (p) return p; }
     for (const x of s.allOf ?? []) { const p = check(x, v, at, known); if (p) return p; }
     for (const [name, wanted] of [["anyOf", n => n >= 1], ["oneOf", n => n === 1]]) if (s[name]) {
       const passed = s[name].map(x => { const k = new Set(); return check(x, v, at, k) === null ? k : null; }).filter(Boolean);
@@ -133,7 +159,7 @@ export function problemWith(root, value) {
     if (extra !== undefined && extra !== -1) return `${at}: "${extra}" is not declared`;
     return null;
   };
-  try { return full(root, value, "arguments"); } catch (e) { return e.message; }
+  try { ({ patterns, refs } = prepare(root)); return full(root, value, "arguments"); } catch (e) { return e.message; }
 }
 
 /** Levels of nested objects and arrays; the value itself is level 1. Stops counting past the limit. */
@@ -164,7 +190,7 @@ const optional = v => v === undefined || v === null;
  * Only the parts the kit shows, checks or compares are kept.
  */
 export function usableTools(tools, allowed = () => true) {
-  const names = new Map(), budget = { left: COMPILE }; let total = 0;
+  const names = new Map(); let total = 0;
   for (const t of tools) names.set(t?.name, (names.get(t?.name) ?? 0) + 1);
   const read = t => {
     if (!isObject(t) || typeof t.name !== "string" || !/^[A-Za-z0-9_.-]{1,64}$/.test(t.name) || names.get(t.name) !== 1 || !isObject(t.inputSchema)) return;
@@ -173,7 +199,7 @@ export function usableTools(tools, allowed = () => true) {
     const { name, title, description, inputSchema, outputSchema, annotations } = t, kept = { name, title, description, inputSchema, outputSchema, annotations }, text = JSON.stringify(kept);
     if (bytes(description ?? "") > TOOL_LIMITS.description || bytes(inputSchema) > TOOL_LIMITS.schema || bytes(outputSchema ?? "") > TOOL_LIMITS.schema || bytes(annotations ?? "") > TOOL_LIMITS.annotations) return;
     if (JSON.stringify(inputSchema).includes('"x-mcp-header"') || !isStorable(text) || total + bytes(text) > TOOL_LIMITS.all) return;
-    prepare(inputSchema, budget);
+    prepare(inputSchema);
     if (allowed(t) !== true) return;
     total += bytes(text);
     return kept;

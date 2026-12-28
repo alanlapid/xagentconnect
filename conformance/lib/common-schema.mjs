@@ -4,12 +4,14 @@
 const NOTES = new Set(["$schema", "$comment", "title", "description", "default", "examples", "format", "deprecated", "readOnly", "writeOnly", "contentEncoding", "contentMediaType"]);
 const TYPES = ["null", "boolean", "object", "array", "number", "string", "integer"], DIALECT = /^https?:\/\/json-schema\.org\/draft\/2020-12\/schema#?$/;
 const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v), whole = v => Number.isInteger(v) && v >= 0, number = v => typeof v === "number" && Number.isFinite(v);
-const levels = (v, left = 17) => v === null || typeof v !== "object" ? 0 : left === 0 ? 1 : 1 + Math.max(0, ...Object.values(v).map(x => levels(x, left - 1)));
+const levels = (v, left = 17) => v === null || typeof v !== "object" ? 0 : left === 0 ? 1 : 1 + Object.values(v).reduce((n, x) => Math.max(n, levels(x, left - 1)), 0);
 /** The limits of the section. */
 export const PATTERN = { length: 1000, elements: 400, groups: 5, all: 4000 }, SIZES = { title: 300, description: 8192, annotations: 2048, schema: 16 * 1024, all: 1024 * 1024 };
 const DEEP = 32;
+/** The schemas of one inputSchema, with each $ref written out. */
+export const SCHEMAS = 1000;
 
-/** How many elements a pattern has, with its repeats written out. Throws, saying why, if it is outside the set. */
+/** How many elements a pattern has, with its repeats written out, and {0} counted like {1}. Throws, saying why, if it is outside the set. */
 export function patternSize(source) {
   const p = [...source]; let i = 0; const out = why => { throw new Error(why); };
   if (p.length > PATTERN.length) out(`it has more than ${PATTERN.length} characters`);
@@ -50,6 +52,7 @@ export function patternSize(source) {
       if (edge) out("a repeat of ^ or $");
       let min = q === "+" ? 1 : 0, max = q === "?" ? 1 : Infinity; i++;
       if (q === "{") { const end = p.indexOf("}", i), m = /^(\d{1,4})(,(\d{0,4}))?$/.exec(end < 0 ? "" : p.slice(i, end).join("")); if (!m) out("a count that is not {n}, {n,} or {n,m} of at most 4 digits"); i = end + 1; min = +m[1]; max = m[2] === undefined ? min : m[3] === "" ? Infinity : +m[3]; if (max < min) out("a count that goes down"); }
+      if (max === 0) min = max = 1; // what is repeated no times is still read, and still repeated by the group around it
       if (p[i] === "?") i++;
       if (p[i] && "*+?{".includes(p[i])) out("a repeat of a repeat");
       sum += min * n + (max === Infinity ? n + 1 : (max - min) * (n + 1));
@@ -74,22 +77,22 @@ function pointed(root, ref) {
  * sizes, optional: gets the size of each pattern, for the limit of a whole list.
  */
 export function commonSchemaProblem(root, sizes = new Map()) {
-  let text; try { text = JSON.stringify(root); } catch { return "it is not JSON"; }
   if (!isObject(root) || root.type !== "object") return 'its type has to be "object"';
+  if (levels(root) > 16) return "it has more than 16 levels"; // before anything that would go down all of them
+  let text; try { text = JSON.stringify(root); } catch { return "it is not JSON"; }
   if (new TextEncoder().encode(text).length > SIZES.schema) return "it is larger than 16 KB";
-  if (levels(root) > 16) return "it has more than 16 levels";
   if (text.includes('"x-mcp-header"')) return "x-mcp-header";
   if (/(?<!\\)(?:\\\\)*\\u(?:0000|d[89a-f][0-9a-f]{2})/i.test(text)) return "a text in it has U+0000 or half of a character";
   if (root.$schema !== undefined && !DIALECT.test(root.$schema)) return "$schema names another dialect than JSON Schema 2020-12";
   const open = new Set(), done = new Map();
-  /** Answers how many schemas are one inside another from here on. */
+  /** From here on, with each $ref written out: how many schemas are one inside another, and how many there are. Each one is read once. */
   const walk = (s, at) => {
-    if (typeof s === "boolean") return 1;
+    if (typeof s === "boolean") return { deep: 1, all: 1 };
     if (!isObject(s)) throw new Error(`${at} is not a schema`);
     if (open.has(s)) throw new Error(`${at}: $ref leads back to itself`);
     if (done.has(s)) return done.get(s);
-    open.add(s); let below = 0;
-    const sub = (v, k) => { below = Math.max(below, walk(v, `${at}.${k}`)); return true; }, list = (v, k) => Array.isArray(v) && v.length > 0 && v.every((x, i) => sub(x, `${k}[${i}]`)), named = (v, k) => isObject(v) && Object.entries(v).every(([n, x]) => sub(x, `${k}.${n}`));
+    open.add(s); let below = 0, all = 1;
+    const sub = (v, k) => { const x = walk(v, `${at}.${k}`); below = Math.max(below, x.deep); all += x.all; return true; }, list = (v, k) => Array.isArray(v) && v.length > 0 && v.every((x, i) => sub(x, `${k}[${i}]`)), named = (v, k) => isObject(v) && Object.entries(v).every(([n, x]) => sub(x, `${k}.${n}`));
     const rules = {
       type: v => { const t = [].concat(v); return t.length > 0 && t.every(x => TYPES.includes(x)); }, enum: v => Array.isArray(v) && v.length > 0, const: () => true,
       properties: named, $defs: named, required: v => Array.isArray(v) && v.every(x => typeof x === "string"), additionalProperties: sub, items: sub, not: sub, prefixItems: list, allOf: list, anyOf: list, oneOf: list,
@@ -103,20 +106,25 @@ export function commonSchemaProblem(root, sizes = new Map()) {
       if (!Object.hasOwn(rules, k)) throw new Error(`${at}: the keyword ${k} is not in the set`);
       if (!rules[k](v, k)) throw new Error(`${at}: ${k} is not written as JSON Schema asks`);
     }
-    open.delete(s); done.set(s, below + 1); if (below + 1 > DEEP) throw new Error(`more than ${DEEP} schemas one inside another`);
-    return below + 1;
+    if (below + 1 > DEEP) throw new Error(`more than ${DEEP} schemas one inside another`);
+    if (all > SCHEMAS) throw new Error(`more than ${SCHEMAS} schemas with each $ref written out`);
+    const found = { deep: below + 1, all }; open.delete(s); done.set(s, found); return found;
   };
   try { walk(root, "inputSchema"); return null; } catch (e) { return e.message; }
 }
 
 /** The same for the actions of a list: [{ name, problem }], empty if every provider of 0.2 takes them all. */
 export function commonToolProblems(tools) {
-  const found = [], bytes = v => v === undefined || v === null ? 0 : new TextEncoder().encode(typeof v === "string" ? v : JSON.stringify(v)).length, sizes = []; let all = 0;
+  // What nests too deep to be written as JSON is larger than any limit.
+  const bytes = v => { try { return v === undefined || v === null ? 0 : new TextEncoder().encode(typeof v === "string" ? v : JSON.stringify(v)).length; } catch { return Infinity; } };
+  const found = [], sizes = []; let all = 0;
   for (const t of tools) {
     const own = new Map(), say = problem => { found.push({ name: t?.name, problem }); }; if (!isObject(t)) { say("it is not an object"); continue; }
     const problem = commonSchemaProblem(t.inputSchema, own); if (problem) say(problem);
     if ((t.title?.length ?? 0) > SIZES.title || bytes(t.description) > SIZES.description || bytes(t.annotations) > SIZES.annotations || bytes(t.outputSchema) > SIZES.schema || levels(t.outputSchema) > 16) say("its title, description, annotations or outputSchema is larger than the set has");
-    all += bytes(t); sizes.push(...own.values());
+    else if (bytes(t) === Infinity && !problem) say("it is nested too deep to be written as JSON");
+    if (bytes(t) !== Infinity) all += bytes(t); // one that cannot be measured has its own line, and says nothing of the others
+    sizes.push(...own.values());
   }
   if (sizes.reduce((a, b) => a + b, 0) > PATTERN.all) found.push({ name: undefined, problem: `the patterns of the list have more than ${PATTERN.all} elements together` });
   if (all > SIZES.all) found.push({ name: undefined, problem: "the list is larger than 1 MB" });

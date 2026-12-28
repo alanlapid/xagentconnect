@@ -60,6 +60,11 @@ test("a tool outside the common set of 0013 is a warning that names it, and neve
   const props = more => t => ({ ...t, inputSchema: { ...t.inputSchema, ...more } });
   assert.deepEqual(bad((await check({ all: true, change: list(props({ patternProperties: { "^x": { type: "string" } } })) })).r), [line]); assert.deepEqual(bad((await check({ all: true, change: list(props({ if: true, then: true })) })).r), [line]);
   const fine = await check({ all: true, change: list(props({ $defs: { a: { type: "string", pattern: "^a{1,3}$" } } })) }); assert.deepEqual(bad(fine.r), []); assert.ok(fine.r.includes(line.replace("WARN", "PASS")));
+  // One nested very deep is a finding too, and not an exception: said by the limit of 8.1 and here, or, past what can be read at all, by the shape of the answer.
+  for (const [n, said] of [[100, line], [2000, line], [20_000, "FAIL 5 every answer has a shape that can be read"]]) {
+    const deep = await check({ all: true, change: (q, out) => q.path === "/mcp" && q.body.includes("tools/list") && out.status === 200 ? { text: out.text.replace('"inputSchema":{', () => `"inputSchema":{"$defs":{"d":${'{"items":'.repeat(n)}{}${"}".repeat(n)}},`) } : undefined });
+    assert.ok(deep.r.includes(said), `${n}: ${bad(deep.r).join("\n")}`);
+  }
 });
 
 test("a stranger's event: one answer for every reason, and one that differs fails", async () => {

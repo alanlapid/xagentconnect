@@ -52,7 +52,7 @@ It runs your program once for each case, with `{ "module", "kind", "given", "inp
 | version | `module` | does the module work on a connection of this version (2)? | `works` |
 | version | `address` | may this holder get the address, after this history (6)? | `given` |
 | version | `schema` | does the provider offer an action with this `inputSchema` (9)? Only where the answer is one for every provider: what is in the common set, and what v0.1 drops | `offered` |
-| version | `arguments` | are these arguments taken (9)? An action that was dropped takes none | `accepted` |
+| version | `arguments` | are these arguments taken (9)? An action that was dropped takes none. No answer in a few seconds is a wrong answer: two of the cases are there for that | `accepted` |
 
 The six booleans of `isolated_call` have the names of this file: 0002 gives their meaning, and a provider calls them as it likes. The risk signals of `message` and `answer` are a few clear ones. To agree with them is little: a filter for real messages needs far more.
 

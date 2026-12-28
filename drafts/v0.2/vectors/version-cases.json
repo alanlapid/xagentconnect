@@ -2232,6 +2232,1659 @@
       "expected": {
         "accepted": false
       }
+    },
+    {
+      "id": "0013-99",
+      "of": 9,
+      "kind": "schema",
+      "name": "a pattern of 400 elements, some of them repeated no times",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "t": {
+              "type": "string",
+              "pattern": "^(?:a{0}b?){132}[cd]{2}$",
+              "maxLength": 134
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "expected": {
+        "offered": true
+      }
+    },
+    {
+      "id": "0013-100",
+      "of": 9,
+      "kind": "schema",
+      "name": "1,000 schemas with each $ref written out",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "t": {
+              "type": "string",
+              "allOf": [
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                {
+                  "$ref": "#/$defs/many"
+                },
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "$defs": {
+            "one": {
+              "maxLength": 99
+            },
+            "many": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/one"
+                },
+                {
+                  "$ref": "#/$defs/one"
+                },
+                {
+                  "$ref": "#/$defs/one"
+                },
+                {
+                  "$ref": "#/$defs/one"
+                },
+                {
+                  "$ref": "#/$defs/one"
+                },
+                {
+                  "$ref": "#/$defs/one"
+                },
+                {
+                  "$ref": "#/$defs/one"
+                },
+                {
+                  "$ref": "#/$defs/one"
+                },
+                {
+                  "$ref": "#/$defs/one"
+                },
+                {
+                  "$ref": "#/$defs/one"
+                },
+                {
+                  "$ref": "#/$defs/one"
+                },
+                {
+                  "$ref": "#/$defs/one"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "offered": true
+      }
+    },
+    {
+      "id": "0013-101",
+      "of": 9,
+      "kind": "arguments",
+      "name": "what a pattern repeats no times is not in the text",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "t": {
+              "type": "string",
+              "pattern": "^ab{0}c$",
+              "maxLength": 9
+            }
+          },
+          "additionalProperties": false
+        },
+        "arguments": {
+          "t": "ac"
+        }
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0013-102",
+      "of": 9,
+      "kind": "arguments",
+      "name": "multipleOf: 19.99 is a multiple of 0.01",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "t": {
+              "type": "number",
+              "multipleOf": 0.01
+            }
+          },
+          "additionalProperties": false
+        },
+        "arguments": {
+          "t": 19.99
+        }
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0013-103",
+      "of": 9,
+      "kind": "arguments",
+      "name": "multipleOf: so is 1234567.89",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "t": {
+              "type": "number",
+              "multipleOf": 0.01
+            }
+          },
+          "additionalProperties": false
+        },
+        "arguments": {
+          "t": 1234567.89
+        }
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "0013-104",
+      "of": 9,
+      "kind": "arguments",
+      "name": "multipleOf: 0.015 is not",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "t": {
+              "type": "number",
+              "multipleOf": 0.01
+            }
+          },
+          "additionalProperties": false
+        },
+        "arguments": {
+          "t": 0.015
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-105",
+      "of": 9,
+      "kind": "arguments",
+      "name": "multipleOf: 1.0000000001 is not a multiple of 1",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "t": {
+              "type": "number",
+              "multipleOf": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "arguments": {
+          "t": 1.0000000001
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-106",
+      "of": 9,
+      "kind": "arguments",
+      "name": "multipleOf: whole numbers are exact, however long",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "t": {
+              "type": "integer",
+              "multipleOf": 2
+            }
+          },
+          "additionalProperties": false
+        },
+        "arguments": {
+          "t": 9007199254740991
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-107",
+      "of": 9,
+      "kind": "arguments",
+      "name": "multipleOf: a quotient that is not finite",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "t": {
+              "type": "number",
+              "multipleOf": 0.1
+            }
+          },
+          "additionalProperties": false
+        },
+        "arguments": {
+          "t": 1e+308
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-108",
+      "of": 10,
+      "kind": "arguments",
+      "name": "a pattern whose repeats multiply around {0}: dropped, or answered in time",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "t": {
+              "type": "string",
+              "pattern": "^(?:(?:(?:a{0}){9999}){9999}){9999}b$",
+              "maxLength": 9
+            }
+          },
+          "additionalProperties": false
+        },
+        "arguments": {
+          "t": "a"
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "0013-109",
+      "of": 10,
+      "kind": "arguments",
+      "name": "$ref that fans out to more schemas than can be visited: dropped, or answered in time",
+      "input": {
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "t": {
+              "$ref": "#/$defs/d0"
+            }
+          },
+          "additionalProperties": false,
+          "$defs": {
+            "d0": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                },
+                {
+                  "$ref": "#/$defs/d1"
+                }
+              ]
+            },
+            "d1": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                },
+                {
+                  "$ref": "#/$defs/d2"
+                }
+              ]
+            },
+            "d2": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                },
+                {
+                  "$ref": "#/$defs/d3"
+                }
+              ]
+            },
+            "d3": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                },
+                {
+                  "$ref": "#/$defs/d4"
+                }
+              ]
+            },
+            "d4": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                },
+                {
+                  "$ref": "#/$defs/d5"
+                }
+              ]
+            },
+            "d5": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                },
+                {
+                  "$ref": "#/$defs/d6"
+                }
+              ]
+            },
+            "d6": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                },
+                {
+                  "$ref": "#/$defs/d7"
+                }
+              ]
+            },
+            "d7": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                },
+                {
+                  "$ref": "#/$defs/d8"
+                }
+              ]
+            },
+            "d8": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                },
+                {
+                  "$ref": "#/$defs/d9"
+                }
+              ]
+            },
+            "d9": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                },
+                {
+                  "$ref": "#/$defs/d10"
+                }
+              ]
+            },
+            "d10": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                },
+                {
+                  "$ref": "#/$defs/d11"
+                }
+              ]
+            },
+            "d11": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                },
+                {
+                  "$ref": "#/$defs/d12"
+                }
+              ]
+            },
+            "d12": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                },
+                {
+                  "$ref": "#/$defs/d13"
+                }
+              ]
+            },
+            "d13": {
+              "type": "string"
+            }
+          }
+        },
+        "arguments": {
+          "t": 7
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
     }
   ]
 }

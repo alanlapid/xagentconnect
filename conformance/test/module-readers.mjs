@@ -145,11 +145,30 @@ const NEEDS = ["0002", "0005", "0007", "0009"], number = v => v.split(".").map(N
 const NOTE = ["$schema", "$comment", "title", "description", "default", "examples", "format", "deprecated", "readOnly", "writeOnly", "contentEncoding", "contentMediaType"];
 const CHECKED = ["type", "enum", "const", "properties", "required", "additionalProperties", "minProperties", "maxProperties", "items", "prefixItems", "minItems", "maxItems", "uniqueItems", "minLength", "maxLength", "pattern", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf", "allOf", "anyOf", "oneOf", "not", "$ref", "$defs"];
 const at = (root, ref) => { if (!/^#(\/|$)/.test(ref)) throw new Error("another document"); return ref.split("/").slice(1).reduce((v, k) => v[k], root); };
+/** The elements of a pattern of the set, with its repeats written out. */
+export function elements(pattern) {
+  const tokens = pattern.match(/\\u\{[^}]*\}|\\u[0-9a-f]{4}|\\x[0-9a-f]{2}|\\.|\[\^?(?:\\.|[^\]\\])*\]|\(\?:|\{\d+(?:,\d*)?\}|./gisu) ?? []; let i = 0;
+  const either = () => {
+    let sum = 0, bars = 0;
+    while (i < tokens.length && tokens[i] !== ")") {
+      const t = tokens[i++]; if (t === "|") { bars++; continue; }
+      let n = 1; if (t[0] === "(") { n = either(); i++; }
+      const q = { "*": [0, Infinity], "+": [1, Infinity], "?": [0, 1] }[tokens[i]] ?? (/^\{\d/.test(tokens[i] ?? "") ? (([a, b = a]) => [Number(a), b === "" ? Infinity : Number(b)])(tokens[i].slice(1, -1).split(",")) : null);
+      if (!q) { sum += n; continue; }
+      i++; if (tokens[i] === "?") i++; const [min, max] = q[1] === 0 ? [1, 1] : q; sum += min * n + (max === Infinity ? 1 : max - min) * (n + 1);
+    }
+    return bars ? sum + bars + 1 : sum;
+  };
+  return either();
+}
+/** multipleOf: exact between whole numbers, and up to the rounding of binary64 for the others. */
+const multiple = (v, of) => { if (Number.isInteger(v) && Number.isInteger(of)) return v % of === 0; const q = v / of; return Number.isFinite(q) && !(q === 0 && v !== 0) && Math.abs(q - Math.round(q)) <= Math.abs(q) * 2 ** -51; };
 /** Section 9: a provider that has the common set and nothing more, so it drops whatever else there is. */
 function offered(root) {
+  let count = 0; // of schemas, with each $ref written out: this one does write them out, and stops in time
   const walk = (s, above) => {
-    if (typeof s === "boolean") return true; if (above.includes(s)) return false; const below = [...above, s], all = l => l.every(x => walk(x, below));
-    return Object.keys(s).every(k => NOTE.includes(k) || CHECKED.includes(k)) && !/\(\?[^:]|\\[bBpPck1-9]/.test(s.pattern ?? "")
+    if (++count > 1000 || above.length >= 32) return false; if (typeof s === "boolean") return true; if (above.includes(s)) return false; const below = [...above, s], all = l => l.every(x => walk(x, below));
+    return Object.keys(s).every(k => NOTE.includes(k) || CHECKED.includes(k)) && !/\(\?[^:]|\\[bBpPck1-9]/.test(s.pattern ?? "") && elements(s.pattern ?? "") <= 400
       && all([...Object.values(s.properties ?? {}), ...Object.values(s.$defs ?? {}), ...["items", "additionalProperties", "not"].filter(k => k in s).map(k => s[k]), ...["prefixItems", "allOf", "anyOf", "oneOf"].flatMap(k => s[k] ?? []), ...(s.$ref ? [at(root, s.$ref)] : [])]);
   };
   return root.type === "object" && levels(root) <= 16 && size(JSON.stringify(root)) <= 16 * 1024 && attempt(() => walk(root, [])) === true;
@@ -161,7 +180,7 @@ function takes(root, schema, value) {
     if (typeof s === "boolean") return s; const same = x => canonical(x) === canonical(v), between = (n, a, b) => !(n < a) && !(n > b);
     if (s.type !== undefined && ![].concat(s.type).some(t => has[t](v))) return false; if (("const" in s && !same(s.const)) || (s.enum && !s.enum.some(same))) return false;
     if (typeof v === "string" && (!between([...v].length, s.minLength, s.maxLength) || (s.pattern !== undefined && !new RegExp(s.pattern, "u").test(v)))) return false;
-    if (typeof v === "number" && (!between(v, s.minimum, s.maximum) || v <= s.exclusiveMinimum || v >= s.exclusiveMaximum || (s.multipleOf && !Number.isInteger(v / s.multipleOf)))) return false;
+    if (typeof v === "number" && (!between(v, s.minimum, s.maximum) || v <= s.exclusiveMinimum || v >= s.exclusiveMaximum || (s.multipleOf && !multiple(v, s.multipleOf)))) return false;
     if (Array.isArray(v) && (!between(v.length, s.minItems, s.maxItems) || (s.uniqueItems && new Set(v.map(canonical)).size < v.length) || !v.every((x, i) => takes(root, s.prefixItems?.[i] ?? s.items ?? {}, x)))) return false;
     if (isObject(v)) {
       if (!between(Object.keys(v).length, s.minProperties, s.maxProperties) || !(s.required ?? []).every(k => Object.hasOwn(v, k))) return false;

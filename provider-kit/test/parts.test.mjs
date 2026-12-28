@@ -17,7 +17,8 @@ import { sseReader, sseResponse } from "../src/sse.mjs";
 import { network } from "../src/network.mjs";
 import { createPages, linksTo } from "../src/pages.mjs";
 import { commonSchemaProblem, commonToolProblems, patternSize } from "../../conformance/lib/common-schema.mjs";
-import { parseStrict, prepare, problemWith, usableTools } from "../src/schema.mjs";
+import { elements } from "../../conformance/test/module-readers.mjs";
+import { isMultiple, parseStrict, prepare, problemWith, usableTools } from "../src/schema.mjs";
 import { normalizeHandle } from "../src/handle.mjs";
 import { publicKey, startOf, verifyAssertion } from "../src/passkey.mjs";
 import { loadSecrets } from "../standalone/server.mjs";
@@ -105,7 +106,7 @@ test("patterns: building one is bounded too, alone and for a whole list of tools
   for (const d of [2, 3, 8, 20]) assert.ok(timed(() => assert.throws(() => compile("(".repeat(d) + "){9999}".repeat(d)))) < 500, String(d));
   for (const p of ["(){9999}", "(()|()){9999}", "((){999}){999}", "(){0,9999}", "(^){9999}"]) assert.ok(timed(() => { try { compile(p); } catch { /* refused is fine */ } }) < 500, p);
   const tool = (name, pattern) => ({ name, inputSchema: { type: "object", properties: { t: { type: "string", pattern } } } }), many = n => ({ name: "many", inputSchema: { type: "object", properties: Object.fromEntries(Array.from({ length: n }, (_, i) => [`p${i}`, { pattern: `${i}(a{9}){99}` }])) } });
-  assert.ok(timed(() => assert.deepEqual(usableTools([tool("good", "^[A-Z]-\\d{1,6}$"), tool("evil", "((){9999}){9999}"), { ...many(300) }, tool("late", "a")]).map(t => t.name), ["good"])) < 1000, "one list has one budget");
+  assert.ok(timed(() => assert.deepEqual(usableTools([tool("good", "^[A-Z]-\\d{1,6}$"), tool("evil", "((){9999}){9999}"), { ...many(300) }, tool("late", "a")]).map(t => t.name), ["good", "late"])) < 1000, "a bad one takes nothing from the others");
   assert.equal(usableTools(Array.from({ length: 50 }, (_, i) => tool(`t${i}`, "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"))).length, 50);
   // A class of many separate characters, tried at every place of a long text.
   const wide = `[${Array.from({ length: 480 }, (_, i) => String.fromCodePoint(0x4e00 + 2 * i)).join("")}a]{490}b`; assert.ok(timed(() => assert.notEqual(problemWith({ type: "object", properties: { t: { pattern: wide } } }, { t: "a".repeat(8000) }), null)) < 4000);
@@ -231,4 +232,66 @@ test("outside the common set of 0013: said by the reader, applied in full or dro
   assert.ok(list.includes("t2")); assert.equal(problemWith(outside[2], { t: "a".repeat(400) }) === null, false); assert.equal(problemWith(outside[2], { t: "a".repeat(401) }), null);
   // `true` lets JSON Schema take anything, and declares nothing inside (v0.1, 8.2, rule 6).
   assert.match(problemWith({ type: "object", properties: { a: true } }, { a: { b: 1 } }), /not declared/); assert.equal(problemWith({ type: "object", properties: { a: true } }, { a: 1 }), null);
+});
+
+test("the common set of 0013: repeats of nothing count, and two readers count the same", () => {
+  for (const [p, n] of [["a{0}", 1], ["a{0,0}", 1], ["(?:a{0}){50}", 50], ["(?:ab{0}){3}", 6], ["(?:abc){0}", 3], ["(a{0}|b)", 4]]) { assert.equal(patternSize(p), n, p); assert.equal(elements(p), n, p); }
+  for (const p of ["(?:(?:(?:a{0}){9999}){9999}){9999}", "(?:(?:(?:a{9999}){9999}){9999}){0}", "(?:a{0}){401}", "(?:(?:a{0,0}){99}){99}"]) {
+    assert.throws(() => patternSize(p), /repeats written out/, p); assert.ok(timed(() => usableTools([{ name: "a", inputSchema: typed({ type: "string", pattern: p }) }])) < 500, p);
+  }
+  // The largest patterns of the set, with every way to repeat nothing: this kit takes them all, and answers as JavaScript does.
+  for (const p of ["(((((a{0}){1}){1}){1}){1}){400}", "(?:(?:(?:(?:a{0}b?){1}){1}){1}){133}", "(?:a{0}){0,200}", "(((((a{0,0}|){1}){1}){1}){1}){133}", "^(?:a{0}b?){132}[cd]{2}$"]) {
+    assert.ok(patternSize(p) >= 396, p); assert.equal(elements(p), patternSize(p), p); assert.ok(takesIt(typed({ type: "string", pattern: p })), p);
+    for (const t of ["", "a", "bbcd", "cd"]) assert.equal(problemWith(typed({ type: "string", pattern: p }), { t }) === null, new RegExp(p, "u").test(t), `${p} on ${t}`);
+  }
+  const parts = ["a", "[(|]", "\\d", "\\{", "\\u{61}", "\\x61", "(", "(?:", ")", "|", "^", "*", "+?", "?", "{0}", "{0,0}", "{0,2}", "{2,}", "{3}"]; let seed = 11, read = 0; const next = n => (seed = (seed * 48271) % 2147483647) % n;
+  for (let i = 0; i < 30_000; i++) { const p = Array.from({ length: 1 + next(9) }, () => parts[next(parts.length)]).join(""); let n; try { n = patternSize(p); } catch { continue; } read++; assert.equal(elements(p), n, p); assert.ok(p === "" || n >= 1, p); assert.ok(takesIt(typed({ pattern: p })), p); }
+  assert.ok(read > 3000);
+});
+
+const fan = (deep, wide, last = { type: "string" }) => typed({ $ref: "#/$defs/d0" }, { $defs: Object.fromEntries(Array.from({ length: deep }, (_, i) => [`d${i}`, i === deep - 1 ? last : { allOf: Array(wide).fill({ $ref: `#/$defs/d${i + 1}` }) }])) });
+test("the common set of 0013: schemas are counted with each $ref written out, without writing them out", () => {
+  const list = n => typed({ allOf: Array(n).fill(true) }); assert.equal(commonSchemaProblem(list(997)), null); assert.ok(takesIt(list(997))); assert.match(commonSchemaProblem(list(998)), /more than 1000 schemas/); assert.ok(!takesIt(list(998)));
+  assert.equal(commonSchemaProblem(fan(3, 9)), null); assert.ok(takesIt(fan(3, 9))); assert.equal(problemWith(fan(3, 9), { t: "a" }), null);
+  const huge = fan(14, 30); assert.ok(JSON.stringify(huge).length < 16 * 1024);
+  assert.ok(timed(() => { assert.match(commonSchemaProblem(huge), /more than 1000 schemas/); assert.ok(!takesIt(huge)); assert.notEqual(problemWith(huge, { t: "a" }), null); }) < 500);
+  // One that nothing refers to is counted too: whoever reads the definition may go into it.
+  const { t, ...unused } = huge.properties; assert.equal(typeof commonSchemaProblem({ ...huge, properties: unused }), "string");
+});
+
+test("a list of tools: the bad patterns of some take nothing from the good ones, wherever they are, and the time stays bounded", () => {
+  const costly = k => ({ name: `bad${k}`, inputSchema: { type: "object", properties: Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`p${i}`, { pattern: `${k}x${i}(a{9}){99}` }])) } });
+  const good = Array.from({ length: 10 }, (_, i) => ({ name: `good${i}`, inputSchema: typed({ type: "string", pattern: `(((((a{1}){1}){1}){1}){1}){${391 + i}}` }) }));
+  assert.ok(timed(() => assert.deepEqual(usableTools([...Array.from({ length: 40 }, (_, k) => costly(k)), ...good]).map(t => t.name), good.map(t => t.name))) < 5000);
+});
+
+test("multipleOf: one meaning for decimals, large and small numbers", () => {
+  for (const [v, of] of [[19.99, 0.01], [0.07, 0.01], [-0.3, 0.1], [4.35, 0.05], [111848.18, 0.01], [1234567.89, 0.01], [0, 0.1], [-0, 3], [1e15, 1], [2 ** 53 - 1, 1], [1e300, 1e299], [7.5, 2.5]]) assert.ok(isMultiple(v, of), `${v} of ${of}`);
+  for (const [v, of] of [[0.015, 0.01], [1.0000000001, 1], [1e-20, 1], [99999999999999.9, 1], [2 ** 53 - 1, 2], [1e308, 0.1], [1e308, 1e-10], [5e-324, 1e308], [1234567.895, 0.01], [7, 2.5]]) assert.ok(!isMultiple(v, of), `${v} of ${of}`);
+  let seed = 5; const next = n => (seed = (seed * 48271) % 2147483647) % n;
+  for (let i = 0; i < 100_000; i++) { const cents = next(2 ** 31 - 1) * 400 + next(400), mills = cents * 10 + 1 + next(9); assert.ok(isMultiple(Number(`${cents}e-2`), 0.01), String(cents)); if (mills < 1e12) assert.ok(!isMultiple(Number(`${mills}e-3`), 0.01), String(mills)); }
+  assert.match(problemWith(typed({ multipleOf: 0.01 }), { t: 0.015 }), /not a multiple/); assert.throws(() => prepare({ multipleOf: Infinity })); assert.throws(() => prepare({ maximum: Infinity }));
+});
+
+test("arguments: what the 10,000 steps of 0013 allow is checked, and what costs more is refused in time", () => {
+  const long = "a".repeat(8000), quick = (s, v, answer, why) => assert.ok(timed(() => answer === null ? assert.equal(problemWith(s, v), null, why) : assert.match(problemWith(s, v), answer, why)) < 1500, why);
+  // Within: the steps of the text, counted by hand.
+  quick(typed({ allOf: Array(120).fill({ minLength: 1 }) }), { t: long }, null, "122 looks at 8,000 characters: 9,900 steps");
+  const wide = `[${Array.from({ length: 480 }, (_, i) => String.fromCodePoint(0x4e00 + 2 * i)).join("")}a]{399}`; assert.equal(patternSize(wide), 399); quick(typed({ pattern: wide }), { t: "a".repeat(398) }, /expected format/, "a wide class");
+  quick(typed({ pattern: `${wide.slice(0, -5)}{398}b` }), { t: "a".repeat(2450) }, /expected format/, "399 elements over 2,450 characters: 9,776 steps");
+  quick(typed({ type: "array", items: { enum: Array.from({ length: 1000 }, (_, i) => i) } }), { t: Array.from({ length: 1000 }, (_, i) => i) }, null, "each of 1,000 values, among 1,000");
+  quick(typed({ type: "array", uniqueItems: true, items: { type: "integer" } }), { t: Array.from({ length: 1600 }, (_, i) => i) }, null, "1,600 different values");
+  // Past them: each look at a long text or a large value has its price.
+  quick(typed({ allOf: Array(900).fill({ minLength: 1 }) }), { t: long }, /too much to check/, "a long text looked at 900 times");
+  const object = Object.fromEntries(Array.from({ length: 700 }, (_, i) => [`k${i}`, i])); quick(typed({ allOf: Array(900).fill({ not: { const: { ...object, k699: 0 } } }).slice(0, 1).concat(Array(900).fill({ minProperties: 1 })) }), { t: object }, /too much to check/, "a large value looked at 900 times");
+  // The same value is the same whatever the order of its members, and nothing else is.
+  assert.equal(problemWith(typed({ const: { a: 1, b: [null] } }), { t: { b: [null], a: 1 } }) === null, problemWith(typed({ const: { a: 1 } }), { t: { a: 1 } }) === null);
+  assert.match(problemWith(typed({ type: "array", uniqueItems: true, items: { properties: { a: {}, b: {} } } }), { t: [{ a: 1, b: 2 }, { b: 2, a: 1 }] }), /repeated/); assert.match(problemWith(typed({ enum: ["1", null] }), { t: 1 }), /allowed values/); assert.notEqual(problemWith(typed({ enum: [null] }), { t: Infinity }), null);
+});
+
+test("a tool nested too deep to be written as JSON is one problem of its own, and never an exception", () => {
+  let deep = {}; for (let i = 0; i < 20_000; i++) deep = { a: deep };
+  const fine = typed({ type: "string" }), tools = [{ name: "schema", inputSchema: { type: "object", properties: deep } }, { name: "output", inputSchema: fine, outputSchema: deep }, { name: "notes", inputSchema: fine, annotations: deep }, { name: "other", inputSchema: fine, _meta: deep }, { name: "text", inputSchema: fine, description: deep }, { name: "fine", inputSchema: fine }];
+  assert.deepEqual(commonToolProblems(tools).map(x => x.name), ["schema", "output", "notes", "other", "text"]); assert.match(commonSchemaProblem(tools[0].inputSchema), /16 levels/); assert.equal(commonSchemaProblem({ type: "object", enum: Array(200_000).fill(1) }), "it is larger than 16 KB");
+  assert.deepEqual(usableTools(tools).map(t => t.name), ["other", "fine"]);
 });

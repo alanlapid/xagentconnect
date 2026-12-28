@@ -92,8 +92,8 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     const tools = usableTools(all, tool => allowTool({ host: c.host, tool })).map(tool => {
       if (!c.proofKey) return { hash: hashOf(tool), tool };
       // The owner's passkey will sign the whole definition as the site serves it, so every member of it counts (0001, 6.1).
-      const whole = all.find(t => t?.name === tool.name), text = stable(whole);
-      return text.length <= 64 * 1024 && isStorable(text) && depth(whole, 33) <= 32 ? { hash: sha256(text), tool, whole } : null;
+      const whole = all.find(t => t?.name === tool.name), text = depth(whole, 33) <= 32 ? stable(whole) : null; // one that nests deeper goes alone, before anything goes down all its levels
+      return text !== null && text.length <= 64 * 1024 && isStorable(text) ? { hash: sha256(text), tool, whole } : null;
     }).filter(Boolean);
     await connections.keepTools(id, c, tools);
     // The list that was just read says which holds there are (proposal 0010). While there is one, it is read every hour.
