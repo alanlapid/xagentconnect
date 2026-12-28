@@ -4,6 +4,18 @@
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+### The candidate of 0.2: one option, yes or no, and the schemas that every provider takes
+
+All of it is a draft. v0.1 is unchanged, and nothing that conforms to it stops conforming. In the repository now, and in the npm packages from their next release.
+
+- **A site may propose a single action, answered yes or no (0007).** Two or three are still possible. Nobody chooses for the person: an agent that does not know what they prefer asks them. The question and both answers are in the provider's own words, “no” is one press and as easy as “yes”, neither is chosen beforehand, and the site is told nothing about a “no”. The limits on what a site may send stay as they were. A provider says that it takes one option with `agent_playbook_single_option_supported`. Without that member it takes two or three, as before, and the site knows before it sends anything.
+- **Which schemas every provider of 0.2 takes (0013, section 9).** A provider written from the text alone offered none of the example shop's actions, because they use `pattern` and no text said which keywords count. Now there is a common set: JSON Schema 2020-12, a list of keywords, a part of `pattern` that always runs in linear time, and sizes. A provider of 0.2 takes every action inside it and may leave out one outside it.
+- **Clarifications to v0.1**, without new obligations: testing on your own machine, what a registrable domain is, the codes of a connection, a missing `A2A-Version`, and members for clients that are not agents. In the modules: until when a call may be repeated (0001), what is done when a provider cannot be read at the end of a connection (0003), and which messages are signed (0011).
+- **Website kit.** At the start it reports through `onError` each action that is outside the common set, and offers it all the same. `xagentconnect-site-kit/common-schema` checks one schema. `propose` takes one option, and answers `not_supported` where the provider does not.
+- **Provider kit.** The screen for one option. A value nested in a property that the schema leaves open (`true`) is now refused as undeclared, like any other value that nobody declared.
+- **Checker 0.14.0** warns about actions outside the common set, checks what a provider does with one option, and offers a provider of 0.2 an action with `pattern`, `$ref` and `$defs`.
+- **The draft is on this site too:** its text, schemas and test vectors, with those for handles, are in the [downloads](https://xagentconnect.com/developers/downloads) and in the documents zip.
+
 ### The candidate of 0.2: fourteen places that could be read in two ways
 
 Somebody built a site and an arbiter from the text alone and wrote down where it left a choice. Each now has one answer, in the proposals, the vectors, both kits, the test arbiter and the checker. All of it is optional and a draft; v0.1 is unchanged. In the repository now, and in the npm packages from their next release.
