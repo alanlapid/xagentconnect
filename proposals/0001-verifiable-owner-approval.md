@@ -2,7 +2,7 @@
 
 **Status:** proposal for v0.2, open for comments. Optional, and not part of v0.1. A first implementation of both sides is in this repository, off by default: the provider starter kit (`experimental.approvalProofs`) and [drafts/v0.2](../drafts/v0.2/README.md).
 
-**Comments:** 14 days, under [GOVERNANCE.md](../GOVERNANCE.md), counted from 26 December 2026, when this date was added. Closing date: 9 January 2027. Discussion and decision: [issue 4](https://github.com/alanlapid/xagentconnect/issues/4).
+**Comments:** 14 days, under [GOVERNANCE.md](../GOVERNANCE.md), counted from 26 December 2026, when this date was added. Closing date: 9 January 2027. Changed on 28 December 2026, while open for comments, with what was not said: connecting without proofs (section 4), the form of the signature (6.2) and the answer to a bad proof (7). Discussion and decision: [issue 4](https://github.com/alanlapid/xagentconnect/issues/4).
 
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.
 
@@ -61,6 +61,8 @@ A provider that supports this MUST include the member when the client asked for 
 
 A site that sets `required` MUST check provider support before authorization, and MUST NOT treat the connection as able to act if the member is missing.
 
+**A provider without proofs can still connect, for messages only.** The site then asks for `agent:inbox` without `agent:act`. If `agent:act` was granted and the ID token has no usable key, the site keeps the connection and offers no action on it. It SHOULD NOT refuse the connection for this, and tells the account holder that actions need another provider.
+
 ## 5. Keys
 
 - The provider MUST use a **different credential for each site** (per registrable domain). One shared key would let sites link the owner, which pairwise `sub` is meant to avoid. The same applies to `credential_id`.
@@ -108,6 +110,8 @@ challenge = SHA-256( "xac-approval-v1" || 0x00 || statement_bytes )
 
 The provider asks for a WebAuthn assertion with that challenge, the recorded `rp_id` and `credential_id`, and user verification `required`.
 
+The signature is the one that the authenticator returned, byte for byte: for ES256 that is an ASN.1 DER sequence of two integers ([WebAuthn](https://www.w3.org/TR/webauthn-3/), section 6.5.5). It is **not** the 64 bytes of a JWS, which the call token, receipts and all other signatures of this profile have.
+
 The signature covers the **bytes as sent**, so no JSON canonicalization is needed. This is the same approach as `body_sha256` in 8.3. The statement contains a fresh nonce and the content, so this one assertion also serves as the single-use, content-bound verification that 8.2 rule 5 requires for a sensitive action. A routine approval of a site that asks for proofs needs the passkey too.
 
 ### 6.3 Carrying it
@@ -121,7 +125,7 @@ In `params._meta` of `tools/call`, so that `body_sha256` covers it:
     "statement": "base64url(statement_bytes)",
     "authenticatorData": "base64url",
     "clientDataJSON": "base64url",
-    "signature": "base64url"
+    "signature": "base64url(DER)"
   }
 }
 ```
@@ -150,7 +154,9 @@ The signature counter is not relied on. Replay is stopped by the one-execution r
 
 Numbers outside the range that JSON parsers keep exactly could compare equal when they differ. A provider MUST NOT sign, and a site MUST reject, an integer beyond 2^53 - 1.
 
-On a connection with a recorded key and `required`, a `tools/call` with a missing or bad proof MUST be refused. There is no fallback to a call token alone. `tools/list` needs no proof.
+On a connection with a recorded key and `required`, a `tools/call` with a missing or bad proof MUST be refused, with `403` (8.5): it is final, nothing ran, and the site answers the same for every check that fails. The body MAY be a JSON-RPC error whose `data.reason` is `approval_proof`. There is no fallback to a call token alone. `tools/list` needs no proof.
+
+Whoever tests such a site from outside needs a key that can sign. The [checker](../conformance/README.md) takes one for its test connection, as `approvalKey`, and signs the proofs itself, so a site with `required` can pass.
 
 ## 8. Threat analysis
 
