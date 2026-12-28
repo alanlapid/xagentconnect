@@ -37,6 +37,12 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - The checker reads a published rules file, asks whether its page of appeals answers without a connection, and with `--profile-version 0.2` sends four wrong message proofs to a provider that lists them.
 - 0005 and 0010 say who signs and who answers, and keep types of their own for what somebody signs for another.
 
+### Found by a fourth review of the arbiter
+
+- A side can give the very file that is there again, also after the decision. The test arbiter refused it if the site's notice ended later than that of the person.
+- Proposal 0010, sections 8.2 and 9, promised too much: after the site changes its key, the hold can never be upheld **on the notice that the person has**. Another one that the site signs with the new key is judged by itself. Whoever decides now reads what the provider found about the notice that is set aside.
+- The example says that the number of cases of the test arbiter has no limit.
+
 ### Found by a third review of the arbiter
 
 - **A side could change a case at the arbiter by publishing something else afterwards**: with another key under the same `kid`, a site took out the file of the person and got its hold upheld (0010, section 8.2, and the test arbiter). What is checked when a file comes in now stays as it was found, with the keys and the rules of that moment. **An arbiter written from the text before this has to change.** `readCase` takes that with each file.

@@ -7,6 +7,7 @@ import { decodeJwt, random, sha256, signJwt } from "../../provider-kit/src/jose.
 import { canonical } from "../../provider-kit/src/i-json.mjs";
 import { newKey, publicPart } from "../../provider-kit/src/keys.mjs";
 import { readCase, signedNotice } from "../../provider-kit/src/case.mjs";
+import { AGAINST } from "../../provider-kit/src/hold-notice.mjs";
 import { caseEnd, DECISION, holdEnd, line, MAX_FILE, MAX_RULES, readRules, rulesEnd } from "../../provider-kit/src/field-rules.mjs";
 import { safeFetch } from "../../provider-kit/src/safe-fetch.mjs";
 import { allowedClientId, metadataProblem, ownAddress } from "../../provider-kit/src/sites.mjs";
@@ -89,7 +90,7 @@ export function createArbiter({ id, name, url, interest, sites, key = newKey(), 
     if (side === "field" && last?.outcome === "lifted" && !last.starts.includes(own) && last.starts.some(s => x.signed.includes(s))) throw other();
     if (side === "field" && x.signed.length === 2 && !x.signed.includes(own)) throw other(" The site signed two of them already.");
     // A later notice of the site does not keep the case for longer than the one that the person has. Only a second person makes a hold longer.
-    const theirs = x.files.get("provider"); if (side === "field" && theirs?.signed === "yes" && !(theirs.start === own && n.confirmed)) mine.until = Math.min(mine.until, theirs.until);
+    const theirs = x.files.get("provider"); if (side === "field" && theirs?.signed === "yes" && !(theirs.start === own && n.confirmed)) mine.until = Math.min(mine.until, Math.max(theirs.until, held?.until ?? 0)); // what it had already stays: the same file may come again
     if (held && last && mine.until < held.until) throw new Error("This case is decided, and no file makes it go sooner.");
     x.files.set(side, mine); remember(mine);
     // Where a decision goes: the address that a side publishes now, or the one before if it took it away.
@@ -100,7 +101,9 @@ export function createArbiter({ id, name, url, interest, sites, key = newKey(), 
   function look(c) {
     const all = [...c.files.entries()], sure = all.filter(([, f]) => f.signed === "yes" || c.signed.includes(f.start)), counted = sure.length ? sure : all;
     const found = readCase(counted.map(([, f]) => f), { id, twice: c.signed.length > 1, now: now() });
-    const aside = all.filter(x => !counted.includes(x)).map(([side]) => `The file of ${side === "field" ? "the site" : "the provider"} has another notice with this number. Nobody can say that the site signed it, so it does not count. If the site took a key away without saying so, that is its fault and not the person's.`);
+    // What the provider found about a notice that is set aside weighs nothing here, and whoever decides reads it all the same.
+    const said = f => { const v = decodeJwt(f.file).claims.checked; return v ? ` The provider says what it found when it got that one: ${v.state}${v.why ? ` (${AGAINST[v.why]})` : ""}.` : ""; };
+    const aside = all.filter(x => !counted.includes(x)).map(([side, f]) => `The file of ${side === "field" ? "the site" : "the provider"} has another notice with this number. Nobody can say that the site signed it, so it does not count. If the site took a key away without saying so, that is its fault and not the person's.${said(f)}`);
     const notes = [...all.flatMap(([, f]) => f.notes), ...(sure.length || c.decisions.length ? [] : ["BEFORE YOU LIFT IT, ask the site for its file: nobody can say that this notice is the site's, and a hold that was lifted does not come back."])];
     return { ...found, problems: [...found.problems, ...aside], lines: [...aside.map(t => `SET ASIDE: ${t}`), ...notes, ...found.lines] };
   }

@@ -56,8 +56,10 @@ test("another key under the same name does not keep the person out: with the wor
   for (const checked of [{ state: "shown" }, AGAINST]) {
     const s = scene({}, checked), other = twin(s.p.site); let keys = [publicPart(other)]; const court = s.p.court({ keys: () => keys }), k = await court.take(s.person), x = court.look(k);
     assert.deepEqual([x.notice.state, x.notice.signed, x.notice.follows], ["unchecked", false, true]); assert.match(text(x), /ANOTHER KEY/); await onlyLift(court, k);
-    // Not upheld either with a notice that the site signs again with the new key; and with the true key back it counts.
-    await court.take(s.site({ key: other, change: { iat: s.n.iat - 1 } })); assert.match(text(court.look(k)), /^SET ASIDE: The file of the provider/);
+    // Another notice that the site signs with the new key is judged by itself (section 9), so it may carry the hold. The one of the person is set
+    // aside, and whoever decides reads what the provider found about it. With the true key back it counts.
+    await court.take(s.site({ key: other, change: { iat: s.n.iat - 1 } })); const later = court.look(k); assert.match(text(later), /^SET ASIDE: The file of the provider/); assert.equal(later.mayUphold, true);
+    assert.match(later.lines[0], checked === AGAINST ? /when it got that one: against_the_rules \(.+\)\.$/ : /when it got that one: shown\.$/);
     keys = s.p.pub.field.keys; await court.take(s.person); assert.equal(court.look(k).notice.twice, true); await onlyLift(court, k);
   }
   // The limits: a provider that does not say that it checked it, one that could not, rules that ask for something else, and the site itself.
@@ -84,6 +86,14 @@ test("a later notice of the site does not keep the case for longer than the one 
   await court.take(s.site({ list: [], change: { iat, facts: { ...s.n.facts, from: iat - 50, to: iat - 50 }, until: iat + 20 * 3600 }, more: { iat: t } })); assert.equal(court.look(k).notice.twice, true); clock.ms = end + 1000; assert.deepEqual(court.list(), []);
   // The same start with a later end that nobody confirmed is no better.
   const again = p.court({ clock }); clock.ms = 0; await again.take(s.person); await again.take(s.site({ change: { until: p.n.iat + 13 * 86400 } })); clock.ms = end + 1000; assert.deepEqual(again.list(), []);
+});
+
+test("a side may give the very file that is there again, also after the decision, and the case goes when it would have", async () => {
+  const s = scene(), { p } = s, clock = { ms: 0 }, court = p.court({ clock }), claims = { ...s.n, until: p.n.until + 3600 }, theirs = s.site({ change: { until: claims.until } }), k = await court.take(theirs);
+  await court.take(s.person); await court.take(theirs); await court.decide("noa", k, LIFT); for (const f of [theirs, s.person, s.site({ change: { until: claims.until } })]) assert.equal(await court.take(f), k);
+  assert.deepEqual([court.look(k).read.length, court.decided(k).length], [2, 1]); await assert.rejects(court.take(s.site()), /no file makes it go sooner/);
+  // It gains no time with it: neither with a later end, nor with the same one.
+  await court.take(s.site({ change: { until: claims.until + 86400 } })); clock.ms = (caseEnd(claims) - p.s) * 1000 - 1000; assert.deepEqual(court.list(), [k]); clock.ms += 2000; assert.deepEqual(court.list(), []);
 });
 
 test("a notice that nobody can check does not make the file of the site go sooner", async () => {
