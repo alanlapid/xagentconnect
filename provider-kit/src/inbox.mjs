@@ -9,8 +9,16 @@ import { contentOf, proofOf, readProof, signerOf } from "./message-proof.mjs";
 import { publicPart } from "./keys.mjs";
 
 const DAY = 24 * 3600_000, MAX_BODY = 256 * 1024, MAX_TEXT = 20_000;
+/** A body of this many bytes is never refused for its size or the number of its parts: 7.1 asks every provider to accept 64 KB. */
+const ALWAYS = 64 * 1024;
 const OTHER_A2A = ["SendStreamingMessage", "SubscribeToTask", "ListTasks", "CancelTask", "GetExtendedAgentCard"];
 const PUSH = /^(Create|Get|List|Delete)TaskPushNotificationConfigs?$/;
+
+/** 1e20 is four characters, and JSON.stringify writes 21. The shorter form keeps what is stored near the size of what came. */
+const numeral = n => { const plain = JSON.stringify(n), short = Number.isFinite(n) ? n.toExponential() : plain; return short.length < plain.length ? short : plain; };
+/** The data of a message on one line. Its depth was checked before. */
+const compact = v => typeof v === "number" ? numeral(v) : Array.isArray(v) ? `[${v.map(compact).join(",")}]`
+  : v !== null && typeof v === "object" ? `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}:${compact(x)}`).join(",")}}` : JSON.stringify(v);
 
 export function createInbox({ path, store, now, connections, pages, respond, limit, limits, replyDays, keepDays, resourceMetadata, verify, emit, draft, csrf, standing, siteMoves, siteAsked, lentOf, bell, sites, issuer, experimental }) {
   const taskOptions = t => ({ group: t.ownerId, expiresAt: t.until + keepDays * DAY });
@@ -43,13 +51,15 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
   }
 
   async function send(p, c, { connection: connectionId, grantId }, answer, error, body) {
-    const msg = p.message, parts = Array.isArray(msg?.parts) ? msg.parts : [];
+    const msg = p.message, parts = Array.isArray(msg?.parts) ? msg.parts : [], fits = Buffer.byteLength(body) <= ALWAYS;
     const fine = x => x && typeof x === "object" && x.raw === undefined && x.url === undefined && (typeof x.text === "string") !== (x.data !== undefined);
-    if (typeof msg?.messageId !== "string" || !msg.messageId || msg.messageId.length > 200 || msg.taskId !== undefined || !parts.length || parts.length > 50 || !parts.every(fine)) return error(-32602, "A message needs a messageId and text or data parts, and starts a new task");
+    if (typeof msg?.messageId !== "string" || !msg.messageId || msg.messageId.length > 200 || msg.taskId !== undefined || !parts.length || (parts.length > 50 && !fits) || !parts.every(fine)) return error(-32602, "A message needs a messageId and text or data parts, and starts a new task");
     // Shown with indentation, deep nesting grows with the square of its depth: a few KB would become many MB.
     if (parts.some(x => x.data !== undefined && depth(x.data, 33) > 32)) return error(-32602, "The data of a message may have 32 levels");
-    const text = parts.map(x => typeof x.text === "string" ? x.text : JSON.stringify(x.data, null, 2)).join("\n\n");
-    if ([...text].length > MAX_TEXT) return error(-32602, `A message may have ${MAX_TEXT} characters`);
+    const written = asText => parts.map(x => typeof x.text === "string" ? x.text : asText(x.data)).join("\n\n");
+    let text = written(data => JSON.stringify(data, null, 2));
+    // Indentation can make 64 KB of data many times larger. What is long is kept on one line, so it takes about the room of the body.
+    if ([...text].length > MAX_TEXT) { if (fits) text = written(compact); else return error(-32602, `A message larger than 64 KB may have ${MAX_TEXT} characters`); }
     // A move of the site's playbook (0007). Without the option, or on a connection of v0.1, the member is unknown and ignored
     // like any other (2.1): right or wrong, whatever the owner allows, it is an ordinary message with the ordinary answer.
     let what; if (siteMoves && allows(c, "playbook")) try { what = readMove(msg, body, c.act); } catch (e) { return error(-32602, e.message); }

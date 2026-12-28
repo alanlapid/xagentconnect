@@ -161,7 +161,7 @@ npx xac-check --provider agents.example --handle you@agents.example \
 | `domainProven(agent)` | handles in other people's domains are not served (section 3.3) |
 | `blocked({ clientId, host, domain })` | nobody is blocked |
 | `allowTool({ host, tool })` | all; answer `false` for what you refuse, such as payments |
-| `limits` | per minute: 20 messages for each connection, 100 for each owner, 1,200 for each site's domain |
+| `limits` | per minute: 20 messages for each connection, 100 for each owner, 1,200 for each site's domain. A message is accepted up to 64 KB, as v0.1 asks, and a larger one only if it has at most 20,000 characters, so shorten what you give to a model |
 | `development` | `false`. With `true` the kit accepts the memory store and `local`, for work on your machine. Never with `NODE_ENV=production` |
 | `experimental` | all off: see [Drafts for v0.2](#drafts-for-v02) |
 | `keepDays` | messages are deleted 30 days after they close |

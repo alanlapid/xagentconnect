@@ -364,6 +364,25 @@ test("data parts: nesting is limited before the text is made, and wide data is n
   assert.deepEqual(w.errors, []);
 });
 
+test("7.1: a body of 64 KB is accepted, whatever its parts are, and takes about the room that it came with", async () => {
+  const w = world(), { access_token: a } = await w.connect(), KB64 = 64 * 1024;
+  const post = async parts => (await w.call("/agents/ana@agents.test/a2a", { headers: { "a2a-version": "1.0", authorization: `Bearer ${a}` }, body: `{"jsonrpc":"2.0","id":1,"method":"SendMessage","params":{"message":{"messageId":"${randomUUID()}","role":"ROLE_USER","parts":[${parts}]}}}` })).json();
+  const frame = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "SendMessage", params: { message: { messageId: randomUUID(), role: "ROLE_USER", parts: [] } } }).length;
+  /** As many of `one` as fit, and spaces up to `size` bytes in all. */
+  const filled = (open, one, close, size = KB64) => { const room = size - frame - open.length - close.length, n = Math.floor((room + 1) / (Buffer.byteLength(one) + 1)), s = Array(n).fill(one).join(","); return open + s + " ".repeat(room - Buffer.byteLength(s)) + close; };
+  const nest = "[".repeat(30), end = "]".repeat(30), row = '{"sku":"A-1","n":2}', kept = async r => { assert.ok(r.result?.task?.id, JSON.stringify(r)); return (await w.store.get("task", r.result.task.id)).value.text; };
+  for (const [name, parts] of [["21 KB of rows", filled('{"data":[', row, "]}", 21 * 1024)], ["rows", filled('{"data":[', row, "]}")], ["small numbers, deep", filled(`{"data":${nest}`, "0", `${end}}`)], ["numbers that grow when written out", filled('{"data":[', "1e20", "]}")],
+    ["many parts", filled("", '{"data":0}', "")], ["one text", filled('{"text":"', "\u00f1", '"}')]]) {
+    const text = await kept(await post(parts)); assert.ok(Buffer.byteLength(text) <= 1.3 * KB64, `${name}: ${Buffer.byteLength(text)}`);
+    if (/rows/.test(name)) assert.deepEqual(JSON.parse(text), JSON.parse(parts).data); if (/grow/.test(name)) assert.deepEqual(new Set(JSON.parse(text)), new Set([1e20]));
+    w.pass(MINUTE);
+  }
+  assert.match(await kept(await post('{"data":{"a":[1]}}')), /^\{\n  "a": \[/, "what is short is still shown with indentation");
+  // One byte more, and the limits of the kit apply as before.
+  assert.match((await post(filled('{"data":[', row, "]}", KB64 + 1))).error.message, /20000 characters/); assert.equal((await post(filled("", '{"data":0}', "", KB64 + 1))).error.code, -32602);
+  assert.deepEqual(w.errors, []);
+});
+
 test("an approval whose call was never queued does not stay open for ever", async () => {
   const w = world(); await w.connect(); await w.tick(2000);
   for (const [sent, status] of [[0, "expired"], [1, "unknown"]]) {

@@ -1284,21 +1284,21 @@ npx xac-check --provider agents.example --handle you@agents.example \
 
 **`draft({ untrustedText })`**, optional, adds a "Suggest a reply" button. It must be a model call without tools, private data or memory.
 
-| Also                                  | Default                                                                                                                          |
-|---------------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
-| `inboxOnly`                           | `false`                                                                                                                          |
-| `handleDomains`                       | the host of the issuer                                                                                                           |
-| `domainProven(agent)`                 | handles in other people's domains are not served (section 3.3)                                                                   |
-| `blocked({ clientId, host, domain })` | nobody is blocked                                                                                                                |
-| `allowTool({ host, tool })`           | all; answer `false` for what you refuse, such as payments                                                                        |
-| `limits`                              | per minute: 20 messages for each connection, 100 for each owner, 1,200 for each site's domain                                    |
-| `development`                         | `false`. With `true` the kit accepts the memory store and `local`, for work on your machine. Never with `NODE_ENV=production`    |
-| `experimental`                        | all off: see [Drafts for v0.2](#drafts-for-v02)                                                                                  |
-| `keepDays`                            | messages are deleted 30 days after they close                                                                                    |
-| `recordDays`                          | approved actions, with the approval and the receipt, are deleted 30 days after they end. 30 to 3650: choose what you tell people |
-| `starts`                              | no agent can ask for an action: see [Agents that ask](#agents-that-ask-proposal-0005-experimental)                               |
-| `reuseAddresses`                      | `false`: [an address is given out once](#addresses-are-given-out-once). `true` only for tests on your machine                    |
-| `stylesheet`                          | an address on your own host, to give the screens your colours                                                                    |
+| Also                                  | Default                                                                                                                                                                                                                                        |
+|---------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `inboxOnly`                           | `false`                                                                                                                                                                                                                                        |
+| `handleDomains`                       | the host of the issuer                                                                                                                                                                                                                         |
+| `domainProven(agent)`                 | handles in other people's domains are not served (section 3.3)                                                                                                                                                                                 |
+| `blocked({ clientId, host, domain })` | nobody is blocked                                                                                                                                                                                                                              |
+| `allowTool({ host, tool })`           | all; answer `false` for what you refuse, such as payments                                                                                                                                                                                      |
+| `limits`                              | per minute: 20 messages for each connection, 100 for each owner, 1,200 for each site's domain. A message is accepted up to 64 KB, as v0.1 asks, and a larger one only if it has at most 20,000 characters, so shorten what you give to a model |
+| `development`                         | `false`. With `true` the kit accepts the memory store and `local`, for work on your machine. Never with `NODE_ENV=production`                                                                                                                  |
+| `experimental`                        | all off: see [Drafts for v0.2](#drafts-for-v02)                                                                                                                                                                                                |
+| `keepDays`                            | messages are deleted 30 days after they close                                                                                                                                                                                                  |
+| `recordDays`                          | approved actions, with the approval and the receipt, are deleted 30 days after they end. 30 to 3650: choose what you tell people                                                                                                               |
+| `starts`                              | no agent can ask for an action: see [Agents that ask](#agents-that-ask-proposal-0005-experimental)                                                                                                                                             |
+| `reuseAddresses`                      | `false`: [an address is given out once](#addresses-are-given-out-once). `true` only for tests on your machine                                                                                                                                  |
+| `stylesheet`                          | an address on your own host, to give the screens your colours                                                                                                                                                                                  |
 
 ### Updating from a kit without marks
 
@@ -6529,6 +6529,7 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 ## A complete operator (optional, draft)
 
+- Provider kit 0.1.0-preview.8: it accepts any message body of 64 KB, as v0.1 section 7.1 asks. Before, a message with a large data part (21 KB was enough) was refused.
 - Provider kit 0.1.0-preview.7 and checker 0.8.0. They have what this section says, and proposals 0010 and 0011 with what the reviews below found.
 - **An address is given out once** (proposal 0013, section 6): a rule for every provider that announces 0.2. The provider kit applies it by itself from then on. Use `provider.addresses.reserve([...])` for the addresses that you deleted before, and `claim` or `free` in your sign-up. **If you gave a deleted address to somebody else, the kit serves it for whoever has it when you turn 0.2 on**, and for nobody after.
 - Proposal 0005 in the provider kit, option `starts`: an agent of the owner asks for an action of a catalogue that you write, with closed values, and gets a link and a state. The link approves nothing. `unknown` is never told as a "no", and the same is not asked for twice after it. Helpers have less than their agent, one level, and end with it. The proposal has a new state, `not_run`.

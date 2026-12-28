@@ -332,7 +332,9 @@ payments</td>
 <tr class="even">
 <td><code>limits</code></td>
 <td>per minute: 20 messages for each connection, 100 for each owner,
-1,200 for each site's domain</td>
+1,200 for each site's domain. A message is accepted up to 64 KB, as v0.1
+asks, and a larger one only if it has at most 20,000 characters, so
+shorten what you give to a model</td>
 </tr>
 <tr class="odd">
 <td><code>development</code></td>
