@@ -10,6 +10,13 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 - “No agent yet?” is now an invitation: a tinted box with one filled button for each provider a site lists, all alike. Nothing else in the button changes. v0.1.0 stays at its address.
 
+## Provider kit 0.1.0-preview.9: accounts created while connecting
+
+- **Somebody without an agent can create one when they press Connect Agent** (6.6 of v0.1, optional): `signUp`, off by default. On, the metadata lists `create`. The kit asks for the name, shows the handle, the site and what it may do, checks the first passkey and gives that one grant. Your code makes the account. Whoever has one signs in and gets the consent of 6.3.
+- With `signUp`, an address that had a holder is never given or served to somebody else, under 0.1 too. Before you turn it on, call `provider.addresses.reserve([...])` with the addresses that you deleted.
+- Asking for names is limited by network, and a name that somebody has, had, or may not have gets one answer.
+- [What was considered](https://github.com/alanlapid/xagentconnect/blob/main/provider-kit/SIGN-UP-THREATS.md), row by row, with its tests. Without the option nothing changes. The specification is unchanged.
+
 ## Sites can start something (optional, draft)
 
 - Proposal 0007, the playbook of a site: inform, ask for one datum, propose 2 or 3 actions, withdraw. Optional, off until the owner turns each part on. With a template for reservations. v0.1 is unchanged.
@@ -30,6 +37,7 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - [A table of cases](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/COVERAGE.md): for each case of each module, its vectors, the tests that try it, and what nothing tries.
 - Vectors, good and bad, for 0002, 0003, 0007, 0009 and 0013: 394 cases. `conformance/module-vectors.mjs` runs them against a program in any language. The two kits agree with those that they can run, and nothing in them had to change.
 - Schemas for what each module adds to the metadata, the ID token, a Task and a call, and for the statement and the notice of 0002. The schemas of 0007 now have two limits that the text already had: `revision` up to 1,000,000 and `max_length` up to 200.
+- Provider kit 0.1.0-preview.8 is on npm, as `latest` and `preview`. It is the first release there with what 0.1.0-preview.7 brought, which was not published on npm. It also fixes a fault: it refused a message with more than 20,000 characters, counting its `data` parts with indentation, although 7.1 of v0.1 asks for bodies of 64 KB. **A body of up to 65,536 bytes is no longer refused for its size or its number of parts.** Long data is kept and shown on one line, so it takes about the room that it came with. Larger bodies have the limits of before. If a model of yours reads messages (`draft`, `messages.untrustedText`), a text can now have some 64,000 characters.
 - Provider kit 0.1.0-preview.8 fixes a fault: it refused a message with more than 20,000 characters, counting its `data` parts with indentation, although 7.1 of v0.1 asks for bodies of 64 KB. **A body of up to 65,536 bytes is no longer refused for its size or its number of parts.** Long data is kept and shown on one line, so it takes about the room that it came with. Larger bodies have the limits of before. If a model of yours reads messages (`draft`, `messages.untrustedText`), a text can now have some 64,000 characters.
 - Every case of the modules has a test of a program that acts ([table](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/COVERAGE.md)). `conformance/find-door.mjs` looks for the door of a site (0012). The site reference in `drafts/v0.2/site.mjs` takes the notice of 0002 and has the site's side of a hold of new connections (0010, 5.3).
 - Checker 0.11.0 reads more of the modules, and only at a side that publishes them: the door of a site (0012), the holds in its answers (0010), events with one fault each (0003, 0009), a site that requires the owner's proof (0001), and the rings, the notices and the `agent_connection` of a provider (0009, 0003). It checks that a site takes neither an event nor a request of an agent as a call token. **A site that requires the owner's proof and refused the call of the checker got a `FAIL` before, and was right**: now the run is `incomplete`.
@@ -43,9 +51,14 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - Proposal 0007, section 10: a wrong reference, 0013 section 6, is now section 7. No rule changes.
 - Checker 0.9.0: it reads the form of the draft members in the metadata of both sides, and sends one event signed by nobody known to the address of a site that takes events, which has to refuse it. A connection of 0.1 whose ID token names another version fails.
 
+## The website kit as a package
+
+- Website kit 0.1.0-preview.1: `node site-kit/pack.mjs` makes one file that installs by itself, with its two programs, the example shop and the guide. A test installs it in an empty folder, follows the guide and completes a connection with the provider kit. Still a preview, not yet for production use.
+- `xac-site-rules` makes the folder if it is not there, and the guide shows a first draft of rules.
+
 ## A complete operator (optional, draft)
 
-- Provider kit 0.1.0-preview.7 and checker 0.8.0. They have what this section says, and proposals 0010 and 0011 with what the reviews below found.
+- Provider kit 0.1.0-preview.7 (on npm from 0.1.0-preview.8) and checker 0.8.0. They have what this section says, and proposals 0010 and 0011 with what the reviews below found.
 - **An address is given out once** (proposal 0013, section 6): a rule for every provider that announces 0.2. The provider kit applies it by itself from then on. Use `provider.addresses.reserve([...])` for the addresses that you deleted before, and `claim` or `free` in your sign-up. **If you gave a deleted address to somebody else, the kit serves it for whoever has it when you turn 0.2 on**, and for nobody after.
 - Proposal 0005 in the provider kit, option `starts`: an agent of the owner asks for an action of a catalogue that you write, with closed values, and gets a link and a state. The link approves nothing. `unknown` is never told as a "no", and the same is not asked for twice after it. Helpers have less than their agent, one level, and end with it. The proposal has a new state, `not_run`.
 - Provider kit: the end of an operator (`provider.closing`), with 30 days of notice, no new connections meanwhile, and a notice to each site. `provider.exportOwner(ownerId)`, and a page to download it with the passkey. `recordDays` keeps approved actions and their receipts for longer than 30 days, and `provider.actions.receipts(ownerId)` lists what each site signed.
@@ -168,7 +181,7 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - Drafts for v0.2, open for comments, optional and off by default. Nothing in v0.1 changes.
   - [Proposal 0003](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revocation-acknowledgement.md): the site is told that a connection ended, and answers `received`, `stopped` or `already_executed`.
   - [Proposal 0004](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0004-execution-receipts.md): the site signs what it was asked, what evidence it checked, what it ran and for whom.
-  - [Proposal 0005](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0005-agent-started-proposals.md): an agent the owner allows may start a proposal from closed values; the owner still approves each call. Text only, not implemented.
+  - [Proposal 0005](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0005-agent-started-proposals.md): an agent the owner allows may start a proposal from closed values; the owner still approves each call. Text only on that day; the provider kit implements it since 0.1.0-preview.7.
   - [Proposal 0006](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0006-owner-approved-payments.md): payments, in design. The owner approves each one, and xAgentConnect never holds money or card data. Payments are text only, not implemented, and stay outside v0.1.
   - Provider starter kit: `experimental` turns on proposals 0001, 0003 and 0004, and the check time of 0006 (below). The site's side is in [drafts/v0.2](https://github.com/alanlapid/xagentconnect/tree/main/drafts/v0.2).
 - [Proposal 0006](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0006-owner-approved-payments.md): an optional claim, `authority_checked_at`, by which a provider states how old its check of the grant is. In the starter kit's code in the repository with `experimental.checkTime`, off by default; in the npm package from 0.1.0-preview.5. Nothing in v0.1 changes.
@@ -213,7 +226,7 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 - A JSON Schema and an example for every wire format, each at an address that stays.
 - A partial checker for providers and sites. With `--connection` it also checks messages, call tokens and errors, and each run lists what to review by hand.
-- A provider starter kit: the provider side in reusable code, with interfaces for your accounts and your database, secure defaults, tests and a guide. It also runs as a program for one person on their own domain, inbox only, beside an agent of their own. It is a preview, not yet for production use.
+- A provider starter kit: the provider side in reusable code, with interfaces for your accounts and your database, secure defaults, tests and a guide. It also runs as a program for one person on their own domain, inbox only unless its owner turns more on, beside an agent of their own. It is a preview, not yet for production use.
 - Provider starter kit, hardening: bounded work for patterns, event streams and links; limits by network that strangers cannot use up for others; events that wait in the store and are tried again; limits for every part of a tool; an answered call is never sent again; the AI mark stays with a text; development settings only with `development: true`.
 - Checker: only calls the provider signed count as evidence, and a step stops at a wrong `iss` or `state`.
 - The checker makes a real connection by itself (`--provider`, `--connect`), gives a verdict, and writes a JSON report with a schema. A pass needs a real connection. It reaches other hosts only under the fetch rules of 10.1.
@@ -225,3 +238,4 @@ The first edition, a draft open for comments. Its changes are dated below and in
 ## Implementations
 
 - 24 December 2026: twoyoo is the first implementation to pass the checker, on its live service and with a real connection ([result](https://xagentconnect.com/developers/conformance#first-result)).
+- 28 December 2026: twoyoo passes again, with checker 0.8.0, and is the first entry of the [provider directory](https://xagentconnect.com/directory). It announces versions 0.1 and 0.2 (a draft).
