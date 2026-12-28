@@ -4,6 +4,17 @@
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+### The candidate of 0.2: fourteen places that could be read in two ways
+
+Somebody built a site and an arbiter from the text alone and wrote down where it left a choice. Each now has one answer, in the proposals, the vectors, both kits, the test arbiter and the checker. All of it is optional and a draft; v0.1 is unchanged. In the repository now, and in the npm packages from their next release.
+
+- **Holds and appeals (0010).** A site that puts another key under the same name does not take out the person's file: one rule for every reader. Each side has one place at the arbiter, and an old copy of a file does not push out a newer one. An arbiter can publish an address for files (`files_url`) and can ask the site for its file (`agent-case-request+jwt`); the answers never say whether there is a case. It upholds nothing before the person gave their file or had 72 hours, and nothing gets longer meanwhile. The word of one side is not enough to uphold: it takes signed calls for the whole count, or one signed piece where nothing is counted. An arbiter that depends on the site has to say so. `count` includes the call that was refused. One changed byte of a rules file needs a new version.
+- **The owner's proof (0001).** A bad or missing proof gets `403`. The signature is the DER one of WebAuthn, not that of a JWS. With `required`, a provider without proofs can still connect, for messages only.
+- **Signed messages (0011).** A number is an integer by its value and not by how it is written: `1e21` is refused, `1e3` is 1000.
+- **Vectors.** 13 more for cases and 5 for messages. Two changed, 24 and 25: a notice that the provider signs that it had checked is read, and the hold can only be lifted.
+- **Checker 0.13.0** looks at the address for files, and warns about an arbiter on the domain of the site without a word of its interest.
+- **Website kit.** `onFileRequest` tells you that the arbiter asks for your file. `rulesFile` asks for `interest` if the arbiter is on your own domain.
+
 ### Website kit 0.1.0-preview.2: fixes for the end of a connection
 
 - **The site can know at once that the owner ended the connection** (proposal 0003, optional, draft). With `experimental: { revocationNotices: true }` and `onEnded`, the kit announces that it takes the provider's signed notice, checks it, ends that connection and no other, deletes what was lent and answers with a signed statement of what became of each action. `stillConnected()` in `run` and `agents.confirm()` keep an action from taking effect after the end. Off by default: without it nothing changes. The specification is unchanged.
