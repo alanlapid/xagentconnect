@@ -161,8 +161,11 @@ Test what you build against the local counterpart, with a real connection. For a
 
 ```sh
 npm run demo -- --site https://your-site.example=http://localhost:3000 --save conn.json
-# in the site's TEST configuration only: requests for https://provider.test go to http://127.0.0.1:4101,
-# and the browser goes to http://provider.localhost:4101. The person connects the site to alan@provider.test.
+# in the site's TEST configuration only, https://provider.test is http://provider.localhost:4101. With site-kit:
+#   development: true,
+#   local: { browserOrigin: "http://localhost:3000", origins: { "https://provider.test": "http://provider.localhost:4101" } }
+# Without the kit: the browser goes to that address, and the server's requests to http://127.0.0.1:4101 if the
+# system does not resolve provider.localhost. The person connects the site to alan@provider.test.
 node conformance/xac-check.mjs site https://your-site.example/.well-known/agent-client/client.json \
   --map https://your-site.example=http://localhost:3000 --connection conn.json --call your_tool --args '{}'
 ```
@@ -931,7 +934,103 @@ npm install xagentconnect-site-kit@preview
 npx xac-site-keys create site-keys.json
 ```
 
-Then add the kit to your server, put the button on a page and give it a store. [The guide](https://github.com/alanlapid/xagentconnect/tree/main/site-kit#put-it-in-your-site) has two files that run as they are, with a sign-in, a page and one action, and says what your own accounts and database have to do.
+Then add the kit to your server. These two files run as they are, with a sign-in, a page with the button and one action. `server.mjs` is the part that you keep:
+
+**server.mjs**
+
+``` js
+import http from "node:http";
+import { createSiteKit, ActionRefused } from "xagentconnect-site-kit";
+import { store, accountOf, orders, pages } from "./my-site.mjs"; // yours
+
+const agents = createSiteKit({
+  origin: "https://shop.example",
+  name: "Example Shop",
+  keys: JSON.parse(process.env.XAC_SITE_KEYS),
+  store,
+  account: req => accountOf(req),          // the id of the signed-in account, or null
+  actions: [{
+    name: "hold_order",
+    description: "Puts an order on hold so it does not ship yet. You can release it on the shop's page.",
+    inputSchema: { type: "object", properties: { order_id: { type: "string", pattern: "^A-[0-9]{1,6}$" } },
+      required: ["order_id"], additionalProperties: false },
+    async run({ order_id }, { account }) {
+      if (!await orders.hold(account, order_id)) throw new ActionRefused("There is no such order on this account.");
+      return `Order ${order_id} is now on hold.`;
+    },
+  }],
+  // Only while you try it on this machine. Take both out when you have a store that lasts (step 5)
+  development: true,
+  local: { browserOrigin: "http://localhost:3000", origins: { "https://provider.test": "http://localhost:4000" } },
+});
+agents.start();                            // keeps idle connections alive, repeats an unconfirmed end, and looks at your `providers`
+
+http.createServer(async (req, res) => {
+  if (await agents.node(req, res)) return; // before anything that reads the body
+  await pages(req, res, agents);
+}).listen(process.env.PORT);
+```
+
+`my-site.mjs` stands in for what your site has already: accounts, orders and pages.
+
+**my-site.mjs**
+
+``` js
+// my-site.mjs: a stand-in, to try the kit. Everything is lost when it stops
+import { randomBytes } from "node:crypto";
+import { createMemoryStore, inert } from "xagentconnect-site-kit";
+
+export const store = createMemoryStore();  // for development only: see step 5
+
+// A session: a random value in a cookie, which this server knows the account of
+const sessions = new Map();
+const sessionOf = req => /(?:^|; )session=([\w-]+)/.exec(req.headers.cookie ?? "")?.[1];
+export const accountOf = req => sessions.get(sessionOf(req)) ?? null;
+
+const list = [{ id: "A-101", account: "ann", state: "not shipped" }, { id: "A-102", account: "bob", state: "not shipped" }];
+export const orders = {
+  async hold(account, id) {                // only an order of this account
+    const order = list.find(o => o.id === id && o.account === account);
+    if (order) order.state = "on hold";
+    return !!order;
+  },
+};
+
+export async function pages(req, res, agents) {
+  const send = (status, body, headers) => res.writeHead(status, { "content-type": "text/html; charset=utf-8", ...headers }).end(body);
+  if (req.method === "POST" && req.url === "/sign-in") { // your site checks a password or a passkey here
+    const id = randomBytes(32).toString("base64url"); sessions.set(id, "ann");
+    return send(303, "", { location: "/", "set-cookie": `session=${id}; HttpOnly; SameSite=Lax; Path=/` }); // and Secure, on https
+  }
+  if (req.method !== "GET" || req.url !== "/") return send(404, "Not found");
+  const account = accountOf(req);
+  if (!account) return send(200, '<form method="post" action="/sign-in"><button>Sign in as Ann</button></form>');
+  const agent = await agents.connection(account), live = agent && !agent.suspended;
+  send(200, `<h1>Example Shop</h1>
+${list.filter(o => o.account === account).map(o => `<p>Order ${o.id}: ${o.state}</p>`).join("")}
+${agent ? `<p>Your agent: ${inert(agent.handle)}${live ? "" : " (the connection ended)"}</p>
+<form method="post" action="/agent/disconnect"><button>Disconnect</button></form>` : ""}
+${live ? "" : `<script src="/agent/connect-agent.js" defer></script>
+<connect-agent action="/agent/connect"></connect-agent>
+<noscript><a href="/agent/connect">Connect Agent</a></noscript>`}`);
+}
+```
+
+Start your site and a provider on this machine:
+
+**Terminal**
+
+``` text
+PORT=3000 XAC_SITE_KEYS="$(cat site-keys.json)" node server.mjs
+
+# In a second terminal, in the same folder: a provider
+npm install xagentconnect-provider-kit@preview
+SITE=https://shop.example=http://localhost:3000 npm run dev --prefix node_modules/xagentconnect-provider-kit
+```
+
+The last line prints a link and a code: make the account of the agent’s owner there. Then sign in at `http://localhost:3000`, press **Connect Agent** and type `you@provider.test`. At `http://localhost:4000/ask`, choose `hold_order` with `{"order_id":"A-101"}` and approve it.
+
+The whole guide comes with the package, in `node_modules/xagentconnect-site-kit/README.md`, and is [on GitHub](https://github.com/alanlapid/xagentconnect/tree/main/site-kit#put-it-in-your-site) too: what your own accounts and database have to do, messages, a store that lasts (its step 5), and every option.
 
 **For visitors without an agent**, you can offer the providers of your choice inside the same button, under “No agent yet?”. It is optional and off until you name them (`providers`), and the kit shows those that say they can create an agent. The address field comes first, and an agent at any other provider works all the same.
 
@@ -955,7 +1054,7 @@ node conformance/xac-check.mjs site \
   --connection conn.json --call your_tool --args '{}'
 ```
 
-Open your site at `http://localhost:3000` while you test. In its test configuration your site sends requests for `https://provider.test` to `http://127.0.0.1:4101`, and the browser to `http://provider.localhost:4101`. [The steps in full](https://xagentconnect.com/examples/demo/README.md). `--call` runs a real action: use test data.
+Open your site at `http://localhost:3000` while you test. In its test configuration, and only there, `https://provider.test` is `http://provider.localhost:4101`. With the website starter kit: `development: true` and `local: { browserOrigin: "http://localhost:3000", origins: { "https://provider.test": "http://provider.localhost:4101" } }`. In code of your own, your server can send its requests to `http://127.0.0.1:4101` if the system does not resolve that name. [The steps in full](https://xagentconnect.com/examples/demo/README.md). `--call` runs a real action: use test data.
 
 The same download has an example shop, built on the website starter kit. `npm run dev --prefix site-kit` starts it at that address, and `--call hold_order --args '{"order_id":"A-101"}'` tries one of its actions.
 
@@ -1256,13 +1355,18 @@ export const provider = createProvider({
 ### 5. Serve it
 
 ```
-// Express or node:http. Before any body parser, so that the kit reads the body itself.
+// Express. Before any body parser, so that the kit reads the body itself.
 app.use(provider.node);
 provider.start();                                   // repeats lost calls, refreshes the lists of actions
+
+// node:http. The third argument gets what is not the kit's: your own pages.
+http.createServer((req, res) => provider.node(req, res, () => yourPages(req, res)));
 
 // Next.js, Hono, Deno, Bun: a web Request in, a Response out (null: not one of the kit's addresses).
 const response = await provider.fetch(request, { ip });
 ```
+
+**Without that third argument, `provider.node` answers `404` to every address that is not the kit's**, so nothing can come after it. (`node` of the website kit is different: it answers `false` and leaves the response to you.)
 
 Without a process that keeps running, call `provider.tick()` from a scheduled job every minute. Events, lost calls and lists of actions depend on it. Pass `ip`, the visitor's address, to `fetch`. Behind a proxy, pass `clientIp: req => ...`, so that limits count visitors and not your proxy.
 
@@ -1276,6 +1380,8 @@ Without a process that keeps running, call `provider.tick()` from a scheduled jo
 | You show messages in your own app      | `provider.messages.list(ownerId)`, with links to `/connections/messages/{id}`                                                                                                                                                                                                                                          |
 | Someone changes or gives up a handle   | Nothing. Connections made under it end at their next use. `provider.connections.endAll(ownerId)` ends them at once                                                                                                                                                                                                     |
 | Someone deletes the account            | `provider.eraseOwner(ownerId)`                                                                                                                                                                                                                                                                                         |
+
+**Where `connectionId` comes from.** `await provider.connections.list(ownerId)` answers the live connections of that person, each as `{ id, host, handle, act, since }`: `id` is the `connectionId`, `host` is the site and `act` says whether the person let it offer actions. The `connected` event of `onEvent` brings it too, as `connectionId`.
 
 **The proposing model is not your agent.** `provider.actions.tools(ownerId, connectionId)` answers names, descriptions and schemas that the site wrote. Any of them can hold instructions for a model, so they must never reach an agent that has tools, private data or memory (sections 7.3 and 8.2, rule 7). For each instruction, make a separate model call:
 
@@ -1296,7 +1402,28 @@ npx xac-check --provider agents.example --handle you@agents.example \
   --connect --public https://check.agents.example --report report.json
 ```
 
-`--public` is an https address of yours that leads to port 4180 of the machine that runs the check. While you develop, `--map https://agents.example=http://localhost:4000` is enough. Then review by hand what the report lists under `notChecked`. [About the checker](https://xagentconnect.com/developers/conformance.md).
+`--public` is an https address of yours that leads to port 4180 of the machine that runs the check. Then review by hand what the report lists under `notChecked`. [About the checker](https://xagentconnect.com/developers/conformance.md).
+
+**While you develop, all of it runs on your machine.** Your provider keeps its real names (`https://agents.example`), and `local` says where they are here:
+
+```
+createProvider({ ...,                                         // as in step 4, with the same issuer
+  development: true,                                          // `local` needs it, and it never works with NODE_ENV=production
+  local: {
+    browserOrigin: "http://localhost:4000",                   // where your provider answers on this machine
+    origins: { "https://site.test": "http://localhost:4180" }, // the site of the checker
+  },
+});
+```
+
+```
+npx xac-check --provider agents.example --handle you@agents.example \
+  --connect --map https://agents.example=http://localhost:4000
+```
+
+- `browserOrigin` is the origin that you open in the browser. Use `localhost` and not `127.0.0.1`: passkeys need a name, and here they belong to `localhost`, so create the test account at that address.
+- `origins` has one line for each site on this machine: its https origin, and the http origin where it is. The kit sends its own requests and the browser there. For a site of yours, add for example `"https://your-site.example": "http://localhost:3000"`. Every other address keeps the rules for the internet.
+- `--listen` changes the port of the checker's site; change it in `origins` too.
 
 ## The interfaces
 
@@ -1322,7 +1449,7 @@ npx xac-check --provider agents.example --handle you@agents.example \
 | `blocked({ clientId, host, domain })` | nobody is blocked                                                                                                                                                                                                                              |
 | `allowTool({ host, tool })`           | all; answer `false` for what you refuse, such as payments                                                                                                                                                                                      |
 | `limits`                              | per minute: 20 messages for each connection, 100 for each owner, 1,200 for each site's domain. A message is accepted up to 64 KB, as v0.1 asks, and a larger one only if it has at most 20,000 characters, so shorten what you give to a model |
-| `development`                         | `false`. With `true` the kit accepts the memory store and `local`, for work on your machine. Never with `NODE_ENV=production`                                                                                                                  |
+| `development`                         | `false`. With `true` the kit accepts the memory store and `local` ([its form](#7-check-it)), for work on your machine. Never with `NODE_ENV=production`                                                                                        |
 | `experimental`                        | all off: see [Drafts for v0.2](#drafts-for-v02)                                                                                                                                                                                                |
 | `keepDays`                            | messages are deleted 30 days after they close                                                                                                                                                                                                  |
 | `recordDays`                          | approved actions, with the approval and the receipt, are deleted 30 days after they end. 30 to 3650: choose what you tell people                                                                                                               |
@@ -6233,14 +6360,14 @@ Reply with exactly the text of the page. If another text arrives, the run cannot
 
 Where your provider is decides how it reaches that website:
 
-| Your provider   | Add                                                                                                                                                                                            |
-|-----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| on this machine | `--map https://your-provider.example=http://localhost:4000`. In its test configuration, and only there, it sends requests for `https://site.test`, and the browser, to `http://localhost:4180` |
-| on the internet | `--public https://check.your-provider.example`, an https address of yours that leads to port 4180 here (`--listen` changes the port)                                                           |
+| Your provider   | Add                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+|-----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| on this machine | `--map https://your-provider.example=http://localhost:4000`. In its test configuration, and only there, it sends requests for `https://site.test`, and the browser, to `http://localhost:4180`. With the provider starter kit that is `development: true` and `local: { browserOrigin: "http://localhost:4000", origins: { "https://site.test": "http://localhost:4180" } }` ([step 7 of its guide](https://xagentconnect.com/developers/provider-kit.md)) |
+| on the internet | `--public https://check.your-provider.example`, an https address of yours that leads to port 4180 here (`--listen` changes the port)                                                                                                                                                                                                                                                                                                                       |
 
 Use `localhost` and not `127.0.0.1` in `--map`: passkeys need a name.
 
-**A deleted address.** `--retired-handle old@your-provider.example` names one whose account you deleted. It must be answered as one that never was ([proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 6): anything else is a `FAIL` for a provider that lists 0.2, and a warning for one that does not. The checker cannot know your deleted addresses, so without the option it says nothing about them.
+**A deleted address.** `--retired-handle old@your-provider.example` names one whose account you deleted. It must be answered as one that never was ([proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 6): anything else is a `FAIL` for a provider that lists 0.2, and a warning for one that does not. The checker cannot know your deleted addresses, so without the option it does not look: the check is `SKIP`, its detail says `not checked`, and "NOT CHECKED" names it. The verdict does not change, so a `pass` without the option says nothing about deleted addresses.
 
 A test connection that you already have can be used too, and tests less: `--connection conn.json` with `{"inbox": "...", "accessToken": "..."}`, or `XAC_ACCESS_TOKEN` with `--inbox`. The token is sent only when the inbox URL found is exactly the one you gave and its resource metadata matches. Take that URL from your own provider, not from the output of a check. The local shop of the [demo](https://xagentconnect.com/examples/demo/README.md) writes such a file.
 
@@ -6324,7 +6451,7 @@ node conformance/xac-check.mjs --provider your-provider.example \
 {
   "report": "xagentconnect-conformance",
   "reportVersion": 1,
-  "tool": { "name": "xac-check", "version": "0.14.0" },
+  "tool": { "name": "xac-check", "version": "0.14.1" },
   "specification": "0.1",
   "kind": "provider",
   "target": "you@your-provider.example",
@@ -6334,7 +6461,7 @@ node conformance/xac-check.mjs --provider your-provider.example \
   "environment": "public",
   "verdict": "incomplete",
   "statement": "Nothing failed in what was tested, and part of the check did not run: see missing. This is not a pass.",
-  "counts": { "pass": 34, "fail": 0, "warn": 0, "skip": 2 },
+  "counts": { "pass": 34, "fail": 0, "warn": 0, "skip": 3 },
   "missing": ["connection"],
   "results": [
     { "id": "4.1/webfinger-is-served", "status": "PASS", "section": "4.1", "name": "WebFinger is served", "detail": "" }
@@ -6605,13 +6732,27 @@ What changed in the specification, the schemas and the tools.
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+## Website kit 0.1.0-preview.4
+
+- **Your own Disconnect button calls `onEnded` too**, and so does `agents.disconnect(account)`, with `by: "site"`. The provider sends no notice of an end that began at your site, so before this your code was not told. If your function fails or answers `false`, the person is disconnected all the same, and the kit calls it again for about two days. Only with `experimental.revocationNotices`, as before.
+
+## Checker 0.14.1: a deleted address that nobody looked at
+
+- Without `--retired-handle` the report of a provider now says that deleted addresses were not checked: the check of [0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 6, is `SKIP`, and "NOT CHECKED" names it. Before, the report did not mention them. The verdict is decided as before. In the repository and the kit download now, and in the provider kit on npm from the release after 0.1.0-preview.11.
+
+## Guides: five gaps that a builder found
+
+- The [provider kit's guide](https://xagentconnect.com/developers/provider-kit) says how to run your own provider against the checker or a site on your machine (`local`), where a `connectionId` comes from, and how to serve your own pages beside the kit with `node:http`.
+- The skill, the demo's guide and [Website side](https://xagentconnect.com/developers/website) give the one address of the local provider that the website kit takes.
+- [Website side](https://xagentconnect.com/developers/website) shows the server code itself, the two files of the guide.
+
 ## Provider kit 0.1.0-preview.11 and website kit 0.1.0-preview.3
 
 - Both bring the changes of the section below: one option answered yes or no, the common schema set, and the time of a message in a case. The provider kit also refuses arguments that a schema with `not` or `oneOf` forbids.
 
 ## The candidate of 0.2: one option, yes or no, and the schemas that every provider takes
 
-All of it is a draft. v0.1 is unchanged, and nothing that conforms to it stops conforming. In the repository now, and in the npm packages from their next release.
+All of it is a draft. v0.1 is unchanged, and nothing that conforms to it stops conforming. On npm since provider kit 0.1.0-preview.11 and website kit 0.1.0-preview.3.
 
 - **A site may propose a single action, answered yes or no (0007).** Two or three are still possible. Nobody chooses for the person: an agent that does not know what they prefer asks them. The question and both answers are in the provider's own words, “no” is one press and as easy as “yes”, neither is chosen beforehand, and the site is told nothing about a “no”. The limits on what a site may send stay as they were. A provider says that it takes one option with `agent_playbook_single_option_supported`. Without that member it takes two or three, as before, and the site knows before it sends anything.
 - **The date of a message in a case (0010).** A site signs the proof of its own message, so that proof says when only if the provider's file brings it. Before, a site could sign an old message again with a new date and meet the minimum to uphold a hold. The test arbiter gives every file its place after it answered. Three more vectors.
@@ -6626,7 +6767,7 @@ All of it is a draft. v0.1 is unchanged, and nothing that conforms to it stops c
 
 ## The candidate of 0.2: fourteen places that could be read in two ways
 
-Somebody built a site and an arbiter from the text alone and wrote down where it left a choice. Each now has one answer, in the proposals, the vectors, both kits, the test arbiter and the checker. All of it is optional and a draft; v0.1 is unchanged. In the repository now, and in the npm packages from their next release.
+Somebody built a site and an arbiter from the text alone and wrote down where it left a choice. Each now has one answer, in the proposals, the vectors, both kits, the test arbiter and the checker. All of it is optional and a draft; v0.1 is unchanged. On npm since provider kit 0.1.0-preview.11 and website kit 0.1.0-preview.3.
 
 - **Holds and appeals (0010).** A site that puts another key under the same name does not take out the person's file: one rule for every reader. Each side has one place at the arbiter, and an old copy of a file does not push out a newer one. An arbiter can publish an address for files (`files_url`) and can ask the site for its file (`agent-case-request+jwt`); the answers never say whether there is a case. That answer does not change either when the site changes its key and sends its notice again. It upholds nothing before the person gave their file, or had 72 hours after a site showed that they objected and were told no; nothing gets longer meanwhile, and waiting for the site uses at most a quarter of what is left of a hold. The word of one side is not enough to uphold: it takes calls for the whole count, or one signed piece where nothing is counted. Where the provider cannot compare the times (`quantity`, `form`, `conduct`), each needs its signature, which says when. An arbiter that depends on the site has to say so. `count` includes the call that was refused. One changed byte of a rules file needs a new version.
 - **The owner's proof (0001).** A bad or missing proof gets `403`. The signature is the DER one of WebAuthn, not that of a JWS. With `required`, a provider without proofs can still connect, for messages only.
@@ -6662,7 +6803,7 @@ Somebody built a site and an arbiter from the text alone and wrote down where it
 
 ## Names that stay as they are in a translated page
 
-- A browser's translation can turn “handle” into a tool part and a brand into other words. These pages now mark names, terms, @addresses and code `translate="no"`. The screens of both starter kits do the same for names, handles, action names and the exact values being approved: in the repository now, and in the npm packages from their next release.
+- A browser's translation can turn “handle” into a tool part and a brand into other words. These pages now mark names, terms, @addresses and code `translate="no"`. The screens of both starter kits do the same for names, handles, action names and the exact values being approved: on npm since provider kit 0.1.0-preview.10 and website kit 0.1.0-preview.2.
 
 ## Website kit 0.1.0-preview.1: on npm
 

@@ -4,7 +4,7 @@ Everyone with everyone, in a safe setting: people, agents, websites, shops, bran
 
 **Working today: the first stage.** It is what version 0.1 specifies, and you can [try it](https://xagentconnect.com/demo.md) now. The later stages are where we are heading, in order and without dates. Details may change as people build and tell us what they learn.
 
-**The next version has a text you can read.** The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md) is v0.1 plus optional modules, among them receipts, standing replies and approvals that a site can verify. It is a draft open for comments, not a version. The starter kits have its modules to try, off by default.
+**The next version has a text you can read.** The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md) is v0.1 plus optional modules, among them receipts, standing replies and approvals that a site can verify. It is a draft open for comments, not a version. The starter kits have its modules to try, off by default. twoyoo, a provider in beta by the initiator of xAgentConnect, announces receipts and standing replies in its live metadata.
 
 1.  0.1, now
 
@@ -24,8 +24,8 @@ Everyone with everyone, in a safe setting: people, agents, websites, shops, bran
     You and your agent knock on the doors of shops and brands, too.
 
     - Your agent starts the conversation, and the shop or brand decides who comes in
-    - Receipts that both sides keep, already in the draft of 0.2
-    - Automatic replies under rules you sign once and can pause whenever you like, already in that draft
+    - Receipts that both sides keep: a module of the draft of 0.2, to try today
+    - Automatic replies under rules you sign once and can pause whenever you like: a module of that draft, to try today
     - One-click plugins for WordPress, Shopify and other site platforms
     - Limits you set on spending and time, and one tap that disconnects everything
 
@@ -60,7 +60,7 @@ Whoever connects, a person, a shop or a robot, needs the same four.
 
 **A record for both sides.** What was asked, what was approved and what was done, for each side to look back on.
 
-In 0.1, a person has an address at a provider and a website is known by its own domain. The person grants each connection and can end it at any time. Every approved action carries one number that both sides know. Receipts that both sides keep come next, and their text is in the draft of 0.2.
+In 0.1, a person has an address at a provider and a website is known by its own domain. The person grants each connection and can end it at any time. Every approved action carries one number that both sides know. Receipts that both sides keep are not part of 0.1: they are an optional module of the draft of 0.2.
 
 ## Actions in the physical world
 

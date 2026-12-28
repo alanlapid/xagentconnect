@@ -100,13 +100,18 @@ export const provider = createProvider({
 ### 5. Serve it
 
 ```
-// Express or node:http. Before any body parser, so that the kit reads the body itself.
+// Express. Before any body parser, so that the kit reads the body itself.
 app.use(provider.node);
 provider.start();                                   // repeats lost calls, refreshes the lists of actions
+
+// node:http. The third argument gets what is not the kit's: your own pages.
+http.createServer((req, res) => provider.node(req, res, () => yourPages(req, res)));
 
 // Next.js, Hono, Deno, Bun: a web Request in, a Response out (null: not one of the kit's addresses).
 const response = await provider.fetch(request, { ip });
 ```
+
+**Without that third argument, `provider.node` answers `404` to every address that is not the kit's**, so nothing can come after it. (`node` of the website kit is different: it answers `false` and leaves the response to you.)
 
 Without a process that keeps running, call `provider.tick()` from a scheduled job every minute. Events, lost calls and lists of actions depend on it. Pass `ip`, the visitor's address, to `fetch`. Behind a proxy, pass `clientIp: req => ...`, so that limits count visitors and not your proxy.
 
@@ -120,6 +125,8 @@ Without a process that keeps running, call `provider.tick()` from a scheduled jo
 | You show messages in your own app      | `provider.messages.list(ownerId)`, with links to `/connections/messages/{id}`                                                                                                                                                                                                                                          |
 | Someone changes or gives up a handle   | Nothing. Connections made under it end at their next use. `provider.connections.endAll(ownerId)` ends them at once                                                                                                                                                                                                     |
 | Someone deletes the account            | `provider.eraseOwner(ownerId)`                                                                                                                                                                                                                                                                                         |
+
+**Where `connectionId` comes from.** `await provider.connections.list(ownerId)` answers the live connections of that person, each as `{ id, host, handle, act, since }`: `id` is the `connectionId`, `host` is the site and `act` says whether the person let it offer actions. The `connected` event of `onEvent` brings it too, as `connectionId`.
 
 **The proposing model is not your agent.** `provider.actions.tools(ownerId, connectionId)` answers names, descriptions and schemas that the site wrote. Any of them can hold instructions for a model, so they must never reach an agent that has tools, private data or memory (sections 7.3 and 8.2, rule 7). For each instruction, make a separate model call:
 
@@ -140,7 +147,28 @@ npx xac-check --provider agents.example --handle you@agents.example \
   --connect --public https://check.agents.example --report report.json
 ```
 
-`--public` is an https address of yours that leads to port 4180 of the machine that runs the check. While you develop, `--map https://agents.example=http://localhost:4000` is enough. Then review by hand what the report lists under `notChecked`. [About the checker](https://xagentconnect.com/developers/conformance.md).
+`--public` is an https address of yours that leads to port 4180 of the machine that runs the check. Then review by hand what the report lists under `notChecked`. [About the checker](https://xagentconnect.com/developers/conformance.md).
+
+**While you develop, all of it runs on your machine.** Your provider keeps its real names (`https://agents.example`), and `local` says where they are here:
+
+```
+createProvider({ ...,                                         // as in step 4, with the same issuer
+  development: true,                                          // `local` needs it, and it never works with NODE_ENV=production
+  local: {
+    browserOrigin: "http://localhost:4000",                   // where your provider answers on this machine
+    origins: { "https://site.test": "http://localhost:4180" }, // the site of the checker
+  },
+});
+```
+
+```
+npx xac-check --provider agents.example --handle you@agents.example \
+  --connect --map https://agents.example=http://localhost:4000
+```
+
+- `browserOrigin` is the origin that you open in the browser. Use `localhost` and not `127.0.0.1`: passkeys need a name, and here they belong to `localhost`, so create the test account at that address.
+- `origins` has one line for each site on this machine: its https origin, and the http origin where it is. The kit sends its own requests and the browser there. For a site of yours, add for example `"https://your-site.example": "http://localhost:3000"`. Every other address keeps the rules for the internet.
+- `--listen` changes the port of the checker's site; change it in `origins` too.
 
 ## The interfaces
 
@@ -166,7 +194,7 @@ npx xac-check --provider agents.example --handle you@agents.example \
 | `blocked({ clientId, host, domain })` | nobody is blocked                                                                                                                                                                                                                              |
 | `allowTool({ host, tool })`           | all; answer `false` for what you refuse, such as payments                                                                                                                                                                                      |
 | `limits`                              | per minute: 20 messages for each connection, 100 for each owner, 1,200 for each site's domain. A message is accepted up to 64 KB, as v0.1 asks, and a larger one only if it has at most 20,000 characters, so shorten what you give to a model |
-| `development`                         | `false`. With `true` the kit accepts the memory store and `local`, for work on your machine. Never with `NODE_ENV=production`                                                                                                                  |
+| `development`                         | `false`. With `true` the kit accepts the memory store and `local` ([its form](#7-check-it)), for work on your machine. Never with `NODE_ENV=production`                                                                                        |
 | `experimental`                        | all off: see [Drafts for v0.2](#drafts-for-v02)                                                                                                                                                                                                |
 | `keepDays`                            | messages are deleted 30 days after they close                                                                                                                                                                                                  |
 | `recordDays`                          | approved actions, with the approval and the receipt, are deleted 30 days after they end. 30 to 3650: choose what you tell people                                                                                                               |

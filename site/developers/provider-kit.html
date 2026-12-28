@@ -166,12 +166,20 @@ export const provider = createProvider({
 <p><code translate="no">createProvider</code> checks all of this when it starts, and
 lists everything that is missing.</p>
 <h3 id="5-serve-it">5. Serve it</h3>
-<pre translate="no" tabindex="0" role="region" aria-label="Example: 5. Serve it"><code translate="no">// Express or node:http. Before any body parser, so that the kit reads the body itself.
+<pre translate="no" tabindex="0" role="region" aria-label="Example: 5. Serve it"><code translate="no">// Express. Before any body parser, so that the kit reads the body itself.
 app.use(provider.node);
 provider.start();                                   // repeats lost calls, refreshes the lists of actions
 
+// node:http. The third argument gets what is not the kit&#39;s: your own pages.
+http.createServer((req, res) =&gt; provider.node(req, res, () =&gt; yourPages(req, res)));
+
 // Next.js, Hono, Deno, Bun: a web Request in, a Response out (null: not one of the kit&#39;s addresses).
 const response = await provider.fetch(request, { ip });</code></pre>
+<p><strong>Without that third argument, <code translate="no">provider.node</code>
+answers <code translate="no">404</code> to every address that is not the
+kit's</strong>, so nothing can come after it. (<code translate="no">node</code> of the
+website kit is different: it answers <code translate="no">false</code> and leaves the
+response to you.)</p>
 <p>Without a process that keeps running, call
 <code translate="no">provider.tick()</code> from a scheduled job every minute. Events,
 lost calls and lists of actions depend on it. Pass <code translate="no">ip</code>, the
@@ -222,6 +230,14 @@ owner sees it and decides</td>
 </tr>
 </tbody>
 </table></div>
+<p><strong>Where <code translate="no">connectionId</code> comes from.</strong>
+<code translate="no">await provider.connections.list(ownerId)</code> answers the live
+connections of that person, each as
+<code translate="no">{ id, host, handle, act, since }</code>: <code translate="no">id</code> is the
+<code translate="no">connectionId</code>, <code translate="no">host</code> is the site and
+<code translate="no">act</code> says whether the person let it offer actions. The
+<code translate="no">connected</code> event of <code translate="no">onEvent</code> brings it too, as
+<code translate="no">connectionId</code>.</p>
 <p><strong>The proposing model is not your agent.</strong>
 <code translate="no">provider.actions.tools(ownerId, connectionId)</code> answers
 names, descriptions and schemas that the site wrote. Any of them can
@@ -246,11 +262,35 @@ That is a complete form of the specification (section 12.1).</p>
 <pre translate="no" tabindex="0" role="region" aria-label="Example: 7. Check it"><code translate="no">npx xac-check --provider agents.example --handle you@agents.example \
   --connect --public https://check.agents.example --report report.json</code></pre>
 <p><code translate="no">--public</code> is an https address of yours that leads to port
-4180 of the machine that runs the check. While you develop,
-<code translate="no">--map https://agents.example=http://localhost:4000</code> is
-enough. Then review by hand what the report lists under
-<code translate="no">notChecked</code>. <a href="/developers/conformance">About the
-checker</a>.</p>
+4180 of the machine that runs the check. Then review by hand what the
+report lists under <code translate="no">notChecked</code>. <a
+href="/developers/conformance">About the checker</a>.</p>
+<p><strong>While you develop, all of it runs on your machine.</strong>
+Your provider keeps its real names
+(<code translate="no">https://agents.example</code>), and <code translate="no">local</code> says where
+they are here:</p>
+<pre translate="no" tabindex="0" role="region" aria-label="Example: 7. Check it (2)"><code translate="no">createProvider({ ...,                                         // as in step 4, with the same issuer
+  development: true,                                          // `local` needs it, and it never works with NODE_ENV=production
+  local: {
+    browserOrigin: &quot;http://localhost:4000&quot;,                   // where your provider answers on this machine
+    origins: { &quot;https://site.test&quot;: &quot;http://localhost:4180&quot; }, // the site of the checker
+  },
+});</code></pre>
+<pre translate="no" tabindex="0" role="region" aria-label="Example: 7. Check it (3)"><code translate="no">npx xac-check --provider agents.example --handle you@agents.example \
+  --connect --map https://agents.example=http://localhost:4000</code></pre>
+<ul>
+<li><code translate="no">browserOrigin</code> is the origin that you open in the
+browser. Use <code translate="no">localhost</code> and not <code translate="no">127.0.0.1</code>:
+passkeys need a name, and here they belong to <code translate="no">localhost</code>, so
+create the test account at that address.</li>
+<li><code translate="no">origins</code> has one line for each site on this machine: its
+https origin, and the http origin where it is. The kit sends its own
+requests and the browser there. For a site of yours, add for example
+<code translate="no">"https://your-site.example": "http://localhost:3000"</code>. Every
+other address keeps the rules for the internet.</li>
+<li><code translate="no">--listen</code> changes the port of the checker's site; change
+it in <code translate="no">origins</code> too.</li>
+</ul>
 <h2 id="the-interfaces">The interfaces</h2>
 <p><strong><code translate="no">agents</code>.</strong> <code translate="no">id</code> belongs to one
 agent for ever: never give it to somebody else. A new person needs a new
@@ -340,8 +380,9 @@ shorten what you give to a model</td>
 <tr class="odd">
 <td><code translate="no">development</code></td>
 <td><code translate="no">false</code>. With <code translate="no">true</code> the kit accepts the
-memory store and <code translate="no">local</code>, for work on your machine. Never
-with <code translate="no">NODE_ENV=production</code></td>
+memory store and <code translate="no">local</code> (<a href="#7-check-it">its
+form</a>), for work on your machine. Never with
+<code translate="no">NODE_ENV=production</code></td>
 </tr>
 <tr class="even">
 <td><code translate="no">experimental</code></td>

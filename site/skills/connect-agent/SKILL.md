@@ -63,8 +63,11 @@ Test what you build against the local counterpart, with a real connection. For a
 
 ```sh
 npm run demo -- --site https://your-site.example=http://localhost:3000 --save conn.json
-# in the site's TEST configuration only: requests for https://provider.test go to http://127.0.0.1:4101,
-# and the browser goes to http://provider.localhost:4101. The person connects the site to alan@provider.test.
+# in the site's TEST configuration only, https://provider.test is http://provider.localhost:4101. With site-kit:
+#   development: true,
+#   local: { browserOrigin: "http://localhost:3000", origins: { "https://provider.test": "http://provider.localhost:4101" } }
+# Without the kit: the browser goes to that address, and the server's requests to http://127.0.0.1:4101 if the
+# system does not resolve provider.localhost. The person connects the site to alan@provider.test.
 node conformance/xac-check.mjs site https://your-site.example/.well-known/agent-client/client.json \
   --map https://your-site.example=http://localhost:3000 --connection conn.json --call your_tool --args '{}'
 ```

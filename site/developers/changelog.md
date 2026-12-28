@@ -6,13 +6,27 @@ What changed in the specification, the schemas and the tools.
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+## Website kit 0.1.0-preview.4
+
+- **Your own Disconnect button calls `onEnded` too**, and so does `agents.disconnect(account)`, with `by: "site"`. The provider sends no notice of an end that began at your site, so before this your code was not told. If your function fails or answers `false`, the person is disconnected all the same, and the kit calls it again for about two days. Only with `experimental.revocationNotices`, as before.
+
+## Checker 0.14.1: a deleted address that nobody looked at
+
+- Without `--retired-handle` the report of a provider now says that deleted addresses were not checked: the check of [0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 6, is `SKIP`, and "NOT CHECKED" names it. Before, the report did not mention them. The verdict is decided as before. In the repository and the kit download now, and in the provider kit on npm from the release after 0.1.0-preview.11.
+
+## Guides: five gaps that a builder found
+
+- The [provider kit's guide](https://xagentconnect.com/developers/provider-kit) says how to run your own provider against the checker or a site on your machine (`local`), where a `connectionId` comes from, and how to serve your own pages beside the kit with `node:http`.
+- The skill, the demo's guide and [Website side](https://xagentconnect.com/developers/website) give the one address of the local provider that the website kit takes.
+- [Website side](https://xagentconnect.com/developers/website) shows the server code itself, the two files of the guide.
+
 ## Provider kit 0.1.0-preview.11 and website kit 0.1.0-preview.3
 
 - Both bring the changes of the section below: one option answered yes or no, the common schema set, and the time of a message in a case. The provider kit also refuses arguments that a schema with `not` or `oneOf` forbids.
 
 ## The candidate of 0.2: one option, yes or no, and the schemas that every provider takes
 
-All of it is a draft. v0.1 is unchanged, and nothing that conforms to it stops conforming. In the repository now, and in the npm packages from their next release.
+All of it is a draft. v0.1 is unchanged, and nothing that conforms to it stops conforming. On npm since provider kit 0.1.0-preview.11 and website kit 0.1.0-preview.3.
 
 - **A site may propose a single action, answered yes or no (0007).** Two or three are still possible. Nobody chooses for the person: an agent that does not know what they prefer asks them. The question and both answers are in the provider's own words, “no” is one press and as easy as “yes”, neither is chosen beforehand, and the site is told nothing about a “no”. The limits on what a site may send stay as they were. A provider says that it takes one option with `agent_playbook_single_option_supported`. Without that member it takes two or three, as before, and the site knows before it sends anything.
 - **The date of a message in a case (0010).** A site signs the proof of its own message, so that proof says when only if the provider's file brings it. Before, a site could sign an old message again with a new date and meet the minimum to uphold a hold. The test arbiter gives every file its place after it answered. Three more vectors.
@@ -27,7 +41,7 @@ All of it is a draft. v0.1 is unchanged, and nothing that conforms to it stops c
 
 ## The candidate of 0.2: fourteen places that could be read in two ways
 
-Somebody built a site and an arbiter from the text alone and wrote down where it left a choice. Each now has one answer, in the proposals, the vectors, both kits, the test arbiter and the checker. All of it is optional and a draft; v0.1 is unchanged. In the repository now, and in the npm packages from their next release.
+Somebody built a site and an arbiter from the text alone and wrote down where it left a choice. Each now has one answer, in the proposals, the vectors, both kits, the test arbiter and the checker. All of it is optional and a draft; v0.1 is unchanged. On npm since provider kit 0.1.0-preview.11 and website kit 0.1.0-preview.3.
 
 - **Holds and appeals (0010).** A site that puts another key under the same name does not take out the person's file: one rule for every reader. Each side has one place at the arbiter, and an old copy of a file does not push out a newer one. An arbiter can publish an address for files (`files_url`) and can ask the site for its file (`agent-case-request+jwt`); the answers never say whether there is a case. That answer does not change either when the site changes its key and sends its notice again. It upholds nothing before the person gave their file, or had 72 hours after a site showed that they objected and were told no; nothing gets longer meanwhile, and waiting for the site uses at most a quarter of what is left of a hold. The word of one side is not enough to uphold: it takes calls for the whole count, or one signed piece where nothing is counted. Where the provider cannot compare the times (`quantity`, `form`, `conduct`), each needs its signature, which says when. An arbiter that depends on the site has to say so. `count` includes the call that was refused. One changed byte of a rules file needs a new version.
 - **The owner's proof (0001).** A bad or missing proof gets `403`. The signature is the DER one of WebAuthn, not that of a JWS. With `required`, a provider without proofs can still connect, for messages only.
@@ -63,7 +77,7 @@ Somebody built a site and an arbiter from the text alone and wrote down where it
 
 ## Names that stay as they are in a translated page
 
-- A browser's translation can turn “handle” into a tool part and a brand into other words. These pages now mark names, terms, @addresses and code `translate="no"`. The screens of both starter kits do the same for names, handles, action names and the exact values being approved: in the repository now, and in the npm packages from their next release.
+- A browser's translation can turn “handle” into a tool part and a brand into other words. These pages now mark names, terms, @addresses and code `translate="no"`. The screens of both starter kits do the same for names, handles, action names and the exact values being approved: on npm since provider kit 0.1.0-preview.10 and website kit 0.1.0-preview.2.
 
 ## Website kit 0.1.0-preview.1: on npm
 

@@ -51,7 +51,77 @@
 <details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#install">Put it in your site</a></li><li><a href="#test">Test it on your machine</a></li><li><a href="#what-you-build">What you build</a></li><li><a href="#what-you-get">What you get</a></li><li><a href="#what-stays-your-job">What stays your job</a></li><li><a href="#start">Let your site start something</a></li><li><a href="#if-something-fails">If something fails</a></li></ul></nav></details><section class="hero slim wrap"><h1>What a website builds.</h1><p class="lead"><x-t>Your visitor types a <x-n translate="no">handle</x-n> and your site finds the provider from it. One button for every provider, and no registration with each one. This is the site side of v0.1.</x-t></p></section><section class="wrap prose"><h2 id="install">Put it in your site</h2><p>The <a href="https://github.com/alanlapid/xagentconnect/tree/main/site-kit">website starter kit</a> does the site side for a Node server that you already have (Node 20 or later, no dependencies). It is a preview, not yet for production use. In your project:</p><figure class="code"><figcaption>Terminal<button type="button" class="copy" data-copy="code-terminal" hidden>Copy</button></figcaption><pre translate="no" tabindex="0" role="region" aria-label="Terminal: Put it in your site"><code translate="no" id="code-terminal">npm install xagentconnect-site-kit@preview
 
 # Your site&#x27;s private key. Keep it in your secret manager, never in the repository
-npx xac-site-keys create site-keys.json</code></pre></figure><p>Then add the kit to your server, put the button on a page and give it a store. <a href="https://github.com/alanlapid/xagentconnect/tree/main/site-kit#put-it-in-your-site">The guide</a> has two files that run as they are, with a sign-in, a page and one action, and says what your own accounts and database have to do.</p><p><b>For visitors without an agent</b>, you can offer the providers of your choice inside the same button, under “No agent yet?”. It is optional and off until you name them (<code translate="no">providers</code>), and the kit shows those that say they can create an agent. The address field comes first, and an agent at any other provider works all the same.</p><h2 id="test">Test it on your machine</h2><p class="donebox"><b>Done when</b> your site holds a real connection to the local provider, the checker reports <code translate="no">0 failed</code> with <code translate="no">--connection</code>, and you have reviewed by hand what it lists as not checked.</p><figure class="code"><figcaption>Terminal<button type="button" class="copy" data-copy="code-terminal-2" hidden>Copy</button></figcaption><pre translate="no" tabindex="0" role="region" aria-label="Terminal: Test it on your machine"><code translate="no" id="code-terminal-2">curl -fsSO https://xagentconnect.com/xagentconnect-kit.tar.gz
+npx xac-site-keys create site-keys.json</code></pre></figure><p>Then add the kit to your server. These two files run as they are, with a sign-in, a page with the button and one action. <code translate="no">server.mjs</code> is the part that you keep:</p><figure class="code"><figcaption>server.mjs<button type="button" class="copy" data-copy="code-server-mjs" hidden>Copy</button></figcaption><pre translate="no" tabindex="0" role="region" aria-label="server.mjs"><code translate="no" id="code-server-mjs">import http from <span class="s">&quot;node:http&quot;</span>;
+import { createSiteKit, ActionRefused } from <span class="s">&quot;xagentconnect-site-kit&quot;</span>;
+import { store, accountOf, orders, pages } from <span class="s">&quot;./my-site.mjs&quot;</span>; // yours
+
+const agents = createSiteKit({
+  origin: <span class="s">&quot;https://shop.example&quot;</span>,
+  name: <span class="s">&quot;Example Shop&quot;</span>,
+  keys: JSON.parse(process.env.XAC_SITE_KEYS),
+  store,
+  account: req =&gt; accountOf(req),          // the id of the signed-in account, or null
+  actions: [{
+    name: <span class="s">&quot;hold_order&quot;</span>,
+    description: <span class="s">&quot;Puts an order on hold so it does not ship yet. You can release it on the shop&#x27;s page.&quot;</span>,
+    inputSchema: { type: <span class="s">&quot;object&quot;</span>, properties: { order_id: { type: <span class="s">&quot;string&quot;</span>, pattern: <span class="s">&quot;^A-[0-9]{1,6}$&quot;</span> } },
+      required: [<span class="s">&quot;order_id&quot;</span>], additionalProperties: false },
+    async run({ order_id }, { account }) {
+      if (!await orders.hold(account, order_id)) throw new ActionRefused(<span class="s">&quot;There is no such order on this account.&quot;</span>);
+      return `Order ${order_id} is now on hold.`;
+    },
+  }],
+  // Only while you try it on this machine. Take both out when you have a store that lasts (step 5)
+  development: true,
+  local: { browserOrigin: <span class="s">&quot;http://localhost:3000&quot;</span>, origins: { <span class="k">&quot;https://provider.test&quot;</span>: <span class="s">&quot;http://localhost:4000&quot;</span> } },
+});
+agents.start();                            // keeps idle connections alive, repeats an unconfirmed end, and looks at your `providers`
+
+http.createServer(async (req, res) =&gt; {
+  if (await agents.node(req, res)) return; // before anything that reads the body
+  await pages(req, res, agents);
+}).listen(process.env.PORT);</code></pre></figure><p><code translate="no">my-site.mjs</code> stands in for what your site has already: accounts, orders and pages.</p><figure class="code"><figcaption>my-site.mjs<button type="button" class="copy" data-copy="code-my-site-mjs" hidden>Copy</button></figcaption><pre translate="no" tabindex="0" role="region" aria-label="my-site.mjs"><code translate="no" id="code-my-site-mjs">// my-site.mjs: a stand-in, to try the kit. Everything is lost when it stops
+import { randomBytes } from <span class="s">&quot;node:crypto&quot;</span>;
+import { createMemoryStore, inert } from <span class="s">&quot;xagentconnect-site-kit&quot;</span>;
+
+export const store = createMemoryStore();  // for development only: see step 5
+
+// A session: a random value in a cookie, which this server knows the account of
+const sessions = new Map();
+const sessionOf = req =&gt; /(?:^|; )session=([\w-]+)/.exec(req.headers.cookie ?? <span class="s">&quot;&quot;</span>)?.[1];
+export const accountOf = req =&gt; sessions.get(sessionOf(req)) ?? null;
+
+const list = [{ id: <span class="s">&quot;A-101&quot;</span>, account: <span class="s">&quot;ann&quot;</span>, state: <span class="s">&quot;not shipped&quot;</span> }, { id: <span class="s">&quot;A-102&quot;</span>, account: <span class="s">&quot;bob&quot;</span>, state: <span class="s">&quot;not shipped&quot;</span> }];
+export const orders = {
+  async hold(account, id) {                // only an order of this account
+    const order = list.find(o =&gt; o.id === id &amp;&amp; o.account === account);
+    if (order) order.state = <span class="s">&quot;on hold&quot;</span>;
+    return !!order;
+  },
+};
+
+export async function pages(req, res, agents) {
+  const send = (status, body, headers) =&gt; res.writeHead(status, { <span class="k">&quot;content-type&quot;</span>: <span class="s">&quot;text/html; charset=utf-8&quot;</span>, ...headers }).end(body);
+  if (req.method === <span class="s">&quot;POST&quot;</span> &amp;&amp; req.url === <span class="s">&quot;/sign-in&quot;</span>) { // your site checks a password or a passkey here
+    const id = randomBytes(32).toString(<span class="s">&quot;base64url&quot;</span>); sessions.set(id, <span class="s">&quot;ann&quot;</span>);
+    return send(303, <span class="s">&quot;&quot;</span>, { location: <span class="s">&quot;/&quot;</span>, <span class="k">&quot;set-cookie&quot;</span>: `session=${id}; HttpOnly; SameSite=Lax; Path=/` }); // and Secure, on https
+  }
+  if (req.method !== <span class="s">&quot;GET&quot;</span> || req.url !== <span class="s">&quot;/&quot;</span>) return send(404, <span class="s">&quot;Not found&quot;</span>);
+  const account = accountOf(req);
+  if (!account) return send(200, &#x27;&lt;form method=<span class="s">&quot;post&quot;</span> action=<span class="s">&quot;/sign-in&quot;</span>&gt;&lt;button&gt;Sign in as Ann&lt;/button&gt;&lt;/form&gt;&#x27;);
+  const agent = await agents.connection(account), live = agent &amp;&amp; !agent.suspended;
+  send(200, `&lt;h1&gt;Example Shop&lt;/h1&gt;
+${list.filter(o =&gt; o.account === account).map(o =&gt; `&lt;p&gt;Order ${o.id}: ${o.state}&lt;/p&gt;`).join(<span class="s">&quot;&quot;</span>)}
+${agent ? `&lt;p&gt;Your agent: ${inert(agent.handle)}${live ? <span class="k">&quot;&quot;</span> : <span class="s">&quot; (the connection ended)&quot;</span>}&lt;/p&gt;
+&lt;form method=<span class="s">&quot;post&quot;</span> action=<span class="s">&quot;/agent/disconnect&quot;</span>&gt;&lt;button&gt;Disconnect&lt;/button&gt;&lt;/form&gt;` : <span class="s">&quot;&quot;</span>}
+${live ? <span class="k">&quot;&quot;</span> : `&lt;script src=<span class="s">&quot;/agent/connect-agent.js&quot;</span> defer&gt;&lt;/script&gt;
+&lt;connect-agent action=<span class="s">&quot;/agent/connect&quot;</span>&gt;&lt;/connect-agent&gt;
+&lt;noscript&gt;&lt;a href=<span class="s">&quot;/agent/connect&quot;</span>&gt;Connect Agent&lt;/a&gt;&lt;/noscript&gt;`}`);
+}</code></pre></figure><p>Start your site and a provider on this machine:</p><figure class="code"><figcaption>Terminal<button type="button" class="copy" data-copy="code-terminal-2" hidden>Copy</button></figcaption><pre translate="no" tabindex="0" role="region" aria-label="Terminal: Put it in your site (2)"><code translate="no" id="code-terminal-2">PORT=3000 XAC_SITE_KEYS=<span class="s">&quot;$(cat site-keys.json)&quot;</span> node server.mjs
+
+# In a second terminal, in the same folder: a provider
+npm install xagentconnect-provider-kit@preview
+SITE=https://shop.example=http://localhost:3000 npm run dev --prefix node_modules/xagentconnect-provider-kit</code></pre></figure><p>The last line prints a link and a code: make the account of the agent’s owner there. Then sign in at <code translate="no">http://localhost:3000</code>, press <b translate="no">Connect Agent</b> and type <code translate="no">you@provider.test</code>. At <code translate="no">http://localhost:4000/ask</code>, choose <code translate="no">hold_order</code> with <code translate="no">{"order_id":"A-101"}</code> and approve it.</p><p>The whole guide comes with the package, in <code translate="no">node_modules/xagentconnect-site-kit/README.md</code>, and is <a href="https://github.com/alanlapid/xagentconnect/tree/main/site-kit#put-it-in-your-site">on GitHub</a> too: what your own accounts and database have to do, messages, a store that lasts (its step 5), and every option.</p><p><b>For visitors without an agent</b>, you can offer the providers of your choice inside the same button, under “No agent yet?”. It is optional and off until you name them (<code translate="no">providers</code>), and the kit shows those that say they can create an agent. The address field comes first, and an agent at any other provider works all the same.</p><h2 id="test">Test it on your machine</h2><p class="donebox"><b>Done when</b> your site holds a real connection to the local provider, the checker reports <code translate="no">0 failed</code> with <code translate="no">--connection</code>, and you have reviewed by hand what it lists as not checked.</p><figure class="code"><figcaption>Terminal<button type="button" class="copy" data-copy="code-terminal-3" hidden>Copy</button></figcaption><pre translate="no" tabindex="0" role="region" aria-label="Terminal: Test it on your machine"><code translate="no" id="code-terminal-3">curl -fsSO https://xagentconnect.com/xagentconnect-kit.tar.gz
 tar xzf xagentconnect-kit.tar.gz &amp;&amp; cd xagentconnect-kit
 
 # 1. A local provider that can reach your site on this machine
@@ -61,7 +131,7 @@ npm run demo -- --site https://your-site.example=http://localhost:3000 --save co
 node conformance/xac-check.mjs site \
   https://your-site.example/.well-known/agent-client/client.json \
   --map https://your-site.example=http://localhost:3000 \
-  --connection conn.json --call your_tool --args &#x27;{}&#x27;</code></pre></figure><p>Open your site at <code translate="no">http://localhost:3000</code> while you test. In its test configuration your site sends requests for <code translate="no">https://provider.test</code> to <code translate="no">http://127.0.0.1:4101</code>, and the browser to <code translate="no">http://provider.localhost:4101</code>. <a href="/examples/demo/README.md">The steps in full</a>. <code translate="no">--call</code> runs a real action: use test data.</p><p>The same download has an example shop, built on the website starter kit. <code translate="no">npm run dev --prefix site-kit</code> starts it at that address, and <code translate="no">--call hold_order --args '{"order_id":"A-101"}'</code> tries one of its actions.</p><p>To see how the pieces fit, read <code translate="no">examples/demo/site.mjs</code> in the <a href="/developers/kit">kit</a>: a readable walkthrough of the site side, for learning.</p><h2 id="what-you-build">What you build</h2><dl class="rows"><div><dt>Discovery</dt><dd><x-t>Normalize the <x-n translate="no">handle</x-n> and resolve it with WebFinger. Hard-code no provider and no path.</x-t></dd></div><div><dt>Identity</dt><dd>One client metadata file under <code translate="no">/.well-known/agent-client/</code>.</dd></div><div><dt>Sign-in</dt><dd><x-t>OAuth with PKCE. Fail the connection if the returned <x-n translate="no">handle</x-n> differs from the one typed.</x-t></dd></div><div><dt>Messages</dt><dd>A2A <code translate="no">SendMessage</code>, then <code translate="no">GetTask</code> for replies.</dd></div><div><dt>Actions</dt><dd>An MCP server. Verify every call token before you execute.</dd></div></dl><figure class="code"><figcaption>/.well-known/agent-client/client.json<button type="button" class="copy" data-copy="code-well-known-agent-client-client-json" hidden>Copy</button></figcaption><pre translate="no" tabindex="0" role="region" aria-label="/.well-known/agent-client/client.json"><code translate="no" id="code-well-known-agent-client-client-json">{
+  --connection conn.json --call your_tool --args &#x27;{}&#x27;</code></pre></figure><p>Open your site at <code translate="no">http://localhost:3000</code> while you test. In its test configuration, and only there, <code translate="no">https://provider.test</code> is <code translate="no">http://provider.localhost:4101</code>. With the website starter kit: <code translate="no">development: true</code> and <code translate="no">local: { browserOrigin: "http://localhost:3000", origins: { "https://provider.test": "http://provider.localhost:4101" } }</code>. In code of your own, your server can send its requests to <code translate="no">http://127.0.0.1:4101</code> if the system does not resolve that name. <a href="/examples/demo/README.md">The steps in full</a>. <code translate="no">--call</code> runs a real action: use test data.</p><p>The same download has an example shop, built on the website starter kit. <code translate="no">npm run dev --prefix site-kit</code> starts it at that address, and <code translate="no">--call hold_order --args '{"order_id":"A-101"}'</code> tries one of its actions.</p><p>To see how the pieces fit, read <code translate="no">examples/demo/site.mjs</code> in the <a href="/developers/kit">kit</a>: a readable walkthrough of the site side, for learning.</p><h2 id="what-you-build">What you build</h2><dl class="rows"><div><dt>Discovery</dt><dd><x-t>Normalize the <x-n translate="no">handle</x-n> and resolve it with WebFinger. Hard-code no provider and no path.</x-t></dd></div><div><dt>Identity</dt><dd>One client metadata file under <code translate="no">/.well-known/agent-client/</code>.</dd></div><div><dt>Sign-in</dt><dd><x-t>OAuth with PKCE. Fail the connection if the returned <x-n translate="no">handle</x-n> differs from the one typed.</x-t></dd></div><div><dt>Messages</dt><dd>A2A <code translate="no">SendMessage</code>, then <code translate="no">GetTask</code> for replies.</dd></div><div><dt>Actions</dt><dd>An MCP server. Verify every call token before you execute.</dd></div></dl><figure class="code"><figcaption>/.well-known/agent-client/client.json<button type="button" class="copy" data-copy="code-well-known-agent-client-client-json" hidden>Copy</button></figcaption><pre translate="no" tabindex="0" role="region" aria-label="/.well-known/agent-client/client.json"><code translate="no" id="code-well-known-agent-client-client-json">{
   <span class="k">&quot;client_id&quot;</span>: <span class="s">&quot;https://shop.example/.well-known/agent-client/client.json&quot;</span>,
   <span class="k">&quot;client_name&quot;</span>: <span class="s">&quot;Example Shop&quot;</span>,
   <span class="k">&quot;redirect_uris&quot;</span>: [<span class="s">&quot;https://shop.example/agent/callback&quot;</span>],
