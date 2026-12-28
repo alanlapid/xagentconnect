@@ -1,10 +1,10 @@
 # Tools.
 
-A checker, a local provider and shop, and the wire formats. One download, for Node 20 or later. The checker and the demo have no dependencies. On Windows, use WSL or Git Bash.
+A checker, a local provider and shop, and the wire formats. One download, Node 20 or later, no dependencies. On Windows, use WSL or Git Bash.
 
 [Download the kit](https://xagentconnect.com/xagentconnect-kit.tar.gz) [Schemas and examples](https://xagentconnect.com/schemas/index.json)
 
-The [provider starter kit](https://xagentconnect.com/developers/provider-kit.md) in this download is a **preview, not yet for production use**. It runs the whole protocol, except the optional sign-up of section 6.6, and passes the conformance checker with a real connection, so you can build and test on it today. It is also on npm: `npm install xagentconnect-provider-kit@preview`. The download also has the [website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit), a preview too.
+The [provider starter kit](https://xagentconnect.com/developers/provider-kit.md) in this download is a **preview, not yet for production use**. It runs the whole protocol, and passes the conformance checker with a real connection, so you can build and test on it today. It is also on npm: `npm install xagentconnect-provider-kit@preview`.
 
 ## Run it all
 
@@ -13,6 +13,7 @@ The [provider starter kit](https://xagentconnect.com/developers/provider-kit.md)
 ``` sh
 curl -fsSO https://xagentconnect.com/xagentconnect-kit.tar.gz
 tar xzf xagentconnect-kit.tar.gz && cd xagentconnect-kit
+npm test
 npm run demo -- --save conn.json   # open the link it prints, create the owner, connect the shop
 # keep it running; in a second terminal, once connected:
 node conformance/xac-check.mjs site \
@@ -34,8 +35,6 @@ PASS  8.5  that rejection is 409 with reason approval_conflict
 
 53 passed, 0 failed, 0 warnings, 0 skipped
 ```
-
-To run the kit’s own tests: `npm ci --prefix provider-kit` once, then `npm test`, with Node 22 or later.
 
 ## The checker
 

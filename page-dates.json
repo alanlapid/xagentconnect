@@ -48,20 +48,20 @@
     "updated": "2026-12-28"
   },
   "developers/website.html": {
-    "text": "d897aa3d9dd80bf4",
-    "updated": "2026-12-28"
+    "text": "dc0ec3159d670734",
+    "updated": "2026-12-27"
   },
   "developers/provider.html": {
     "text": "00db1b3470875719",
     "updated": "2026-12-24"
   },
   "developers/provider-kit.html": {
-    "text": "e2dabc47f5698ad7",
+    "text": "bb3b497ed6aa81eb",
     "updated": "2026-12-28"
   },
   "developers/self-hosted.html": {
-    "text": "57c2cd294d397d1a",
-    "updated": "2026-12-26"
+    "text": "062fd471add0058d",
+    "updated": "2026-12-28"
   },
   "developers/multi-agent.html": {
     "text": "894a4fbcbbed6aff",
@@ -100,8 +100,8 @@
     "updated": "2026-12-28"
   },
   "developers/kit.html": {
-    "text": "1d6049cc088f1e50",
-    "updated": "2026-12-25"
+    "text": "a8dcf6894af98670",
+    "updated": "2026-12-28"
   },
   "developers/downloads.html": {
     "text": "9960f66195a59a4b",
@@ -112,7 +112,7 @@
     "updated": "2026-12-24"
   },
   "developers/changelog.html": {
-    "text": "40dfd98200760149",
+    "text": "2b7275ae0f8fe21d",
     "updated": "2026-12-28"
   }
 }

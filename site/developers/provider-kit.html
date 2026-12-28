@@ -48,17 +48,18 @@
 <details class="kcmenu"><summary><span>Developers</span> Provider starter kit</summary><nav aria-label="Developer pages"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit" aria-current="page">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></details>
 <nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit" aria-current="page">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
 <div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/provider-kit.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/provider-kit.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
-<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#see-it-work">See it work</a></li><li><a href="#put-it-in-your-product">Put it in your product</a></li><li><a href="#the-interfaces">The interfaces</a></li><li><a href="#drafts-for-v02">Drafts for v0.2</a></li><li><a href="#a-local-api">A local API</a></li><li><a href="#agents-that-ask-proposal-0005-experimental">Agents that ask
+<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#see-it-work">See it work</a></li><li><a href="#put-it-in-your-product">Put it in your product</a></li><li><a href="#the-interfaces">The interfaces</a></li><li><a href="#drafts-for-v02">Drafts for v0.2</a></li><li><a href="#a-local-api">A local API</a></li><li><a href="#accounts-created-while-connecting">Accounts created while
+connecting</a></li><li><a href="#agents-that-ask-proposal-0005-experimental">Agents that ask
 (proposal 0005, experimental)</a></li><li><a href="#addresses-are-given-out-once">Addresses are given out once</a></li><li><a href="#closing-your-service">Closing your service</a></li><li><a href="#standing-replies-proposal-0002-experimental">Standing replies
 (proposal 0002, experimental)</a></li><li><a href="#what-it-decides-for-you">What it decides for you</a></li><li><a href="#what-stays-with-you">What stays with you</a></li><li><a href="#change-the-signing-key">Change the signing key</a></li><li><a href="#for-one-person-on-their-own-domain">For one person, on their own
 domain</a></li></ul></nav></details><section class="hero slim wrap"><h1>Become a provider.</h1><p class="lead">Code to start from, a guide of seven steps, and a check that tells you when it works.</p></section><section class="wrap prose"><p class="actions"><a class="btn" href="/xagentconnect-kit.tar.gz" download>Download the kit</a></p><p>Give the people who use your agent a handle that any website can
 connect to. The kit is the provider side of xAgentConnect v0.1. You put
 it in front of the agent product you already have.</p>
 <p><strong>Preview, not yet for production use.</strong> The kit runs
-the whole protocol, except the optional sign-up of section 6.6, and
-passes the conformance checker with a real connection, so you can build
-and test on it today. We are hardening it in the open before the first
-production release, and its interfaces may still improve.</p>
+the whole protocol, and passes the conformance checker with a real
+connection, so you can build and test on it today. We are hardening it
+in the open before the first production release, and its interfaces may
+still improve.</p>
 <p>You connect two things: <strong>your accounts</strong> and
 <strong>your database</strong>. The kit does the rest: discovery,
 consent with a passkey, tokens, the inbox, replies, approvals and signed
@@ -362,12 +363,18 @@ href="#agents-that-ask-proposal-0005-experimental">Agents that
 ask</a></td>
 </tr>
 <tr class="even">
+<td><code>signUp</code></td>
+<td>nobody can create an account while connecting: see <a
+href="#accounts-created-while-connecting">Accounts created while
+connecting</a></td>
+</tr>
+<tr class="odd">
 <td><code>reuseAddresses</code></td>
 <td><code>false</code>: <a href="#addresses-are-given-out-once">an
 address is given out once</a>. <code>true</code> only for tests on your
 machine</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>stylesheet</code></td>
 <td>an address on your own host, to give the screens your colours</td>
 </tr>
@@ -760,6 +767,71 @@ it. If it cannot be prepared, it is free again.</li>
 href="https://github.com/alanlapid/xagentconnect/tree/main/examples/multi-agent">A
 whole example</a>: an orchestrator with three agents, parked work and a
 message to another person's agent.</p>
+<h2 id="accounts-created-while-connecting">Accounts created while
+connecting</h2>
+<p>From <code>0.1.0-preview.9</code>. Optional (section 6.6), and off
+unless you pass <code>signUp</code>. Somebody without an agent presses
+Connect Agent, chooses you, and comes back to the site with an account,
+a handle and the connection, in one visit. With it your metadata lists
+<code>create</code> in <code>prompt_values_supported</code>, which is
+what a site needs to offer you.</p>
+<pre tabindex="0" role="region" aria-label="Example: Accounts created while connecting"><code>createProvider({ ...options, signUp: {
+  at: &quot;@agents.example&quot;,                       // what follows the name: &quot;@&quot; or &quot;.&quot; and one of your handleDomains
+  create: async ({ handle, passkey, ip }) =&gt; { // one transaction: the account, its agent and its passkey, or nothing
+    const made = await db.createAccount({ handle, passkey });  // passkey: { id, publicKey, userHandle }
+    if (!made) return null;                    // the handle was taken meanwhile. Only if you made nothing
+    const session = await db.newSession(made.ownerId);
+    return { ownerId: made.ownerId, session: session.id, setCookie: session.cookie };
+  },
+  allow: async ({ name, handle, ip }) =&gt; !reserved.has(name),  // optional: your words, your captcha. Only true lets it pass
+  links: [{ text: &quot;Terms&quot;, url: &quot;https://agents.example/terms&quot; }, { text: &quot;Privacy&quot;, url: &quot;https://agents.example/privacy&quot; }],
+} });</code></pre>
+<ol type="1">
+<li>The person chooses the name on a page of the kit. Nothing has been
+fetched or kept until they press.</li>
+<li>They see the handle, the site's host and what it may do, and create
+the passkey on that page. It counts as the consent for this one
+connection. Every other one asks for the passkey again.</li>
+<li>The kit calls your <code>create</code>, looks at what you made, and
+sends the person back to the site, signed in with you.</li>
+</ol>
+<ul>
+<li><strong>The account must be new.</strong> The kit reads it back
+through <code>agents</code> and <code>auth</code>: it has this agent
+alone, which can be found, and this passkey alone, usable now. Otherwise
+nothing is connected. Read from the current data, not from a lagging
+copy.</li>
+<li><code>session</code> is the value that <code>auth.owner</code> will
+answer as <code>session</code> for the cookie in <code>setCookie</code>
+(one text, or a list).</li>
+<li><strong>Keep all three members of <code>passkey</code>.</strong>
+<code>publicKey</code> is COSE in base64url: <code>auth.passkeys</code>
+takes it as it is, and SimpleWebAuthn takes its bytes.
+<code>userHandle</code> is what the browser gives you when the person
+signs in without typing a name. Refuse an <code>id</code> that another
+account has.</li>
+<li><strong>Whoever has an account signs in instead.</strong> The page
+has a link to your <code>signInUrl</code>. A person who is signed in
+never sees the form: they get the usual consent for their own agent, and
+choose if they have several.</li>
+<li><strong>Names</strong>: <code>a-z</code>, <code>0-9</code> and
+hyphens, 63 at most. The kit refuses lookalikes of other alphabets
+(<code>xn--</code>), your own hosts and a short list such as
+<code>admin</code>. A name that somebody has, had, or may not have gets
+the same answer: taken.</li>
+<li><strong>An address is given once, under 0.1 too</strong>: <a
+href="#addresses-are-given-out-once">the rule below</a> holds from the
+moment that you turn this on. The kit keeps the name for this person
+while <code>create</code> runs, 5 minutes at most.</li>
+<li><strong>Limits</strong>, by network, which is why <code>ip</code>
+must be the visitor's: <code>limits.signUpNames</code>, 10 names a
+minute and six times that in an hour, and <code>limits.signUps</code>,
+10 accounts an hour. Each account uses up a name for ever, so put your
+own defence against machines in <code>allow</code>.</li>
+</ul>
+<p><a
+href="https://github.com/alanlapid/xagentconnect/blob/main/provider-kit/SIGN-UP-THREATS.md">What
+was considered, and what stays</a>.</p>
 <h2 id="agents-that-ask-proposal-0005-experimental">Agents that ask
 (proposal 0005, experimental)</h2>
 <p>From <code>0.1.0-preview.7</code>. Off unless you pass
@@ -866,17 +938,19 @@ secret as <code>Bearer</code>: <code>GET /v1/catalogue</code>,
 <p>Whoever held an address first is its only holder (<a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md">proposal
 0013</a>, section 6). From <code>0.1.0-preview.7</code>, and from the
-day that you announce 0.2, the kit applies it: an address of your
-domains that belonged to another <code>ownerId</code> is answered as one
-that does not exist. <code>eraseOwner</code> deletes the person's data
-and keeps the mark, which names nobody.</p>
+day that you announce 0.2 or turn <code>signUp</code> on, the kit
+applies it: an address of your domains that belonged to another
+<code>ownerId</code> is answered as one that does not exist.
+<code>eraseOwner</code> deletes the person's data and keeps the mark,
+which names nobody.</p>
 <ul>
 <li><code>ownerId</code> must stay the same for a person for as long as
 the account exists.</li>
-<li><strong>Before you turn 0.2 on</strong>, call
+<li><strong>Before you turn 0.2 or <code>signUp</code> on</strong>, call
 <code>provider.addresses.reserve([...])</code> with the addresses that
 you have deleted.</li>
-<li>In your sign-up,
+<li>In your own sign-up (not in <code>signUp.create</code>, where the
+kit does it),
 <code>await provider.addresses.claim(ownerId, handle)</code> before you
 create the agent: <code>false</code> means taken. Say "taken", and not
 why. <code>free(handle)</code> only looks.</li>
@@ -990,8 +1064,8 @@ anywhere but to <code>propose</code> (step 6).</li>
 <li>Your privacy notice, retention and the rights of people over their
 data (section 11). Do not log full <code>/authorize</code> or WebFinger
 addresses for longer than security needs.</li>
-<li>New accounts in the middle of a connection (section 6.6) are
-optional, and not in the kit.</li>
+<li>With <code>signUp</code>, making the account that the kit asks for,
+and telling people from machines.</li>
 </ul>
 <h2 id="change-the-signing-key">Change the signing key</h2>
 <pre tabindex="0" role="region" aria-label="Example: Change the signing key"><code>npx xac-keys rotate keys.json https://agents.example   # publishes the next key; it signs after two hours
@@ -1005,7 +1079,8 @@ domain</h2>
 a small program for one owner, to run beside an agent of your own.</p>
 </section>
 <nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/provider"><span>Previous</span>Provider side</a><a class="next" href="/developers/self-hosted"><span>Next</span>Your own provider</a></nav></div>
-<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#see-it-work">See it work</a></li><li><a href="#put-it-in-your-product">Put it in your product</a></li><li><a href="#the-interfaces">The interfaces</a></li><li><a href="#drafts-for-v02">Drafts for v0.2</a></li><li><a href="#a-local-api">A local API</a></li><li><a href="#agents-that-ask-proposal-0005-experimental">Agents that ask
+<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#see-it-work">See it work</a></li><li><a href="#put-it-in-your-product">Put it in your product</a></li><li><a href="#the-interfaces">The interfaces</a></li><li><a href="#drafts-for-v02">Drafts for v0.2</a></li><li><a href="#a-local-api">A local API</a></li><li><a href="#accounts-created-while-connecting">Accounts created while
+connecting</a></li><li><a href="#agents-that-ask-proposal-0005-experimental">Agents that ask
 (proposal 0005, experimental)</a></li><li><a href="#addresses-are-given-out-once">Addresses are given out once</a></li><li><a href="#closing-your-service">Closing your service</a></li><li><a href="#standing-replies-proposal-0002-experimental">Standing replies
 (proposal 0002, experimental)</a></li><li><a href="#what-it-decides-for-you">What it decides for you</a></li><li><a href="#what-stays-with-you">What stays with you</a></li><li><a href="#change-the-signing-key">Change the signing key</a></li><li><a href="#for-one-person-on-their-own-domain">For one person, on their own
 domain</a></li></ul></nav></div>

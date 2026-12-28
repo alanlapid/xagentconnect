@@ -1134,7 +1134,7 @@ Code to start from, a guide of seven steps, and a check that tells you when it w
 
 Give the people who use your agent a handle that any website can connect to. The kit is the provider side of xAgentConnect v0.1. You put it in front of the agent product you already have.
 
-**Preview, not yet for production use.** The kit runs the whole protocol, except the optional sign-up of section 6.6, and passes the conformance checker with a real connection, so you can build and test on it today. We are hardening it in the open before the first production release, and its interfaces may still improve.
+**Preview, not yet for production use.** The kit runs the whole protocol, and passes the conformance checker with a real connection, so you can build and test on it today. We are hardening it in the open before the first production release, and its interfaces may still improve.
 
 You connect two things: **your accounts** and **your database**. The kit does the rest: discovery, consent with a passkey, tokens, the inbox, replies, approvals and signed calls.
 
@@ -1299,6 +1299,7 @@ npx xac-check --provider agents.example --handle you@agents.example \
 | `keepDays`                            | messages are deleted 30 days after they close                                                                                                                                                                                                  |
 | `recordDays`                          | approved actions, with the approval and the receipt, are deleted 30 days after they end. 30 to 3650: choose what you tell people                                                                                                               |
 | `starts`                              | no agent can ask for an action: see [Agents that ask](#agents-that-ask-proposal-0005-experimental)                                                                                                                                             |
+| `signUp`                              | nobody can create an account while connecting: see [Accounts created while connecting](#accounts-created-while-connecting)                                                                                                                     |
 | `reuseAddresses`                      | `false`: [an address is given out once](#addresses-are-given-out-once). `true` only for tests on your machine                                                                                                                                  |
 | `stylesheet`                          | an address on your own host, to give the screens your colours                                                                                                                                                                                  |
 
@@ -1426,6 +1427,38 @@ Send the key as `Authorization: Bearer ...`, and bodies as JSON.
 
 [A whole example](https://github.com/alanlapid/xagentconnect/tree/main/examples/multi-agent): an orchestrator with three agents, parked work and a message to another person's agent.
 
+## Accounts created while connecting
+
+From `0.1.0-preview.9`. Optional (section 6.6), and off unless you pass `signUp`. Somebody without an agent presses Connect Agent, chooses you, and comes back to the site with an account, a handle and the connection, in one visit. With it your metadata lists `create` in `prompt_values_supported`, which is what a site needs to offer you.
+
+```
+createProvider({ ...options, signUp: {
+  at: "@agents.example",                       // what follows the name: "@" or "." and one of your handleDomains
+  create: async ({ handle, passkey, ip }) => { // one transaction: the account, its agent and its passkey, or nothing
+    const made = await db.createAccount({ handle, passkey });  // passkey: { id, publicKey, userHandle }
+    if (!made) return null;                    // the handle was taken meanwhile. Only if you made nothing
+    const session = await db.newSession(made.ownerId);
+    return { ownerId: made.ownerId, session: session.id, setCookie: session.cookie };
+  },
+  allow: async ({ name, handle, ip }) => !reserved.has(name),  // optional: your words, your captcha. Only true lets it pass
+  links: [{ text: "Terms", url: "https://agents.example/terms" }, { text: "Privacy", url: "https://agents.example/privacy" }],
+} });
+```
+
+1.  The person chooses the name on a page of the kit. Nothing has been fetched or kept until they press.
+2.  They see the handle, the site's host and what it may do, and create the passkey on that page. It counts as the consent for this one connection. Every other one asks for the passkey again.
+3.  The kit calls your `create`, looks at what you made, and sends the person back to the site, signed in with you.
+
+- **The account must be new.** The kit reads it back through `agents` and `auth`: it has this agent alone, which can be found, and this passkey alone, usable now. Otherwise nothing is connected. Read from the current data, not from a lagging copy.
+- `session` is the value that `auth.owner` will answer as `session` for the cookie in `setCookie` (one text, or a list).
+- **Keep all three members of `passkey`.** `publicKey` is COSE in base64url: `auth.passkeys` takes it as it is, and SimpleWebAuthn takes its bytes. `userHandle` is what the browser gives you when the person signs in without typing a name. Refuse an `id` that another account has.
+- **Whoever has an account signs in instead.** The page has a link to your `signInUrl`. A person who is signed in never sees the form: they get the usual consent for their own agent, and choose if they have several.
+- **Names**: `a-z`, `0-9` and hyphens, 63 at most. The kit refuses lookalikes of other alphabets (`xn--`), your own hosts and a short list such as `admin`. A name that somebody has, had, or may not have gets the same answer: taken.
+- **An address is given once, under 0.1 too**: [the rule below](#addresses-are-given-out-once) holds from the moment that you turn this on. The kit keeps the name for this person while `create` runs, 5 minutes at most.
+- **Limits**, by network, which is why `ip` must be the visitor's: `limits.signUpNames`, 10 names a minute and six times that in an hour, and `limits.signUps`, 10 accounts an hour. Each account uses up a name for ever, so put your own defence against machines in `allow`.
+
+[What was considered, and what stays](https://github.com/alanlapid/xagentconnect/blob/main/provider-kit/SIGN-UP-THREATS.md).
+
 ## Agents that ask (proposal 0005, experimental)
 
 From `0.1.0-preview.7`. Off unless you pass `starts`. It works only on connections made under 0.2. An agent of the owner (an assistant, a coordinator, a tool of your MCP server) asks for an action. The owner gets a link, sees the exact call and approves it with the passkey, or not. **Assume that the agent asks on behalf of an attacker**: it reads pages and mail that others wrote.
@@ -1466,11 +1499,11 @@ createProvider({ ...options, starts: { catalogue: [{
 
 ## Addresses are given out once
 
-Whoever held an address first is its only holder ([proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 6). From `0.1.0-preview.7`, and from the day that you announce 0.2, the kit applies it: an address of your domains that belonged to another `ownerId` is answered as one that does not exist. `eraseOwner` deletes the person's data and keeps the mark, which names nobody.
+Whoever held an address first is its only holder ([proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 6). From `0.1.0-preview.7`, and from the day that you announce 0.2 or turn `signUp` on, the kit applies it: an address of your domains that belonged to another `ownerId` is answered as one that does not exist. `eraseOwner` deletes the person's data and keeps the mark, which names nobody.
 
 - `ownerId` must stay the same for a person for as long as the account exists.
-- **Before you turn 0.2 on**, call `provider.addresses.reserve([...])` with the addresses that you have deleted.
-- In your sign-up, `await provider.addresses.claim(ownerId, handle)` before you create the agent: `false` means taken. Say "taken", and not why. `free(handle)` only looks.
+- **Before you turn 0.2 or `signUp` on**, call `provider.addresses.reserve([...])` with the addresses that you have deleted.
+- In your own sign-up (not in `signUp.create`, where the kit does it), `await provider.addresses.claim(ownerId, handle)` before you create the agent: `false` means taken. Say "taken", and not why. `free(handle)` only looks.
 - Call `eraseOwner` **before** you delete the account from your own tables: the kit reads the addresses from `agents.ofOwner`.
 - For a person's own domain that has a new owner, call `addresses.newHolder(ownerId, handle)` after a new proof of control. Nothing passes over.
 
@@ -1522,7 +1555,7 @@ standing: {
 - Handles in domains that you do not own: the proof, and a new look at it at least every 30 days (section 3.3).
 - The model that turns an instruction into a proposal. It may see that instruction and the tools of that one site, and nothing it writes may go anywhere but to `propose` (step 6).
 - Your privacy notice, retention and the rights of people over their data (section 11). Do not log full `/authorize` or WebFinger addresses for longer than security needs.
-- New accounts in the middle of a connection (section 6.6) are optional, and not in the kit.
+- With `signUp`, making the account that the kit asks for, and telling people from machines.
 
 ## Change the signing key
 
@@ -1550,7 +1583,7 @@ A handle on your own domain, beside the agent you already run.
 
 One small program gives you a handle on your own domain, such as `alan@alan.example`. Any site that speaks xAgentConnect can then write to you, and you answer. It runs beside the agent you already have, whatever it is.
 
-**Preview, not yet for production use.** It is built on the provider starter kit, which runs the whole protocol, except the optional sign-up of section 6.6, and passes the conformance checker with a real connection, so you can build and test on it today. We are hardening it in the open before the first production release, and its interfaces may still improve.
+**Preview, not yet for production use.** It is built on the provider starter kit, which runs the whole protocol, and passes the conformance checker with a real connection, so you can build and test on it today. We are hardening it in the open before the first production release, and its interfaces may still improve.
 
 It starts inbox only: sites send messages, and nothing leaves without your passkey. [Actions](#turn-actions-on), [more agents](#more-agents) and [an API for them](#an-api-for-your-agents) are there when you ask for them.
 
@@ -6368,7 +6401,7 @@ A checker, a local provider and shop, and the wire formats. One download, Node 2
 
 [Download the kit](https://xagentconnect.com/xagentconnect-kit.tar.gz) [Schemas and examples](https://xagentconnect.com/schemas/index.json)
 
-The [provider starter kit](https://xagentconnect.com/developers/provider-kit.md) in this download is a **preview, not yet for production use**. It runs the whole protocol, except the optional sign-up of section 6.6, and passes the conformance checker with a real connection, so you can build and test on it today. It is also on npm: `npm install xagentconnect-provider-kit@preview`.
+The [provider starter kit](https://xagentconnect.com/developers/provider-kit.md) in this download is a **preview, not yet for production use**. It runs the whole protocol, and passes the conformance checker with a real connection, so you can build and test on it today. It is also on npm: `npm install xagentconnect-provider-kit@preview`.
 
 ## Run it all
 
@@ -6531,6 +6564,13 @@ The first edition, a draft open for comments. Its changes are dated below and in
 ## Connect Agent button v0.2.0
 
 - “No agent yet?” is now an invitation: a tinted box with one filled button for each provider a site lists, all alike. Nothing else in the button changes. v0.1.0 stays at its address.
+
+## Provider kit 0.1.0-preview.9: accounts created while connecting
+
+- **Somebody without an agent can create one when they press Connect Agent** (6.6 of v0.1, optional): `signUp`, off by default. On, the metadata lists `create`. The kit asks for the name, shows the handle, the site and what it may do, checks the first passkey and gives that one grant. Your code makes the account. Whoever has one signs in and gets the consent of 6.3.
+- With `signUp`, an address that had a holder is never given or served to somebody else, under 0.1 too. Before you turn it on, call `provider.addresses.reserve([...])` with the addresses that you deleted.
+- Asking for names is limited by network, and a name that somebody has, had, or may not have gets one answer.
+- [What was considered](https://github.com/alanlapid/xagentconnect/blob/main/provider-kit/SIGN-UP-THREATS.md), row by row, with its tests. Without the option nothing changes. The specification is unchanged.
 
 ## Sites can start something (optional, draft)
 

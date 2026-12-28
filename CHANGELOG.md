@@ -8,6 +8,13 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 - “No agent yet?” is now an invitation: a tinted box with one filled button for each provider a site lists, all alike. Nothing else in the button changes. v0.1.0 stays at its address.
 
+### Provider kit 0.1.0-preview.9: accounts created while connecting
+
+- **Somebody without an agent can create one when they press Connect Agent** (6.6 of v0.1, optional): `signUp`, off by default. On, the metadata lists `create`. The kit asks for the name, shows the handle, the site and what it may do, checks the first passkey and gives that one grant. Your code makes the account. Whoever has one signs in and gets the consent of 6.3.
+- With `signUp`, an address that had a holder is never given or served to somebody else, under 0.1 too. Before you turn it on, call `provider.addresses.reserve([...])` with the addresses that you deleted.
+- Asking for names is limited by network, and a name that somebody has, had, or may not have gets one answer.
+- [What was considered](https://github.com/alanlapid/xagentconnect/blob/main/provider-kit/SIGN-UP-THREATS.md), row by row, with its tests. Without the option nothing changes. The specification is unchanged.
+
 ### Sites can start something (optional, draft)
 
 - Proposal 0007, the playbook of a site: inform, ask for one datum, propose 2 or 3 actions, withdraw. Optional, off until the owner turns each part on. With a template for reservations. v0.1 is unchanged.

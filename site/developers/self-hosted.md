@@ -6,7 +6,7 @@ A handle on your own domain, beside the agent you already run.
 
 One small program gives you a handle on your own domain, such as `alan@alan.example`. Any site that speaks xAgentConnect can then write to you, and you answer. It runs beside the agent you already have, whatever it is.
 
-**Preview, not yet for production use.** It is built on the provider starter kit, which runs the whole protocol, except the optional sign-up of section 6.6, and passes the conformance checker with a real connection, so you can build and test on it today. We are hardening it in the open before the first production release, and its interfaces may still improve.
+**Preview, not yet for production use.** It is built on the provider starter kit, which runs the whole protocol, and passes the conformance checker with a real connection, so you can build and test on it today. We are hardening it in the open before the first production release, and its interfaces may still improve.
 
 It starts inbox only: sites send messages, and nothing leaves without your passkey. [Actions](#turn-actions-on), [more agents](#more-agents) and [an API for them](#an-api-for-your-agents) are there when you ask for them.
 

@@ -498,7 +498,7 @@ node conformance/xac-check.mjs site \\
   --map https://shop.test=http://127.0.0.1:4102 --connection conn.json \\
   --call hold_order --args '{{"order_id":"A-101"}}'"""
 
-KIT_PREVIEW = ('The <a href="/developers/provider-kit">provider starter kit</a> in this download is a <b>preview, not yet for production use</b>. It runs the whole protocol, except the optional sign-up of section 6.6, and passes the conformance checker with a real connection, '
+KIT_PREVIEW = ('The <a href="/developers/provider-kit">provider starter kit</a> in this download is a <b>preview, not yet for production use</b>. It runs the whole protocol, and passes the conformance checker with a real connection, '
   + 'so you can build and test on it today. It is also on npm: <code>npm install xagentconnect-provider-kit@preview</code>. The download also has the <a href="https://github.com/alanlapid/xagentconnect/tree/main/site-kit">website starter kit</a>, a preview too.')
 TOOLS = (intro("Tools.", "A checker, a local provider and shop, and the wire formats. One download, for Node 20 or later. The checker and the demo have no dependencies. On Windows, use WSL or Git Bash.")
   + prose(f'<p class="actions"><a class="btn" href="{agentkit.KIT}" download>Download the kit</a><a class="btn quiet" href="schemas/index.json">Schemas and examples</a></p>'
