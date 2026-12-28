@@ -5,21 +5,32 @@ import { parseIJson } from "./i-json.mjs";
 export const HOLD = "agent-hold+jwt", DELEGATED = "agent-hold-delegated+jwt", DECISION = "agent-hold-decision+jwt", CASE_FILE = "agent-case-file+jwt";
 /** Members of _meta: the holds in force and the decisions, in a list of tools, and the hold that stopped a call. */
 export const HOLDS = "com.xagentconnect/holds", DECISIONS = "com.xagentconnect/hold-decisions", HELD = "com.xagentconnect/hold";
+/** A member of _meta in a call: a random value, so that nobody finds the arguments from the hash of the body by trying them. */
+export const NONCE = "com.xagentconnect/nonce";
 export const MAX_RULES = 32 * 1024;
 /** Hours: the longest hold that one decision makes, and the longest of all. A case is kept until 30 days after its hold ended. */
 export const ALONE = 24, LONGEST = 336, CASE_DAYS = 30, ANSWER_HOURS = 72;
-/** A file for the arbiter, its pieces, and when a case is over for everybody: 30 days after its hold, in seconds (section 8). notice: the claims of its hold. */
-export const MAX_FILE = 96 * 1024, PIECES = 20, caseEnd = notice => notice.until + CASE_DAYS * 86400;
+/** A file for the arbiter: its size, the size of a decision or a signed piece in it, and how many pieces. */
+export const MAX_FILE = 96 * 1024, MAX_INSIDE = 4 * 1024, PIECES = 20;
+/**
+ * When a hold is over at the latest, and when its case is over for everybody, 30 days after that, in seconds (section 8).
+ * notice: the claims of its hold. No rule allows more than 14 days, so an `until` further away does not keep a case longer.
+ */
+export const holdEnd = notice => Math.min(notice.until, notice.iat + LONGEST * 3600), caseEnd = notice => holdEnd(notice) + CASE_DAYS * 86400;
 export const COUNTED = ["rate", "quantity", "repeat"], KINDS = [...COUNTED, "form", "conduct"];
 
-const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v);
+export const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v);
 export const line = (v, max) => typeof v === "string" && !!v.trim() && [...v].length <= max && !/[\p{Cc}\p{Zl}\p{Zp}]/u.test(v) && v.isWellFormed();
+/** Text of somebody else, for a line of a report: nothing in it can move, hide or break what is around it. */
+export const plain = (v, max = 600) => { const t = String(typeof v === "string" ? v : JSON.stringify(v)).replace(/(?! )[\p{C}\p{Z}\p{Default_Ignorable_Code_Point}]/gu, c => `\\u{${c.codePointAt(0).toString(16)}}`).replace(/ {2,}/g, " "); return t.length > max ? `${t.slice(0, max)}… (cut)` : t; };
+/** Has it no other member than these? What an arbiter reads is closed, down to what is signed inside (section 8.1). */
+export const only = (o, names) => Object.keys(o).every(k => names.includes(k));
 const whole = (v, from, to = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(v) && v >= from && v <= to;
 const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,9})?(Z|[+-]\d\d:\d\d)$/;
 export const isTime = v => typeof v === "string" && TIME.test(v) && !Number.isNaN(Date.parse(v));
 export const isHash = v => typeof v === "string" && /^[A-Za-z0-9_-]{43}$/.test(v);
 export const isRuleId = v => typeof v === "string" && /^[a-z0-9-]{1,40}$/.test(v);
-const isTool = v => typeof v === "string" && /^[A-Za-z0-9_.-]{1,64}$/.test(v), listOf = (v, ok, max) => Array.isArray(v) && v.length <= max && v.every(ok) && new Set(v).size === v.length;
+export const isTool = v => typeof v === "string" && /^[A-Za-z0-9_.-]{1,64}$/.test(v), listOf = (v, ok, max) => Array.isArray(v) && v.length <= max && v.every(ok) && new Set(v).size === v.length;
 /** An address of this origin as it is written: another parser must not read another host in it. */
 const own = (v, origin) => { try { const u = new URL(v); return typeof v === "string" && u.href === v && u.origin === origin && !/[?#]/.test(v) && !u.username && !u.password; } catch { return false; } };
 const party = v => { try { const u = new URL(v); return typeof v === "string" && u.protocol === "https:" && u.origin === v; } catch { return false; } };
@@ -49,6 +60,9 @@ function ruleProblem(r, exits) {
   return r.then === "hold" && !whole(r.max_hold_hours, 1, LONGEST) ? `${at}: max_hold_hours goes from 1 to ${LONGEST}` : null;
 }
 
+/** Does this arbiter sign with a key that is also in this list? Then it is not somebody else (section 7.1). */
+export const sharesKey = (arbiter, keys) => { const point = k => `${k?.x}.${k?.y}`, theirs = (Array.isArray(keys) ? keys : []).map(point); return !!arbiter?.jwks?.keys?.some(k => theirs.includes(point(k))); };
+
 /** { doc, doubt } for a good rules file, or { problem }, in words. doubt: what its author should look at. text: exactly what was served. */
 export function readRules(text, clientId) {
   const no = problem => ({ problem }), origin = new URL(clientId).origin;
@@ -68,6 +82,7 @@ export function readRules(text, clientId) {
   if (d.rules.some(r => r.then === "hold") && d.appeal_url === undefined) return no("a rule can hold, so appeal_url is needed");
   if (d.arbiter !== undefined && !(isObject(d.arbiter) && party(d.arbiter.id) && line(d.arbiter.name, 200) && typeof d.arbiter.url === "string" && URL.canParse(d.arbiter.url) && new URL(d.arbiter.url).protocol === "https:" && keys(d.arbiter.jwks) && (d.arbiter.interest === undefined || line(d.arbiter.interest, 200)))) return no("arbiter has id, name, url and jwks with public keys, and interest, if there is one, in one line");
   if (d.arbiter?.id === origin) return no("the arbiter is not the site");
+  if (d.arbiter && Array.isArray(d.signers) && d.signers.some(s => isObject(s) && sharesKey(d.arbiter, s.jwks?.keys))) return no("the arbiter has a key of one of the signers, so it is not somebody else");
   if (d.signers !== undefined && !(Array.isArray(d.signers) && d.signers.length <= 5 && d.signers.every(s => isObject(s) && party(s.id) && line(s.name, 200) && keys(s.jwks) && s.may?.length > 0 && listOf(s.may, isRuleId, 50) && isTime(s.until)) && new Set(d.signers.map(s => s.id)).size === d.signers.length)) return no("signers is a list of at most 5, each with id, name, jwks, may and until");
   if (d.earlier !== undefined && !(Array.isArray(d.earlier) && d.earlier.length <= 50 && d.earlier.every(e => isObject(e) && whole(e.rules_version, 1) && e.rules_version < d.rules_version && isHash(e.s256) && own(e.url, origin) && isTime(e.valid_until)) && new Set(d.earlier.map(e => e.rules_version)).size === d.earlier.length)) return no("earlier lists each version before this one once, with rules_version, s256, url and valid_until");
   const named = d.rules.find(r => NAMES.test(r.text));
@@ -75,3 +90,8 @@ export function readRules(text, clientId) {
 }
 /** Hours that a hold may last (section 5): what one decision gives, or the rule's own limit once a second person confirmed it. */
 export const longest = (rule, { person, confirmed } = {}) => person && confirmed ? rule.max_hold_hours : Math.min(ALONE, rule.max_hold_hours);
+/** Until when a version of the rules counts, in milliseconds, as the newest file says; undefined while it is the newest (section 4). */
+export function rulesEnd(newest, version) {
+  if (version >= newest.rules_version) return undefined;
+  const said = (newest.earlier ?? []).find(e => e.rules_version === version); return Date.parse(said ? said.valid_until : newest.valid_from);
+}

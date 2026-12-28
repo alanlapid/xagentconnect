@@ -37,6 +37,14 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - The checker reads a published rules file, asks whether its page of appeals answers without a connection, and with `--profile-version 0.2` sends four wrong message proofs to a provider that lists them.
 - 0005 and 0010 say who signs and who answers, and keep types of their own for what somebody signs for another.
 
+### Found by three reviews of the case and the arbiter
+
+- **The hash of a call could be used to guess its arguments.** With `experimental.field`, the provider kit puts a random value for each approval in `_meta` (`com.xagentconnect/nonce`). It is optional, and v0.1 already lets a site ignore it. Vectors and proposal 0010, section 5.2.
+- A case file is read as the arbiter will read it before anybody gets it, and is refused with the reason if it would not be read. Notices, decisions and case files have closed forms, so no text can be hidden in them, and the references to records of a site are opaque.
+- What an arbiter may uphold is stricter: each counted call has to be named, signed by the provider and inside the time that the rule counts. An arbiter that shares a key with a side does not count.
+- Decisions: one that is signed again with the same outcome is accepted and changes nothing, and none lengthens a hold. Pieces and cases are deleted on time, also when nobody asks, and the website kit has `field.erase(account)`.
+- Checker: the lists of retired keys, the address for decisions, an arbiter with a key of the site, and `conformance/case-vectors.mjs`, which runs the 52 cases against a reader in any language.
+
 ### Found by three more reviews, of the holds and of the agents that ask
 
 - **0010, provider kit.** A notice that counts calls (`rate`, `repeat`) has to name calls that this provider sent, and no more than it sent. A new version of the rules counts 7 days after the provider first saw it, and one that was replaced stops counting. Bad notices do not make the kit forget what was used. The arbiter's decision counts before the site's. A list of tools asked for before a hold no longer ends it. The person sees the addresses of the rules file. What a hold stops takes no place from asking to cancel. A slow site gets 15 seconds for its rules.

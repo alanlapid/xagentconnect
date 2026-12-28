@@ -3,17 +3,17 @@
 // rest of the file is what whoever handed it over wrote, and anyone can edit it.
 import { createHash, createPublicKey, verify } from "node:crypto";
 import { decodeJwt, sha256, signingKeys, thumbprint, verifiedBy } from "./jose.mjs";
+import { plain } from "./field-rules.mjs";
 import { leaves, wellFormed } from "./receipts.mjs";
 import { parseStrict, same } from "./schema.mjs";
 
+export { plain };
 const SKEW = 30;
 const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v);
 const digest = (...parts) => { const h = createHash("sha256"); for (const p of parts) h.update(p); return h.digest(); };
 const inexact = v => typeof v === "number" ? Number.isInteger(v) && !Number.isSafeInteger(v) : v !== null && typeof v === "object" && Object.values(v).some(inexact);
 /** A time in seconds that can be written out, or null. */
 const when = s => Number.isSafeInteger(s) && s > 0 && s < 1e11 ? new Date(s * 1000).toISOString() : null;
-/** Text of a file or a site, for a terminal: nothing in it can move the cursor, hide, reorder, or push itself to a new line with spaces. */
-export const plain = (v, max = 600) => { const t = String(typeof v === "string" ? v : JSON.stringify(v)).replace(/(?! )[\p{C}\p{Z}\p{Default_Ignorable_Code_Point}]/gu, c => `\\u{${c.codePointAt(0).toString(16)}}`).replace(/ {2,}/g, " "); return t.length > max ? `${t.slice(0, max)}… (cut)` : t; };
 
 /** The owner's half: did the passkey in the file sign this statement? Null: there is no signature. */
 function approval(record) {

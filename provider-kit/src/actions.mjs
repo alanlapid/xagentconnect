@@ -11,6 +11,7 @@ import { LIMITS } from "./moves.mjs";
 import { keyOf, MOST } from "./playbook.mjs";
 import { HELD } from "./field-rules.mjs";
 import { createSame, markOf as sameMark } from "./same.mjs";
+import { NONCE } from "./field-rules.mjs";
 import { MAX_RECEIPT, readReceipt, RECEIPT, RECEIPT_REQUEST } from "./receipts.mjs";
 
 const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
@@ -364,10 +365,12 @@ export function createActions({ path, store, issuer, name, now, keys, sites, con
     if (!p.attempts && p.options?.some(o => !tools.some(t => t.hash === o.toolHash))) return over("cancelled", { why: "tool_changed" });
     // The list that was just read has a hold: what would be refused is not sent (0010, 5.2). After a first request only an answer counts.
     if (!p.attempts && await field?.stops(p.connection, c, p.tool)) return over("not_sent", { why: "held" });
-    const params = { name: p.tool, arguments: p.args }, meta = { ...(p.proof ? { [PROOF]: p.proof } : {}), ...(experimental.receipts ? { [RECEIPT_REQUEST]: "execution-1" } : {}) };
+    // A body with a short value in it could be found again from its hash by trying them all. The same one for each repeat of this approval, which has to be the same call (0010, section 5.2).
+    const nonce = p.nonce ?? (field && !p.attempts ? random(16) : undefined);
+    const params = { name: p.tool, arguments: p.args }, meta = { ...(p.proof ? { [PROOF]: p.proof } : {}), ...(experimental.receipts ? { [RECEIPT_REQUEST]: "execution-1" } : {}), ...(nonce ? { [NONCE]: nonce } : {}) };
     // Written down before the request leaves: a receipt has to name one of the requests that were sent, and so do the facts of a hold.
     const body = experimental.receipts || field ? sha256(bodyOf("tools/call", params, meta)) : undefined;
-    if (!await settle(id, "approved", "approved", { attempts: p.attempts + 1, ...(body ? { bodies: [...new Set([...(p.bodies ?? []), body])] } : {}) })) return;
+    if (!await settle(id, "approved", "approved", { attempts: p.attempts + 1, ...(nonce ? { nonce } : {}), ...(body ? { bodies: [...new Set([...(p.bodies ?? []), body])] } : {}) })) return;
     await field?.sending(p, body);
     let r;
     try { r = await call(p.connection, c, "tools/call", params, { approval_id: p.approvalId }, deadline, meta); }

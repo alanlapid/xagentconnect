@@ -355,13 +355,13 @@ export function createProvider(options) {
     layout: (title, body) => pages.layout(title, body),
     fetch: handle, node, metadata,
     /** Everything that is due: calls being repeated, lists of actions, events. Call it from a timer or a scheduled job; several processes may. */
-    tick: async () => (await Promise.all([actions.tick(), events.tick(), revocations.tick(), standing ? standing.tick() : 0, bell ? bell.tick() : 0])).reduce((a, b) => a + b),
+    tick: async () => (await Promise.all([actions.tick(), events.tick(), revocations.tick(), standing ? standing.tick() : 0, bell ? bell.tick() : 0, field ? field.tick() : 0])).reduce((a, b) => a + b),
     /** An event of your own, on the way of the others: onEvent gets it, again and again until it succeeds. Give ownerId and type. */
     notify: emit,
     /** For a server that keeps running: does the pending work every second. Answers a function that stops it. */
     start({ every = 1000 } = {}) {
       // The next look does not wait for the work of the one before: a slow site does not make the others wait (queue.mjs).
-      const timers = [actions.pull, events.pull, revocations.pull, ...(standing ? [standing.tick] : []), ...(bell ? [bell.pull] : [])].map(look => {
+      const timers = [actions.pull, events.pull, revocations.pull, ...(standing ? [standing.tick] : []), ...(bell ? [bell.pull] : []), ...(field ? [field.tick] : [])].map(look => {
         let looking = false; const t = setInterval(async () => { if (looking) return; looking = true; try { await look(); } catch (e) { onError(e, "tick"); } finally { looking = false; } }, every); t.unref?.(); return t; });
       return () => timers.forEach(clearInterval);
     },

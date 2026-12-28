@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Proposal 0010, sections 5.1, 5.3 and 5.4. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "$comment": "Proposal 0010, sections 5.1, 5.3 and 5.4. A draft: it has no frozen address and can change. The proposal text prevails. It is closed: a member that is not here makes it one that does not verify, because an arbiter gets the notice as it was signed.",
   "title": "A hold notice: header and claims, signed by the site or by a signer that its rules file lists",
   "type": "object",
   "required": [
@@ -12,6 +12,7 @@
       "properties": {
         "header": {
           "type": "object",
+          "additionalProperties": false,
           "required": [
             "typ",
             "alg",
@@ -26,17 +27,14 @@
             },
             "kid": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "maxLength": 200
             }
-          },
-          "not": {
-            "required": [
-              "crit"
-            ]
           }
         },
         "claims": {
           "type": "object",
+          "additionalProperties": false,
           "required": [
             "iss",
             "aud",
@@ -66,7 +64,8 @@
             },
             "sub": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "maxLength": 200
             },
             "iat": {
               "type": "integer",
@@ -74,7 +73,8 @@
             },
             "jti": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "maxLength": 200
             },
             "case_id": {
               "type": "string",
@@ -83,6 +83,7 @@
             },
             "rule": {
               "type": "object",
+              "additionalProperties": false,
               "required": [
                 "id",
                 "rules_version",
@@ -112,13 +113,15 @@
             "tools": {
               "type": "array",
               "minItems": 1,
+              "maxItems": 50,
               "items": {
                 "type": "string",
-                "minLength": 1
+                "pattern": "^[A-Za-z0-9_.-]{1,64}$"
               }
             },
             "facts": {
               "type": "object",
+              "additionalProperties": false,
               "required": [
                 "kind",
                 "from",
@@ -218,6 +221,7 @@
               "maxItems": 20,
               "items": {
                 "type": "object",
+                "additionalProperties": false,
                 "required": [
                   "kind"
                 ],
@@ -232,7 +236,7 @@
                   },
                   "id": {
                     "type": "string",
-                    "minLength": 1
+                    "pattern": "^[A-Za-z0-9_.:+/=~-]{1,200}$"
                   },
                   "s256": {
                     "type": "string",
@@ -261,6 +265,10 @@
                     "properties": {
                       "kind": {
                         "const": "own_record"
+                      },
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,64}$"
                       }
                     },
                     "not": {
@@ -335,12 +343,7 @@
                 }
               ]
             }
-          ],
-          "not": {
-            "required": [
-              "signer"
-            ]
-          }
+          ]
         }
       }
     },
@@ -348,6 +351,7 @@
       "properties": {
         "header": {
           "type": "object",
+          "additionalProperties": false,
           "required": [
             "typ",
             "alg",
@@ -362,17 +366,14 @@
             },
             "kid": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "maxLength": 200
             }
-          },
-          "not": {
-            "required": [
-              "crit"
-            ]
           }
         },
         "claims": {
           "type": "object",
+          "additionalProperties": false,
           "required": [
             "iss",
             "aud",
@@ -403,7 +404,8 @@
             },
             "sub": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "maxLength": 200
             },
             "iat": {
               "type": "integer",
@@ -411,7 +413,8 @@
             },
             "jti": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "maxLength": 200
             },
             "case_id": {
               "type": "string",
@@ -420,6 +423,7 @@
             },
             "rule": {
               "type": "object",
+              "additionalProperties": false,
               "required": [
                 "id",
                 "rules_version",
@@ -449,13 +453,15 @@
             "tools": {
               "type": "array",
               "minItems": 1,
+              "maxItems": 50,
               "items": {
                 "type": "string",
-                "minLength": 1
+                "pattern": "^[A-Za-z0-9_.-]{1,64}$"
               }
             },
             "facts": {
               "type": "object",
+              "additionalProperties": false,
               "required": [
                 "kind",
                 "from",
@@ -555,6 +561,7 @@
               "maxItems": 20,
               "items": {
                 "type": "object",
+                "additionalProperties": false,
                 "required": [
                   "kind"
                 ],
@@ -569,7 +576,7 @@
                   },
                   "id": {
                     "type": "string",
-                    "minLength": 1
+                    "pattern": "^[A-Za-z0-9_.:+/=~-]{1,200}$"
                   },
                   "s256": {
                     "type": "string",
@@ -598,6 +605,10 @@
                     "properties": {
                       "kind": {
                         "const": "own_record"
+                      },
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,64}$"
                       }
                     },
                     "not": {

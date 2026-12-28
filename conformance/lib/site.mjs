@@ -3,6 +3,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { signJwt, signingKeys, sha256, randomUUID, randomName, randomToken } from "./jwt.mjs";
 import { challenge, noPrivate, publicEs256 } from "./keys.mjs";
 import { context } from "./context.mjs";
+import { checkDecisions, checkRetired, ownAddress, sameKey } from "./case-checks.mjs";
 
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 /** The site answered 429 to a request again and again: its limit, not a fault. waited: every wait was kept in full, the
@@ -93,7 +94,6 @@ function events(c, m, u, keyed) {
   c.ok("0009", "agent_events_accepted names only events of the proposals", takes.every(x => Object.hasOwn(EVENTS, x)), takes.filter(x => !Object.hasOwn(EVENTS, x)).join(" "), "WARN");
   if (takes.includes("urn:agent-handle:event:connection-revoked")) c.ok("0003", "a site that takes connection-revoked uses private_key_jwt", keyed, "private_key_jwt not listed");
 }
-const ownAddress = (at, u) => typeof at === "string" && !/[?#]/.test(at) && URL.canParse(at) && new URL(at).href === at && new URL(at).origin === u.origin && u.protocol === "https:" && !new URL(at).username && !new URL(at).password;
 
 /** Proposal 0007, a draft for v0.2: only for a site that publishes a playbook. It covers the document, not the moves. */
 async function playbook(c, m, u, keyed) {
@@ -115,7 +115,7 @@ async function playbook(c, m, u, keyed) {
 
 const NAMES = /:\/\/|@[\p{L}\d]|(?<![\p{L}\d.-])[\p{L}\d-]{2,}(\.[\p{L}\d-]{2,})*\.\p{L}{2,}(?![\p{L}\d])/u;
 /** Proposal 0010, a draft for v0.2: only for a site that publishes its rules. Answers the file, for what the list of tools says about it. */
-async function rules(c, m, u) {
+async function rules(c, m, u, live) {
   const at = m.agent_rules_url;
   if (at === undefined) return;
   if (!c.ok("0010", "agent_rules_url has the client_id origin and is in its normal form, without query, fragment or credentials", ownAddress(at, u), at)) return;
@@ -142,11 +142,13 @@ async function rules(c, m, u) {
     try { const old = await c.request(e.url); c.ok("0010", `version ${e.rules_version} of the rules is still served, with the bytes of its hash`, old.status === 200 && sha256(old.text) === e.s256, `status ${old.status}`); }
     catch (x) { c.broke("0010", `version ${e.rules_version} of the rules is still served, with the bytes of its hash`, x); }
   }
+  if (r.arbiter) c.ok("0010", "the arbiter has no key of the site or of one of its signers", !sameKey(r.arbiter.jwks.keys, [...live, ...(r.signers ?? []).flatMap(s => s.jwks.keys)]), "one is in both lists");
   // Asked without a cookie or a token, as somebody who has left would. What the page does with an appeal is not tried.
   for (const [name, url] of [["exit_url", r.exit_url], ["appeal_url", r.appeal_url]]) if (ownAddress(url, u)) {
     try { const p = await c.request(url); c.ok("0010", `${name} answers without a connection`, name === "appeal_url" ? p.status === 200 : p.status < 400 || p.status === 401, `status ${p.status}`, name === "appeal_url" ? "FAIL" : "WARN"); }
     catch (x) { c.broke("0010", `${name} answers without a connection`, x, name === "appeal_url" ? "FAIL" : "WARN"); }
   }
+  if (r.appeal_url !== undefined && ownAddress(r.appeal_url, u)) await checkDecisions(c, "appeal_url", r.appeal_url);
   return r;
 }
 /** Proposal 0011, a draft for v0.2: only for a site that says that it signs its moves. */
@@ -180,14 +182,14 @@ async function site(c, clientId, options) {
   const keyed = m.token_endpoint_auth_methods_supported?.includes?.("private_key_jwt");
   if (m.jwks_uri !== undefined) c.ok("5", "jwks_uri has the client_id origin", origin(m.jwks_uri) === u.origin, m.jwks_uri);
   c.ok("5", "metadata does not have both jwks and jwks_uri", !(m.jwks && m.jwks_uri), "both present");
-  if (keyed) {
-    const jwks = m.jwks ?? (m.jwks_uri && (await c.document("5", "site jwks_uri", m.jwks_uri))?.json);
+  let jwks; if (keyed) {
+    jwks = m.jwks ?? (m.jwks_uri && (await c.document("5", "site jwks_uri", m.jwks_uri))?.json);
     c.ok("6.1", "site publishes a public ES256 key", publicEs256(jwks?.keys) && noPrivate(jwks?.keys), "no public P-256 key, or a private member");
   }
 
   events(c, m, u, keyed);
   await playbook(c, m, u, keyed);
-  messageProofs(c, m, keyed); const field = await rules(c, m, u);
+  messageProofs(c, m, keyed); const live = Array.isArray(jwks?.keys) ? jwks.keys : [], field = await rules(c, m, u, live); await checkRetired(c, m.agent_retired_keys_url, { u, of: ["client_id", m.client_id], live });
 
   const mcp = m.agent_actions_mcp_url;
   if (mcp === undefined) {

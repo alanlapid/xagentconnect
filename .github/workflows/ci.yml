@@ -97,7 +97,7 @@ jobs:
         env:
           PSQL_TEST: postgres://postgres:test@127.0.0.1:5432/postgres
           PSQL_DRIVER: ${{ runner.temp }}/driver/node_modules/pg/lib/index.js
-      - run: node --test --test-concurrency=2 provider-kit/test/starts.test.mjs provider-kit/test/addresses.test.mjs provider-kit/test/starts-review.test.mjs site-kit/test/field.test.mjs site-kit/test/case.test.mjs site-kit/test/holds-review.test.mjs site-kit/test/message-proof.test.mjs site-kit/test/together.test.mjs site-kit/test/playbook.test.mjs site-kit/test/flow.test.mjs
+      - run: node --test --test-concurrency=2 provider-kit/test/starts.test.mjs provider-kit/test/addresses.test.mjs provider-kit/test/starts-review.test.mjs site-kit/test/field.test.mjs site-kit/test/case.test.mjs site-kit/test/case-review.test.mjs site-kit/test/holds-second.test.mjs site-kit/test/holds-review.test.mjs site-kit/test/message-proof.test.mjs site-kit/test/together.test.mjs site-kit/test/playbook.test.mjs site-kit/test/flow.test.mjs
         env:
           STARTS_PSQL: postgres://postgres:test@127.0.0.1:5432/postgres
           PSQL_DRIVER: ${{ runner.temp }}/driver/node_modules/pg/lib/index.js

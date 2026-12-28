@@ -29,6 +29,7 @@ Running code for nine proposals and one claim of a tenth, with schemas and vecto
 | `metadata` of the Task | `agent_move_state: "received"`, the same whatever the owner allows or decides | |
 | Client metadata | `agent_rules_url`, the rules file (0010); `agent_message_proofs: ["message-1"]`, a promise to sign every move (0011) | [field-rules](schemas/field-rules.schema.json) |
 | Provider metadata | `agent_contact`, `agent_decisions_url` and `agent_retired_keys_url` (0010); `agent_message_proofs_supported: ["message-1"]` (0011) | [retired-keys](schemas/retired-keys.schema.json) |
+| `_meta` of `tools/call`: `com.xagentconnect/nonce` | a random value for each approval, so that the hash of a call does not let anybody guess its arguments (0010, 5.2). A site that does not know it ignores it | |
 | `POST` to the `appeal_url` of the rules file and to `agent_decisions_url`, `application/jwt` | the decision of an arbiter (0010, 7.2) | [hold-decision](schemas/hold-decision.schema.json) |
 | A file that a side gives to the arbiter | `agent-case-file+jwt` (0010, 8.1) | [case-file](schemas/case-file.schema.json) |
 | `_meta` of `tools/list` and of a result | `com.xagentconnect/holds`, `com.xagentconnect/hold-decisions`; `com.xagentconnect/hold` | [hold-notice](schemas/hold-notice.schema.json), [hold-decision](schemas/hold-decision.schema.json) |

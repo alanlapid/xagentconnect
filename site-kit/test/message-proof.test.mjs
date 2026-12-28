@@ -23,7 +23,7 @@ async function signed({ provider = BOTH, site = PROMISE, allow = true, ...more }
 const refused = r => { assert.equal(r.http, 200); assert.equal(r.error?.code, -32602, JSON.stringify(r)); };
 const NEWS = { agent_move: { move: "inform", category: "orders", subject: "R-1" } };
 
-test("each file that both kits have is the same", () => { for (const f of ["i-json.mjs", "field-rules.mjs"]) assert.equal(readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"), readFileSync(new URL(`../../provider-kit/src/${f}`, import.meta.url), "utf8"), f); });
+test("each file that both kits have is the same", () => { for (const f of ["i-json.mjs", "field-rules.mjs", "hold-notice.mjs", "case.mjs"]) assert.equal(readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"), readFileSync(new URL(`../../provider-kit/src/${f}`, import.meta.url), "utf8"), f); });
 
 test("JSON that two readers could read differently is not signed; the canonical form is that of RFC 8785", () => {
   for (const t of ['{"a":1,"a":2}', '{"a":{"b":1,"\\u0062":2}}', '["\\ud800"]', '{"\\udc00":1}', "[9007199254740992]", "{", `${"[".repeat(70)}${"]".repeat(70)}`]) assert.throws(() => parseIJson(t), undefined, t);

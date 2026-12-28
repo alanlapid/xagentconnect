@@ -14,7 +14,9 @@ import { readRules } from "../../provider-kit/src/field-rules.mjs";
 import { readCase } from "../../provider-kit/src/case.mjs";
 import { readDecision, readNotice } from "../../provider-kit/src/hold-notice.mjs";
 import { decodeJwt, signingKeys } from "../../provider-kit/src/jose.mjs";
-import { checkSite } from "../xac-check.mjs";
+import { ISSUER, startDev } from "../../provider-kit/dev/server.mjs";
+import { publicPart } from "../../provider-kit/src/keys.mjs";
+import { checkProvider, checkSite } from "../xac-check.mjs";
 
 const origin = "https://shop.test", RULE = { id: "pace", kind: "rate", tools: ["book"], limit: 10, per: "connection", window_seconds: 3600, text: "At most ten an hour.", then: "hold", max_hold_hours: 24 };
 const draft = { rules: [RULE], exit_tools: ["cancel"], exit_url: `${origin}/bookings` }, one = rulesFile({ origin, draft }), two = rulesFile({ origin, earlier: [one], draft: { ...draft, rules: [{ ...RULE, limit: 5 }] } });
@@ -70,5 +72,31 @@ test("the program that writes the next version of the rules never changes one th
 
 test("the reader of the provider kit gives each case of the vectors its expected result", () => {
   const v = JSON.parse(readFileSync(new URL("../../drafts/v0.2/vectors/case-cases.json", import.meta.url), "utf8")), side = ({ keys, retired_keys: retired }) => ({ keys, retired });
-  for (const c of v.cases) { const r = readCase(c.files, { id: v.arbiter, rules: v.rules_file, field: side(v.site), provider: side(v.provider), now: v.now * 1000 }); assert.deepEqual({ files_read: c.files.length - r.problems.filter(p => !p.startsWith("A decision")).length, classes: r.pieces.map(p => p.class), may_uphold: r.mayUphold, decisions: r.decisions.map(d => d.outcome), opposed: r.opposed }, c.expected, `${c.id}: ${c.name}`); assert.ok(r.outside.every(p => p.class === "third_party")); }
+  for (const c of v.cases) { const r = readCase(c.files, { id: v.arbiter, rules: c.rules_file ?? v.rules_file, ...(c.rules_valid_until ? { validUntil: c.rules_valid_until * 1000 } : {}), field: side(v.site), provider: side(v.provider), now: v.now * 1000 }); assert.deepEqual({ files_read: c.files.length - r.problems.filter(p => !p.startsWith("A decision")).length, classes: r.pieces.map(p => p.class), may_uphold: r.mayUphold, decisions: r.decisions.map(d => d.outcome), opposed: r.opposed }, c.expected, `${c.id}: ${c.name}`); assert.equal(r.read.length, c.expected.files_read); assert.ok(r.outside.every(p => p.class === "third_party")); }
+});
+
+test("what can be seen of a case from outside: the address for decisions, the retired keys, and an arbiter that is somebody else", async () => {
+  const arbiter = k => ({ id: "https://arbiter.example", name: "Chamber", url: "https://arbiter.example/shop", jwks: { keys: [publicPart(k)] } }), other = rulesFile({ origin, draft: { ...draft, arbiter: arbiter(newKey()) } }), good = await check([other]); assert.deepEqual(bad(good), []); for (const x of [/^PASS appeal_url answers a decision that nobody knows/, /^PASS the arbiter has no key of the site/]) assert.ok(good.some(r => x.test(r)), String(x));
+  let own; const same = bad(await check([other], (p, t) => { if (p === "/agent/jwks.json") own = JSON.parse(t).keys[0]; return p === FILE && own ? { text: JSON.stringify({ ...JSON.parse(t), arbiter: { ...JSON.parse(t).arbiter, jwks: { keys: [own] } } }) } : undefined; })); assert.equal(same.length, 1); assert.match(same[0], /FAIL the arbiter has no key of the site/);
+  let posts = 0; const lax = bad(await check([other], (p, t) => p === "/agent/appeals" && t.startsWith("{") ? (posts++, { status: 202, text: "" }) : undefined)); assert.equal(posts, 1); assert.match(lax.join(), /FAIL appeal_url answers a decision that nobody knows/);
+});
+
+test("the same of a provider", async () => {
+  const run = async (change = () => undefined) => {
+    const dev = await startDev({ port: 0, experimental: { field: true } }), proxy = http.createServer(async (q, a) => { let b = ""; for await (const c of q) b += c; const r = await fetch(dev.browserOrigin + q.url, { method: q.method, headers: { "content-type": q.headers["content-type"] ?? "text/plain" }, redirect: "manual", ...(q.method === "POST" ? { body: b } : {}) }), text = await r.text(), x = change(q.url, text); a.writeHead(x?.status ?? r.status, Object.fromEntries([...r.headers].filter(([k]) => !["content-length", "transfer-encoding", "connection"].includes(k)))); a.end(x?.text ?? text); });
+    await new Promise(done => proxy.listen(0, "127.0.0.1", done)); try { return (await checkProvider(undefined, { provider: ISSUER, map: { [ISSUER]: `http://127.0.0.1:${proxy.address().port}` } })).filter(x => x.section === "0010").map(x => `${x.status} ${x.name}`); } finally { proxy.closeAllConnections(); proxy.close(); await dev.close(); }
+  };
+  const good = await run(); assert.deepEqual(bad(good), []); assert.ok(good.some(x => /agent_decisions_url answers a decision/.test(x)), good.join());
+  assert.match(bad(await run(p => p === "/decisions" ? { status: 202, text: "" } : undefined)).join(), /agent_decisions_url answers a decision/);
+  const at = "/.well-known/agent-retired-keys.json", old = newKey(); let live;
+  const listing = (issuer, key) => (p, t) => { if (p === "/jwks.json") live = JSON.parse(t).keys[0]; return p === "/.well-known/openid-configuration" ? { text: JSON.stringify({ ...JSON.parse(t), agent_retired_keys_url: `${ISSUER}${at}` }) } : p === at ? { status: 200, text: JSON.stringify({ issuer, retired_keys: [{ key: key(), from: 1, until: 2 }] }) } : undefined; };
+  assert.deepEqual(bad(await run(listing(ISSUER, () => publicPart(old)))), []); assert.match(bad(await run(listing(ISSUER, () => old))).join(), /no retired key has a private member/); assert.match(bad(await run(listing(ISSUER, () => live))).join(), /among those that sign now/); assert.match(bad(await run(listing("https://other.example", () => publicPart(old)))).join(), /names whose they are/);
+});
+
+test("a program in any language runs the vectors of a case: one that agrees, and one that does not", () => {
+  const folder = mkdtempSync(join(tmpdir(), "xac-reader-")), bin = fileURLToPath(new URL("../case-vectors.mjs", import.meta.url)), src = new URL("../../provider-kit/src/case.mjs", import.meta.url).href, mine = join(folder, "reader.mjs");
+  const reader = change => writeFileSync(mine, `import { readCase } from ${JSON.stringify(src)}; let t = ""; for await (const c of process.stdin) t += c; const v = JSON.parse(t), side = ({ keys, retired_keys: retired }) => ({ keys, retired }), r = readCase(v.files, { id: v.arbiter, rules: v.rules_file, validUntil: v.rules_valid_until === null ? undefined : v.rules_valid_until * 1000, field: side(v.site), provider: side(v.provider), now: v.now * 1000 }); console.log(JSON.stringify({ files_read: r.read.length, classes: r.pieces.map(p => p.class), may_uphold: ${change}, decisions: r.decisions.map(d => d.outcome), opposed: r.opposed }));`);
+  const run = () => { try { return { code: 0, out: execFileSync(process.execPath, [bin, "--", process.execPath, mine], { encoding: "utf8", stdio: "pipe" }) }; } catch (e) { return { code: e.status, out: e.stdout }; } };
+  try { reader("r.mayUphold"); const a = run(); assert.equal(a.code, 0, a.out); assert.match(a.out, /52 of 52 cases agree/); reader("true"); const b = run(); assert.equal(b.code, 1); assert.match(b.out, /FAIL 1 .*\n     may_uphold is true, expected false/); assert.throws(() => execFileSync(process.execPath, [bin], { stdio: "pipe" }), e => e.status === 2); }
+  finally { rmSync(folder, { recursive: true }); }
 });

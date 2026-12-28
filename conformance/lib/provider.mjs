@@ -1,4 +1,5 @@
 // Checks of a provider: what it publishes, what it refuses, and its inbox with a token.
+import { checkDecisions, checkRetired, ownAddress } from "./case-checks.mjs";
 import { verifyEs256, signingKeys, decodeJwt, randomUUID, randomName, randomToken } from "./jwt.mjs";
 import { normalizeHandle } from "./handle.mjs";
 import { challenge, noPrivate, publicEs256 } from "./keys.mjs";
@@ -150,7 +151,9 @@ async function checkIssuer(c, issuer, found) {
     // Drafts for v0.2, only if the provider names them: proposals 0011 and 0010, section 5.3.
     if (m.agent_message_proofs_supported !== undefined) c.ok("0011", "agent_message_proofs_supported is a list with message-1", Array.isArray(m.agent_message_proofs_supported) && m.agent_message_proofs_supported.every(v => typeof v === "string") && m.agent_message_proofs_supported.includes("message-1"), JSON.stringify(m.agent_message_proofs_supported));
     if (m.agent_contact !== undefined) c.ok("0010", "agent_contact is a list of 1 to 3 mailto or https addresses", Array.isArray(m.agent_contact) && m.agent_contact.length >= 1 && m.agent_contact.length <= 3 && m.agent_contact.every(v => typeof v === "string" && /^(mailto:[^\s@?]+@[^\s@?]+|https:\/\/\S+)$/.test(v)), JSON.stringify(m.agent_contact));
-    const jwks = m.jwks_uri && await c.document("8.3", "jwks_uri", m.jwks_uri);
+    const jwks = m.jwks_uri && await c.document("8.3", "jwks_uri", m.jwks_uri), u = URL.canParse(issuer) ? new URL(issuer) : undefined;
+    if (u) await checkRetired(c, m.agent_retired_keys_url, { u, of: ["issuer", issuer], live: jwks?.json.keys });
+    if (u && m.agent_decisions_url !== undefined && c.ok("0010", "agent_decisions_url is an address of the issuer's origin, without query, fragment or credentials", ownAddress(m.agent_decisions_url, u), String(m.agent_decisions_url))) await checkDecisions(c, "agent_decisions_url", m.agent_decisions_url);
     if (jwks) {
       found.keys = jwks.json.keys;
       c.shape("8.3", "JWKS is well formed", "jwks", jwks.json);

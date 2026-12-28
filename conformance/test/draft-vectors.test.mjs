@@ -88,22 +88,37 @@ test("0010: a decision counts only from who may decide, with their own key", () 
   }
 });
 test("0010: what a piece of a case is worth, and which files and decisions count, worked out from the text alone", () => {
-  const v = vectors("case-cases"), rules = JSON.parse(v.rules_file), SITE = v.site.client_id, P = v.provider.issuer; assert.equal(rulesProblem(v.rules_file, SITE), null); assert.equal(sha(v.rules_file), v.rules_s256); assert.ok(fits("retired-keys", { issuer: P, retired_keys: v.provider.retired_keys }));
-  const checked = (jws, side, iat) => { const now = signedBy(jws, side.keys), kid = parts(jws).header.kid, old = side.retired_keys.find(r => r.key.kid === kid && signedBy(jws, [r.key])); return now || (old && iat >= old.from && iat <= old.until) ? "yes" : side.keys.some(k => k.kid === kid) ? "no" : "unknown"; };
+  const v = vectors("case-cases"), SITE = v.site.client_id, P = v.provider.issuer; assert.equal(sha(v.rules_file), v.rules_s256); assert.ok(fits("retired-keys", { issuer: P, retired_keys: v.provider.retired_keys }));
+  const names = (o, list) => Object.keys(o).every(k => list.includes(k)), claims = jws => parts(jws).claims, endOf = n => Math.min(n.until, n.iat + 14 * 86400) + 30 * 86400;
+  /** 8.2: "yes"; "no", under the kid of a published key; or "unknown". anew: what a side signs again with its old date. */
+  const checked = (jws, side, iat, anew = false) => { const { kid } = parts(jws).header, old = side.retired_keys.filter(r => r.key.kid === kid), made = old.find(r => signedBy(jws, [r.key])); if (signedBy(jws, side.keys)) return "yes"; if (made) return iat <= made.until && (anew || iat >= made.from) ? "yes" : "unknown"; return old.length || side.keys.some(k => k.kid === kid) ? "no" : "unknown"; };
+  const CALL = ["iss", "aud", "sub", "iat", "exp", "jti", "htm", "htu", "body_sha256", "approval_id", "authority_checked_at"]; // section 8.1. No vector has the proof of a message
+  const closedInside = x => fits("hold-notice", parts(x.notice)) && x.decisions.every(d => names(claims(d), ["iss", "aud", "sub", "iat", "jti", "case_id", "outcome", "reason", "decided_by", "until"])) && x.pieces.every(p => p.jws === undefined || names(claims(p.jws), CALL)) && new Set(x.pieces.map(p => `${p.kind} ${p.id}`)).size === x.pieces.length;
   const worth = (p, by, n) => {
     if (p.jws === undefined) return "one_party"; const { header: h, claims: x } = parts(p.jws);
     if (h.typ !== "agent-call+jwt" || x.approval_id !== p.id || x.body_sha256 !== p.s256 || x.iss !== P || x.aud !== SITE || x.sub !== n.sub) return null;
     const s = checked(p.jws, v.provider, x.iat); if (s !== "yes") return s === "no" ? null : "indication";
-    return x.iat < n.facts.from - 120 || x.iat > n.facts.to + 120 ? "indication" : by === "provider" ? "one_party" : "third_party";
+    return x.iat < n.facts.from - 120 || x.iat > n.facts.to + 120 ? "late" : by === "provider" ? "one_party" : "signed";
   };
+  const both = (a, b) => a === null || b === null ? a ?? b : [a, b].includes("signed") ? "signed" : [a, b].includes("late") ? "late" : "listed";
   for (const c of v.cases) {
-    const read = c.files.map(parts).filter((p, i) => {
-      if (!fits("case-file", p) || p.claims.aud !== v.arbiter) return false; const x = p.claims, n = parts(x.notice).claims, side = x.iss === SITE ? v.site : x.iss === P ? v.provider : null;
-      return !!side && n.case_id === x.case_id && n.iss === SITE && n.aud === P && x.exp === n.until + 30 * 86400 && x.exp > v.now && checked(c.files[i], side, x.iat) === "yes" && signedBy(x.notice, v.site.keys);
-    }).map(p => p.claims);
-    const n = read[0] && parts(read[0].notice).claims, found = new Map(); for (const f of read) for (const p of f.pieces) { const k = `${p.kind} ${p.id} ${p.s256}`, w = worth(p, f.iss === P ? "provider" : "site", n); found.set(k, found.has(k) && w && found.get(k) ? "third_party" : w); }
-    const classes = [...found.values()], seen = new Set(), decisions = read.flatMap(f => f.decisions).filter(d => !seen.has(d) && seen.add(d)).filter(d => { const p = parts(d), x = p.claims, end = x.until ?? n.until + 30 * 86400; return fits("hold-decision", p) && x.case_id === n.case_id && x.aud === P && x.sub === n.sub && end >= n.until && end <= n.until + 30 * 86400 && signedBy(d, x.iss === SITE ? v.site.keys : x.iss === rules.arbiter.id ? rules.arbiter.jwks.keys : []); }).map(d => parts(d).claims.outcome);
-    assert.deepEqual({ files_read: read.length, classes, may_uphold: read.length > 0 && classes.filter(x => x === "third_party").length >= n.facts.count, decisions, opposed: new Set(decisions).size > 1 }, c.expected, `${c.id}: ${c.name}`);
+    const text = c.rules_file ?? v.rules_file, rules = JSON.parse(text), stop = c.rules_valid_until ?? Infinity; assert.equal(rulesProblem(text, SITE), null);
+    /** Sections 5 and 5.1, as far as these cases go. */
+    const follows = n => { const r = rules.rules.find(x => x.id === n.rule.id), f = n.facts; return sha(text) === n.rule.s256 && r?.kind === f.kind && n.tools.every(t => r.tools.includes(t)) && f.limit === r.limit && f.count > r.limit && f.window_seconds === r.window_seconds && f.to - f.from <= r.window_seconds && f.to <= n.iat && f.from * 1000 >= Date.parse(rules.valid_from) && f.to <= stop && n.until - n.iat <= Math.min(24, r.max_hold_hours) * 3600; };
+    const read = []; for (const jws of c.files) {
+      const p = parts(jws), x = p.claims; if (!fits("case-file", p) || x.aud !== v.arbiter || !closedInside(x)) continue;
+      const n = claims(x.notice), side = x.iss === SITE ? v.site : x.iss === P ? v.provider : null, says = checked(x.notice, v.site, n.iat, true);
+      if (side && !read.some(r => r.x.iss === x.iss) && n.case_id === x.case_id && n.iss === SITE && n.aud === P && x.exp === endOf(n) && x.exp > v.now && x.iat >= n.iat && x.iat <= v.now + 30 && checked(jws, side, x.iat) === "yes" && says !== "no") read.push({ x, n, sure: says === "yes" });
+    }
+    const sure = read.filter(r => r.sure), all = sure.length ? sure : read.slice(0, 1), n = all.map(r => r.n).sort((a, b) => a.until - b.until)[0], good = sure.length > 0 && all.every(r => follows(r.n) && canonical([r.n.iat, r.n.rule, r.n.facts]) === canonical([n.iat, n.rule, n.facts]));
+    const found = new Map(); for (const { x } of read) for (const p of x.pieces) { const k = `${p.kind} ${p.id} ${p.s256}`, w = worth(p, x.iss === P ? "provider" : "site", n), had = found.get(k), iat = p.jws && claims(p.jws).iat; found.set(k, { p, w: had ? both(had.w, w) : w, iat: w === "signed" ? iat : had?.iat }); }
+    const pieces = [...found.values()], classes = pieces.map(({ w }) => ({ signed: "third_party", listed: "third_party", late: "indication" })[w] ?? w);
+    // The calls that every notice names, and how many of them left within one stretch of the rule.
+    const carry = pieces.filter(({ p, w }) => ["signed", "listed"].includes(w) && all.every(r => r.n.evidence.some(e => e.kind === p.kind && e.id === p.id && e.s256 === p.s256))), timed = carry.filter(x => x.w === "signed").map(x => x.iat), reach = n && n.facts.window_seconds + Math.min(30, n.facts.window_seconds / 4), near = carry.length - timed.length + Math.max(0, ...timed.map(a => timed.filter(b => b >= a && b <= a + reach).length));
+    const points = [...v.site.keys, ...v.site.retired_keys.map(r => r.key), ...v.provider.keys, ...v.provider.retired_keys.map(r => r.key), ...(rules.signers ?? []).flatMap(s => s.jwks.keys)].map(k => k.x), arbiter = rules.arbiter.jwks.keys.some(k => points.includes(k.x)) ? undefined : rules.arbiter;
+    const same = d => { const x = claims(d); return canonical([x.iss, x.jti, x.outcome, x.iat, x.reason]); }, holds = d => { const p = parts(d), x = p.claims; return fits("hold-decision", p) && x.aud === P && (x.iss === SITE ? checked(d, v.site, x.iat, true) === "yes" : x.iss === arbiter?.id && signedBy(d, arbiter.jwks.keys)) && all.some(({ n: m }) => { const end = x.until ?? endOf(m); return x.case_id === m.case_id && x.sub === m.sub && end >= m.until && end <= endOf(m); }); };
+    const seen = new Set(), decisions = read.flatMap(r => r.x.decisions).filter(holds).filter(d => !seen.has(same(d)) && seen.add(same(d))).map(d => claims(d).outcome), against = read.some(r => r.x.checked?.state === "against_the_rules");
+    assert.deepEqual({ files_read: read.length, classes, may_uphold: good && !against && near >= Math.min(20, n.facts.count), decisions, opposed: new Set(decisions).size > 1 }, c.expected, `${c.id}: ${c.name}`);
   }
   assert.deepEqual([...new Set(v.cases.flatMap(c => c.expected.classes))].sort(), ["indication", null, "one_party", "third_party"].sort(), "every class is seen");
 });

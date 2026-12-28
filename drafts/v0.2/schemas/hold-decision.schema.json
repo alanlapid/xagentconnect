@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Proposal 0010, section 7.1. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "$comment": "Proposal 0010, section 7.1. A draft: it has no frozen address and can change. The proposal text prevails. It is closed, like the notice, and at most 4 KB as it is signed.",
   "title": "The decision about a hold: header and claims, signed by the site or by the arbiter that its rules file names",
   "type": "object",
   "required": [
@@ -10,6 +10,7 @@
   "properties": {
     "header": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "typ",
         "alg",
@@ -24,17 +25,14 @@
         },
         "kid": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 200
         }
-      },
-      "not": {
-        "required": [
-          "crit"
-        ]
       }
     },
     "claims": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "iss",
         "aud",
