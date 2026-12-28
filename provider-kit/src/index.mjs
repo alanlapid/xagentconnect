@@ -16,6 +16,7 @@ import { createInbox } from "./inbox.mjs";
 import { createActions } from "./actions.mjs";
 import { createEvents } from "./events.mjs";
 import { createMoves, SINGLE } from "./moves.mjs";
+import { CHANGE, createChange, SUPPORTED as CHANGE_SUPPORTED } from "./change.mjs";
 import { createBell } from "./bell.mjs";
 import { createAsks } from "./asks.mjs";
 import { createField } from "./field.mjs";
@@ -52,7 +53,7 @@ export { definitionHash } from "./mandate-signing.mjs";
 
 const SECURITY = { "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "same-origin" };
 /** Drafts for v0.2, all off unless you ask for them: proposals 0001, 0004 and 0003, the check time of 0006, 0007 (playbook), 0009 (bell), 0010 (field) and 0011 (messageProofs). */
-const EXPERIMENTS = ["approvalProofs", "receipts", "revocationNotices", "checkTime", "playbook", "bell", "field", "messageProofs"];
+const EXPERIMENTS = ["approvalProofs", "receipts", "revocationNotices", "checkTime", "playbook", "bell", "field", "messageProofs", "providerChange"];
 /** Where a provider with experimental.field lists the keys that it signed with before. */
 const RETIRED_PATH = "/.well-known/agent-retired-keys.json";
 const isFunction = v => typeof v === "function";
@@ -261,6 +262,8 @@ export function createProvider(options) {
     const own = await actions.approvalsOf(...of), more = (await Promise.all([mandates, delegations].map(m => m?.sentOf(...of) ?? []))).flat(); if (!more.length) return own;
     const all = [...own.asked, ...more].sort((a, b) => b.at - a.at); return { cut: own.cut || all.length > 50, asked: all.slice(0, 50) };
   }
+  // Changing provider (proposal 0017, a draft for a later version). Without it nothing here changes.
+  const change = experimental.providerChange ? createChange(base) : undefined; Object.assign(base, { change });
   const oauth = createOAuth(base), inbox = createInbox({ ...base, ...(moves ? { siteMoves: actions.siteMoves, siteAsked: actions.siteAsked, lentOf: asks.lentOf } : {}) }), revocations = createRevocations({ ...base, approvalsOf, shownUntil: async (...of) => Math.max(0, ...await Promise.all([mandates, delegations].map(m => m?.shownUntil(...of) ?? 0))) });
 
   const metadata = () => ({ issuer, authorization_endpoint: `${issuer}/authorize`, token_endpoint: `${issuer}/token`, revocation_endpoint: `${issuer}/revoke`, jwks_uri: `${issuer}/jwks.json`,
@@ -273,7 +276,7 @@ export function createProvider(options) {
     id_token_signing_alg_values_supported: ["ES256", "RS256"], agent_profile_versions_supported: versions, ...(standing ? { agent_standing_replies_supported: true } : {}),
     ...(keys.endorsements().length ? { agent_key_endorsements: keys.endorsements() } : {}),
     // Drafts for v0.2: optional members, which a v0.1 site ignores (2.1).
-    ...(experimental.approvalProofs ? { agent_approval_proofs_supported: ["webauthn-1"] } : {}), ...(experimental.receipts ? { agent_execution_receipts_supported: ["execution-1"] } : {}), ...(experimental.revocationNotices ? { agent_revocation_notices_supported: true } : {}), ...(delegations ? { agent_delegates_supported: [DELEGATION_1] } : {}), ...(mandates ? { agent_mandates_supported: [MANDATE_1], agent_mandate_endpoint: `${issuer}/mandates` } : {}), ...(moves ? { agent_playbook_versions_supported: [PLAYBOOK], [SINGLE]: true } : {}), ...(bell ? { agent_bell_supported: true } : {}),
+    ...(experimental.approvalProofs ? { agent_approval_proofs_supported: ["webauthn-1"] } : {}), ...(experimental.receipts ? { agent_execution_receipts_supported: ["execution-1"] } : {}), ...(experimental.revocationNotices ? { agent_revocation_notices_supported: true } : {}), ...(delegations ? { agent_delegates_supported: [DELEGATION_1] } : {}), ...(mandates ? { agent_mandates_supported: [MANDATE_1], agent_mandate_endpoint: `${issuer}/mandates` } : {}), ...(moves ? { agent_playbook_versions_supported: [PLAYBOOK], [SINGLE]: true } : {}), ...(bell ? { agent_bell_supported: true } : {}), ...(change ? { [CHANGE_SUPPORTED]: [CHANGE] } : {}),
     ...(experimental.messageProofs ? { agent_message_proofs_supported: [MESSAGE_1] } : {}), ...(field && options.contact ? { agent_contact: options.contact } : {}), ...(field ? { agent_decisions_url: `${issuer}/decisions` } : {}), ...(field && retired().length ? { agent_retired_keys_url: `${issuer}${RETIRED_PATH}` } : {}) });
   /** The keys that this provider signed with before (0004, section 6.1, for the provider's side). A key ring of your own may leave it out. */
   const retired = () => keys.retired?.() ?? [];
@@ -343,6 +346,7 @@ export function createProvider(options) {
     if (post && kind === "consent" && !id) return oauth.consent(owner, form);
     if (post && kind === "consent" && id === "passkey" && !what) return oauth.sitePasskey(owner, form);
     if (get && kind === "proposals" && id && what === "record" && !inboxOnly) return respond.json(await actions.record(owner.id, id), 200, { "content-disposition": 'attachment; filename="action-record.json"' });
+    if ((kind === "leave" || kind === "arrive") && change) return change.route(owner, kind, id, what, form);
     if (kind === "starts" && starts) return startsPages(owner, id, what, form);
     if (kind === "mandates" && mandates) return mandatePages(owner, id, what, form);
     if (["delegations", "delegated"].includes(kind) && delegations) return delegationPages(owner, kind, id, what, form);
@@ -457,6 +461,8 @@ export function createProvider(options) {
      * may get, and propose takes what they typed, word for word. Asking, accepting, signing and approving take a passkey on the kit's pages.
      */
     ...(delegations ? { delegations: { list: delegations.list, asks: delegations.asks, end: delegations.end, calls: delegations.calls, record: (...a) => delegations.record(...a), tools: delegations.tools, propose: delegations.propose } } : {}),
+    /** Only with experimental.providerChange (proposal 0017). A list that a person brought from another provider: take(ownerId, text), waiting(ownerId), forget(ownerId). Making one takes the owner's passkey on the kit's pages. */
+    ...(change ? { change: { take: change.take, waiting: change.waiting, forget: change.forget } } : {}),
     /** Who had each address first. An address of yours is given out once (proposal 0013, section 6). */
     addresses: { claim: addresses.claim, free: addresses.free, reserve: addresses.reserve, newHolder: addresses.newHolder },
     /** The end of your service: announce({ at, owners }), cancel(), at(), end(ownerId). */
@@ -467,7 +473,7 @@ export function createProvider(options) {
     async eraseOwner(ownerId) {
       for (const h of new Set([...(await options.agents.ofOwner(ownerId)).map(a => a.handle).filter(isHandle), ...(await store.list("connection", ownerId, 10_000)).map(r => r.value.handle)])) await addresses.claim(ownerId, h);
       await connections.endAll(ownerId, "owner"); await mandates?.erase(ownerId); await delegations?.erase(ownerId);
-      for (const kind of ["holder-draft", "task", "proposal", "suggestion", "site-proposal", "ask", "site-no", "tools", "connection", "event", "revocation", "standing", "standing-record", "standing-job", "bell", "hold", "case", "instruction", "api-key", "same", "sent", "hold-used", "starts", "start-key", "start-request", "start-log"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) {
+      for (const kind of ["holder-draft", "task", "proposal", "suggestion", "site-proposal", "ask", "site-no", "tools", "connection", "event", "revocation", "standing", "standing-record", "standing-job", "bell", "hold", "case", "instruction", "api-key", "same", "sent", "hold-used", "starts", "start-key", "start-request", "start-log", "arrival"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) {
         // A mark without a name stays, so that whoever gets this agent id later is not taken for this person (6.4).
         if (kind === "connection") {
           await subjects.keep(r.value.agentId, r.value.clientId, ownerId);

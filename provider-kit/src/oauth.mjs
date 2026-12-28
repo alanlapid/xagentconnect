@@ -166,7 +166,7 @@ export function createOAuth(x) {
     // A second use at the very same moment may have looked before there was a connection to end.
     if ((await store.get("code", id))?.value.repeated) { await connections.end(connectionId, "code_reused", c.grantId); return oauthError("invalid_grant"); }
     // Only here: a site takes neither from the answer to a refresh.
-    const more = { ...(c.proofKey ? { agent_approval_key: { type: "webauthn-1", ...c.proofKey } } : {}), ...(c.ref ? { agent_connection: c.ref } : {}) };
+    const more = { ...(c.proofKey ? { agent_approval_key: { type: "webauthn-1", ...c.proofKey } } : {}), ...(c.ref ? { agent_connection: c.ref } : {}), ...(x.change ? await x.change.carried(c, who) : {}) };
     return respond.json((await issue(connection, connectionId, { nonce: c.nonce, more })).answer);
   }
 
