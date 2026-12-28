@@ -16,7 +16,7 @@ KIT = "xagentconnect-kit.tar.gz"
 SPEC_PAGE = "developers/specification.html"
 # What the download holds. Everything listed is public once the site is deployed.
 KIT_PARTS = ["LICENSE", "LICENSE-APACHE-2.0", "LICENSE-CC-BY-4.0", "PATENTS.md", "SCHEMAS.md", "package.json",
-             "conformance", "provider-kit", "site-kit", "schemas", "examples", "proposals", "spec", "drafts", "evidence"]
+             "conformance", "provider-kit", "site-kit", "brand/button/releases/connect-agent-0.1.0.js", "schemas", "examples", "proposals", "spec", "drafts", "evidence"]
 
 def _language(src):
     """So that code arrives fenced and labelled."""
