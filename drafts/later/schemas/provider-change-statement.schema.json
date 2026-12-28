@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Statement of a change of provider, decoded",
+  "$comment": "Proposal 0017, section 5.2. A first draft for a version after 0.2: it has no frozen address and can change. The proposal text prevails. That exp is at most 7 days after iat, and every check of section 7, cannot be said here.",
+  "type": "object",
+  "required": ["header", "claims"],
+  "properties": {
+    "header": {
+      "type": "object",
+      "required": ["typ", "alg", "kid"],
+      "properties": {
+        "typ": { "const": "agent-provider-change+jwt" },
+        "alg": { "const": "ES256" },
+        "kid": { "type": "string", "minLength": 1 }
+      }
+    },
+    "claims": {
+      "type": "object",
+      "required": ["iss", "sub", "aud", "to", "iat", "exp", "jti"],
+      "properties": {
+        "iss": { "type": "string", "pattern": "^https://[^/?#]+$" },
+        "sub": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "aud": { "type": "string", "pattern": "^https://[^/?#]+/\\.well-known/agent-client/[^?#]+$" },
+        "to": { "type": "string", "minLength": 3, "maxLength": 320, "pattern": "^[a-z0-9._@-]+$" },
+        "iat": { "type": "integer", "minimum": 0 },
+        "exp": { "type": "integer", "minimum": 0 },
+        "jti": { "type": "string", "minLength": 1, "maxLength": 255 }
+      }
+    }
+  }
+}
