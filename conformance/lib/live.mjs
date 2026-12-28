@@ -14,6 +14,8 @@ class Unusable extends Skipped {}
 
 export const TOOL = { name: "save_note", title: "Save a note", description: "Saves one short note in this test. It changes nothing else.",
   inputSchema: { type: "object", properties: { text: { type: "string", maxLength: 200 } }, required: ["text"], additionalProperties: false } };
+/** The same on a connection of 0.2, with more of the common set that every provider takes there (proposal 0013, section 9). */
+const COMMON = { ...TOOL, inputSchema: { ...TOOL.inputSchema, properties: { text: { $ref: "#/$defs/line" } }, $defs: { line: { type: "string", minLength: 1, maxLength: 200, pattern: "^\\S" } } } };
 const OTHER = { name: "clear_note", title: "Clear the note", description: "Clears the note of this test.", inputSchema: { type: "object", properties: {}, additionalProperties: false } };
 
 /**
@@ -75,7 +77,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     if (bad.length) reply(401, undefined, { "www-authenticate": 'Bearer error="invalid_token"' });
     else if (m.method === "server/discover") reply(200, { result: { resultType: "complete", supportedVersions: [MCP], capabilities: { tools: {} }, ttlMs: 0, cacheScope: "private" } });
     // Two pages, the second behind an empty cursor and in a stream that stays open (8.1).
-    else if (m.method === "tools/list" && m.params?.cursor === undefined) reply(200, { result: { resultType: "complete", tools: [TOOL], nextCursor: "", ttlMs: 0, cacheScope: "private" } });
+    else if (m.method === "tools/list" && m.params?.cursor === undefined) reply(200, { result: { resultType: "complete", tools: [profileVersion === "0.1" ? TOOL : COMMON], nextCursor: "", ttlMs: 0, cacheScope: "private" } });
     else if (m.method === "tools/list") stream({ resultType: "complete", tools: [OTHER], ttlMs: 0, cacheScope: "private" });
     else if (m.method === "tools/call") (plan.shift() ?? (() => reply(409, { error: { code: 40901, message: "This approval_id was used for another call", data: { reason: "approval_conflict" } } })))({ req, res, reply, stream });
     else reply(404, { error: { code: -32601, message: "Method not found" } });
@@ -268,6 +270,9 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     const got = r => `status ${r.status}, code ${r.json?.error?.code}, metadata ${Object.keys(r.json?.result?.task?.metadata ?? {}).join(" ")}`;
     if (known) {
       c.ok("0007", "a message with a well-formed agent_move is answered with agent_move_state received", good.json?.result?.task?.metadata?.agent_move_state === "received", got(good));
+      // One option: taken by whoever says so in the metadata, and refused by whoever does not. The category is in no playbook, so nothing is prepared.
+      const says = meta.agent_playbook_single_option_supported === true, one = await send({ move: "propose", category: "check", subject: "check", operation_id: rand(9), revision: 1, summary: "Version test.", expires_at: new Date(Date.now() + 3600_000).toISOString(), if_ignored: "nothing_changes", options: [{ option_id: "one", tool: TOOL.name, arguments: { text: "Version test" } }] });
+      c.ok("0007", "a proposal with one option is taken only if the metadata says so", says ? !!one.json?.result?.task : one.json?.error?.code === -32602, `agent_playbook_single_option_supported ${JSON.stringify(meta.agent_playbook_single_option_supported)}, ${got(one)}`);
       return c.ok("0007", "a message with a malformed agent_move gets -32602", bad.json?.error?.code === -32602, got(bad));
     }
     const shown = t => JSON.stringify([t?.status?.state, Object.keys(t?.metadata ?? {}).sort(), t?.artifacts?.length ?? 0]), same = r => !!r.json?.result?.task && shown(r.json.result.task) === shown(ordinary);
@@ -382,7 +387,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     else await part("actions", "an action", async () => { try {
       if (!live.scope.includes("agent:act")) throw new Skipped("the provider lists agent:act and did not grant it");
       const word = `blue-${rand(4).toLowerCase().replace(/[^a-z0-9]/g, "x")}`;
-      await wait({ step: 4, title: "Approve one action", text: `Ask your agent, at ${new URL(site).host}, to do this. Check what your provider shows, and approve it.`, copy: `Use ${TOOL.name} with the text ${word}` }, done => {
+      await wait({ step: 4, title: "Approve one action", text: `Ask your agent, at ${new URL(site).host}, to do this. Check what your provider shows, and approve it.${profileVersion === "0.1" ? "" : ` If your provider does not have ${TOOL.name}, it left out an action whose schema it has to take on 0.2 (proposal 0013, section 9).`}`, copy: `Use ${TOOL.name} with the text ${word}` }, done => {
         plan = [({ req }) => req.socket.destroy(), // the answer is lost
           ({ reply }) => reply(409, { error: { code: 40902, message: "The first request is still running", data: { reason: "approval_in_progress" } } }),
           ({ stream }) => { stream({ resultType: "complete", content: [{ type: "text", text: "The note was saved." }] }); done(); }];

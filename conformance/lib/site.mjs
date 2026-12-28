@@ -2,6 +2,7 @@
 import { generateKeyPairSync } from "node:crypto";
 import { signJwt, signingKeys, sha256, randomUUID, randomName, randomToken } from "./jwt.mjs";
 import { challenge, noPrivate, publicEs256 } from "./keys.mjs";
+import { commonToolProblems } from "./common-schema.mjs";
 import { context } from "./context.mjs";
 import { checkDecisions, checkRetired, ownAddress, sameKey } from "./case-checks.mjs";
 import { approvalProof, keyProblem, PROOF } from "./approval-proof.mjs";
@@ -296,6 +297,8 @@ async function site(c, clientId, options) {
   const read = referencesOf(tools);
   c.ok("8.1", "no tool schema has an external $ref", !read.some(x => x.external), "a $ref or $dynamicRef names a document that the schema does not hold (providers do not fetch it)");
   c.ok("8.1", "tool schemas nest at most 16 levels", tools.every(t => depth(t.inputSchema) <= 16), "a schema is deeper (providers drop it)");
+  const apart = commonToolProblems(tools);
+  c.ok("0013", "every tool is in the common set that each provider of 0.2 takes", !apart.length, `${apart.slice(0, 5).map(x => `${typeof x.name === "string" ? `${x.name.slice(0, 64)}: ` : ""}${x.problem.slice(0, 200)}`).join("; ")}. Some providers will leave it out without a word (proposal 0013, section 9, a draft)`, "WARN");
   c.ok("8.1", "no tool schema has a recursive $ref", !read.some(x => x.cycle), "a $ref or $dynamicRef leads back to itself (providers drop the tool)");
 
   try {

@@ -101,11 +101,11 @@ const playbook = {
     const no = { accepted: false, offered: [] }, d = size(document) <= 16 * 1024 ? attempt(() => parseStrict(document)) : undefined; if (!d || levels(d) > 16 || !fits("playbook", d) || d.client_id !== client_id) return no;
     const offered = d.moves.filter(m => ["inform", "ask", "propose"].includes(m.move)).map(m => `${m.move}:${m.category}`); return new Set(offered).size === offered.length ? { accepted: true, offered } : no;
   },
-  move(_, { version, agent_act, body }) {
+  move(_, { version, agent_act, single_option, body }) {
     if (version !== "0.2") return { answer: "ordinary" };
     const answer = ok => ({ answer: ok ? "received" : "-32602" }), { parts } = JSON.parse(body).params.message, r = attempt(() => parseStrict(body)), m = r?.params.message.metadata.agent_move;
     if (!r || !agent_act || !parts.some(p => typeof p.text === "string" && p.text.trim()) || !isObject(m) || !fits("site-move", m)) return answer(false);
-    const o = m.move === "propose" ? m.options : [];
+    const o = m.move === "propose" ? m.options : []; if (o.length === 1 && single_option !== true) return answer(false);
     return answer(new Set(o.map(x => x.option_id)).size === o.length && new Set(o.map(x => canonical([x.tool, x.arguments]))).size === o.length && o.every(x => levels(x.arguments) <= 16 && size(JSON.stringify(x.arguments)) <= 8 * 1024 && !inexact(x.arguments)));
   },
   value: (_, { datum, value }) => ({ accepted: TYPES[datum.type](datum, value) }),
@@ -142,7 +142,41 @@ const bell = {
 
 // --- 0013: what version 0.2 is -----------------------------------------------------------------------------------
 const NEEDS = ["0002", "0005", "0007", "0009"], number = v => v.split(".").map(Number), later = (a, b) => number(a)[0] - number(b)[0] || number(a)[1] - number(b)[1];
+const NOTE = ["$schema", "$comment", "title", "description", "default", "examples", "format", "deprecated", "readOnly", "writeOnly", "contentEncoding", "contentMediaType"];
+const CHECKED = ["type", "enum", "const", "properties", "required", "additionalProperties", "minProperties", "maxProperties", "items", "prefixItems", "minItems", "maxItems", "uniqueItems", "minLength", "maxLength", "pattern", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf", "allOf", "anyOf", "oneOf", "not", "$ref", "$defs"];
+const at = (root, ref) => { if (!/^#(\/|$)/.test(ref)) throw new Error("another document"); return ref.split("/").slice(1).reduce((v, k) => v[k], root); };
+/** Section 9: a provider that has the common set and nothing more, so it drops whatever else there is. */
+function offered(root) {
+  const walk = (s, above) => {
+    if (typeof s === "boolean") return true; if (above.includes(s)) return false; const below = [...above, s], all = l => l.every(x => walk(x, below));
+    return Object.keys(s).every(k => NOTE.includes(k) || CHECKED.includes(k)) && !/\(\?[^:]|\\[bBpPck1-9]/.test(s.pattern ?? "")
+      && all([...Object.values(s.properties ?? {}), ...Object.values(s.$defs ?? {}), ...["items", "additionalProperties", "not"].filter(k => k in s).map(k => s[k]), ...["prefixItems", "allOf", "anyOf", "oneOf"].flatMap(k => s[k] ?? []), ...(s.$ref ? [at(root, s.$ref)] : [])]);
+  };
+  return root.type === "object" && levels(root) <= 16 && size(JSON.stringify(root)) <= 16 * 1024 && attempt(() => walk(root, [])) === true;
+}
+/** Does the value fit, and is every member declared? */
+function takes(root, schema, value) {
+  const named = new Set(), has = { null: v => v === null, boolean: v => typeof v === "boolean", object: isObject, array: Array.isArray, number: v => typeof v === "number", string: v => typeof v === "string", integer: Number.isInteger };
+  const fit = (s, v, names) => {
+    if (typeof s === "boolean") return s; const same = x => canonical(x) === canonical(v), between = (n, a, b) => !(n < a) && !(n > b);
+    if (s.type !== undefined && ![].concat(s.type).some(t => has[t](v))) return false; if (("const" in s && !same(s.const)) || (s.enum && !s.enum.some(same))) return false;
+    if (typeof v === "string" && (!between([...v].length, s.minLength, s.maxLength) || (s.pattern !== undefined && !new RegExp(s.pattern, "u").test(v)))) return false;
+    if (typeof v === "number" && (!between(v, s.minimum, s.maximum) || v <= s.exclusiveMinimum || v >= s.exclusiveMaximum || (s.multipleOf && !Number.isInteger(v / s.multipleOf)))) return false;
+    if (Array.isArray(v) && (!between(v.length, s.minItems, s.maxItems) || (s.uniqueItems && new Set(v.map(canonical)).size < v.length) || !v.every((x, i) => takes(root, s.prefixItems?.[i] ?? s.items ?? {}, x)))) return false;
+    if (isObject(v)) {
+      if (!between(Object.keys(v).length, s.minProperties, s.maxProperties) || !(s.required ?? []).every(k => Object.hasOwn(v, k))) return false;
+      for (const k of Object.keys(v)) { const own = Object.hasOwn(s.properties ?? {}, k); if (own) names.add(k); if (own ? !takes(root, s.properties[k], v[k]) : s.additionalProperties === false) return false; }
+    }
+    const some = l => l.map(x => { const n = new Set(); return fit(x, v, n) ? n : null; }).filter(Boolean), keep = l => l.forEach(n => n.forEach(k => names.add(k)));
+    if (s.$ref && !fit(at(root, s.$ref), v, names)) return false; if (!(s.allOf ?? []).every(x => fit(x, v, names))) return false;
+    if (s.anyOf) { const l = some(s.anyOf); if (!l.length) return false; keep(l); } if (s.oneOf) { const l = some(s.oneOf); if (l.length !== 1) return false; keep(l); }
+    return !("not" in s && fit(s.not, v, new Set()));
+  };
+  return fit(schema, value, named) && (!isObject(value) || Object.keys(value).every(k => named.has(k)));
+}
 const version = {
+  schema: (_, { inputSchema }) => ({ offered: offered(inputSchema) }),
+  arguments: (_, { inputSchema, arguments: args }) => ({ accepted: offered(inputSchema) && takes(inputSchema, inputSchema, args) }),
   announce: (_, { modules_on }) => ({ versions: modules_on.some(m => NEEDS.includes(m)) ? ["0.1", "0.2"] : ["0.1"] }),
   common: (_, { provider, site }) => ({ version: Array.isArray(provider) ? provider.filter(v => site.includes(v)).sort(later).at(-1) ?? null : null }),
   id_token: (_, { asked, claims }) => { const same = (claims.agent_profile_version ?? "0.1") === asked; return { connects: same, version: same ? asked : null, revoke_tokens: !same }; },

@@ -55,6 +55,13 @@ test("a site with a playbook passes too, and so do an older provider connection 
   const { r, details } = await check({ site: { playbook: true, bell: true }, provider: { playbook: true, bell: true }, all: true, call: "hold_order" }); assert.deepEqual(bad(r), [], details); assert.ok(!r.some(x => x.includes(" 0012 ") || x.includes(" 0010 ")));
 });
 
+test("a tool outside the common set of 0013 is a warning that names it, and never a failure", async () => {
+  const list = change => (q, out) => q.path === "/mcp" && q.body.includes("tools/list") && out.status === 200 ? { text: JSON.stringify((v => { v.result.tools[0] = change(v.result.tools[0]); return v; })(JSON.parse(out.text))) } : undefined, line = "WARN 0013 every tool is in the common set that each provider of 0.2 takes";
+  const props = more => t => ({ ...t, inputSchema: { ...t.inputSchema, ...more } });
+  assert.deepEqual(bad((await check({ all: true, change: list(props({ patternProperties: { "^x": { type: "string" } } })) })).r), [line]); assert.deepEqual(bad((await check({ all: true, change: list(props({ if: true, then: true })) })).r), [line]);
+  const fine = await check({ all: true, change: list(props({ $defs: { a: { type: "string", pattern: "^a{1,3}$" } } })) }); assert.deepEqual(bad(fine.r), []); assert.ok(fine.r.includes(line.replace("WARN", "PASS")));
+});
+
 test("a stranger's event: one answer for every reason, and one that differs fails", async () => {
   const site = { bell: true }, one = /0009 agent_events_url gives one answer to whatever/;
   assert.ok((await check({ site })).r.some(x => x.startsWith("PASS") && one.test(x)));

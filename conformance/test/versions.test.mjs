@@ -61,9 +61,16 @@ test("a provider that applies 0007 on a connection of 0.1 fails, by what it says
 });
 
 test("under 0.2 the answers are those of 0007 if the provider announces it, and those of v0.1 if not", { timeout: 90_000 }, async () => {
-  const on = await run({ version: "0.2", ...PLAYBOOK }); assert.deepEqual(on.failed, []); assert.equal(on.r.profileVersion, "0.2"); assert.equal(on.of("0007").length, 2); assert.ok(on.of("0007").every(x => x.startsWith("PASS"))); assert.deepEqual(on.of("2.1"), [`PASS ${ONCE}`, `PASS ${LISTED}`]);
+  const on = await run({ version: "0.2", ...PLAYBOOK }); assert.deepEqual(on.failed, []); assert.equal(on.r.profileVersion, "0.2"); assert.equal(on.of("0007").length, 3); assert.ok(on.of("0007").every(x => x.startsWith("PASS"))); assert.deepEqual(on.of("2.1"), [`PASS ${ONCE}`, `PASS ${LISTED}`]);
   const off = await run({ version: "0.2", experimental: { bell: true } }); assert.deepEqual(off.failed, []); assert.deepEqual(off.of("2.1"), [`PASS ${ONCE}`, `PASS ${LISTED}`, `PASS ${GOOD}`, `PASS ${BAD}`]);
   const silent = await run({ version: "0.2", ...PLAYBOOK, wrap: onMoves(j => { if (j.result) delete j.result.task.metadata.agent_move_state; return j; }) }); assert.deepEqual(silent.failed, ["0007/a-message-with-a-well-formed-agent-move-is-answered-with-agent-move-state-received"]);
+});
+
+test("one option at a provider that does not say that it takes one, and one refused at a provider that says so, fail (0007, 5)", { timeout: 90_000 }, async () => {
+  const ONE = "0007/a-proposal-with-one-option-is-taken-only-if-the-metadata-says-so", quiet = listener => (req, res) => { if (!req.url.includes("openid-configuration")) return listener(req, res); const end = res.end.bind(res), head = res.writeHead.bind(res); res.writeHead = (st, h = {}) => { const x = { ...h }; delete x["content-length"]; return head(st, x); }; res.end = b => { const { agent_playbook_single_option_supported: _, ...m } = JSON.parse(b); return end(JSON.stringify(m)); }; return listener(req, res); };
+  const refuse = onMoves((j, m) => m.options?.length === 1 ? { jsonrpc: "2.0", id: j.id, error: { code: -32602, message: "agent_move" } } : j);
+  assert.deepEqual((await run({ version: "0.2", ...PLAYBOOK, wrap: quiet })).failed, [ONE]); assert.deepEqual((await run({ version: "0.2", ...PLAYBOOK, wrap: refuse })).failed, [ONE]);
+  assert.deepEqual((await run({ version: "0.2", ...PLAYBOOK, wrap: l => quiet(refuse(l)) })).failed, [], "a provider of before");
 });
 
 test("under 0.2 a wrong message proof is refused by a provider that says that it checks them (0011)", { timeout: 90_000 }, async () => {

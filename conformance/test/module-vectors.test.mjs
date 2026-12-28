@@ -15,7 +15,8 @@ import { signingKeys } from "../../provider-kit/src/jose.mjs";
 import { answerProblem, challengeOf, codeSignals, statementProblem } from "../../provider-kit/src/standing-rules.mjs";
 import { verifyAssertion } from "../../provider-kit/src/passkey.mjs";
 import { readAck } from "../../provider-kit/src/revocation.mjs";
-import { parseStrict } from "../../provider-kit/src/schema.mjs";
+import { parseStrict, problemWith, usableTools } from "../../provider-kit/src/schema.mjs";
+import { commonSchemaProblem } from "../../site-kit/src/common-schema.mjs";
 import { createSites } from "../../provider-kit/src/sites.mjs";
 import { createAddresses } from "../../provider-kit/src/addresses.mjs";
 import { createMoves, readMove } from "../../provider-kit/src/moves.mjs";
@@ -91,7 +92,8 @@ test("0007: the code of both kits gives what the vectors say", async () => {
   const { playbookProblem, known, keyOf, valueProblem } = providerPlaybook;
   await kit("0007", {
     playbook({ document }, { client_id }) { const d = attempt(() => parseStrict(document)), ok = d !== undefined && Buffer.byteLength(document) <= 16 * 1024 && playbookProblem(d, client_id) === null; return { accepted: ok, offered: ok ? known(d).map(keyOf) : [] }; },
-    move({ version, agent_act, body }) { if (!providerVersions.allows({ version }, "playbook")) return { answer: "ordinary" }; return { answer: fails(() => readMove(JSON.parse(body).params.message, body, agent_act)) ? "-32602" : "received" }; },
+    move({ version, agent_act, single_option, body }) { if (single_option === false && JSON.parse(body).params.message.metadata.agent_move.options.length === 1) return; // the kit always says that it takes one
+      if (!providerVersions.allows({ version }, "playbook")) return { answer: "ordinary" }; return { answer: fails(() => readMove(JSON.parse(body).params.message, body, agent_act)) ? "-32602" : "received" }; },
     value: ({ datum, value }) => ({ accepted: valueProblem(datum, value) === null }),
     async operations({ events }) {
       const keys = ["ask:c", "propose:c"]; let c = { grantId: "g", moves: { on: Object.fromEntries(keys.map(k => [k, { since: 1 }])), open: [], ops: [], no: 0 } }, n = 0; const made = new Map();
@@ -138,6 +140,8 @@ test("0013: the code of both kits gives what the vectors say", async () => {
       for (const e of history) { if (e.event === "given") assert.equal(await addresses.claim(e.holder, e.address), true); if (e.event === "control_proved") { proved = true; await addresses.newHolder(e.holder, e.address).catch(() => {}); } }
       return { given: await addresses.claim(asks.holder, asks.address) };
     },
+    schema({ inputSchema }) { const offered = usableTools([{ name: "a", inputSchema }]).length === 1; assert.equal(commonSchemaProblem(inputSchema) === null, offered); return { offered }; },
+    arguments: ({ inputSchema, arguments: args }) => ({ accepted: usableTools([{ name: "a", inputSchema }]).length === 1 && problemWith(inputSchema, args) === null }),
   }); // the comparison of the ID token runs in site-kit/test/robust.test.mjs, against a changed address
 });
 
