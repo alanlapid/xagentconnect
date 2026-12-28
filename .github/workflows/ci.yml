@@ -103,6 +103,8 @@ jobs:
               *.zip) unzip -q /tmp/before -d /tmp/old && unzip -q /tmp/after -d /tmp/new ;;
               *) tar -xzf /tmp/before -C /tmp/old && tar -xzf /tmp/after -C /tmp/new ;;
             esac
+            # the docs zip holds the kit archive too
+            for a in $(find /tmp/old /tmp/new -name '*.tar.gz'); do mkdir "$a.d" && tar -xzf "$a" -C "$a.d" && rm "$a"; done
             diff -r /tmp/old /tmp/new
           done
 
