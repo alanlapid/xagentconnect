@@ -18,6 +18,7 @@ import { createMoves } from "./moves.mjs";
 import { createBell } from "./bell.mjs";
 import { createAsks } from "./asks.mjs";
 import { createField } from "./field.mjs";
+import { MAX_NOTICE } from "./hold-notice.mjs";
 import { MESSAGE_1 } from "./i-json.mjs";
 import { VERSION as PLAYBOOK } from "./playbook.mjs";
 import { createRevocations } from "./revocation.mjs";
@@ -39,6 +40,8 @@ export { toolHash } from "./catalogue.mjs";
 const SECURITY = { "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "same-origin" };
 /** Drafts for v0.2, all off unless you ask for them: proposals 0001, 0004 and 0003, the check time of 0006, 0007 (playbook), 0009 (bell), 0010 (field) and 0011 (messageProofs). */
 const EXPERIMENTS = ["approvalProofs", "receipts", "revocationNotices", "checkTime", "playbook", "bell", "field", "messageProofs"];
+/** Where a provider with experimental.field lists the keys that it signed with before. */
+const RETIRED_PATH = "/.well-known/agent-retired-keys.json";
 const isFunction = v => typeof v === "function";
 
 // The body of a node:http request, touched only when somebody reads it. Given req itself, Node 26 starts reading it as
@@ -229,7 +232,9 @@ export function createProvider(options) {
     ...(keys.endorsements().length ? { agent_key_endorsements: keys.endorsements() } : {}),
     // Drafts for v0.2: optional members, which a v0.1 site ignores (2.1).
     ...(experimental.approvalProofs ? { agent_approval_proofs_supported: ["webauthn-1"] } : {}), ...(experimental.receipts ? { agent_execution_receipts_supported: ["execution-1"] } : {}), ...(experimental.revocationNotices ? { agent_revocation_notices_supported: true } : {}), ...(moves ? { agent_playbook_versions_supported: [PLAYBOOK] } : {}), ...(bell ? { agent_bell_supported: true } : {}),
-    ...(experimental.messageProofs ? { agent_message_proofs_supported: [MESSAGE_1] } : {}), ...(field && options.contact ? { agent_contact: options.contact } : {}) });
+    ...(experimental.messageProofs ? { agent_message_proofs_supported: [MESSAGE_1] } : {}), ...(field && options.contact ? { agent_contact: options.contact } : {}), ...(field ? { agent_decisions_url: `${issuer}/decisions` } : {}), ...(field && retired().length ? { agent_retired_keys_url: `${issuer}${RETIRED_PATH}` } : {}) });
+  /** The keys that this provider signed with before (0004, section 6.1, for the provider's side). A key ring of your own may leave it out. */
+  const retired = () => keys.retired?.() ?? [];
 
   const card = handle => ({ name: handle, description: "Agent inbox", version: "1", supportedInterfaces: [{ url: inboxUrl(handle), protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
     capabilities: { streaming: false, pushNotifications: false }, securitySchemes: { oauth: { httpAuthSecurityScheme: { scheme: "Bearer" } } }, securityRequirements: [{ schemes: { oauth: { list: [] } } }],
@@ -266,6 +271,13 @@ export function createProvider(options) {
       const agent = await found(handle);
       return !agent ? respond.empty(404) : respond.json(agentPath[1] ? { resource: inboxUrl(handle), authorization_servers: [issuer], scopes_supported: ["agent:inbox"], bearer_methods_supported: ["header"] } : card(handle));
     }
+    if (p === RETIRED_PATH && field) return !get ? wrongMethod("GET") : retired().length ? respond.json({ issuer, retired_keys: retired() }, 200, { ...CORS, "cache-control": "public, max-age=300" }) : respond.empty(404);
+    // Where an arbiter brings its decision (0010, section 7.2). One answer for all that does not count.
+    if (p === "/decisions" && field) {
+      if (!post) return wrongMethod("POST"); if (!await limitVisitor("decision", ip, 60)) return respond.empty(429, { "retry-after": "60" });
+      if (!/^application\/jwt\b/i.test(request.headers.get("content-type") ?? "")) return respond.empty(415);
+      return await field.deliver((await respond.body(request, MAX_NOTICE)).trim()) ? respond.empty(202) : respond.json({ error: "invalid_request" }, 400);
+    }
     if (p === "/token") return post ? oauth.token(request, ip) : wrongMethod("POST");
     if (p === "/revoke") return post ? oauth.revoke(request, ip) : wrongMethod("POST");
     if (p === "/authorize") return get || post ? oauth.authorize(request, url) : wrongMethod("GET, POST");
@@ -300,6 +312,7 @@ export function createProvider(options) {
       if (post && what === "decline") { own(); return asks.decline(owner, id); }
     }
     if (get && kind === "holds" && !id && field) return field.page(owner);
+    if (kind === "holds" && id && what === "file" && field) return get ? field.filePage(owner, id) : field.file(owner, id, form);
     if (kind === "messages" && id) {
       if (get && what === "proof" && experimental.messageProofs) return respond.json(await inbox.proof(owner.id, id), 200, { "content-disposition": 'attachment; filename="signed-message.json"' });
       if (get && !what) return inbox.page(owner, id);
@@ -394,7 +407,7 @@ export function createProvider(options) {
     async eraseOwner(ownerId) {
       for (const h of new Set([...(await options.agents.ofOwner(ownerId)).map(a => a.handle).filter(isHandle), ...(await store.list("connection", ownerId, 10_000)).map(r => r.value.handle)])) await addresses.claim(ownerId, h);
       await connections.endAll(ownerId, "owner");
-      for (const kind of ["task", "proposal", "suggestion", "site-proposal", "ask", "site-no", "tools", "connection", "event", "revocation", "standing", "standing-record", "standing-job", "bell", "hold", "instruction", "api-key", "same", "sent", "hold-used", "starts", "start-key", "start-request", "start-log"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) {
+      for (const kind of ["task", "proposal", "suggestion", "site-proposal", "ask", "site-no", "tools", "connection", "event", "revocation", "standing", "standing-record", "standing-job", "bell", "hold", "case", "instruction", "api-key", "same", "sent", "hold-used", "starts", "start-key", "start-request", "start-log"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) {
         // A mark without a name stays, so that whoever gets this agent id later is not taken for this person (6.4).
         if (kind === "connection") {
           await subjects.keep(r.value.agentId, r.value.clientId, ownerId);

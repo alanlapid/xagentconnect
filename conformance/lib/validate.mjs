@@ -1,7 +1,7 @@
 // A validator for the small subset of JSON Schema 2020-12 that ../../schemas uses.
 // It throws on a keyword it does not know, so a schema cannot silently stop being checked.
 const KNOWN = new Set(["$schema", "$id", "title", "$comment", "type", "required", "properties", "const", "enum", "pattern", "items",
-  "contains", "minContains", "maxContains", "minItems", "maxItems", "minimum", "maximum", "minLength", "maxLength", "allOf", "anyOf", "not"]);
+  "contains", "minContains", "maxContains", "minItems", "maxItems", "minimum", "maximum", "minLength", "maxLength", "allOf", "anyOf", "not", "additionalProperties"]);
 
 const kind = v => v === null ? "null" : Array.isArray(v) ? "array" : Number.isInteger(v) ? "integer" : typeof v;
 
@@ -33,6 +33,8 @@ export function validate(schema, value, at = "$") {
     }
   }
   if (t === "object") {
+    if (![undefined, false].includes(s.additionalProperties)) throw new Error("additionalProperties can only be false");
+    if (s.additionalProperties === false) for (const k of Object.keys(value)) if (!Object.hasOwn(s.properties ?? {}, k)) bad(`"${k}" is not a member of it`);
     for (const k of s.required ?? []) if (!Object.hasOwn(value, k)) bad(`missing "${k}"`);
     for (const [k, sub] of Object.entries(s.properties ?? {})) if (Object.hasOwn(value, k)) errors.push(...validate(sub, value[k], `${at}.${k}`));
   }

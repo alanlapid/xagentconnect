@@ -47,6 +47,15 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - The export has signed messages, moves, standing permissions and instructions, and one site cannot push out the messages of another.
 - The kit download has the website kit, and its own tests pass where it is unpacked. CI checks that, and runs both kits on Postgres.
 
+### A case that somebody else can read (proposal 0010, a draft)
+
+- **0010, sections 7.2, 8.1 and 8.2.** Each side can give the arbiter one signed file, `agent-case-file+jwt`, with the notice, the decisions and the hashes of what the notice counts. The reader works out what each piece shows: something signed by the other side, one side's word, or an indication. Only the first is of use outside the connection. An arbiter cannot uphold a count of calls that the provider did not sign. With a schema and 28 cases as vectors.
+- A decision can have `until`, its end, and `decided_by`. With any value but `person` it counts for nothing. One without either, from the draft before, is still read. Decisions that are opposed are kept and shown to whoever has the case, the one that lifts ends the hold, and no list of them is public.
+- An arbiter brings its decision to the `appeal_url` of the site and to `agent_decisions_url` of the provider (new, and only with `experimental.field`). A site can say what its arbiter could gain, in `interest`.
+- Provider kit: a page where the owner makes the file with the passkey, and `agent_retired_keys_url`, with the keys retired by `retire`. New kind of record, `case`.
+- Website kit: `agents.field.file`, `onDecision`, and `opposed`. It keeps the signed token of each call that a rule counts, for as long as it counts. New kind of record, `piece`.
+- `examples/fair-field/case.mjs`: a hold that goes to an arbiter for tests, from the notice to the decision.
+
 ### Found by a second review of the holds
 
 - **Provider kit.** A site that never answers has at most five places among the pieces of work of a server, however many connections it has, so it holds up nobody else. Calls that a site says it counted before there was a connection are taken for what they are, and calls from a time that is not on record hold nothing: the notice is shown as one that could not be checked. That is also what happens right after an update, in place of calling an honest site a liar. The two minutes for the difference between clocks no longer widen the window of a rule.

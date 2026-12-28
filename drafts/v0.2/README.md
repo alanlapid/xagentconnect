@@ -28,7 +28,9 @@ Running code for nine proposals and one claim of a tenth, with schemas and vecto
 | `params.message.metadata` of `SendMessage` | `agent_move` | [site-move](schemas/site-move.schema.json) |
 | `metadata` of the Task | `agent_move_state: "received"`, the same whatever the owner allows or decides | |
 | Client metadata | `agent_rules_url`, the rules file (0010); `agent_message_proofs: ["message-1"]`, a promise to sign every move (0011) | [field-rules](schemas/field-rules.schema.json) |
-| Provider metadata | `agent_contact` (0010); `agent_message_proofs_supported: ["message-1"]` (0011) | |
+| Provider metadata | `agent_contact`, `agent_decisions_url` and `agent_retired_keys_url` (0010); `agent_message_proofs_supported: ["message-1"]` (0011) | [retired-keys](schemas/retired-keys.schema.json) |
+| `POST` to the `appeal_url` of the rules file and to `agent_decisions_url`, `application/jwt` | the decision of an arbiter (0010, 7.2) | [hold-decision](schemas/hold-decision.schema.json) |
+| A file that a side gives to the arbiter | `agent-case-file+jwt` (0010, 8.1) | [case-file](schemas/case-file.schema.json) |
 | `_meta` of `tools/list` and of a result | `com.xagentconnect/holds`, `com.xagentconnect/hold-decisions`; `com.xagentconnect/hold` | [hold-notice](schemas/hold-notice.schema.json), [hold-decision](schemas/hold-decision.schema.json) |
 | `params.message.metadata` of `SendMessage` | `agent_message_proof` | [message-proof](schemas/message-proof.schema.json) |
 | `metadata` of an Artifact | `agent_lent_datum`, only if the owner lent something | [lent-datum](schemas/lent-datum.schema.json) |
@@ -48,6 +50,7 @@ node --test provider-kit/test/drafts.test.mjs
 node --test site-kit/test/playbook.test.mjs   # 0007, 0009 and the two versions
 node --test site-kit/test/field.test.mjs site-kit/test/message-proof.test.mjs   # 0010 and 0011
 node --test site-kit/test/robust.test.mjs     # the two kits with somebody hostile, slow or mistaken on one side
+node --test site-kit/test/case.test.mjs examples/fair-field/test/case.test.mjs   # 0010: the case, the arbiter and its decision
 node --test site-kit/test/holds-review.test.mjs   # 0010 and 0011 against a site that lies
 node --test provider-kit/test/starts.test.mjs provider-kit/test/starts-review.test.mjs   # 0005
 node --test provider-kit/test/addresses.test.mjs   # 0013: addresses given out once, the export and the end of an operator

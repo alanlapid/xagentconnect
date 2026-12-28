@@ -88,7 +88,7 @@ function problems(o) {
  *   send, replies            messages to the agent
  *   inform, ask, propose, withdraw, lent, forget   the moves of your playbook. Only with experimental.playbook
  *   disconnect(account)      ends the connection here and at the provider
- *   field                    hold, confirm, lift, appeals, answer, of: your rules (proposal 0010). Only with experimental.field
+ *   field                    hold, confirm, lift, appeals, answer, file, of: your rules (proposal 0010). Only with experimental.field
  *   unsettled, settle        actions whose outcome nobody recorded
  *   tick(), start()          keeps idle connections alive, and looks which of your `providers` can make an agent
  */
@@ -224,7 +224,7 @@ export function createSiteKit(options) {
   // The exact bytes of each version, for everybody alike: a notice names their hash (proposal 0010, section 4).
   if (field) {
     for (const [path, text] of field.texts) ROUTES[`GET ${path}`] = async (req, res) => { await field.publish(); reply(res, 200, text, "application/json"); };
-    Object.assign(ROUTES, appealRoutes({ field, html, form, reply, name }));
+    Object.assign(ROUTES, appealRoutes({ field, html, form, reply, read, name }));
   }
   // Public, and the same for everybody: looking for the door tells the site nothing about a person.
   if (door) {

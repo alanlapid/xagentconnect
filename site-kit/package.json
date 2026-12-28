@@ -30,6 +30,6 @@
     "dev": "node dev/server.mjs",
     "check": "node ../conformance/xac-check.mjs site https://your-site.example/.well-known/agent-client/client.json --map https://your-site.example=http://localhost:3000 --connection ../conn.json --call hold_order --args \"{\\\"order_id\\\":\\\"A-101\\\"}\"",
     "keys": "node bin/keys.mjs",
-    "test": "node --test test/parts.test.mjs test/flow.test.mjs test/security.test.mjs test/playbook.test.mjs test/proof.test.mjs test/door.test.mjs test/claim.test.mjs test/robust.test.mjs test/field.test.mjs test/message-proof.test.mjs test/together.test.mjs test/holds-review.test.mjs test/holds-second.test.mjs"
+    "test": "node --test test/parts.test.mjs test/flow.test.mjs test/security.test.mjs test/playbook.test.mjs test/proof.test.mjs test/door.test.mjs test/claim.test.mjs test/robust.test.mjs test/field.test.mjs test/message-proof.test.mjs test/together.test.mjs test/holds-review.test.mjs test/holds-second.test.mjs test/case.test.mjs"
   }
 }

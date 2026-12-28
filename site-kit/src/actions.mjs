@@ -1,5 +1,5 @@
 // The actions your site offers: an MCP server that runs only what a connected provider signed (sections 8.1, 8.3, 8.5).
-import { decodeJwt, sha256, signJwt, thumbprint, verifiedBy } from "./jose.mjs";
+import { decodeJwt, publicPart, sha256, signJwt, thumbprint, verifiedBy } from "./jose.mjs";
 import { randomUUID } from "node:crypto";
 import { connectionId, suspendedNow } from "./connections.mjs";
 import { argumentProblem, schemaProblem } from "./schema.mjs";
@@ -39,7 +39,7 @@ export function createActions({ store, connections, trust, now, clientId, url, a
   const tools = JSON.parse(JSON.stringify(actions.map(({ name, title, description, inputSchema }) => ({ name, ...(title ? { title } : {}), description, inputSchema }))));
 
   /**
-   * Whose call is this? { held, claims }, or null for every reason alike. The cheap checks come first, so that a token
+   * Whose call is this? { held, claims, signed: { jws, key } }, or null for every reason alike. The cheap checks come first, so that a token
    * nobody signed costs one look in the store and never a request to a provider. Throws if a check cannot be made now.
    */
   async function authenticate(authorization, method, body, rpc) {
@@ -52,13 +52,14 @@ export function createActions({ store, connections, trust, now, clientId, url, a
     if (rpc === "tools/call" ? !text(c.approval_id) : c.approval_id !== undefined) return null;
     const id = connectionId(c.iss, c.sub), live = r => r && r.value.scopes.includes("agent:act") && !suspendedNow(r.value, now());
     const held = await connections.get(id);
-    if (!live(held) || !verifiedBy(token, await trust.keysFor(held, h.kid))) return null;
+    if (!live(held)) return null;
+    const key = (await trust.keysFor(held, h.kid)).find(k => verifiedBy(token, [k])); if (!key) return null;
     // It may have ended while the keys were read. And its account must show it: a connection that nobody sees, nobody can end.
     const still = await connections.ofAccount(held.value.account);
     if (!live(still) || still.id !== id || still.value.grant !== held.value.grant) return null;
     // Used up only now, so that nobody but the signer can spend a jti.
     if (!await store.create("jti", sha256(JSON.stringify([c.iss, c.jti])), {}, { expiresAt: (c.exp + 2 * SKEW + 1) * 1000 })) return null;
-    return { held: still, claims: c };
+    return { held: still, claims: c, signed: { jws: token, key: publicPart(key) } };
   }
 
   const say = (text, isError) => ({ content: [{ type: "text", text }], ...(isError ? { isError: true } : {}) });
@@ -77,12 +78,12 @@ export function createActions({ store, connections, trust, now, clientId, url, a
   }
 
   /** params: those of the signed body. asked: what a receipt says about the request, or null if none was asked for (0004). */
-  async function perform(held, claims, name, args, approval, params, asked) {
+  async function perform({ held, claims, signed: call }, name, args, approval, params, asked) {
     const action = actions.find(a => a.name === name);
     if (!action) return say("There is no such action.", true);
     const problem = Buffer.byteLength(JSON.stringify(args) ?? "") > 8192 ? "arguments: too large" : argumentProblem(action.inputSchema, args);
     // The rules of the site (proposal 0010). What they stop did not run, so a receipt may say so.
-    const gate = await field?.enter(held.value, { name, approvalId: claims.approval_id, body: claims.body_sha256, what: sha256(stable([name, args])), ...(problem ? { problem: problem === "arguments: too large" ? "size" : "schema" } : {}) });
+    const gate = await field?.enter(held.value, { name, approvalId: claims.approval_id, body: claims.body_sha256, signed: call, what: sha256(stable([name, args])), ...(problem ? { problem: problem === "arguments: too large" ? "size" : "schema" } : {}) });
     if (gate?.stop) return sealed(gate.stop, () => ({ status: "not_done", arguments: args, recipients: [] }));
     if (problem) return sealed(say(`The action was not run. ${problem}.`, true), () => ({ status: "not_done", arguments: args, recipients: [] }));
     let ran = true; // also if it throws: then it may have
@@ -170,7 +171,7 @@ export function createActions({ store, connections, trust, now, clientId, url, a
       return before?.value.result ? outcome(before.value.result) : busy();
     }
     // Not tied to the connection: if the provider hangs up, the action goes on and its result is kept.
-    const work = perform(held, claims, name, args, approval, m.params,
+    const work = perform(who, name, args, approval, m.params,
       wanted ? { request: { body_sha256: claims.body_sha256 }, approved: evidence } : null).then(result => settleRecord(key, result));
     let timer; const late = new Promise(done => { timer = setTimeout(done, patience); });
     try {

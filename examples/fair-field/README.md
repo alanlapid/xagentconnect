@@ -6,11 +6,14 @@ A restaurant with a rule, and a person who breaks it by mistake. It shows [propo
 npm ci --prefix provider-kit                     # once
 node examples/fair-field/run.mjs                 # plays both sides and tells each step
 node examples/fair-field/run.mjs --stay          # starts them, for you to use in a browser
+node examples/fair-field/case.mjs                # a hold that goes to an arbiter
 ```
 
 1. The person connects and books twice. The third booking is over the limit, so the site holds `book_table` for at most a day, with a signed notice.
 2. The provider checks the notice against the rules that the site published, explains it, and stops offering that action. `cancel_booking` and messages go on.
 3. The person disconnects and objects at the site, without an account or an agent. A person of the restaurant lifts the hold.
 4. Later another hold ends by itself, and one more booking over the limit starts no hold, because an old booking never counts twice.
+
+`case.mjs` goes on from there. The restaurant answers no to an objection, the person and the restaurant each give a signed file to [an arbiter](arbiter.mjs), and the arbiter reads them, sorts the evidence and lifts the hold. Its decision reaches both sides, and both show that it is opposed to that of the restaurant. **The arbiter is for tests**: it has no sign-in, and keeps everything in memory. It never decides: `decide` takes what a person decided. What it does show is how little it has to know.
 
 [`restaurant.mjs`](restaurant.mjs) is the part to copy: the rules, how many bookings are open, and who of the team decides. In the demo, "I work here" is a button that anybody can press. A real team signs in.

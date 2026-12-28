@@ -178,7 +178,7 @@ This is for a provider that already had connections when it took the version tha
 for (const ownerId of everyOwner) await provider.connections.keepMarks(ownerId);
 ```
 
-The same call notes which messages each connection has, so that no other site can push them out of [the export](#the-end-of-an-operator). Without it, that protects only messages that came after the update; those from before are gone 44 days later.
+The same call notes which messages each connection has, so that no other site can push them out of [the export](#closing-your-service). Without it, that protects only messages that came after the update; those from before are gone 44 days later.
 
 **What it cannot cover:** connections that ended more than 30 days before the call, and people you erased with the earlier kit. Nothing is left that says whose they were, so if their agent id passes to somebody else, sites take the new person for the one before. Only the rule above protects them: never give an `id` to somebody else.
 
@@ -224,9 +224,14 @@ createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revo
   - Your timer matters: `tick()` reads the rules daily, and the list of tools hourly while a hold lasts, so that one lifted early ends soon.
   - `contact`, a list of 1 to 3 `mailto:` or `https:` addresses that a person of yours reads, is published as `agent_contact`. Sites may write there about your service as a whole.
   - `onEvent` gets one more type, `hold`, with `state`, `until` and `connectionId`, and no text of the site.
+  - **If the site's rules name an arbiter**, its decision arrives at `{issuer}/decisions`, which the kit publishes as `agent_decisions_url`. Pass that address to the kit as you do the others: a `POST` without a session. It counts only for a case that you have, signed by the arbiter of the rules that the owner was shown. One that lifts ends the hold at once, and one that upholds changes nothing. `onEvent` gets `hold` with `decision`.
+  - Under `/connections/holds/{connection}.{case}/file` the owner makes a signed file for the arbiter with the passkey, and takes it there. The kit sends it to nobody. It has hashes, times and signatures, and no message, argument or receipt. Two decisions that are opposed are shown as such, and `holds.list` says `opposed`.
+  - The kit freezes what a case needs when its notice arrives, and deletes it 30 days after the hold ends.
+  - `readCase` in `provider-kit/src/case.mjs` is for an arbiter. It says what each piece shows, and decides nothing.
+  - **Your keys.** When you retire a key with `retire`, the kit goes on publishing it apart, with its dates, at `agent_retired_keys_url`, so that an old call can still be checked. One that you retire with `compromise` is never there. If you wrote your own `keys`, add `retired()`; without it, a call signed with an old key is worth less to an arbiter.
 - With `messageProofs`, turn it on here before sites promise to sign. A move without a valid signature gets `-32602` only if the connection is of `0.2` and that site promised it. The answer is the same whatever the owner allows. If the site's keys cannot be read, it is `503`.
 - **Known limits.** A site that takes an action off its list after it proposed it can work out that the owner approved, because v0.1, 8.1 has the kit read that list just before it sends the call. And a site can learn that a visitor owns an address, or does not, if the visitor goes back to it: the kit shows a page of its own first, "This agent cannot be connected from your account", so that no site can try addresses unseen.
-- **Kinds of record new in this version**, if your store handles each kind apart: `same` (what was asked for before, kept as long as the action), `sent` and `hold-used` (with `field`) and `task-of` (the messages of each connection). `eraseOwner` deletes them.
+- **Kinds of record new in this version**, if your store handles each kind apart: `same` (what was asked for before, kept as long as the action), `sent`, `hold-used` and `case` (with `field`) and `task-of` (the messages of each connection). `eraseOwner` deletes them.
 - After `eraseOwner`, a notice that has not been delivered is still tried for up to a day, and then deleted.
 
 ### A claim file

@@ -2,7 +2,7 @@
 // depends only on what is passed in. A notice says of itself nothing that is believed before the signature holds.
 import { decodeJwt, signingKeys, verifiedBy } from "./jose.mjs";
 import { same } from "./schema.mjs";
-import { COUNTED, DECISION, DELEGATED, HOLD, isHash, isRuleId, KINDS, line, longest } from "./field-rules.mjs";
+import { caseEnd, COUNTED, DECISION, DELEGATED, HOLD, isHash, isRuleId, KINDS, line, longest } from "./field-rules.mjs";
 
 export const MAX_NOTICE = 16 * 1024;
 const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v), text = (v, max = 200) => typeof v === "string" && v !== "" && v.length <= max;
@@ -102,10 +102,15 @@ export function readNotice(jws, { clientId, issuer, sub, keys, rules, now, past 
   return known ? { state: "unchecked" } : { state: "shown", ...said };
 }
 
-/** The claims of a decision about this case, with by: "field" or "arbiter", or null. A decision that does not hold changes nothing (section 7.1). */
+/**
+ * The claims of a decision about this case, with by: "field" or "arbiter", and until, its end; or null. A decision that does
+ * not hold changes nothing (section 7.1). It is never good for longer than the case is kept, and it never ends before the hold.
+ */
 export function readDecision(jws, { clientId, issuer, notice, keys, arbiter, now }) {
   const p = parse(jws); if (!p || p.h.typ !== DECISION) return null;
   const { c } = p, by = c.iss === clientId ? "field" : arbiter && c.iss === arbiter.id ? "arbiter" : null;
   if (!by || c.aud !== issuer || c.case_id !== notice.case_id || c.sub !== notice.sub || !time(c.iat) || c.iat < notice.iat || c.iat > now / 1000 + SKEW || !text(c.jti) || !["upheld", "lifted"].includes(c.outcome) || !line(c.reason, 200)) return null;
-  return verifiedBy(jws, by === "field" ? keys : signingKeys(arbiter.jwks.keys)) ? { ...c, by } : null;
+  // Only a person decides. And a decision has an end, which nobody writes further away than that of the case.
+  const end = c.until ?? caseEnd(notice); if (![undefined, "person"].includes(c.decided_by) || !time(end) || end < notice.until || end > caseEnd(notice) || end <= now / 1000) return null;
+  return verifiedBy(jws, by === "field" ? keys : signingKeys(arbiter.jwks.keys)) ? { ...c, until: end, by } : null;
 }

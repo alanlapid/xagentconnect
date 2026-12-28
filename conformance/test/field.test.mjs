@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readRules } from "../../provider-kit/src/field-rules.mjs";
+import { readCase } from "../../provider-kit/src/case.mjs";
 import { readDecision, readNotice } from "../../provider-kit/src/hold-notice.mjs";
 import { decodeJwt, signingKeys } from "../../provider-kit/src/jose.mjs";
 import { checkSite } from "../xac-check.mjs";
@@ -65,4 +66,9 @@ test("the program that writes the next version of the rules never changes one th
     const second = JSON.parse(read(2)); assert.equal(second.earlier[0].rules_version, 1); assert.ok(Date.parse(second.valid_from) > Date.now() + 7 * 86400_000);
     writeFileSync(from, JSON.stringify({ ...draft, exit_tools: ["book"] })); assert.throws(run); assert.throws(() => read(3), { code: "ENOENT" });
   } finally { rmSync(folder, { recursive: true }); }
+});
+
+test("the reader of the provider kit gives each case of the vectors its expected result", () => {
+  const v = JSON.parse(readFileSync(new URL("../../drafts/v0.2/vectors/case-cases.json", import.meta.url), "utf8")), side = ({ keys, retired_keys: retired }) => ({ keys, retired });
+  for (const c of v.cases) { const r = readCase(c.files, { id: v.arbiter, rules: v.rules_file, field: side(v.site), provider: side(v.provider), now: v.now * 1000 }); assert.deepEqual({ files_read: c.files.length - r.problems.filter(p => !p.startsWith("A decision")).length, classes: r.pieces.map(p => p.class), may_uphold: r.mayUphold, decisions: r.decisions.map(d => d.outcome), opposed: r.opposed }, c.expected, `${c.id}: ${c.name}`); assert.ok(r.outside.every(p => p.class === "third_party")); }
 });

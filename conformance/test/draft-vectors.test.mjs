@@ -87,6 +87,26 @@ test("0010: a decision counts only from who may decide, with their own key", () 
     assert.equal(fits("hold-decision", p) && x.case_id === v.decisions.of_case && x.aud === v.connection.aud && x.sub === v.connection.sub && signedBy(c.decision, keys), c.expected.holds, c.name);
   }
 });
+test("0010: what a piece of a case is worth, and which files and decisions count, worked out from the text alone", () => {
+  const v = vectors("case-cases"), rules = JSON.parse(v.rules_file), SITE = v.site.client_id, P = v.provider.issuer; assert.equal(rulesProblem(v.rules_file, SITE), null); assert.equal(sha(v.rules_file), v.rules_s256); assert.ok(fits("retired-keys", { issuer: P, retired_keys: v.provider.retired_keys }));
+  const checked = (jws, side, iat) => { const now = signedBy(jws, side.keys), kid = parts(jws).header.kid, old = side.retired_keys.find(r => r.key.kid === kid && signedBy(jws, [r.key])); return now || (old && iat >= old.from && iat <= old.until) ? "yes" : side.keys.some(k => k.kid === kid) ? "no" : "unknown"; };
+  const worth = (p, by, n) => {
+    if (p.jws === undefined) return "one_party"; const { header: h, claims: x } = parts(p.jws);
+    if (h.typ !== "agent-call+jwt" || x.approval_id !== p.id || x.body_sha256 !== p.s256 || x.iss !== P || x.aud !== SITE || x.sub !== n.sub) return null;
+    const s = checked(p.jws, v.provider, x.iat); if (s !== "yes") return s === "no" ? null : "indication";
+    return x.iat < n.facts.from - 120 || x.iat > n.facts.to + 120 ? "indication" : by === "provider" ? "one_party" : "third_party";
+  };
+  for (const c of v.cases) {
+    const read = c.files.map(parts).filter((p, i) => {
+      if (!fits("case-file", p) || p.claims.aud !== v.arbiter) return false; const x = p.claims, n = parts(x.notice).claims, side = x.iss === SITE ? v.site : x.iss === P ? v.provider : null;
+      return !!side && n.case_id === x.case_id && n.iss === SITE && n.aud === P && x.exp === n.until + 30 * 86400 && x.exp > v.now && checked(c.files[i], side, x.iat) === "yes" && signedBy(x.notice, v.site.keys);
+    }).map(p => p.claims);
+    const n = read[0] && parts(read[0].notice).claims, found = new Map(); for (const f of read) for (const p of f.pieces) { const k = `${p.kind} ${p.id} ${p.s256}`, w = worth(p, f.iss === P ? "provider" : "site", n); found.set(k, found.has(k) && w && found.get(k) ? "third_party" : w); }
+    const classes = [...found.values()], seen = new Set(), decisions = read.flatMap(f => f.decisions).filter(d => !seen.has(d) && seen.add(d)).filter(d => { const p = parts(d), x = p.claims, end = x.until ?? n.until + 30 * 86400; return fits("hold-decision", p) && x.case_id === n.case_id && x.aud === P && x.sub === n.sub && end >= n.until && end <= n.until + 30 * 86400 && signedBy(d, x.iss === SITE ? v.site.keys : x.iss === rules.arbiter.id ? rules.arbiter.jwks.keys : []); }).map(d => parts(d).claims.outcome);
+    assert.deepEqual({ files_read: read.length, classes, may_uphold: read.length > 0 && classes.filter(x => x === "third_party").length >= n.facts.count, decisions, opposed: new Set(decisions).size > 1 }, c.expected, `${c.id}: ${c.name}`);
+  }
+  assert.deepEqual([...new Set(v.cases.flatMap(c => c.expected.classes))].sort(), ["indication", null, "one_party", "third_party"].sort(), "every class is seen");
+});
 test("0010: the examples of the text fit the schemas and each other", () => {
   const blocks = [...read("proposals/0010-field-rules-and-holds.md").matchAll(/```json\n(.*?)```/gs)].map(m => JSON.parse(m[1])), rules = blocks.find(b => b.rules), notice = blocks.find(b => b.scope), file = blocks.find(b => b.parties), decision = blocks.find(b => b.outcome);
   // Values that the text shortens with "..." are filled in; everything else is as it is printed.
@@ -95,6 +115,8 @@ test("0010: the examples of the text fit the schemas and each other", () => {
   assert.deepEqual(validate(schemas["hold-notice"], { header: header("agent-hold+jwt"), claims: full(notice) }), []); assert.deepEqual(validate(schemas["hold-decision"], { header: header("agent-hold-decision+jwt"), claims: decision }), []);
   const rule = rules.rules.find(r => r.id === notice.rule.id); assert.equal(notice.rule.rules_version, rules.rules_version); assert.ok(Date.parse(rules.valid_from) <= notice.facts.from * 1000, "the rule was in force"); assert.ok(notice.until - notice.iat <= rule.max_hold_hours * 3600); assert.ok(notice.facts.from < notice.facts.to && notice.facts.to <= notice.iat);
   assert.equal(Date.parse(file.opened_at), notice.iat * 1000); assert.equal(Date.parse(file.hold.until), notice.until * 1000); assert.equal(file.case_id, notice.case_id); assert.deepEqual(file.facts, notice.facts); assert.equal(decision.case_id, notice.case_id); assert.ok(decision.iat > notice.iat && decision.iat < notice.until);
+  // The file for the arbiter of the same case, and the end that it and the decision have in common.
+  const given = blocks.find(b => b.pieces); assert.deepEqual(validate(schemas["case-file"], { header: header("agent-case-file+jwt"), claims: full(given) }), []); assert.deepEqual([given.iss, given.case_id, given.aud, given.exp, decision.until], [notice.iss, notice.case_id, rules.arbiter.id, notice.until + 30 * 86400, given.exp]); assert.ok(given.appealed_at < decision.iat && decision.iat < given.iat);
 });
 
 test("0012: what an answer to the door says", () => {

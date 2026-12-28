@@ -28,6 +28,8 @@ export function createKeyRing(ring, { now = Date.now } = {}) {
     current: () => signers.get(keys.filter(k => (k.activeFrom ?? 0) <= now()).reduce((a, b) => ((b.activeFrom ?? 0) >= (a.activeFrom ?? 0) ? b : a)).kid),
     jwks: () => keys.map(publicPart),
     endorsements: () => ring.endorsements ?? [],
+    /** Those that signed before, with from when to when, in seconds: for whoever checks something old (proposal 0004, section 6.1). */
+    retired: () => (ring.retired ?? []).slice(-50).map(({ key, from, until }) => ({ key: publicPart(key), from, until })),
   };
 }
 
@@ -39,21 +41,28 @@ export async function rotate(ring, issuer, { now = Date.now } = {}) {
   return { keys: [...ring.keys, next], endorsements: [...(ring.endorsements ?? []), jws] };
 }
 
-/** Removes a retired key. Its endorsements stay listed, so that a site that was away can follow the chain. */
+/**
+ * Removes a retired key. Its endorsements stay listed, so that a site that was away can follow the chain, and so does its
+ * public half, apart from those that sign: a call of last month can still be checked (proposal 0004, section 6.1).
+ */
 export function retire(ring, kid, { now = Date.now } = {}) {
   if (createKeyRing(ring, { now }).current().kid === kid) throw new Error("that key signs now: rotate first and wait until the new one is active");
-  if (!ring.keys.some(k => k.kid === kid)) throw new Error("no such key");
-  return { ...ring, keys: ring.keys.filter(k => k.kid !== kid) };
+  const old = ring.keys.find(k => k.kid === kid); if (!old) throw new Error("no such key");
+  // It signed until the next one did.
+  const from = old.activeFrom ?? 0, next = Math.min(...ring.keys.filter(k => k !== old && (k.activeFrom ?? 0) >= from).map(k => k.activeFrom ?? 0), now()), s = ms => Math.max(1, Math.floor(ms / 1000));
+  return { ...ring, keys: ring.keys.filter(k => k.kid !== kid), retired: [...(ring.retired ?? []), { key: publicPart(old), from: s(from), until: Math.max(s(from) + 1, Math.ceil(next / 1000)) }].slice(-50) };
 }
 
 /** After a compromise: the key goes, and so does every endorsement it signed. The connections that
  *  trusted only that key have to be made again. */
 export function compromise(ring, kid, { now = Date.now } = {}) {
-  const old = ring.keys.find(k => k.kid === kid);
+  const old = ring.keys.find(k => k.kid === kid) ?? ring.retired?.find(r => r.key.kid === kid)?.key;
   if (!old) throw new Error("no such key");
   const signedByIt = jws => { try { return verifiedBy(jws, [publicPart(old)]); } catch { return true; } };
   const endorsements = (ring.endorsements ?? []).filter(jws => !signedByIt(jws));
   const keys = ring.keys.filter(k => k.kid !== kid);
   if (!keys.some(k => (k.activeFrom ?? 0) <= now())) keys.push(newKey(0)); // nothing else can sign: the new one starts at once
-  return { keys, endorsements };
+  // A stolen key is not listed as retired either: whoever has it can write any date.
+  const retired = (ring.retired ?? []).filter(r => r.key.kid !== kid);
+  return { keys, endorsements, ...(retired.length ? { retired } : {}) };
 }

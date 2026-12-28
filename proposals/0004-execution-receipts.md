@@ -120,6 +120,7 @@ A site that wants old receipts to be checkable publishes the public half in a do
 - Such a signature counts if its own `iat` is between `from` and `until`. The reader says that the key is retired, and that the site is the source of those times.
 - **A key that was stolen, or may have been, MUST NOT be in it.** Whoever has it can write any `iat`. What it signed can no longer be confirmed.
 - A site SHOULD keep a key there for as long as it keeps what the key signed.
+- A provider can list its own retired keys in the same way, so that an old call can be checked: [proposal 0010](0010-field-rules-and-holds.md), section 8.1.
 
 ## 7. What it proves, and what it does not
 

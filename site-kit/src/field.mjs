@@ -1,8 +1,8 @@
 // The rules of your site, applied in the open (proposal 0010, a draft). Only with experimental.field.
 // Code that counts applies a rule, or a person of your team who is signed in. Nothing here takes the word of a model.
-import { random, sha256, signingKeys, signJwt, thumbprint, verifiedBy } from "./jose.mjs";
+import { decodeJwt, random, sha256, signingKeys, signJwt, thumbprint, verifiedBy } from "./jose.mjs";
 import { connectionId } from "./connections.mjs";
-import { ALONE, ANSWER_HOURS, CASE_DAYS, COUNTED, DECISION, DECISIONS, DELEGATED, HELD, HOLD, HOLDS, isTime, line, LONGEST, longest, readRules } from "./field-rules.mjs";
+import { ALONE, ANSWER_HOURS, CASE_DAYS, CASE_FILE, caseEnd, COUNTED, DECISION, DECISIONS, DELEGATED, HELD, HOLD, HOLDS, isTime, line, LONGEST, longest, PIECES, readRules } from "./field-rules.mjs";
 import { refuse } from "./errors.mjs";
 
 const HOUR = 3600_000, DAY = 24 * HOUR, NOTICE = 7 * DAY, TURN = 60_000, LISTED = 90 * DAY, seconds = ms => Math.floor(ms / 1000);
@@ -42,7 +42,7 @@ export function fieldProblems(o) {
   if (f === null || typeof f !== "object") return ["field: { rules, staff }, see README.md"];
   need(Array.isArray(o.actions) && o.actions.length > 0, "it needs actions");
   need(typeof f.staff === "function", "staff: a function from a request to the id of the signed-in person of your team, or null");
-  for (const k of ["onHold", "onAppeal"]) need(f[k] === undefined || typeof f[k] === "function", `${k}: a function`);
+  for (const k of ["onHold", "onAppeal", "onDecision"]) need(f[k] === undefined || typeof f[k] === "function", `${k}: a function`);
   let all; try { all = versionsOf(f.rules, o.origin, o.now?.() ?? Date.now()); } catch (e) { need(false, e.message); return list; }
   const names = (Array.isArray(o.actions) ? o.actions : []).map(a => a?.name), { doc } = all.at(-1), mine = (o.keys?.keys ?? []).map(thumbprint);
   for (const t of new Set([...doc.exit_tools, ...doc.rules.flatMap(r => r.tools)])) need(names.includes(t), `${t} is not one of your actions`);
@@ -77,7 +77,7 @@ export function rulesFile({ origin, draft, earlier = [], now = Date.now() }) {
 }
 
 export function createField({ store, connections, now, wait, origin, clientId, pageOrigin, signingKey, onError, options }) {
-  const { open = {}, staff, onHold, onAppeal, signer } = options, all = versionsOf(options.rules, origin, now());
+  const { open = {}, staff, onHold, onAppeal, onDecision, signer } = options, all = versionsOf(options.rules, origin, now());
   const tell = (fn, ...a) => { Promise.resolve().then(() => fn?.(...a)).catch(e => onError(e, "field")); };
 
   // --- which rules count now ------------------------------------------------------------------------------
@@ -98,7 +98,7 @@ export function createField({ store, connections, now, wait, origin, clientId, p
   // --- the ledger of a connection: what was counted, whose turn it is, and its cases -----------------------
   const ledger = async id => { const r = await store.get("ledger", id); return { version: r?.version, value: r?.value ?? { events: [], cases: [], last: 0 } }; };
   // Only what a rule counts is kept, and only for as long as its window. The cases are named until the last one is gone.
-  const counting = all.flatMap(v => v.doc.rules).filter(r => ["rate", "repeat"].includes(r.kind)), counted = name => Math.max(0, ...counting.filter(r => r.tools.includes(name)).map(r => r.window_seconds * 1000));
+  const counting = all.flatMap(v => v.doc.rules).filter(r => ["rate", "repeat"].includes(r.kind)), counted = (name, l = counting) => Math.max(0, ...l.filter(r => r.tools.includes(name)).map(r => r.window_seconds * 1000)), holding = counting.filter(r => r.then === "hold");
   const save = (id, version, value) => { const v = { ...value, events: value.events.filter(e => e.t > now() - counted(e.n)) }, o = { expiresAt: now() + LONGEST * HOUR + (CASE_DAYS + 5) * DAY }; return version === undefined ? store.create("ledger", id, v, o) : store.replace("ledger", id, version, v, o); };
   async function change(id, fn) {
     for (let n = 0; n < 40; n++) { const l = await ledger(id), next = fn(structuredClone(l.value)); if (!next || await save(id, l.version, next)) return; }
@@ -109,10 +109,15 @@ export function createField({ store, connections, now, wait, origin, clientId, p
   const deadline = v => v.appeal ? v.appeal.at + ANSWER_HOURS * HOUR : Infinity;
   /** Worked out when it is read, so that a hold ends without anybody doing anything. */
   function state(v) {
-    if (v.lifted || v.decision?.outcome === "lifted") return "lifted";
+    if (v.lifted || v.decision?.outcome === "lifted" || (v.rulings ?? []).some(r => r.outcome === "lifted")) return "lifted";
     if (now() >= v.claims.until * 1000 || (now() >= deadline(v) && !(v.decision && v.decision.at < deadline(v)))) return "ended";
     return v.decision ? "upheld" : v.appeal ? "appealed" : "open";
   }
+  /** The arbiter of the rules that this case rests on, or undefined. */
+  const arbiterOf = v => all.find(x => x.s256 === v.claims.rule.s256)?.doc.arbiter;
+  /** All that is signed about a case, by this site and by the arbiter. Two opposed ones are both there. */
+  const signedOf = v => [...(v.decision ? [decisionOf(v)] : []), ...(v.rulings ?? []).map(r => r.jws)];
+  const opposed = v => new Set([...(v.decision ? [v.decision] : []), ...(v.rulings ?? [])].map(d => d.outcome)).size > 1;
   const inForce = v => ["open", "appealed", "upheld"].includes(state(v));
   /** Until when somebody can object: 30 days after the hold ended, also if it ended by itself. */
   const objectUntil = v => v.claims.until * 1000 + CASE_DAYS * DAY;
@@ -128,7 +133,8 @@ export function createField({ store, connections, now, wait, origin, clientId, p
     throw new Error("a case is changing too often");
   }
   const view = v => ({ caseId: v.claims.case_id, account: v.account, state: state(v), rule: v.claims.rule.id, tools: v.claims.tools, facts: v.claims.facts, evidence: v.claims.evidence, since: v.claims.iat * 1000, until: v.claims.until * 1000, decidedBy: v.by ?? "rule", confirmed: v.claims.confirmed,
-    ...(v.appeal ? { appeal: { at: v.appeal.at, answerBy: deadline(v), text: v.appeal.text, contact: v.appeal.contact, ...(v.more?.length ? { more: v.more.map(({ at, text, contact }) => ({ at, text, contact })) } : {}) } } : {}), ...(v.decision ? { decision: { outcome: v.decision.outcome, reason: v.decision.reason, at: v.decision.at } } : {}) });
+    ...(v.appeal ? { appeal: { at: v.appeal.at, answerBy: deadline(v), text: v.appeal.text, contact: v.appeal.contact, ...(v.more?.length ? { more: v.more.map(({ at, text, contact }) => ({ at, text, contact })) } : {}) } } : {}), ...(v.decision ? { decision: { outcome: v.decision.outcome, reason: v.decision.reason, at: v.decision.at } } : {}),
+    ...(v.rulings ? { rulings: v.rulings.map(({ outcome, reason, at }) => ({ outcome, reason, at })) } : {}), ...(opposed(v) ? { opposed: true } : {}) });
 
   // --- signing --------------------------------------------------------------------------------------------
   const b64 = v => Buffer.from(JSON.stringify(v)).toString("base64url");
@@ -145,10 +151,10 @@ export function createField({ store, connections, now, wait, origin, clientId, p
   const notice = v => v.jws ?? signJwt(signingKey, HOLD, v.claims);
 
   /** Makes the case. Answers its record, or null if the ledger changed meanwhile: then nothing was made. */
-  async function make({ id, version, value }, { iss, sub, account }, rules, rule, { tools, facts, evidence, by, hours }) {
+  async function make({ id, version, value }, { iss, sub, account }, rules, rule, { tools, facts, evidence, by, hours, pieces }) {
     const iat = seconds(now()), claims = { iss: clientId, aud: iss, sub, iat, jti: random(16), case_id: `c-${random(18)}`, rule: { id: rule.id, rules_version: rules.doc.rules_version, s256: rules.s256 }, scope: "tools", tools, facts, evidence,
       decided_by: by ? "person" : "rule", confirmed: false, until: iat + Math.floor(hours * 3600), appeal_url: rules.doc.appeal_url, exit_url: rules.doc.exit_url };
-    const jws = await delegated(rules.doc, claims), v = { claims, account, connection: id, ...(jws ? { jws } : {}), ...(by ? { by } : {}) };
+    const jws = await delegated(rules.doc, claims), v = { claims, account, connection: id, ...(pieces?.length ? { pieces } : {}), ...(jws ? { jws } : {}), ...(by ? { by } : {}) };
     if (!await store.create("hold", claims.case_id, v, kept(v))) throw new Error("a case could not be kept");
     // The case is there before the ledger names it. If the ledger went on meanwhile, it never was.
     const { turn, ...rest } = value;
@@ -178,6 +184,12 @@ export function createField({ store, connections, now, wait, origin, clientId, p
     return { facts: { kind: rule.kind, limit: rule.limit, count: news.length, window_seconds: rule.window_seconds, from: seconds(Math.min(...news.map(e => e.t))), to: t }, evidence: news, hold: true };
   }
 
+  // --- the signed calls that a case may need (section 8) ----------------------------------------------------
+  // A call that can lead to a hold is kept for as long as it counts. A case keeps those that its notice names, and no other.
+  const pieceId = (id, approvalId) => sha256(`${id}\n${approvalId}`);
+  const keep = (id, call, signed) => store.create("piece", pieceId(id, call.id), signed, { expiresAt: now() + counted(call.n, holding) + HOUR });
+  const frozen = async (id, calls, now_) => (await Promise.all(calls.map(async e => { const s = e.id === now_.id ? now_.signed : (await store.get("piece", pieceId(id, e.id)))?.value; return s && { kind: "call", id: e.id, s256: e.b, ...s }; }))).filter(Boolean);
+
   /** Keeps the turn while the action runs, 15 minutes at most. If this process stops, the turn ends by itself within a minute. */
   function stay(id, mark) {
     const from = now(), timer = setInterval(() => {
@@ -192,7 +204,7 @@ export function createField({ store, connections, now, wait, origin, clientId, p
    * if the action refused and did nothing. An action for leaving is never looked at (section 5).
    * problem: "schema" or "size", if the call is not well made.
    */
-  async function enter({ iss, sub, account }, { name, approvalId, body, what, problem }) {
+  async function enter({ iss, sub, account }, { name, approvalId, body, what, problem, signed }) {
     const free = { left: async () => {} }, id = connectionId(iss, sub), mark = random(12), who = { iss, sub, account };
     if (all.at(-1).doc.exit_tools.includes(name)) return free;
     try {
@@ -214,7 +226,8 @@ export function createField({ store, connections, now, wait, origin, clientId, p
           const b = problem ? { facts: { kind: "form", problem, from: seconds(call.t), to: seconds(call.t) }, evidence: [call], hold: seconds(call.t) > value.last && seconds(call.t) >= rules.since } : await broken(rule, value, call, rules.since);
           if (!b) continue;
           if (rule.then !== "hold" || !b.hold) return await stop(say(`The action was not run. A rule of this site: ${rule.text}`));
-          const v = await make({ id, version: l.version, value }, who, rules, rule, { tools: rule.tools, facts: b.facts, evidence: b.evidence.slice(-20).map(e => ({ kind: "call", id: e.id, s256: e.b })), hours: longest(rule) });
+          const named = b.evidence.slice(-PIECES), pieces = await frozen(id, named, { id: approvalId, signed });
+          const v = await make({ id, version: l.version, value }, who, rules, rule, { tools: rule.tools, facts: b.facts, pieces, evidence: named.map(e => ({ kind: "call", id: e.id, s256: e.b })), hours: longest(rule) });
           if (v) return { stop: held(v) };
           next = true; break;
         }
@@ -222,6 +235,7 @@ export function createField({ store, connections, now, wait, origin, clientId, p
         if (problem) return free;
         const { account: _, ...event } = call, counts = counted(name) > 0; if (!turns && !counts) return free;
         if (!await save(id, l.version, { ...value, events: counts ? [...value.events, event] : value.events })) continue;
+        if (counts && signed && counted(name, holding)) await keep(id, call, signed);
         const done = turns ? stay(id, mark) : () => {};
         return { left: ran => { done(); return change(id, v => { if (!ran) v.events = v.events.filter(e => e.id !== approvalId); return release(v); }); } };
       }
@@ -234,10 +248,10 @@ export function createField({ store, connections, now, wait, origin, clientId, p
 
   /** For a list of tools: the holds in force and the decisions of this connection, or undefined. */
   async function listed({ iss, sub }) {
-    const cases = await casesOf((await ledger(connectionId(iss, sub))).value), holds = cases.filter(inForce).map(notice), decisions = cases.filter(v => v.decision).sort((a, b) => b.decision.at - a.decision.at).slice(0, 20).map(decisionOf); // a provider reads 20
+    const cases = await casesOf((await ledger(connectionId(iss, sub))).value), holds = cases.filter(inForce).map(notice), decisions = cases.filter(v => v.decision || v.rulings).sort((a, b) => b.claims.iat - a.claims.iat).flatMap(signedOf).slice(0, 20); // a provider reads 20
     return holds.length || decisions.length ? { ...(holds.length ? { [HOLDS]: holds } : {}), ...(decisions.length ? { [DECISIONS]: decisions } : {}) } : undefined;
   }
-  const decisionOf = v => signJwt(signingKey, DECISION, { iss: clientId, aud: v.claims.aud, sub: v.claims.sub, iat: seconds(v.decision.at), jti: v.decision.jti, case_id: v.claims.case_id, outcome: v.decision.outcome, reason: v.decision.reason });
+  const decisionOf = v => signJwt(signingKey, DECISION, { iss: clientId, aud: v.claims.aud, sub: v.claims.sub, iat: seconds(v.decision.at), jti: v.decision.jti, case_id: v.claims.case_id, outcome: v.decision.outcome, reason: v.decision.reason, decided_by: "person", until: caseEnd(v.claims) });
 
   // --- your team ------------------------------------------------------------------------------------------
   /** Who of the team sends this form. A browser says which page a form came from; without a signed-in person nothing is decided. */
@@ -295,9 +309,39 @@ export function createField({ store, connections, now, wait, origin, clientId, p
         return { ...v, decision: { outcome, reason, at: now(), by, jti: random(16), ...(own ? { alone: true } : {}) } };
       }));
     },
+    /**
+     * What this site gives the arbiter of its rules about one case (section 8.1), signed: the notice, the decisions and the
+     * signed calls, which hold hashes and no contents. For a person of the team to take there, and only if somebody objected.
+     */
+    async file(req, caseId) {
+      await person(req); const v = typeof caseId === "string" ? (await store.get("hold", caseId))?.value : undefined; if (!v) throw refuse("no_such_case", "There is no such case.", { status: 404 });
+      const arbiter = arbiterOf(v); if (!arbiter) throw bad("The rules of this case name no arbiter.");
+      if (!v.appeal) throw bad("Nobody objected in this case, so there is nothing to ask an arbiter.");
+      const have = new Map((v.pieces ?? []).map(p => [p.id, p.jws]));
+      return signJwt(signingKey, CASE_FILE, { iss: clientId, aud: arbiter.id, iat: seconds(now()), exp: caseEnd(v.claims), jti: random(16), case_id: v.claims.case_id, notice: notice(v), appealed_at: seconds(v.appeal.at), decisions: signedOf(v), pieces: v.claims.evidence.map(e => ({ ...e, ...(have.has(e.id) ? { jws: have.get(e.id) } : {}) })) });
+    },
     /** The cases of the agent that this account has connected, whose hold is on, or ended in the last 30 days. */
     of: async account => { const c = await connections.ofAccount(account); return c ? (await casesOf((await ledger(c.id)).value)).map(view) : []; },
   };
+
+  // --- the arbiter (section 7.2) ----------------------------------------------------------------------------
+  /**
+   * A decision of the arbiter that the rules of this case name, as it signed it. True if it counts, also when it was here
+   * already. One that lifts ends the hold at once. One that upholds changes nothing: nobody makes a hold longer. Opposed ones
+   * are both kept and both shown. Whoever brings it learns nothing about why another one does not count.
+   */
+  async function ruled(jws) {
+    let h, c; try { ({ header: h, claims: c } = decodeJwt(jws)); } catch { return false; }
+    const v = typeof c.case_id === "string" ? (await store.get("hold", c.case_id))?.value : undefined, a = v && arbiterOf(v), s = seconds(now()), whole = n => Number.isSafeInteger(n) && n > 0;
+    if (!a || h.typ !== DECISION || h.crit !== undefined || c.iss !== a.id || c.aud !== v.claims.aud || c.sub !== v.claims.sub || !["upheld", "lifted"].includes(c.outcome) || ![undefined, "person"].includes(c.decided_by) || !line(c.reason, 200) || typeof c.jti !== "string" || !c.jti) return false;
+    const end = c.until ?? caseEnd(v.claims); if (!whole(c.iat) || !whole(end) || c.iat < v.claims.iat || c.iat > s + 30 || end < v.claims.until || end > caseEnd(v.claims) || end <= s) return false;
+    // Its keys are those of the rules of the case. One that you took out of your newest file since signs nothing here any more.
+    const last = all.at(-1).doc.arbiter, out = k => last?.id === a.id && !last.jwks.keys.some(x => thumbprint(x) === thumbprint(k));
+    if (!verifiedBy(jws, signingKeys(a.jwks.keys).filter(k => !out(k)))) return false;
+    if ((v.rulings ?? []).some(r => r.outcome === c.outcome)) return v.rulings.some(r => r.jws === jws);
+    let news; const next = await changeCase(c.case_id, x => { news = !(x.rulings ?? []).some(r => r.outcome === c.outcome); return news ? { ...x, rulings: [...(x.rulings ?? []), { outcome: c.outcome, reason: c.reason, at: c.iat * 1000, jws }] } : x; });
+    if (news) tell(onDecision, view(next)); return true;
+  }
 
   // --- the page of appeals: no agent, no connection and no account (section 7) -----------------------------
   /** What anybody with the number of a case may know. One answer for a case that ended and for one that never was. */
@@ -322,9 +366,9 @@ export function createField({ store, connections, now, wait, origin, clientId, p
   /** With the code of whoever objected: the state, and the signed decision if there is one. */
   async function answered(caseId, code) {
     const v = (typeof caseId === "string" ? await store.get("hold", caseId) : null)?.value; if (!v?.appeal || ![v.appeal, ...(v.more ?? [])].some(a => a.code === sha256(String(code)))) return null;
-    return { state: state(v), until: v.claims.until * 1000, ...(v.decision ? { outcome: v.decision.outcome, reason: v.decision.reason, jws: decisionOf(v), arbiter: v.decision.outcome === "upheld" ? all.find(x => x.s256 === v.claims.rule.s256)?.doc.arbiter : undefined } : {}) };
+    return { state: state(v), until: v.claims.until * 1000, ...(v.decision ? { outcome: v.decision.outcome, reason: v.decision.reason, jws: decisionOf(v), arbiter: v.decision.outcome === "upheld" && !v.rulings ? arbiterOf(v) : undefined } : {}), rulings: v.rulings ?? [], opposed: opposed(v) };
   }
 
   const texts = new Map([[RULES_PATH, all.at(-1).text], ...all.map(v => [versionPath(v.doc.rules_version), v.text])]);
-  return { enter, listed, publish, team, known, appeal, answered, texts, exitUrl: all.at(-1).doc.exit_url };
+  return { enter, listed, publish, team, known, appeal, answered, ruled, texts, exitUrl: all.at(-1).doc.exit_url };
 }

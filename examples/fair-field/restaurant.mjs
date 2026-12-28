@@ -9,8 +9,8 @@ export const ORIGIN = "https://table.example";
 const draft = { exit_tools: ["cancel_booking"], exit_url: `${ORIGIN}/bookings`, rules: [
   { id: "open-bookings", kind: "quantity", tools: ["book_table"], limit: 2, per: "connection", text: "At most two open bookings for each connection.", then: "hold", max_hold_hours: 24 }] };
 
-/** providers: { origin on the wire: where it is on this machine }. */
-export async function startRestaurant({ port = 3000, providers, now = Date.now, ...more }) {
+/** providers: { origin on the wire: where it is on this machine }. arbiter: who decides when this restaurant says no, as in the rules file. */
+export async function startRestaurant({ port = 3000, providers, now = Date.now, arbiter, ...more }) {
   const bookings = new Map(); let n = 0; // id to { account, day, at }
   const cookie = (req, name) => new RegExp(`(?:^|; )${name}=([\\w-]+)`).exec(req.headers.cookie ?? "")?.[1] ?? null;
   const ofAccount = account => [...bookings].filter(([, b]) => b.account === account);
@@ -18,7 +18,7 @@ export async function startRestaurant({ port = 3000, providers, now = Date.now, 
   const browserOrigin = `http://localhost:${server.address().port}`;
   const agents = createSiteKit({ origin: ORIGIN, name: "Example Table", keys: { keys: [newKey()] }, store: createMemoryStore({ now }), now, development: true, local: { browserOrigin, origins: providers }, account: req => cookie(req, "guest"),
     providers: Object.keys(providers).map(issuer => ({ name: new URL(issuer).host, issuer })), experimental: { field: true, messageProofs: "promise" },
-    field: { rules: [rulesFile({ origin: ORIGIN, draft, now: now() })], open: { "open-bookings": ({ account }) => ofAccount(account).map(([, b]) => b.at) }, staff: req => cookie(req, "staff") },
+    field: { rules: [rulesFile({ origin: ORIGIN, draft: { ...draft, ...(arbiter ? { arbiter } : {}) }, now: now() })], open: { "open-bookings": ({ account }) => ofAccount(account).map(([, b]) => b.at) }, staff: req => cookie(req, "staff") },
     actions: [
       { name: "book_table", description: "Books a table for two on a day.", inputSchema: { type: "object", properties: { day: { type: "string", pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" } }, required: ["day"], additionalProperties: false },
         run: ({ day }, { account }) => { const id = `R-${++n}`; bookings.set(id, { account, day, at: now() }); return `Booked for ${day}. Your booking is ${id}.`; } },
@@ -46,6 +46,8 @@ export async function startRestaurant({ port = 3000, providers, now = Date.now, 
     }
     if (path === "/staff/enter" && post) { await form(req); return res.writeHead(303, { location: "/staff", "set-cookie": "staff=marta; HttpOnly; SameSite=Lax; Path=/" }).end(); }
     if (path === "/staff/answer" && post) { const f = await form(req); await agents.field.answer(req, f.get("case"), { outcome: f.get("outcome"), reason: f.get("reason") }); return back(res, "/staff"); }
+    // For the arbiter: the notice, the decisions and the signed calls of one case. Somebody of the team takes it there.
+    if (path === "/staff/file" && post) { const f = await form(req); return res.writeHead(200, { "content-type": "application/jwt", "content-disposition": 'attachment; filename="case-file.jwt"' }).end(await agents.field.file(req, f.get("case"))); }
     res.writeHead(404).end();
   }
   server.on("request", async (req, res) => { try { if (!await agents.node(req, res)) await pages(req, res); } catch (e) { if (!res.headersSent) res.writeHead(e.status ?? 400, { "content-type": "text/plain" }); res.end(e.message); } });

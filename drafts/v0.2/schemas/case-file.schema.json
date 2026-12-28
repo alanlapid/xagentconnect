@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Proposal 0010, section 8.1. A draft: it has no frozen address and can change. The proposal text prevails. It is closed on purpose: a reader refuses a file with a member that is not here.",
+  "title": "The file that one side of a hold gives an arbiter: header and claims, signed by the site or by the provider",
+  "type": "object",
+  "required": [
+    "header",
+    "claims"
+  ],
+  "properties": {
+    "header": {
+      "type": "object",
+      "required": [
+        "typ",
+        "alg",
+        "kid"
+      ],
+      "properties": {
+        "typ": {
+          "const": "agent-case-file+jwt"
+        },
+        "alg": {
+          "const": "ES256"
+        },
+        "kid": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "not": {
+        "required": [
+          "crit"
+        ]
+      }
+    },
+    "claims": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "iss",
+        "aud",
+        "iat",
+        "exp",
+        "jti",
+        "case_id",
+        "notice",
+        "decisions",
+        "pieces"
+      ],
+      "properties": {
+        "iss": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^https://[^/?#@]+/\\.well-known/agent-client/[^?#]+$"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^https://[^/?#@]+$"
+            }
+          ]
+        },
+        "aud": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^https://[^/?#@]+$"
+        },
+        "iat": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "exp": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "jti": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "case_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]{16,100}$"
+        },
+        "notice": {
+          "type": "string",
+          "maxLength": 16384,
+          "pattern": "^[\\w-]+\\.[\\w-]+\\.[\\w-]+$"
+        },
+        "appealed_at": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "checked": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "shown",
+                "against_the_rules",
+                "unchecked"
+              ]
+            },
+            "why": {
+              "enum": [
+                "version",
+                "rule",
+                "signer",
+                "exit",
+                "tools",
+                "provider",
+                "person",
+                "facts",
+                "before",
+                "long",
+                "calls",
+                "future",
+                "again",
+                "address"
+              ]
+            }
+          }
+        },
+        "decisions": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "maxLength": 16384,
+            "pattern": "^[\\w-]+\\.[\\w-]+\\.[\\w-]+$"
+          }
+        },
+        "pieces": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "enum": [
+                  "call",
+                  "message",
+                  "receipt",
+                  "own_record"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "s256": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{43}$"
+              },
+              "jws": {
+                "type": "string",
+                "maxLength": 8192,
+                "pattern": "^[\\w-]+\\.[\\w-]+\\.[\\w-]+$"
+              }
+            },
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "s256"
+                ],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "call",
+                      "message"
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "s256"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "receipt"
+                  }
+                },
+                "not": {
+                  "required": [
+                    "jws"
+                  ]
+                }
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "own_record"
+                  }
+                },
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "s256"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "jws"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

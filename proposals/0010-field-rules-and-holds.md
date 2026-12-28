@@ -83,7 +83,7 @@ It is an `https` address with the origin of `client_id`, without query, fragment
 | `exit_tools` | REQUIRED, possibly empty: the actions that let a person undo or leave |
 | `exit_url` | REQUIRED: a page on the site's origin where a person can cancel and leave without an agent and without a connection |
 | `appeal_url` | REQUIRED if any rule can hold: section 7 |
-| `arbiter` | OPTIONAL: `id`, an `https` address without a path that names it in what it signs; `name`; `url`, a page for people; and `jwks`, its public signing keys |
+| `arbiter` | OPTIONAL: `id`, an `https` address without a path that names it in what it signs; `name`; `url`, a page for people; `jwks`, its public signing keys; and `interest`, OPTIONAL, one line of at most 200 characters: what it could gain or lose by the outcome, in its own words |
 | `signers` | OPTIONAL: who may sign a hold in the name of the site with a key of their own (section 5.4) |
 | `earlier` | REQUIRED from the second version: every version of the last 90 days, each at an address of its own that never changes |
 
@@ -238,7 +238,7 @@ This is the other half of rule 6. A provider that answered "your proposal was st
 - A **person** answers, in writing, with the outcome and the reason. If a person decided the hold, another one answers if there is one. Whoever confirmed a longer hold decided it too: where two people did, a third answers, or the hold ends.
 - **An appeal without an answer after 72 hours ends the hold**, or at `until` if that is sooner.
 - The answer is signed, so that it can be shown later (section 7.1). The words for the person are the site's own page or mail.
-- If the answer is no and the rules file names an arbiter, the answer says how to go there. The arbiter MUST NOT be a provider or a site that competes with a party, and a provider MUST NOT decide a case of another provider. Any interest of the arbiter in the outcome is published beside its name.
+- If the answer is no and the rules file names an arbiter, the answer says how to go there. The arbiter MUST NOT be a provider or a site that competes with a party, and a provider MUST NOT decide a case of another provider. Any interest of the arbiter in the outcome is published beside its name, in `interest`. A decision by the provider of the case itself counts for nothing.
 - Objecting MUST NOT cost anything, and MUST NOT make the hold longer or start another.
 - None of this takes away a right that the person has under the law, or a way to use it.
 
@@ -255,16 +255,36 @@ A JWS signed with ES256, with `typ` `agent-hold-decision+jwt`:
   "jti": "unique",
   "case_id": "c-7Jm2qk1YV0bH3xT9",
   "outcome": "lifted",
-  "reason": "The third booking was a change of the second one."
+  "reason": "The third booking was a change of the second one.",
+  "decided_by": "person",
+  "until": 1803678400
 }
 ```
 
 - **`iss` is who decided.** For the site it is its `client_id`, and the key is one of the site's (v0.1, 5). For the arbiter it is the `id` of the rules file, and the key is one of the `jwks` beside it, in the version of the rules that the notice names. No key of one is taken for the other.
 - `aud`, `case_id` and `sub` are those of the notice; without `sub` if it has none (section 5.3).
 - `outcome` is `upheld` or `lifted`. `reason` is one line of at most 200 characters, text of whoever decided, shown as such and inert (v0.1, 8.4).
+- `decided_by` is `person`. Whoever signs MUST write it, and a decision with any other value counts for nothing: a model never decides. Without the member, as in the draft before this one, a decision is still read. Nobody can tell a person from a program that uses their session, so this is what the signer answers for.
+- **`until` is the end of the decision**, in seconds: from then on nobody may use it, show it or keep it. It is not before the `until` of the hold and not later than 30 days after it, which is when the case goes (section 8). Without it, the end is that latest moment. It never moves the end of the hold.
+- **A decision can only make a hold shorter.** `upheld` changes nothing: the hold ends at its own `until`. `lifted` ends it now, and nothing brings it back.
 - The site delivers its own in the next list of tools, in `_meta` under `com.xagentconnect/hold-decisions`, for as long as it keeps the case (section 8). Whoever objected without a connection gets it on the page of the appeal, as a file, with their code. An arbiter gives its decision to both parties. The site MUST lift a hold at once when the arbiter's says so.
-- **Two decisions can be opposed**, because the arbiter is asked after the site said no. The provider keeps one of each. The arbiter's counts before the site's, whichever came first. Any of the two that says `lifted` ends the hold.
+- **Two decisions can be opposed**: the arbiter is asked after the site said no, or one arbiter signed both. Nobody settles that in silence. Each side keeps one of each outcome from each party, with its signature, and **shows that they are opposed, as a fact**, to those who have the case: the person, the site, the provider and the arbiter. The one that says `lifted` ends the hold, whichever came first. Nobody else is told: a public list of them would be a mark on a person (section 8).
+- **The arbiter's keys are those of the version of the rules that the notice names.** If the newest file has the same arbiter without that key, an `upheld` signed with it does not count. A `lifted` still counts at the provider: otherwise a site could undo a decision by changing its file. The site may refuse it, and the provider says so to the owner.
 - A decision that does not verify changes nothing: the hold goes on until `until` or until the notice is gone.
+
+### 7.2 How the arbiter's decision arrives
+
+The site that named the arbiter applies what it decides. The decision is signed advice, and nobody else is bound by it. The arbiter brings the compact JWS to both sides, each with a `POST` of the type `application/jwt`, without any other credential, because the signature is enough:
+
+| To | Address |
+|---|---|
+| the site | the `appeal_url` of its rules file |
+| the provider | `agent_decisions_url` in its metadata (v0.1, 4.2), an address of the issuer's own origin |
+
+- `202` says that it counts, also when the same one was there already. `400` with `{"error":"invalid_request"}` is the one answer for everything else: a case that does not exist, another signature, a date that does not fit. So nobody learns from it whether a case exists.
+- Whoever takes it looks the case up in its own records, and MUST NOT fetch anything because of what it says. It works also when the connection has ended.
+- The arbiter takes these addresses from what each side publishes, never from a file or from a person.
+- The site puts the arbiter's decision in `com.xagentconnect/hold-decisions` as well. So the provider has it even if the arbiter could not reach it, and whoever objected sees it with their code.
 
 ## 8. The case
 
@@ -292,7 +312,9 @@ A hold opens a case, and its `case_id` names it. Each side keeps its own copy. T
 | `upheld`, `lifted` | a person decided. `decision` has `by` (`field` or `arbiter`), `at`, `reason` and `jws`, the signed decision of section 7.1. Without a `jws` that verifies it is one side's word |
 | `ended` | `until` passed, or 72 hours without an answer |
 
-**Three classes of evidence**, and what each is good for:
+The object above is how a side can keep a case and show it. It is not signed, so it is good for nobody else. What goes to an arbiter is the file of section 8.1.
+
+**Three classes of evidence**, and what each is good for. **Whoever reads works the class out** (section 8.2). Whoever hands a piece over does not say it:
 
 | `class` | Meaning | Good for |
 |---|---|---|
@@ -302,11 +324,66 @@ A hold opens a case, and its `case_id` names it. Each side keeps its own copy. T
 
 What a site did after a revocation, or that it did something other than its receipt says, is at most `one_party`: proposals 0003 and 0004 say that a site that lies there is not found out. Repeating a call with the same `approval_id` is no breach at all: v0.1, 8.5 asks for it when an answer is lost. The same `approval_id` with other arguments is one, and two signed tokens show it.
 
-**Keeping.** A case freezes its own pieces, and only those, while the hold lasts and for **30 days after its end**, which is as long as it can be objected to, also where they would have been deleted sooner (v0.1, 8.3 asks a site for 24 hours). Then they are deleted. Each side keeps the public keys its pieces were signed with for as long. A site that changes its key meanwhile lists the old one as retired (0004, section 6.1), and never among those that sign.
+**Keeping.** A case freezes its own pieces, and only those, while the hold lasts and for **30 days after its end**, which is as long as it can be objected to, also where they would have been deleted sooner (v0.1, 8.3 asks a site for 24 hours). Then they are deleted. Each side keeps the public keys its pieces were signed with for as long. The pieces are those that the notice names. For a `call`, the site keeps the token itself (v0.1, 8.3), because the provider's signature on it is what somebody else can check, and it has only hashes. A site that counts calls keeps the token of each one for as long as the rule counts it. The provider keeps that it sent it, when and with which hash. Neither has to keep the arguments for the case. A site that changes its key meanwhile lists the old one as retired (0004, section 6.1), and never among those that sign.
 
-**Who sees it.** The parties. The arbiter gets the case, the pieces that the parties give it for this case, and nothing else. The person decides whether their side gives anything. A case, or how many there are, MUST NOT be published or shared as a mark on a person, and no other site may be told.
+**Who sees it.** The parties. The arbiter gets the files of section 8.1 for this case, and nothing else. The person decides whether their side gives anything. A case, or how many there are, MUST NOT be published or shared as a mark on a person, and no other site may be told.
 
-**Against a site.** If the owner believes that a site broke a rule of the specification or its own, the provider MAY prepare the same object with the parties the other way round. It is opened only if the owner decides so. The provider's own screen, not the site, is then where the site objects, at an `appeal_url` of the provider under these same rules.
+**Against a site.** If the owner believes that a site broke a rule of the specification or its own, the provider MAY prepare the same object with the parties the other way round. It is opened only if the owner decides so. The provider's own screen, not the site, is then where the site objects, at an `appeal_url` of the provider under these same rules. The file of section 8.1 does not cover this yet.
+
+### 8.1 The file for the arbiter
+
+Each side can give the arbiter one file: a JWS signed with ES256 and the key that signs for that side now, with `typ` `agent-case-file+jwt`, at most 96 KB.
+
+```json
+{
+  "iss": "https://shop.example/.well-known/agent-client/client.json",
+  "aud": "https://arbiter.example",
+  "iat": 1801060000,
+  "exp": 1803678400,
+  "jti": "unique",
+  "case_id": "c-7Jm2qk1YV0bH3xT9",
+  "notice": "eyJ0eXAi.eyJpc3Mi.c2ln",
+  "appealed_at": 1801030000,
+  "decisions": [ "eyJ0eXAi.eyJvdXQi.c2ln" ],
+  "pieces": [ { "kind": "call", "id": "b7c2...", "s256": "n4bQ...", "jws": "eyJ0eXAi.eyJhcHAi.c2ln" } ]
+}
+```
+
+| Member | Rule |
+|---|---|
+| `iss` | who gives it and answers for it: the `client_id` of the site or the issuer of the provider |
+| `aud` | the `id` of the arbiter in the rules that the notice names. A file is for one arbiter |
+| `exp` | the `until` of the notice and 30 days. The arbiter MUST delete by then the file and all that it made of it |
+| `notice` | the notice, as it was signed. Rule, facts, tools and times are read there, and not written twice |
+| `appealed_at` | OPTIONAL, from the site: when the first objection came |
+| `checked` | OPTIONAL, from the provider: what it found when it got the notice. `state` is `shown`, `against_the_rules` or `unchecked`. `why` is `version`, `rule`, `signer`, `exit`, `tools`, `provider`, `person`, `facts`, `before`, `long`, `calls`, `future`, `again` or `address` |
+| `decisions` | those of section 7.1, as they were signed, at most 4 |
+| `pieces` | at most 20, each with the `kind`, `id` and `s256` of section 5.1. `jws` is OPTIONAL: the token of a call, or the proof of a message (0011) |
+
+- **The arbiter sees hashes and the data of the case, and nothing else.** The form is closed: unlike elsewhere (v0.1, 2.1), a reader MUST refuse a file with a member that it does not know. There is no place for what the person wrote, their address, arguments, or a key. A `receipt` goes as its hash only, because the receipt itself has the arguments and the recipients.
+- The provider lists only pieces that it has itself: that it sent this call, or got this message. It does not copy the list of the notice.
+- **The person decides whether their side gives anything**, with a passkey or an equal step, and takes it to the arbiter. The provider MUST NOT send it by itself, nor tell the site.
+- A site gives its file only in a case in which somebody objected, and a person of the site does it.
+- A provider that wants its old calls to be checkable lists the keys that it retired as 0004, section 6.1 says for a site. `agent_retired_keys_url` in its metadata is the address, on the issuer's origin, and the document has `issuer` in place of `client_id`. Everything that 0004 says about that list holds, above all that a stolen key is never in it.
+
+### 8.2 Reading a file
+
+The reader takes from a file neither a key nor a verdict. It fetches the keys, the retired keys and the rules from the addresses that each side publishes. The rules are those with the hash that the notice names. An arbiter asks only the sites that named it, and asks a provider for something only when the site's signature on the notice holds.
+
+A file counts if its form, its signature, its `aud`, its `exp` and its notice hold. Then, for each piece:
+
+| What the reader finds | Class |
+|---|---|
+| a signature of the **other** side, over this `id` and `s256`, for this `iss`, `aud` and `sub`, with an `iat` at most two minutes outside the facts | `third_party` |
+| both sides list it in the files that they signed | `third_party` |
+| only one side lists it, without a signature, or with a signature **of its own** | `one_party` |
+| a signature with a key that its side does not publish for that moment, neither among those that sign nor as a retired one; or a real one from another time | `indication` |
+| a signature that does not hold, another hash, or another person or party | none. It counts for nothing |
+
+- **A signature shows something against whoever made it.** Made by the side that it helps, it is only that side's word.
+- An arbiter MUST NOT uphold a hold on indications alone, nor one whose notice does not hold or does not follow the rules of that day. For `rate` and `repeat` it MUST NOT uphold without `third_party` calls for the whole `count`, or for 20 if there are more: a site that counts calls has the provider's signature on each. It can always lift.
+- **Only `third_party` pieces may be used outside this connection.** They show that a call was sent or a message was written, and not that somebody did wrong.
+- What a file does not show: which action a call was, or what it said; that the person approved it (0001); that the two sides did not act together.
 
 ## 9. Security considerations
 
@@ -315,6 +392,12 @@ What a site did after a revocation, or that it did something other than its rece
 | A site traps a person: it holds what they need to leave | **Yes**, at a site that follows this | `exit_tools`, `exit_url`. A site that lies in its `exit_tools` can be seen to: the names are public |
 | A hold without end, by renewing it | **Yes** | It ends by itself, and the same facts are used up |
 | Rules written after the fact | **Yes** | Version, hash, `valid_from` and the earlier versions |
+| A false complaint reaches the arbiter | **Yes**, for calls | Without the provider's signature a call is only the site's word (8.2) |
+| Changed, repeated or foreign evidence | **Yes** | It counts for nothing. A file is signed as a whole |
+| The keys of a side change during a case | **Yes** | Retired keys, with their dates. What a stolen key signed is no more than an indication |
+| A decision made up, late or repeated; two that are opposed | **Yes** | Sections 7.1 and 7.2. Both are kept and shown |
+| An arbiter that depends on the site | **No** | The site names it. The person sees who it is and its `interest`, and an arbiter can only make a hold shorter |
+| The arbiter learns what the person does | **Limited** | Hashes, times, the pairwise `sub`, the actions held and the rule |
 | A site invents the facts | **Limited** | The provider compares `rate` and `repeat` with what it sent (5.1). `quantity` and `conduct` it cannot check: `evidence` says of what class they are, and with `own_record` nobody has to believe it |
 | A site makes its rules stricter overnight, or uses some that it took away | **Yes**, at a provider that had read it before | Section 4. Not on the first reading of all |
 | A site shows other rules to each provider | **No** | Each provider sees one file. Whoever compares the copies of two providers sees it: the hash names them |
@@ -329,15 +412,15 @@ What a site did after a revocation, or that it did something other than its rece
 
 **It relaxes no rule of v0.1**, so it may be used on connections made under 0.1 and under 0.2. What it forbids to a site about `exit_tools` is about the field's own rules, never about the authorization that v0.1, 8.3 asks for. A provider that does not know it sees a result with `isError` true, which v0.1 has, and unknown members in `_meta`, which it ignores.
 
-If accepted, v0.2 would add `agent_rules_url` to v0.1, 5, `agent_contact` to 4.2, the members of `_meta` to 8.1 and 8.5, and the duties of sections 5 to 7 to 9. New identifiers: `agent_rules_url`, `agent_contact`, `agent-hold+jwt`, `agent-hold-delegated+jwt`, `agent-hold-decision+jwt`, `com.xagentconnect/holds`, `com.xagentconnect/hold` and `com.xagentconnect/hold-decisions`.
+If accepted, v0.2 would add `agent_rules_url` to v0.1, 5, `agent_contact`, `agent_decisions_url` and `agent_retired_keys_url` to 4.2, the members of `_meta` to 8.1 and 8.5, and the duties of sections 5 to 7 to 9. New identifiers: `agent_rules_url`, `agent_contact`, `agent-hold+jwt`, `agent-hold-delegated+jwt`, `agent-hold-decision+jwt`, `com.xagentconnect/holds`, `com.xagentconnect/hold`, `com.xagentconnect/hold-decisions`, `agent-case-file+jwt`, `agent_decisions_url`, and `agent_retired_keys_url` in the metadata of a provider.
 
 It does not cover payments, prices, or who is right about the goods or the service itself.
 
 ## 11. Conformance cases
 
-Both kits are run against each other in `site-kit/test/field.test.mjs`, and from a browser's side in `examples/fair-field`. Not implemented yet: the site's side of a hold of new connections (5.3, case 18), a decision of an arbiter reaching the site (case 25, the provider does check it), the objects of section 8 as a file, and rules with `per` `provider`. **Nor are the pieces of section 8 frozen**: each kit keeps the notice, the decisions and the keys, and the provider the hash of the body of each call, but neither keeps the signed call itself or its arguments for the case. Until then a `call` in the `evidence` can be checked by the two sides and not by a third. The tests against a site that lies are in `site-kit/test/holds-review.test.mjs`. The provider kit reads the list every hour during a hold, and stops nothing by itself under a published rule.
+Both kits are run against each other in `site-kit/test/field.test.mjs`, and from a browser's side in `examples/fair-field`. Sections 7.1 to 8.2 are in `site-kit/test/case.test.mjs`, and with an arbiter for tests in `examples/fair-field/case.mjs`. Not implemented yet: the site's side of a hold of new connections (5.3, case 18), rules with `per` `provider`, and a case against a site (section 8). The reader of the provider kit does not look at the `valid_until` that a later version gives to the rules of a notice: the provider did, when it got it. The tests against a site that lies are in `site-kit/test/holds-review.test.mjs`. The provider kit reads the list every hour during a hold, and stops nothing by itself under a published rule.
 
-The schemas of the [rules file](../drafts/v0.2/schemas/field-rules.schema.json), the [notice](../drafts/v0.2/schemas/hold-notice.schema.json) and the [decision](../drafts/v0.2/schemas/hold-decision.schema.json), and [vectors](../drafts/v0.2/vectors/README.md) of good and bad ones, are checked in `npm test`.
+The schemas of the [rules file](../drafts/v0.2/schemas/field-rules.schema.json), the [notice](../drafts/v0.2/schemas/hold-notice.schema.json), the [decision](../drafts/v0.2/schemas/hold-decision.schema.json) and the [file for the arbiter](../drafts/v0.2/schemas/case-file.schema.json), and [vectors](../drafts/v0.2/vectors/README.md) of good and bad ones, are checked in `npm test`.
 
 | # | Case | Expected |
 |---|---|---|
@@ -372,6 +455,16 @@ The schemas of the [rules file](../drafts/v0.2/schemas/field-rules.schema.json),
 | 29 | A list of tools asked for before the hold began, which arrives after its notice | the hold goes on |
 | 30 | A second version that says that it counts from today, and a notice under it; a notice under a version that the newest file replaced | the same as 7 |
 | 31 | The site says `upheld` and then the arbiter `lifted`, or the reverse order | the hold is over |
+| 32 | A site's file with calls that the provider did not sign, or that the site signed itself | `one_party`, `indication` or nothing; the arbiter cannot uphold |
+| 33 | A piece with another hash or id, a changed signature, or for another `sub` | counts for nothing |
+| 34 | A call signed with a key retired since; the same with an `iat` outside the time of that key; with a key that is not listed | `third_party`; `indication` in the other two |
+| 35 | Two decisions of one arbiter, `upheld` and `lifted`, in any order | both are kept and shown as opposed; the hold is over |
+| 36 | A decision with an `until` before the end of the hold, or over 30 days after it; with `decided_by` `model`; for another case | `400`, the same for all; nothing changes |
+| 37 | The same decision brought three times | `202` each time; it counts once |
+| 38 | An `upheld` signed with a key that the newest rules file took out; a `lifted` with it | does not count; counts at the provider |
+| 39 | A file with an unknown member, a whole receipt, or for another arbiter | refused as a whole |
+| 40 | A site makes a file in a case without an objection; a provider makes one without the owner's passkey | both refuse |
+| 41 | 31 days after the hold ended | the arbiter has nothing either |
 
 ## 12. Open questions
 

@@ -7,6 +7,7 @@ Cases as plain inputs and expected results, so that another implementation can r
 | `receipt-cases.json` | [0004](../../../proposals/0004-execution-receipts.md) | a provider that checks receipts |
 | `message-proof-cases.json` | [0011](../../../proposals/0011-signed-site-messages.md) | a provider that checks signed messages, and a site that signs them |
 | `hold-cases.json` | [0010](../../../proposals/0010-field-rules-and-holds.md) | a provider that reads rules, notices and decisions |
+| `case-cases.json` | [0010](../../../proposals/0010-field-rules-and-holds.md), section 8 | an arbiter, or whoever reads the files of a case |
 | `start-cases.json` | [0005](../../../proposals/0005-agent-started-proposals.md) | a provider that lets an agent ask for actions |
 | `door-cases.json` | [0012](../../../proposals/0012-door-without-button.md) | whoever looks for a door |
 
@@ -19,6 +20,10 @@ Cases as plain inputs and expected results, so that another implementation can r
 ## Rules, holds and decisions (0010)
 
 `rules_file` is the exact text of the file, and `rules_s256` its hash. Every file of `bad_rules_files` is refused as a whole. In `cases`, `now` is in seconds, and `expected` is `shown`, `against_the_rules` (the owner is told that the hold does not follow the field's own rules, and can still approve the action) or `no_valid_reason`. In `decisions`, `holds` says whether the decision counts for the case `of_case`.
+
+## Files of a case (0010)
+
+`arbiter` is who reads, `now` is in seconds, and `rules_file` is the exact text of the rules. `site` and `provider` have the keys that each side publishes: `keys`, those that sign, and `retired_keys`, with their dates. Every case has one or two `files`. In `expected`, `files_read` is how many of them count. `classes` has the class of each piece, in the order in which the files list them for the first time, and `null` for one that counts for nothing. `may_uphold` says whether the arbiter could uphold, and `opposed` whether there are decisions of both kinds.
 
 ## Requests of an agent (0005)
 

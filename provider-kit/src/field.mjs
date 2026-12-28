@@ -1,12 +1,12 @@
 // The rules and the holds of a site (proposal 0010; only with experimental.field): the copy of its rules file, the holds of
 // each connection, and the owner's page. Only a hold that follows the site's own published rules stops an action from being
 // offered. With any other one the owner is warned and may try. Nothing here tells the site anything.
-import { decodeJwt, sha256 } from "./jose.mjs";
+import { decodeJwt, random, sha256, signJwt, thumbprint } from "./jose.mjs";
 import { publicPart } from "./keys.mjs";
 import { refuse } from "./sites.mjs";
 import { isStorable } from "./store.mjs";
 import { stable } from "./schema.mjs";
-import { CASE_DAYS, DECISIONS, HELD, HOLDS, MAX_RULES, readRules } from "./field-rules.mjs";
+import { CASE_DAYS, CASE_FILE, caseEnd, DECISIONS, HELD, HOLDS, MAX_RULES, readRules } from "./field-rules.mjs";
 import { AGAINST, needsOf, readDecision, readNotice } from "./hold-notice.mjs";
 
 const HOUR = 3600_000, DAY = 24 * HOUR, SOON = 60_000, KEEP = 120 * DAY, VERSIONS = 60, CASES = 60, EACH = 20;
@@ -18,7 +18,7 @@ const SENT = 60 * DAY, USED = 400 * DAY, MANY = 2000;
 const ACTIONS = 29 * DAY, MAX_CALL = 15 * 60_000;
 const date = ms => `${new Date(ms).toISOString().slice(0, 16).replace("T", " ")} UTC`;
 
-export function createField({ path, store, now, issuer, sites, fetch, connections, pages, respond, emit, limit, onError }) {
+export function createField({ path, store, now, issuer, keys, sites, fetch, connections, pages, respond, verify, emit, limit, onError }) {
   // --- the rules file of a site, one copy for everybody ------------------------------------------------------
   const rulesId = clientId => sha256(clientId), json = r => r.status === 200 && /^application\/json\b/i.test(r.headers.get("content-type") ?? "");
   const load = async (url, stop) => { const left = stop - now(); if (left <= 0) throw new Error("the rules of the site take too long"); const r = await fetch(url, { timeout: Math.min(5000, left), limit: MAX_RULES, headers: { accept: "application/json" } }); if (!json(r)) throw new Error("the site did not answer with its rules"); return r.text; };
@@ -92,6 +92,8 @@ export function createField({ path, store, now, issuer, sites, fetch, connection
   const young = k => endOf(k) > now() - CASE_DAYS * DAY;
   /** The decision that counts: the arbiter's before the site's (section 7.1). */
   const decisionsOf = k => k.decisions ?? (k.decision ? { [k.decision.by]: k.decision } : {}), decisionOf = k => decisionsOf(k).arbiter ?? decisionsOf(k).field;
+  /** All the signed ones, also those that count for nothing because the same party signed the opposite. */
+  const signedOf = k => [...Object.values(decisionsOf(k)), ...Object.values(k.opposed ?? {})], opposed = k => new Set(signedOf(k).map(d => d.outcome)).size > 1;
 
   // --- what is remembered so that a site cannot say what this provider knows to be false -----------------------
   /** Before a call leaves: which one, for what, and the hash of its body. A site counts calls in its facts (section 5.1). */
@@ -138,7 +140,86 @@ export function createField({ path, store, now, issuer, sites, fetch, connection
     const read = readNotice(jws, { clientId: c.clientId, issuer, sub: c.sub, keys, rules, now: now(), past: others.filter(k => k !== mine).map(k => k.claims), earlier: mine?.claims, used: mine?.state === "shown" ? 0 : used, sent: ["rate", "repeat"].includes(kind) ? await calls() : undefined });
     const key = (read.signer ? rules.doc.signers.find(s => s.id === read.signer.id).jwks.keys : keys).find(k => k.kid === needs.kid);
     // The addresses that a person is shown are those of the published rules, whatever the notice says.
-    return { ...read, ...(read.rule ? { exits: rules.doc.exit_tools, pages: { exit: rules.doc.exit_url, appeal: rules.doc.appeal_url } } : {}), ...(read.claims && key ? { siteKey: publicPart(key) } : {}), ...(read.claims && rules?.doc.arbiter ? { arbiter: rules.doc.arbiter } : {}) };
+    return { ...read, ...(read.rule ? { exits: rules.doc.exit_tools, pages: { exit: rules.doc.exit_url, appeal: rules.doc.appeal_url } } : {}), ...(read.claims && key ? { siteKey: publicPart(key) } : {}), ...(read.claims && rules?.doc.arbiter && rules.doc.arbiter.id !== issuer ? { arbiter: rules.doc.arbiter } : {}) }; // nobody judges a case of their own
+  }
+
+  /**
+   * The pieces that a notice names and that this provider has too, kept for as long as the case (section 8). Only those, and
+   * only what it can say itself: that it sent this call, or got this message or this receipt. One that is not here is not listed.
+   */
+  async function freeze(id, c, claims) {
+    const out = [], LONG = 64 * 1024, near = t => t >= (claims.facts.from - 120) * 1000 && t <= (claims.facts.to + 120) * 1000; let done, size = 0; // a site writes its receipts: past 64 KB for one case, the hash is kept and the record of the action has the rest
+    for (const e of claims.evidence) {
+      if (e.kind === "call") { const v = (await store.get("sent", sha256(`${id}\n${e.id}`)))?.value; if (v?.bodies.includes(e.s256) && (near(v.first) || near(v.last))) out.push({ kind: "call", id: e.id, s256: e.s256, tool: v.tool, first: v.first, last: v.last }); }
+      if (e.kind === "message") { const t = (await store.get("task", sha256(`${c.thread}\n${e.id}`)))?.value; if (t?.ownerId === c.ownerId && t.proof && t.content === e.s256) out.push({ kind: "message", id: e.id, s256: e.s256, jws: t.proof.jws, key: t.proof.key }); }
+      if (e.kind === "receipt") { const p = (done ??= await store.list("proposal", c.ownerId, MANY)).find(r => r.value.connection === id && r.value.approvalId === e.id)?.value; if (p?.receipt?.jws && sha256(p.receipt.jws) === e.s256) out.push({ kind: "receipt", id: e.id, s256: e.s256, ...((size += p.receipt.jws.length) <= LONG ? { jws: p.receipt.jws, ...(p.receipt.siteKey ? { key: p.receipt.siteKey } : {}) } : {}) }); }
+    }
+    return out;
+  }
+
+  // --- decisions -------------------------------------------------------------------------------------------------
+  /** An arbiter knows a case by its number and the pairwise sub: with both, and only then, its decision finds the record. */
+  const caseIndex = claims => sha256(`${claims.case_id}\n${claims.sub}`);
+  async function index(id, c, claims) {
+    const key = caseIndex(claims), o = { group: c.ownerId, expiresAt: caseEnd(claims) * 1000 }, held = await store.get("case", key), value = { connection: id, ownerId: c.ownerId, until: claims.until };
+    if (held ? held.value.connection === id && held.value.until < claims.until && !await store.replace("case", key, held.version, value, o) : !await store.create("case", key, value, o)) onError(new Error("the number of a case is in use"), "field");
+  }
+  /** The arbiter's key was taken out of the rules file since. A site must not undo a decision that way, so it still lifts. It upholds nothing. */
+  async function takenOut(clientId, arbiter, key) { const copy = await rulesOf(clientId), a = copy?.versions[copy.current]?.doc.arbiter; return a?.id === arbiter.id && !a.jwks.keys.some(k => thumbprint(k) === thumbprint(key)); }
+  /**
+   * One signed decision about a case. One of each outcome is kept from each party: who upheld a hold may still lift it, and
+   * nobody takes that back. Two opposed ones are both kept and both shown, and the one that lifts counts. Answers whether it is new.
+   */
+  async function decide(k, clientId, jws) {
+    let t; try { t = decodeJwt(jws); } catch { return false; }
+    const own = t.claims.iss === clientId, by = own ? "field" : "arbiter", first = decisionsOf(k)[by], same = d => d?.outcome === t.claims.outcome; if (same(first) || same(k.opposed?.[by])) return false;
+    let keys = []; if (own) try { keys = await sites.keys(await sites.site(clientId), t.header.kid); } catch (e) { if (!e.expected) throw e; return false; }
+    const d = readDecision(jws, { clientId, issuer, notice: k.claims, keys, arbiter: k.arbiter, now: now() }); if (!d) return false;
+    const key = publicPart((own ? keys : k.arbiter.jwks.keys).find(x => x.kid === t.header.kid)), gone = !own && await takenOut(clientId, k.arbiter, key); if (gone && d.outcome === "upheld") return false;
+    const next = { by, outcome: d.outcome, reason: d.reason, at: d.iat * 1000, until: d.until * 1000, jws, key, ...(gone ? { gone } : {}) };
+    if (!first || d.outcome === "lifted") { k.decisions = { ...decisionsOf(k), [by]: next }; if (first) k.opposed = { ...k.opposed, [by]: first }; } else k.opposed = { ...k.opposed, [by]: next };
+    delete k.decision; if (d.outcome === "lifted") k.over ??= now();
+    return true;
+  }
+  /**
+   * A decision that an arbiter brings by itself (section 7.2): true if it counts, also when it was here already. It needs no
+   * connection, because a case outlives it. Whoever brings it learns nothing about why another one does not count.
+   */
+  async function deliver(jws) {
+    let claims; try { ({ claims } = decodeJwt(jws)); } catch { return false; }
+    if (typeof claims.case_id !== "string" || typeof claims.sub !== "string") return false;
+    const at = (await store.get("case", caseIndex(claims)))?.value; if (!at) return false;
+    for (let n = 0; n < 10; n++) {
+      const held = await store.get("hold", at.connection), v = held?.value, k = v && v.ownerId === at.ownerId && v.sub === claims.sub && Object.hasOwn(v.cases, claims.case_id) ? v.cases[claims.case_id] : undefined;
+      if (!k?.claims || !young(k) || claims.iss !== k.arbiter?.id) return false;
+      if (signedOf(k).some(d => d.jws === jws)) return true;
+      if (!await decide(k, v.clientId, jws)) return false;
+      if (await store.replace("hold", at.connection, held.version, v, options(v))) { await emit({ type: "hold", ownerId: v.ownerId, connectionId: v.connection, state: k.state, decision: claims.outcome }); return true; }
+    }
+    throw new Error("the holds of a connection are changing too often");
+  }
+
+  // --- the file for the arbiter (section 8.1) ---------------------------------------------------------------------
+  /** One case of this person: { v, k }. id: the connection and the number of the case, as the page writes them. */
+  async function caseOf(ownerId, id) {
+    const [connection, caseId] = String(id).split("."), v = (await store.get("hold", connection))?.value, k = v?.ownerId === ownerId && Object.hasOwn(v.cases, caseId) ? v.cases[caseId] : undefined;
+    if (!k?.claims || !young(k)) throw refuse(404, "There is no such case."); if (!k.arbiter) throw refuse(409, "The site names no arbiter in its rules, so there is nobody to give a file to."); return { v, k };
+  }
+  /**
+   * What this side gives the arbiter: the signed notice, the signed decisions, and the hashes of the pieces that it has. No
+   * text of the person, no address of the agent, no arguments, and of a receipt only its hash, because it has names and values in it.
+   */
+  function fileOf({ k }) {
+    const t = Math.floor(now() / 1000);
+    return signJwt(keys.current(), CASE_FILE, { iss: issuer, aud: k.arbiter.id, iat: t, exp: caseEnd(k.claims), jti: random(16), case_id: k.claims.case_id, notice: k.jws, checked: { state: k.state, ...(k.why ? { why: k.why } : {}) },
+      decisions: signedOf(k).map(d => d.jws), pieces: (k.pieces ?? []).map(({ kind, id, s256, jws }) => ({ kind, id, s256, ...(kind === "message" ? { jws } : {}) })) });
+  }
+  const PURPOSE = "case file", binding = ({ k }, id) => [id, k.arbiter.id];
+  async function filePage(owner, id) { const x = await caseOf(owner.id, id); return respond.page(pages.caseFile({ id, host: x.v.host, arbiter: x.k.arbiter, options: await verify.options(owner, PURPOSE, binding(x, id)) })); }
+  /** Only the person decides that their side gives something, with the passkey. The kit sends it to nobody: they take it there. */
+  async function file(owner, id, form) {
+    const x = await caseOf(owner.id, id); if (form.get("decision") !== "approve") return respond.redirect(`${path}/holds`);
+    await verify.check(owner, PURPOSE, binding(x, id), form.get("assertion")); return new Response(await fileOf(x), { headers: { "content-type": "application/jwt", "content-disposition": 'attachment; filename="case-file.jwt"', "cache-control": "no-store", "x-content-type-options": "nosniff" } });
   }
 
   /** What is kept: the holds that stopped something, which junk never pushes out, and a few of the others. used: the start of the last one that is let go. */
@@ -168,17 +249,12 @@ export function createField({ path, store, now, issuer, sites, fetch, connection
         // A case that was shown keeps what was shown: a later notice that breaks a rule does not make it longer.
         if (before?.state === "shown" && read.state !== "shown") { if (read.state === "against_the_rules") cases[key] = { ...before, broken: read.why }; continue; }
         const { state, why, claims, rule, signer, exits, pages, siteKey, arbiter } = read;
-        cases[key] = { at: before?.at ?? now(), jws: String(jws).slice(0, 16 * 1024), state, why, claims, rule, signer, exits, pages, siteKey, arbiter, over: before?.over, decisions: before && decisionsOf(before) };
+        cases[key] = { at: before?.at ?? now(), jws: String(jws).slice(0, 16 * 1024), state, why, claims, rule, signer, exits, pages, siteKey, arbiter, over: before?.over, decisions: before && decisionsOf(before), opposed: before?.opposed, pieces: before?.pieces && stable(before.claims.evidence) === stable(claims.evidence) ? before.pieces : (claims?.sub ? await freeze(id, c, claims) : undefined) };
       }
       for (const jws of decisions) {
         let c1; try { c1 = decodeJwt(jws); } catch { continue; }
         const k = Object.hasOwn(cases, c1.claims.case_id) ? cases[c1.claims.case_id] : undefined; if (!k?.claims) continue;
-        // One from each party. Whoever upheld it may still lift it, and nobody takes that back.
-        const own = c1.claims.iss === c.clientId, first = decisionsOf(k)[own ? "field" : "arbiter"]; if (first && !(first.outcome === "upheld" && c1.claims.outcome === "lifted")) continue;
-        let keys = []; if (own) try { keys = await sites.keys(await sites.site(c.clientId), c1.header.kid); } catch (e) { if (!e.expected) throw e; continue; }
-        const d = readDecision(jws, { clientId: c.clientId, issuer, notice: k.claims, keys, arbiter: k.arbiter, now: now() }); if (!d) continue;
-        k.decisions = { ...decisionsOf(k), [d.by]: { by: d.by, outcome: d.outcome, reason: d.reason, at: d.iat * 1000, jws, key: publicPart((own ? keys : k.arbiter.jwks.keys).find(x => x.kid === c1.header.kid)) } }; delete k.decision;
-        if (d.outcome === "lifted") k.over ??= now();
+        await decide(k, c.clientId, jws);
       }
       // A list that was asked for before the hold was known here may have been written before it began: it ends nothing.
       if (listed) for (const [key, k] of Object.entries(cases)) if (!there.has(key)) { if (k.state === "unchecked") delete cases[key]; else if (k.at < asked) k.over ??= now(); }
@@ -188,6 +264,7 @@ export function createField({ path, store, now, issuer, sites, fetch, connection
         // Somebody else wrote meanwhile: it is looked at again with what there is now.
         if (tries >= 5) throw new Error("the holds of a connection are changing too often"); return take(id, c, meta, { listed, asked }, tries + 1);
       }
+      for (const [, k] of all) if (k.arbiter && k.claims?.sub) await index(id, c, k.claims);
       const news = all.filter(([key]) => !was[key]).map(([, k]) => k), k = news.find(inForce) ?? news[0], started = news.filter(k => k.state === "shown").map(k => k.claims.iat);
       if (started.length) await markUsed(id, c, Math.max(...started));
       // One event for one reading, and a few a day: a site does not ring the owner by making cases up.
@@ -206,19 +283,19 @@ export function createField({ path, store, now, issuer, sites, fetch, connection
 
   const shown = (k, v) => ({ host: v.host, handle: v.handle, connectionId: v.connection, state: k.state, on: inForce(k), why: k.why && AGAINST[k.why], broken: k.broken && AGAINST[k.broken], at: k.at, over: k.over, until: k.claims && k.claims.until * 1000, tools: k.claims?.tools ?? [], caseId: k.claims?.case_id,
     // What the site says of itself is shown only from a notice whose signature holds, and an address only from its rules file.
-    rule: k.rule?.text, signer: k.signer, by: k.claims?.decided_by, confirmed: k.claims?.confirmed, exits: k.exits ?? [], exitUrl: k.pages?.exit ?? (k.state === "shown" ? k.claims.exit_url : undefined), appealUrl: k.pages?.appeal ?? (k.state === "shown" ? k.claims.appeal_url : undefined), arbiter: k.arbiter && { name: k.arbiter.name, url: k.arbiter.url }, decision: decisionOf(k) && { by: decisionOf(k).by, outcome: decisionOf(k).outcome, reason: decisionOf(k).reason },
+    rule: k.rule?.text, signer: k.signer, by: k.claims?.decided_by, confirmed: k.claims?.confirmed, exits: k.exits ?? [], exitUrl: k.pages?.exit ?? (k.state === "shown" ? k.claims.exit_url : undefined), appealUrl: k.pages?.appeal ?? (k.state === "shown" ? k.claims.appeal_url : undefined), arbiter: k.arbiter && { name: k.arbiter.name, url: k.arbiter.url, interest: k.arbiter.interest }, fileId: k.arbiter && `${v.connection}.${k.claims.case_id}`, opposed: opposed(k), signed: signedOf(k).map(({ by, outcome, reason, at, gone }) => ({ by, outcome, reason, at, gone })), decision: decisionOf(k) && { by: decisionOf(k).by, outcome: decisionOf(k).outcome, reason: decisionOf(k).reason, gone: decisionOf(k).gone },
     // Only the site knows how many are open: the person may have done some without an agent.
     only: k.claims?.facts.kind === "quantity", objectUntil: k.claims && endOf(k) + CASE_DAYS * DAY });
   const all = async ownerId => (await store.list("hold", ownerId, 200)).flatMap(({ value: v }) => Object.values(v.cases).filter(young).map(k => shown(k, v))).sort((a, b) => b.at - a.at);
   const page = async owner => respond.page(pages.holds(await all(owner.id)));
   /** For your software: identifiers, dates and closed values, no text of a site. */
-  const list = async ownerId => (await all(ownerId)).map(({ connectionId, host, state, on, until, tools, caseId, decision }) => ({ connectionId, host, state, inForce: on, until: until && new Date(until).toISOString(), tools, caseId, decision: decision?.outcome, url: `${issuer}${path}/holds` }));
-  const signedDecision = d => d ? { by: d.by, outcome: d.outcome, reason: d.reason, at: iso(d.at), jws: d.jws, key: d.key ?? null } : null;
+  const list = async ownerId => (await all(ownerId)).map(({ connectionId, host, state, on, until, tools, caseId, decision, opposed }) => ({ connectionId, host, state, inForce: on, until: until && new Date(until).toISOString(), tools, caseId, decision: decision?.outcome, ...(opposed ? { opposed } : {}), url: `${issuer}${path}/holds` }));
+  const signedDecision = d => d ? { by: d.by, outcome: d.outcome, reason: d.reason, at: iso(d.at), until: iso(d.until), jws: d.jws, key: d.key ?? null } : null;
   const iso = t => t === undefined ? null : new Date(t).toISOString();
   /** For the export of a person: the cases of one record, with what was signed and the keys to check it. The number and the addresses are what it takes to object, or to leave, when this provider is gone. */
   const exported = v => Object.values(v.cases).filter(young).map(k => { const s = shown(k, v); return { connection: v.connection, site: v.clientId, address: v.handle, case_id: s.caseId ?? null, state: k.state, does_not_follow: s.why ?? s.broken ?? null, in_force: s.on, seen_at: iso(k.at), until: iso(s.until), over_since: iso(k.over), tools: s.tools,
     rule: s.rule ?? null, facts: k.claims?.facts ?? null, evidence: k.claims?.evidence ?? [], decided_by: s.by ?? null, confirmed: s.confirmed ?? null, appeal_url: s.appealUrl ?? null, exit_url: s.exitUrl ?? null, arbiter: k.arbiter ?? null, signed_for_the_site_by: k.signer ?? null, notice: k.jws, key: k.siteKey ?? null,
-    decision: signedDecision(decisionOf(k)), decisions: Object.values(decisionsOf(k)).map(signedDecision) }; });
+    decision: signedDecision(decisionOf(k)), decisions: signedOf(k).map(signedDecision), opposed_decisions: opposed(k), pieces: (k.pieces ?? []).map(({ kind, id, s256, tool, first, last, jws, key }) => ({ kind, id, s256, ...(kind === "call" ? { tool, first_sent_at: iso(first), last_sent_at: iso(last) } : { signed: jws ?? null, site_key: key ?? null }) })) }; });
   const refuseHeld = h => refuse(409, `The site holds this action until ${date(h.until)}, or sooner if it lifts it. Nothing was sent. How to leave and how to object is on the page of holds.`);
-  return { refresh, about, take, sending, stops, waiting, page, list, exported, refuseHeld };
+  return { refresh, about, take, sending, stops, waiting, page, filePage, file, deliver, list, exported, refuseHeld };
 }

@@ -1,10 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Proposal 0004, section 6.1. A draft: it has no frozen address and can change. The proposal text prevails.",
-  "title": "The keys that a site signed with before, and from when to when",
+  "$comment": "Proposal 0004, section 6.1, and for a provider proposal 0010, section 8.1. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "title": "The keys that a site or a provider signed with before, and from when to when",
   "type": "object",
   "required": [
-    "client_id",
     "retired_keys"
   ],
   "properties": {
@@ -75,6 +74,35 @@
           }
         }
       }
+    },
+    "issuer": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^https://[^/?#@]+$"
     }
-  }
+  },
+  "anyOf": [
+    {
+      "type": "object",
+      "required": [
+        "client_id"
+      ],
+      "not": {
+        "required": [
+          "issuer"
+        ]
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "issuer"
+      ],
+      "not": {
+        "required": [
+          "client_id"
+        ]
+      }
+    }
+  ]
 }
