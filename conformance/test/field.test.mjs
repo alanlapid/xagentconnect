@@ -81,6 +81,12 @@ test("what can be seen of a case from outside: the address for decisions, the re
   let posts = 0; const lax = bad(await check([other], (p, t) => p === "/agent/appeals" && t.startsWith("{") ? (posts++, { status: 202, text: "" }) : undefined)); assert.equal(posts, 1); assert.match(lax.join(), /FAIL appeal_url answers a decision that nobody knows/);
 });
 
+test("an arbiter of the house without a word of its interest is a warning, and an address for files elsewhere is a fault", async () => {
+  const jwks = { keys: [publicPart(newKey())] }, with_ = more => but({ arbiter: { id: "https://arbiter.example", name: "Chamber", url: "https://arbiter.example/shop", jwks, ...more } }), house = { id: "https://arbiter.shop.test", url: "https://arbiter.shop.test/" };
+  assert.deepEqual(bad(await check([one], with_({ files_url: "https://arbiter.example/files" }))), []); assert.deepEqual(bad(await check([one], with_({ ...house, interest: "We are the same company." }))), []);
+  assert.deepEqual(bad(await check([one], with_(house))), ["WARN an arbiter on the domain of the site says what its interest is"]); assert.deepEqual(bad(await check([one], with_({ files_url: "https://other.example/files" }))), ["FAIL the arbiter's files_url has the origin of its id, without query, fragment or credentials"]);
+});
+
 test("the same of a provider", async () => {
   const run = async (change = () => undefined) => {
     const dev = await startDev({ port: 0, experimental: { field: true } }), proxy = http.createServer(async (q, a) => { let b = ""; for await (const c of q) b += c; const r = await fetch(dev.browserOrigin + q.url, { method: q.method, headers: { "content-type": q.headers["content-type"] ?? "text/plain" }, redirect: "manual", ...(q.method === "POST" ? { body: b } : {}) }), text = await r.text(), x = change(q.url, text); a.writeHead(x?.status ?? r.status, Object.fromEntries([...r.headers].filter(([k]) => !["content-length", "transfer-encoding", "connection"].includes(k)))); a.end(x?.text ?? text); });
@@ -101,6 +107,6 @@ test("a program in any language runs the vectors of a case: one that agrees, and
   const folder = mkdtempSync(join(tmpdir(), "xac-reader-")), bin = fileURLToPath(new URL("../case-vectors.mjs", import.meta.url)), src = new URL("../../provider-kit/src/case.mjs", import.meta.url).href, mine = join(folder, "reader.mjs");
   const reader = change => writeFileSync(mine, `import { readCase } from ${JSON.stringify(src)}; let t = ""; for await (const c of process.stdin) t += c; const v = JSON.parse(t), side = ({ keys, retired_keys: retired }) => ({ keys, retired }), r = readCase(v.files, { id: v.arbiter, rules: v.rules_file, validUntil: v.rules_valid_until === null ? undefined : v.rules_valid_until * 1000, field: side(v.site), provider: side(v.provider), now: v.now * 1000 }); console.log(JSON.stringify({ files_read: r.read.length, classes: r.pieces.map(p => p.class), may_uphold: ${change}, decisions: r.decisions.map(d => d.outcome), opposed: r.opposed }));`);
   const run = () => { try { return { code: 0, out: execFileSync(process.execPath, [bin, "--", process.execPath, mine], { encoding: "utf8", stdio: "pipe" }) }; } catch (e) { return { code: e.status, out: e.stdout }; } };
-  try { reader("r.mayUphold"); const a = run(); assert.equal(a.code, 0, a.out); assert.match(a.out, /60 of 60 cases agree/); reader("true"); const b = run(); assert.equal(b.code, 1); assert.match(b.out, /FAIL 1 .*\n     may_uphold is true, expected false/); assert.throws(() => execFileSync(process.execPath, [bin], { stdio: "pipe" }), e => e.status === 2); }
+  try { reader("r.mayUphold"); const a = run(); assert.equal(a.code, 0, a.out); assert.match(a.out, /73 of 73 cases agree/); reader("true"); const b = run(); assert.equal(b.code, 1); assert.match(b.out, /FAIL 1 .*\n     may_uphold is true, expected false/); assert.throws(() => execFileSync(process.execPath, [bin], { stdio: "pipe" }), e => e.status === 2); }
   finally { rmSync(folder, { recursive: true }); }
 });

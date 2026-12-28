@@ -154,6 +154,12 @@ async function rules(c, m, u, live) {
     catch (x) { c.broke("0010", `version ${e.rules_version} of the rules is still served, with the bytes of its hash`, x); }
   }
   if (r.arbiter) c.ok("0010", "the arbiter has no key of the site or of one of its signers", !sameKey(r.arbiter.jwks.keys, [...live, ...(r.signers ?? []).flatMap(s => s.jwks.keys)]), "one is in both lists");
+  if (r.arbiter) {
+    c.ok("0010", "the arbiter's files_url has the origin of its id, without query, fragment or credentials", r.arbiter.files_url === undefined || ownAddress(r.arbiter.files_url, new URL(r.arbiter.id)), r.arbiter.files_url);
+    // Only a look: an arbiter of the house can have any domain. One on that of the site is of the house for sure.
+    const [a, b] = [r.arbiter.id, m.client_id].map(x => `.${new URL(x).hostname}`), kin = a.endsWith(b) || b.endsWith(a);
+    c.ok("0010", "an arbiter on the domain of the site says what its interest is", !kin || r.arbiter.interest !== undefined, "no interest: an arbiter that belongs to the site has to say so (section 7)", "WARN");
+  }
   // Asked without a cookie or a token, as somebody who has left would. What the page does with an appeal is not tried.
   for (const [name, url] of [["exit_url", r.exit_url], ["appeal_url", r.appeal_url]]) if (ownAddress(url, u)) {
     try { const p = await c.request(url); c.ok("0010", `${name} answers without a connection`, name === "appeal_url" ? p.status === 200 : p.status < 400 || p.status === 401, `status ${p.status}`, name === "appeal_url" ? "FAIL" : "WARN"); }
