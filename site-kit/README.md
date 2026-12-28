@@ -35,11 +35,11 @@ node conformance/xac-check.mjs site \
   --connection conn.json --call hold_order --args '{"order_id":"A-101"}'
 ```
 
-The last lines say `53 passed, 0 failed` and `Result: PASS (local)`, and list what was not checked. Delete `conn.json` afterwards: it holds the test keys.
+The last lines say `0 failed` and `Result: PASS (local)`, and list what was not checked. Delete `conn.json` afterwards: it holds the test keys.
 
 ## Put it in your site
 
-The kit is not on npm. Copy the folder `site-kit/` into your project and run `npm install ./site-kit`.
+Copy the folder `site-kit/` into your project and run `npm install ./site-kit`. To install one file instead, make the package with `node site-kit/pack.mjs` in the repository or the download, and give its path to `npm install`.
 
 ### 1. Make your site's key
 
@@ -157,7 +157,13 @@ await agents.inform(account, { category: "booking_status", subject: "R-20", text
 
 Off unless you pass `experimental: { field: true }` and `field`. It is a [proposal for v0.2](../proposals/0010-field-rules-and-holds.md) and can still change. It works on connections of either version. You publish the rules that agents have to keep. When one is broken, the kit holds those actions for a while with a signed reason, and the person can object.
 
-Write a draft with `rules`, `exit_tools` and `exit_url`, and make each version with `xac-site-rules https://shop.example draft.json rules/`. Never change a file that it wrote: a change is a new version, and counts 7 days after you publish it. Pass every version; the kit leaves out by itself those that ended more than 90 days ago. A rule is for everybody alike, so with a sentence that names a host, an address or a handle the kit **does not start**, and says which rule it is. "Node.js courses" looks like one too: write it in other words. A provider reads such a file all the same.
+Write a draft with `rules`, `exit_tools` and `exit_url`, and make each version with `npx xac-site-rules https://shop.example draft.json rules`, which writes `rules/rules-1.json` first. Never change a file that it wrote: a change is a new version, and counts 7 days after you publish it. Pass every version; the kit leaves out by itself those that ended more than 90 days ago. A rule is for everybody alike, so with a sentence that names a host, an address or a handle the kit **does not start**, and says which rule it is. "Node.js courses" looks like one too: write it in other words. A provider reads such a file all the same.
+
+```json
+{ "exit_tools": ["cancel_booking"], "exit_url": "https://shop.example/bookings", "rules": [
+  { "id": "open-bookings", "kind": "quantity", "tools": ["book_table"], "limit": 2, "per": "connection",
+    "text": "At most two open bookings for each connection.", "then": "hold", "max_hold_hours": 24 } ] }
+```
 
 ```js
 const agents = createSiteKit({ ..., actions, experimental: { field: true }, field: {
@@ -224,7 +230,7 @@ console.log(await checkStore(yourStore)); // [] means that nothing wrong was fou
 
 A version is opaque: a number, an ETag or a random text all do, as long as it is another one after every write.
 
-The functions mean the same as in the [provider starter kit](../provider-kit/), so its `createPostgresStore` and its two tables should fit. The tests here cover its memory store, not a real Postgres.
+The functions mean the same as in the [provider starter kit](../provider-kit/), so its `createPostgresStore` and its two tables fit. Some of this kit's tests also run with them on a Postgres database.
 
 **The store holds access and refresh tokens.** Protect it like your sessions. To encrypt them, wrap the five functions.
 
@@ -236,6 +242,8 @@ Give your test configuration what the example shop has in [`dev/server.mjs`](dev
 development: true,
 local: { browserOrigin: "http://localhost:3000", origins: { "https://provider.test": "http://provider.localhost:4101" } },
 ```
+
+That is the demo provider. The provider starter kit by itself (`npm run dev` there, with `SITE=https://shop.example=http://localhost:3000`) is at `http://localhost:4000`.
 
 Then repeat "From zero to 0 failed" with your origin and one of your actions. `local` and the memory store are refused without `development: true`, and always when `NODE_ENV` is `production`.
 
@@ -293,7 +301,7 @@ Call it once. Without `ran` an action that ran gets no receipt, and the provider
 
 The kit answers at `/.well-known/agent-client/client.json`, `/agent/jwks.json`, `/agent/connect`, `/agent/callback`, `/agent/disconnect`, `/agent/connect-agent.js` and `mcpPath`. Nobody else may be able to put files under `/.well-known/`.
 
-**To change the key**: `xac-site-keys add`, deploy, wait at least a day, `use <kid>`, deploy, and `remove` the old one a day later, so that nobody can sign with it any more. If you sign receipts, or have rules, copy its public part into `retiredKeys` first, and leave it there while an old receipt or a case may need it (for a case, 44 days after its hold began): `kty`, `crv`, `x`, `y`, `kid`, `use` and `alg`, without `d`.
+**To change the key**: `npx xac-site-keys add site-keys.json`, deploy, wait at least a day, `npx xac-site-keys use site-keys.json <kid>`, deploy, and `npx xac-site-keys remove site-keys.json <kid>` with the old one a day later, so that nobody can sign with it any more. If you sign receipts, or have rules, copy its public part into `retiredKeys` first, and leave it there while an old receipt or a case may need it (for a case, 44 days after its hold began): `kty`, `crv`, `x`, `y`, `kid`, `use` and `alg`, without `d`.
 
 ## Which version
 

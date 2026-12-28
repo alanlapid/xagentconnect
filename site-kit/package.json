@@ -1,11 +1,12 @@
 {
   "name": "xagentconnect-site-kit",
-  "version": "0.1.0-preview.0",
+  "version": "0.1.0-preview.1",
   "private": true,
   "description": "The website side of xAgentConnect v0.1, for a Node server you already have. Preview, not yet for production use",
   "keywords": ["xagentconnect", "connect-agent", "ai-agent", "a2a", "mcp", "oauth", "webfinger"],
   "author": "Alan D. Lapid",
   "bugs": "https://github.com/alanlapid/xagentconnect/issues",
+  "publishConfig": { "access": "public", "tag": "preview" },
   "type": "module",
   "license": "Apache-2.0",
   "engines": {
@@ -30,6 +31,6 @@
     "dev": "node dev/server.mjs",
     "check": "node ../conformance/xac-check.mjs site https://your-site.example/.well-known/agent-client/client.json --map https://your-site.example=http://localhost:3000 --connection ../conn.json --call hold_order --args \"{\\\"order_id\\\":\\\"A-101\\\"}\"",
     "keys": "node bin/keys.mjs",
-    "test": "node --test test/parts.test.mjs test/flow.test.mjs test/security.test.mjs test/playbook.test.mjs test/proof.test.mjs test/door.test.mjs test/claim.test.mjs test/robust.test.mjs test/field.test.mjs test/message-proof.test.mjs test/together.test.mjs test/holds-review.test.mjs test/holds-second.test.mjs test/case.test.mjs test/case-review.test.mjs test/case-second.test.mjs test/case-third.test.mjs"
+    "test": "node --test test/parts.test.mjs test/flow.test.mjs test/security.test.mjs test/playbook.test.mjs test/proof.test.mjs test/door.test.mjs test/claim.test.mjs test/robust.test.mjs test/field.test.mjs test/message-proof.test.mjs test/together.test.mjs test/holds-review.test.mjs test/holds-second.test.mjs test/case.test.mjs test/case-review.test.mjs test/case-second.test.mjs test/case-third.test.mjs test/pack.test.mjs"
   }
 }

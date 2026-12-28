@@ -1,5 +1,5 @@
 // The kit in action on your machine: `npm run dev`. Everything is lost when it stops.
-// It expects a provider on this machine. See "See it work" in README.md. SITE, PORT and PROVIDER change where things are.
+// It expects a provider on this machine. See "From zero to 0 failed" in README.md. SITE, PORT and PROVIDER change where things are.
 import http from "node:http";
 import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
