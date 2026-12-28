@@ -1,6 +1,7 @@
 {
   "reportVersion": 1,
   "provider": [
+    "0013/a-deleted-address-is-answered-as-one-that-never-was",
     "2.1/every-version-listed-is-written-major-minor",
     "2.1/no-version-is-listed-twice",
     "2.1/on-this-connection-a-message-with-a-malformed-agent-move-is-answered-like-any-other",

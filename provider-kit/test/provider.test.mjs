@@ -1,6 +1,7 @@
 // What the kit must refuse, and the rules a checker cannot see from outside.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { randomUUID, createHash } from "node:crypto";
 import { createProvider, createKeyRing, createMemoryStore } from "../src/index.mjs";
@@ -484,4 +485,15 @@ test("node(): an address that is not ours reaches next() with its body still unr
   t.after(() => { server.closeAllConnections(); server.close(); });
   const answer = await fetch(`http://127.0.0.1:${server.address().port}/mine`, { method: "POST", body: "code=1234" });
   assert.deepEqual([answer.status, await answer.text()], [200, "code=1234"]);
+});
+
+test("the guide: `local` as step 7 writes it is taken, and node:http serves your own pages through the third argument", async () => {
+  const guide = readFileSync(new URL("../README.md", import.meta.url), "utf8"), written = /local: \{\n\s+browserOrigin: "([^"]+)".*\n\s+origins: \{ "([^"]+)": "([^"]+)" \}/.exec(guide), local = { browserOrigin: written[1], origins: { [written[2]]: written[3] } };
+  assert.deepEqual(local, { browserOrigin: "http://localhost:4000", origins: { "https://site.test": "http://localhost:4180" } });
+  const options = { issuer: "https://agents.example", name: "Example", keys: createKeyRing({ keys: [newKey()], endorsements: [] }), pairwiseSecret: random(48), store: createMemoryStore(), registrableDomain: h => h.split(".").slice(-2).join("."), agents: { byHandle: () => null, byId: () => null, ofOwner: () => [] }, auth: { owner: () => null, signInUrl: () => "/sign-in", passkeys: () => [] }, local };
+  assert.throws(() => createProvider(options), /local: only with development: true/); const provider = createProvider({ ...options, development: true });
+  assert.match(guide, /provider\.node\(req, res, \(\) => yourPages\(req, res\)\)/);
+  const seen = async listener => { const server = createServer(listener); await new Promise(done => server.listen(0, "127.0.0.1", done)); try { const at = `http://127.0.0.1:${server.address().port}`; return [await (await fetch(`${at}/mine`)).text(), (await fetch(`${at}/mine`)).status, (await fetch(`${at}/jwks.json`)).status]; } finally { server.closeAllConnections(); server.close(); } };
+  assert.deepEqual(await seen((q, s) => provider.node(q, s, () => s.end("my page"))), ["my page", 200, 200]); assert.deepEqual(await seen(provider.node), ["", 404, 200]);
+  assert.deepEqual(await provider.connections.list("nobody"), []);
 });

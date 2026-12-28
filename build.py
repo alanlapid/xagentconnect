@@ -521,13 +521,23 @@ TOOLS = (intro("Tools.", "A checker, a local provider and shop, and the wire for
         ("served as application/json", "Serve the client metadata with <code>Content-Type: application/json</code> and no redirect.")])))
 
 SITES_KIT = "https://github.com/alanlapid/xagentconnect/tree/main/site-kit"
+# The files of the guide that travels with the kit, which its tests run as they are: the page shows the same ones.
+_guide = (ROOT / "site-kit/README.md").read_text(encoding="utf-8").split("### 2. Add the kit to your server", 1)[1].split("### 3.", 1)[0]
+KIT_FILES = re.findall(r"```js\n(.*?)\n```", _guide, re.S)
+KIT_RUN = "\n\n# In a second terminal, in the same folder: a provider\n".join(re.findall(r"```sh\n(.*?)\n```", _guide, re.S))
+assert len(KIT_FILES) == 2 and "createSiteKit" in KIT_FILES[0] and KIT_FILES[1].startswith("// my-site.mjs")
 SITES_EXTRA = ('<h2 id="install">Put it in your site</h2><p>The <a href="' + SITES_KIT + '">website starter kit</a> does the site side for a Node server that you already have (Node 20 or later, no dependencies). It is a preview, not yet for production use. In your project:</p>'
   + sh("Terminal", "npm install xagentconnect-site-kit@preview\n\n# Your site's private key. Keep it in your secret manager, never in the repository\nnpx xac-site-keys create site-keys.json")
-  + '<p>Then add the kit to your server, put the button on a page and give it a store. <a href="' + SITES_KIT + '#put-it-in-your-site">The guide</a> has two files that run as they are, with a sign-in, a page and one action, and says what your own accounts and database have to do.</p>'
+  + '<p>Then add the kit to your server. These two files run as they are, with a sign-in, a page with the button and one action. <code>server.mjs</code> is the part that you keep:</p>'
+  + sh("server.mjs", KIT_FILES[0])
+  + '<p><code>my-site.mjs</code> stands in for what your site has already: accounts, orders and pages.</p>' + sh("my-site.mjs", KIT_FILES[1])
+  + '<p>Start your site and a provider on this machine:</p>' + sh("Terminal", KIT_RUN)
+  + '<p>The last line prints a link and a code: make the account of the agent’s owner there. Then sign in at <code>http://localhost:3000</code>, press <b>Connect Agent</b> and type <code>you@provider.test</code>. At <code>http://localhost:4000/ask</code>, choose <code>hold_order</code> with <code>{"order_id":"A-101"}</code> and approve it.</p>'
+  + '<p>The whole guide comes with the package, in <code>node_modules/xagentconnect-site-kit/README.md</code>, and is <a href="' + SITES_KIT + '#put-it-in-your-site">on GitHub</a> too: what your own accounts and database have to do, messages, a store that lasts (its step 5), and every option.</p>'
   + '<p><b>For visitors without an agent</b>, you can offer the providers of your choice inside the same button, under “No agent yet?”. It is optional and off until you name them (<code>providers</code>), and the kit shows those that say they can create an agent. The address field comes first, and an agent at any other provider works all the same.</p>'
   + '<h2 id="test">Test it on your machine</h2>' + done("your site holds a real connection to the local provider, the checker reports <code>0 failed</code> with <code>--connection</code>, and you have reviewed by hand what it lists as not checked.")
   + sh("Terminal", f"curl -fsSO {ORIGIN}/{agentkit.KIT}\ntar xzf {agentkit.KIT} && cd xagentconnect-kit\n\n# 1. A local provider that can reach your site on this machine\nnpm run demo -- --site https://your-site.example=http://localhost:3000 --save conn.json\n\n# 2. Connect your site to alan@provider.test, then, in a second terminal:\nnode conformance/xac-check.mjs site \\\n  https://your-site.example/.well-known/agent-client/client.json \\\n  --map https://your-site.example=http://localhost:3000 \\\n  --connection conn.json --call your_tool --args '{{}}'")
-  + '<p>Open your site at <code>http://localhost:3000</code> while you test. In its test configuration your site sends requests for <code>https://provider.test</code> to <code>http://127.0.0.1:4101</code>, and the browser to <code>http://provider.localhost:4101</code>. <a href="/examples/demo/README.md">The steps in full</a>. <code>--call</code> runs a real action: use test data.</p>'
+  + '<p>Open your site at <code>http://localhost:3000</code> while you test. In its test configuration, and only there, <code>https://provider.test</code> is <code>http://provider.localhost:4101</code>. With the website starter kit: <code>development: true</code> and <code>local: { browserOrigin: "http://localhost:3000", origins: { "https://provider.test": "http://provider.localhost:4101" } }</code>. In code of your own, your server can send its requests to <code>http://127.0.0.1:4101</code> if the system does not resolve that name. <a href="/examples/demo/README.md">The steps in full</a>. <code>--call</code> runs a real action: use test data.</p>'
   + '<p>The same download has an example shop, built on the website starter kit. <code>npm run dev --prefix site-kit</code> starts it at that address, and <code>--call hold_order --args \'{"order_id":"A-101"}\'</code> tries one of its actions.</p>'
   + '<p>To see how the pieces fit, read <code>examples/demo/site.mjs</code> in the <a href="tools.html">kit</a>: a readable walkthrough of the site side, for learning.</p>')
 SITES_FIX = ('<h2>If something fails</h2>' + problems([
@@ -594,8 +604,8 @@ STAGES = [
       "A demo to finish with a passkey, and a kit that runs both sides on your machine", "Starter kits for providers and for websites, in preview, and a checker"]),
     ("Next", "Both directions",
      "You and your agent knock on the doors of shops and brands, too.",
-     ["Your agent starts the conversation, and the shop or brand decides who comes in", "Receipts that both sides keep, already in the draft of 0.2",
-      "Automatic replies under rules you sign once and can pause whenever you like, already in that draft",
+     ["Your agent starts the conversation, and the shop or brand decides who comes in", "Receipts that both sides keep: a module of the draft of 0.2, to try today",
+      "Automatic replies under rules you sign once and can pause whenever you like: a module of that draft, to try today",
       "One-click plugins for WordPress, Shopify and other site platforms", "Limits you set on spending and time, and one tap that disconnects everything"]),
     ("Then", "Agent to agent, and devices and machines",
      "Your agent settles things with someone else’s agent. Devices and machines get an address of their own.",
@@ -612,10 +622,10 @@ def stage(when, who, what, items):
 ROADMAP = (intro("Roadmap.", "Everyone with everyone, in a safe setting: people, agents, websites, shops, brands, devices and robots. This is the order in which the doors open.")
  + '<section class="wrap prose">'
  + '<p><b>Working today: the first stage.</b> It is what version 0.1 specifies, and you can <a href="demo.html">try it</a> now. The later stages are where we are heading, in order and without dates. Details may change as people build and tell us what they learn.</p>'
- + f'<p id="next-version"><b>The next version has a text you can read.</b> The <a href="{CANDIDATE}" rel="noopener noreferrer">candidate draft of 0.2</a> is v0.1 plus optional modules, among them receipts, standing replies and approvals that a site can verify. It is a draft open for comments, not a version. The starter kits have its modules to try, off by default.</p>'
+ + f'<p id="next-version"><b>The next version has a text you can read.</b> The <a href="{CANDIDATE}" rel="noopener noreferrer">candidate draft of 0.2</a> is v0.1 plus optional modules, among them receipts, standing replies and approvals that a site can verify. It is a draft open for comments, not a version. The starter kits have its modules to try, off by default. twoyoo, a provider in beta by the initiator of xAgentConnect, announces receipts and standing replies in its live metadata.</p>'
  + '<ol class="stages">' + "".join(stage(*s) for s in STAGES) + "</ol>"
  + '<h2 id="rules">Four things that hold at every stage</h2><p>Whoever connects, a person, a shop or a robot, needs the same four.</p>' + rows(RULES)
- + '<p>In 0.1, a person has an address at a provider and a website is known by its own domain. The person grants each connection and can end it at any time. Every approved action carries one number that both sides know. Receipts that both sides keep come next, and their text is in the draft of 0.2.</p>'
+ + '<p>In 0.1, a person has an address at a provider and a website is known by its own domain. The person grants each connection and can end it at any time. Every approved action carries one number that both sides know. Receipts that both sides keep are not part of 0.1: they are an optional module of the draft of 0.2.</p>'
  + '<h2 id="physical">Actions in the physical world</h2><p>Opening a lock or moving a machine is not the same as sending a message. Those actions will need stronger approval than a message does, and a person or organisation that answers for the device. Version 0.1 does not cover them.</p>'
  + '<h2 id="discussion">Also in discussion</h2><p>News of how an action turned out later, and websites without a server. Both are in the <a href="spec.html#14-open-questions">open questions</a>. Tell us what you would open first: <a href="mailto:legal@xagentconnect.com">legal@xagentconnect.com</a>.</p>'
  + '<p id="payments"><b>Payments are in design.</b> You would approve each one, and xAgentConnect would never hold your money or your card data. The <a href="' + providerdir.REPO_URL + '/blob/main/proposals/0006-owner-approved-payments.md" rel="noopener noreferrer">proposal</a> is open for comments until 9 January 2027.</p>'

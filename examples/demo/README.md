@@ -37,7 +37,7 @@ PLAYWRIGHT=$(npm root -g)/playwright/index.mjs node examples/demo/test/browser.m
 npm run demo -- --site https://your-site.example=http://localhost:3000 --save conn.json
 ```
 
-1. Your site publishes its real identifiers (`https://your-site.example/...`). In its test configuration, and only there, it sends requests for `https://provider.test` to `http://127.0.0.1:4101` and the browser to `http://provider.localhost:4101`.
+1. Your site publishes its real identifiers (`https://your-site.example/...`). In its test configuration, and only there, `https://provider.test` is `http://provider.localhost:4101`. With the website starter kit that is one line: `local: { browserOrigin: "http://localhost:3000", origins: { "https://provider.test": "http://provider.localhost:4101" } }`, with `development: true`. In code of your own, send the browser to that address, and your server's requests to `http://127.0.0.1:4101` if your system does not resolve `provider.localhost`.
 2. Create the owner with the setup link, then connect your site to `alan@provider.test`.
 3. Send a message, answer it, and approve one action.
 4. Run the checker with that connection:

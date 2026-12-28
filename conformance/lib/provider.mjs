@@ -3,7 +3,7 @@ import { checkDecisions, checkRetired, ownAddress } from "./case-checks.mjs";
 import { verifyEs256, signingKeys, decodeJwt, randomUUID, randomName, randomToken } from "./jwt.mjs";
 import { normalizeHandle } from "./handle.mjs";
 import { challenge, noPrivate, publicEs256 } from "./keys.mjs";
-import { context, schema } from "./context.mjs";
+import { context, RETIRED, schema } from "./context.mjs";
 import { validate } from "./validate.mjs";
 import { drafts } from "./module-checks.mjs";
 import { runConnection } from "./live.mjs";
@@ -22,6 +22,7 @@ export async function runProvider(input, options = {}) {
   // Whatever a stranger's server answers, the run ends with a result.
   try { await provider(c, input, options, found); } catch (e) { c.lacks("published"); c.broke("4", "every answer has a shape that can be read", e); }
   if (options.retired) await retiredHandle(c, options.retired, found.meta);
+  else c.skip("0013", RETIRED, "not checked: pass --retired-handle with an address whose account you deleted");
   if (options.connect) {
     const version = options.connect.profileVersion ?? "0.1", listed = [].concat(found.meta?.agent_profile_versions_supported ?? []).includes(version);
     if (found.meta && !listed) { c.lacks("connection"); c.skip("2.1", "a connection with the version of --profile-version", `the provider does not list ${version}`); }
@@ -45,7 +46,7 @@ async function unknownHandles(c, host, hostForm) {
  * The address that never was is a name below the same host: a bare handle can be a whole domain, and its neighbours are others'.
  */
 async function retiredHandle(c, input, meta) {
-  const { handle, host, resource } = normalizeHandle(input), level = [].concat(meta?.agent_profile_versions_supported ?? []).includes("0.2") ? "FAIL" : "WARN", name = "a deleted address is answered as one that never was";
+  const { handle, host, resource } = normalizeHandle(input), level = [].concat(meta?.agent_profile_versions_supported ?? []).includes("0.2") ? "FAIL" : "WARN", name = RETIRED;
   const other = resource.startsWith("acct:") ? `acct:${randomName()}@${host}` : `https://${randomName()}.${host}`, finger = r => c.request(`https://${host}/.well-known/webfinger?resource=${encodeURIComponent(r)}`);
   try {
     const [gone, never] = await Promise.all([finger(resource), finger(other)]);

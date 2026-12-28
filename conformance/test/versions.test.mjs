@@ -94,7 +94,7 @@ test("a connection of 0.2 whose ID token does not say so fails (0013, 4)", { tim
   const older = listener => (req, res) => { if (req.url.startsWith("/authorize")) req.url = req.url.replace("agent_profile_version=0.2", "agent_profile_version=0.1"); return listener(req, res); };
   const { r } = await run({ version: "0.2", inboxOnly: true, experimental: { bell: true }, wrap: older }), of = s => r.results.filter(x => x.id === "0013/the-id-token-names-the-version-of-the-connection").map(x => x.status);
   assert.ok(of().length > 0 && of().every(s => s === "FAIL"), JSON.stringify(of()));
-  const good = await run({ version: "0.2", inboxOnly: true, experimental: { bell: true } }); assert.ok(good.r.results.filter(x => x.section === "0013").every(x => x.status === "PASS") && good.of("0013").length > 0);
+  const good = await run({ version: "0.2", inboxOnly: true, experimental: { bell: true } }); assert.ok(good.r.results.filter(x => x.section === "0013").every(x => x.status === (x.id === "0013/a-deleted-address-is-answered-as-one-that-never-was" ? "SKIP" : "PASS")) && good.of("0013").length > 0);
 });
 
 test("a connection of 0.1 that somebody on the way made one of 0.2 fails (0013, 4)", { timeout: 60_000 }, async () => {
