@@ -19,7 +19,7 @@ export const VALUES = { people: 2, meal: "dinner" };
 // The same tests on Postgres: STARTS_PSQL is the address of a test database and PSQL_DRIVER the path of a driver such as pg. Each world gets a schema of its own.
 const pg = process.env.STARTS_PSQL && (await import(process.env.PSQL_DRIVER ?? "pg")).default; let schemas = 0;
 function onPostgres(now) {
-  const schema = `w${process.pid}_${++schemas}`, pool = new pg.Pool({ connectionString: process.env.STARTS_PSQL, options: `-c search_path=${schema}`, allowExitOnIdle: true, max: 4 }), ready = pool.query(`create schema ${schema}`).then(() => pool.query(POSTGRES_SCHEMA));
+  const schema = `w${process.pid}_${++schemas}`, pool = new pg.Pool({ connectionString: process.env.STARTS_PSQL, options: `-c search_path=${schema}`, allowExitOnIdle: true, max: 4, idleTimeoutMillis: 500 }), ready = pool.query(`create schema ${schema}`).then(() => pool.query(POSTGRES_SCHEMA));
   return createPostgresStore(async (text, params) => { await ready; return pool.query(text, params); }, { now });
 }
 

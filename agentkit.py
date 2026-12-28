@@ -16,7 +16,7 @@ KIT = "xagentconnect-kit.tar.gz"
 SPEC_PAGE = "developers/specification.html"
 # What the download holds. Everything listed is public once the site is deployed.
 KIT_PARTS = ["LICENSE", "LICENSE-APACHE-2.0", "LICENSE-CC-BY-4.0", "PATENTS.md", "SCHEMAS.md", "package.json",
-             "conformance", "provider-kit", "schemas", "examples", "proposals", "spec", "drafts", "evidence"]
+             "conformance", "provider-kit", "site-kit", "schemas", "examples", "proposals", "spec", "drafts", "evidence"]
 
 def _language(src):
     """So that code arrives fenced and labelled."""
@@ -102,16 +102,18 @@ def _kit():
 
 The specification: https://xagentconnect.com/spec.md
 
-Node 20 or later, no dependencies.
+Node 20 or later, and 22 or later for npm test. The protocol, the website kit and the checker have no dependencies.
+The provider kit has one, for its self-hosted program.
 
+    npm ci --prefix provider-kit      # once
     npm test                          # the kit works on this machine
     npm run demo                      # provider and shop side by side
     cd provider-kit && npm run dev    # start building a provider: see provider-kit/README.md
     node conformance/xac-check.mjs    # usage of the checker (partial: see conformance/README.md)
 
 To test your own side, see conformance/README.md.
-The demo is a demonstration, not production-safe. To build a provider, use provider-kit/:
-a preview to build and test on, not yet for production use. Code, schemas and examples: Apache-2.0.
+The demo is a demonstration, not production-safe. To build a provider, use provider-kit/. For a website, site-kit/.
+Both are previews to build and test on, not yet for production use. Code, schemas and examples: Apache-2.0.
 """)
         for part in KIT_PARTS:
             p = REPO / part

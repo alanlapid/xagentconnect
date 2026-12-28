@@ -113,6 +113,7 @@ async function playbook(c, m, u, keyed) {
   c.ok("0007", "playbook has each move once for a category", new Set(keys).size === keys.length, keys.join(" "));
 }
 
+const NAMES = /:\/\/|@[\p{L}\d]|(?<![\p{L}\d.-])[\p{L}\d-]{2,}(\.[\p{L}\d-]{2,})*\.\p{L}{2,}(?![\p{L}\d])/u;
 /** Proposal 0010, a draft for v0.2: only for a site that publishes its rules. Answers the file, for what the list of tools says about it. */
 async function rules(c, m, u) {
   const at = m.agent_rules_url;
@@ -130,8 +131,10 @@ async function rules(c, m, u) {
   c.ok("0010", "no rule is about an action for leaving", !r.rules.some(x => x.tools.some(t => r.exit_tools.includes(t))), r.exit_tools.join(" "));
   c.ok("0010", "a site whose rules can hold has an appeal_url", r.appeal_url !== undefined || !r.rules.some(x => x.then === "hold"), "no appeal_url");
   c.ok("0010", "exit_url and appeal_url have the client_id origin, without query or fragment", ownAddress(r.exit_url, u) && (r.appeal_url === undefined || ownAddress(r.appeal_url, u)), `${r.exit_url} ${r.appeal_url}`);
-  const lists = v => v !== null && typeof v === "object" ? Object.entries(v).flatMap(([k, x]) => [...(/provider|issuer|operator|allow|deny|block/i.test(k) ? [k] : []), ...lists(x)]) : [];
+  const lists = v => v !== null && typeof v === "object" ? Object.entries(v).flatMap(([k, x]) => [...(/provider|issuer|operator|(allow|deny|block)(ed)?_?list/i.test(k) ? [k] : []), ...lists(x)]) : [];
   c.ok("0010", "no member of the rules file tells providers apart", !lists(r).length, lists(r).join(" "));
+  const named = r.rules.filter(x => NAMES.test(x.text)).map(x => x.id);
+  c.ok("0010", "no rule seems to name a host or an address in its text", !named.length, `${named.join(" ")}: a rule is for everybody alike. It is only a look: "Node.js courses" has the form of a host too`, "WARN");
   // The rules that are already there wait for nobody: only a signature or a list can say that a rule was there before a fact.
   c.ok("0010", "an earlier version is listed for each change of the rules", r.rules_version === 1 || (r.earlier ?? []).length > 0, "rules_version is above 1, and earlier is empty: right only if the last change is over 90 days old", "WARN");
   for (const e of (r.earlier ?? []).slice(0, 5)) {

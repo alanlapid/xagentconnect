@@ -81,7 +81,7 @@ No text from the agent is stored with the proposal or shown to the owner: no rea
 
 **What the agent gets back:** a proposal identifier and one of `pending`, `not_approved` (refused, expired or cancelled), `approved`, `answered` or `answered_with_error` (the site's `isError`), `not_run` (the owner approved, and nothing was done: the site refused the call, or it was never sent), and `unknown` (v0.1, 8.5). It MAY also get the address of the approval screen. That address approves nothing and holds no secret: whoever opens it has to be signed in as the owner. Never the result, an error message or anything else derived from site data. A refusal of the request itself carries a reason from a closed list of the provider.
 
-**`unknown` means that it may have been done.** An agent that takes a lost answer for a "no" and asks again can book the same table twice. So the provider MUST NOT report `unknown` as `not_approved` or `not_run`, and MUST refuse the same action with the same values after it, from every agent of that owner and under a later connection to that site, for as long as it keeps the record. Only the owner can ask for it again, in their own words. The same is refused while an earlier one is `pending` or `approved`.
+**`unknown` means that it may have been done.** An agent that takes a lost answer for a "no" and asks again can book the same table twice. So the provider MUST NOT report `unknown` as `not_approved` or `not_run`, and MUST refuse the same action with the same values after it, from every agent of that owner and under a later connection to that site, for as long as it keeps the record. Only the owner can ask for it again, in their own words. The same is refused while an earlier one is `pending` or `approved`. Only an answer to a **later** one that was done ends it: an attempt that did nothing says nothing about the one before. A yes or no that says no is the same value as one that is left out. **It is looked at again when the owner opens the request and when they approve it**, since the owner may have done the same meanwhile, and the screen says so.
 
 A starting agent is not the proposing model of v0.1, 8.2 rule 7, which stays as it is: isolated, with one site's data and no other capability. A tool result MUST NOT start a proposal (v0.1, 8.4), and the provider MUST NOT call a starting agent because of one.
 
@@ -96,6 +96,7 @@ A starting agent has a key or a credential of its own, and is not the owner. So 
 
 - A provider that records a request keeps both, and never writes one in the place of the other. The approval of section 7 is the owner's alone, whoever asked.
 - A provider that takes **signed** requests uses a type of its own, `agent-proposal-request+jwt`. In it `iss` is the party that signs, `responsible` is the party that answers, and both are REQUIRED. `iss` can be the same as `responsible`. The key belongs to `iss`, and the provider learned it when the owner connected the agent, never from the request.
+- `exp` is at most 60 seconds after `iat`, and `iat` at most 30 seconds ahead of the provider's clock. A `jti`, of at most 200 characters, is taken once. The whole is at most 8 KB. **A member that the provider does not know, in the claims or in `request`, is a reason to refuse it**: v0.1, 2.1 says to ignore such members, but this one stays between an agent and its provider, and one that was meant as a limit must not be lost without a word.
 - It MUST NOT be accepted anywhere else, and no other token is accepted as one: not a call token, a client assertion, or a receipt.
 
 ```json
@@ -119,7 +120,7 @@ A starting agent often works through others. It can let one of them ask, if the 
 - A helper has a credential of its own and **less than the agent that made it**: some of its `action_ref`s, an end that is not later, and a number of requests a day that is taken from the agent's own and is always smaller. What a helper used keeps counting for its agent after the helper ends.
 - **One level.** A helper makes no helper. It turns nothing on, resumes nothing and approves nothing.
 - The provider checks all of it with each request, against what the agent has then, and not only when the helper is made.
-- When the start permission, the grant or the agent ends, its helpers end in the same write, and what they were waiting for is cancelled.
+- When the start permission, the grant or the agent ends, its helpers end in the same write and do not come back if it is turned on again, and what they were waiting for is cancelled.
 - The approval screen names the helper and its agent. The provider writes that name. The agent does not choose it.
 - The limits of section 8 count an agent and its helpers together.
 
@@ -147,7 +148,7 @@ These are maximums. A provider MAY set lower ones.
 | Requests that create a proposal, per owner, all agents together | 10 in 24 hours |
 | The same action and values again after `not_approved` | not for 24 hours |
 | The same action and values again after `unknown` | not at the request of an agent (section 6) |
-| Proposals in a row that end `not_approved` | after 3, the start permission is paused until the owner resumes it. One that ran out of time while the site held the action ([proposal 0010](0010-field-rules-and-holds.md)) does not count: the owner could not approve it |
+| Proposals in a row that end `not_approved` | after 3, the start permission is paused until the owner resumes it. One that ran out of time while the site held the action ([proposal 0010](0010-field-rules-and-holds.md)) does not count: the owner could not approve it. Nor does one that ended because the site changed the action or the connection ended. One that waited for a helper counts when its agent ends the helper |
 | Notices to the owner about them | 1 per hour |
 
 A request for an action that the site holds is refused at once: the owner could not approve it. Refused requests count against a rate limit of their own. An agent-started proposal MUST NOT stop the owner from starting one: if the cap of rule 8 is full, the oldest agent-started proposal gives way.

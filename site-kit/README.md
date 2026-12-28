@@ -157,7 +157,7 @@ await agents.inform(account, { category: "booking_status", subject: "R-20", text
 
 Off unless you pass `experimental: { field: true }` and `field`. It is a [proposal for v0.2](../proposals/0010-field-rules-and-holds.md) and can still change. It works on connections of either version. You publish the rules that agents have to keep. When one is broken, the kit holds those actions for a while with a signed reason, and the person can object.
 
-Write a draft with `rules`, `exit_tools` and `exit_url`, and make each version with `xac-site-rules https://shop.example draft.json rules/`. Never change a file that it wrote: a change is a new version, and counts 7 days after you publish it.
+Write a draft with `rules`, `exit_tools` and `exit_url`, and make each version with `xac-site-rules https://shop.example draft.json rules/`. Never change a file that it wrote: a change is a new version, and counts 7 days after you publish it. Pass every version; the kit leaves out by itself those that ended more than 90 days ago.
 
 ```js
 const agents = createSiteKit({ ..., actions, experimental: { field: true }, field: {
@@ -175,9 +175,9 @@ await agents.field.lift(caseId);                                     // your pro
 
 - **A program counts, or a person decides. Never a model.** `hold`, `confirm` and `answer` take the request of a form that a signed-in person of your team sent from your own pages. Do not call them from an agent.
 - **Leaving is never held.** Put in `exit_tools` every action that cancels or undoes. No rule can name one. `exit_url` is a page where a person cancels without an agent: you make it.
-- **A hold ends by itself**, after 24 hours or less. Longer, up to the `max_hold_hours` of the rule, needs two people. The same facts never start another.
-- The page of appeals is `/agent/appeals`. It asks for no account and no connection. **An appeal that nobody answers in 72 hours ends the hold.**
-- `open` answers when each thing that is open began, as a list of times. While an action with such a rule runs, other actions with one wait their turn in that connection.
+- **A hold ends by itself**, after 24 hours or less. Longer, up to the `max_hold_hours` of the rule, needs two people. The same facts never start another. Who confirmed a hold cannot answer the appeal against it: that takes a third person, or the hold ends.
+- The page of appeals is `/agent/appeals`. It asks for no account and no connection. **An appeal that nobody answers in 72 hours ends the hold.** A person can object until 30 days after a hold ended by itself, so `appeals()` can have cases that are over: your answer puts the record right and holds nothing. More than one person may object to a case; the later ones are in `appeal.more`.
+- `open` answers when each thing that is open began, as a list of times. While an action with such a rule runs, other actions with one wait their turn in that connection. The turn is kept while your `run` works, for 15 minutes at most. After that, or a minute after your process stops, the next one goes on and could find a place that the first is about to take: let your own database have the last word on what is free.
 - Another company can sign for you: list it in `signers`, with its own key, and pass `signer: { id, kid, sign }`. You still answer for it.
 - The kit has no list of accepted providers, and does not count for a whole provider (`per: "provider"`).
 

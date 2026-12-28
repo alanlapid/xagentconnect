@@ -58,10 +58,26 @@ jobs:
       - run: npm test --prefix site-kit
       - run: node --test conformance/test/check.test.mjs conformance/test/cli.test.mjs conformance/test/versions.test.mjs conformance/test/draft-vectors.test.mjs conformance/test/compliant-site.test.mjs conformance/test/compliant-connect.test.mjs
 
-  # The one test that needs a real database: without it, it is skipped.
+  # What people download runs on its own: unpacked in an empty folder, with the command of its README.
+  downloaded-kit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: python3 build.py
+      - run: mkdir "$RUNNER_TEMP/kit" && tar xzf site/xagentconnect-kit.tar.gz -C "$RUNNER_TEMP/kit"
+      - run: npm ci --prefix provider-kit && npm test
+        working-directory: ${{ runner.temp }}/kit/xagentconnect-kit
+
+  # The store on a real database, and both kits with their data in it. Without one, the first test is skipped and the others use memory.
   postgres:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     services:
       postgres:
         image: postgres:16
@@ -80,6 +96,10 @@ jobs:
       - run: node --test --test-name-pattern=Postgres provider-kit/test/parts.test.mjs
         env:
           PSQL_TEST: postgres://postgres:test@127.0.0.1:5432/postgres
+          PSQL_DRIVER: ${{ runner.temp }}/driver/node_modules/pg/lib/index.js
+      - run: node --test --test-concurrency=2 provider-kit/test/starts.test.mjs provider-kit/test/addresses.test.mjs provider-kit/test/starts-review.test.mjs site-kit/test/field.test.mjs site-kit/test/holds-review.test.mjs site-kit/test/message-proof.test.mjs site-kit/test/together.test.mjs site-kit/test/playbook.test.mjs site-kit/test/flow.test.mjs
+        env:
+          STARTS_PSQL: postgres://postgres:test@127.0.0.1:5432/postgres
           PSQL_DRIVER: ${{ runner.temp }}/driver/node_modules/pg/lib/index.js
 
   # What is published in site/ is what the sources say.

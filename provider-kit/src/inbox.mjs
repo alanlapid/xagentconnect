@@ -74,7 +74,11 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
       if (!key && strict) return error(-32602, "agent_message_proof: it is not signed by a key of this site");
       proof = key && { jws: proof.jws, key: publicPart(key), at: now(), content: content.text };
     }
-    const t = { connection: connectionId, ownerId: c.ownerId, thread: c.thread, host: c.host, clientId: c.clientId, at: now(), until: now() + replyDays * DAY, text, replies: [], ...(what ? { move: what.move } : {}), ...(content ? { content: content.sha256 } : {}), ...(proof ? { proof } : {}) };
+    // A site that signs what it writes, and here did not: whoever stole its access token writes just so, and the page says it.
+    const unsigned = proofs && !proof && await sites.site(c.clientId).then(s => !!s.messageProofs, e => { if (!e.expected) throw e; return false; });
+    const t = { connection: connectionId, ownerId: c.ownerId, thread: c.thread, host: c.host, clientId: c.clientId, at: now(), until: now() + replyDays * DAY, text, replies: [], ...(what ? { move: what.move } : {}), ...(content ? { content: content.sha256 } : {}), ...(proof ? { proof } : {}), ...(unsigned ? { unsigned } : {}) };
+    // One line for each message in a list of its connection, so that no other site can hide it in an export (closing.mjs).
+    await store.create("task-of", id, {}, { group: connectionId, expiresAt: taskOptions(t).expiresAt });
     if (!await store.create("task", id, t, taskOptions(t))) return repeated((await store.get("task", id)).value);
     // Queued before the site is answered. The decision itself is not waited for.
     await standing?.received(id, t, text, !!what || parts.some(x => x.data !== undefined));
@@ -109,7 +113,7 @@ export function createInbox({ path, store, now, connections, pages, respond, lim
     return { note: "The holder of this key signed this content for this provider and this connection. It does not prove that it is true, when it was sent, or that anybody read it.", message: JSON.parse(t.proof.content), proof: t.proof.jws, site_key: t.proof.key, checked_at: new Date(t.proof.at).toISOString() };
   }
   const answered = async (id, t) => { const s = await standing?.replyOf(id, t); return s ? [s, ...t.replies] : t.replies; };
-  const page = async (owner, id) => { const { t, open } = await mine(owner, id); return respond.page(pages.message({ id, siteHost: t.host, at: t.at, text: t.text, replies: await answered(id, t), open, draft: t.draft, csrf: csrf(owner), asked: t.move && siteAsked ? { move: t.move, ...await siteAsked(id) } : undefined, connection: t.connection, proof: !!t.proof, canDraft: open && !!draft && !t.draft })); };
+  const page = async (owner, id) => { const { t, open } = await mine(owner, id); return respond.page(pages.message({ id, siteHost: t.host, at: t.at, text: t.text, replies: await answered(id, t), open, draft: t.draft, csrf: csrf(owner), asked: t.move && siteAsked ? { move: t.move, ...await siteAsked(id) } : undefined, connection: t.connection, proof: !!t.proof, unsigned: !!t.unsigned, canDraft: open && !!draft && !t.draft })); };
   const cleanReply = text => { const v = storable(String(text ?? "").replace(/\r\n?/g, "\n")); if (!v.trim() || [...v].length > 10_000) throw refuse(400, "A reply needs some text, and at most 10,000 characters."); return v; };
   /** Written with AI: there is a draft, the form was filled with one, or the text is that of an earlier one. */
   const isAi = (t, form, reply) => !!t.draft || form.get("ai") === "1" || !!t.drafts?.includes(sha256(reply.trim()));

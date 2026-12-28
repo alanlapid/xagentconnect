@@ -4,10 +4,9 @@ const STATUS = { not_available: 404, not_found: 404, slow_down: 429, limit: 429,
 
 export const isStartKey = authorization => /^Bearer xas_[A-Za-z0-9_-]{43}$/.test(authorization ?? "");
 
-/** Answers route(request, { bodyOf, json, closed }), for createLocalApi. */
+/** Answers route(request, me, { bodyOf, json, closed }), for createLocalApi. me: what provider.starts.byKey answered. */
 export function createStartsApi({ provider }) {
-  return async function route(request, { bodyOf, json, closed }) {
-    const me = await provider.starts?.byKey(request.headers.get("authorization").slice(7)); if (!me) return json({ error: "invalid_key" }, 401, { "www-authenticate": "Bearer" });
+  return async function route(request, me, { bodyOf, json, closed }) {
     const [, version, what, id, verb, more] = new URL(request.url).pathname.split("/"), get = request.method === "GET", post = request.method === "POST";
     const said = (r, status = 200) => r.refused ? json({ error: r.refused }, STATUS[r.refused] ?? 409) : json(r, status);
     if (version === "v1" && more === undefined) {

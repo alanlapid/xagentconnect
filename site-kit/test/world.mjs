@@ -17,6 +17,13 @@ export const PLAYBOOK = { playbook_version: "1", sector: "shops", objective: "Fe
   { move: "ask", category: "delivery", title: "Ask when you are at home", purpose: "To plan", benefit: "You wait less", datum: { name: "arrival_time", label: "When you come", type: "time" }, max_keep_days: 5 }] };
 export const ALL = PLAYBOOK.moves.map(m => `${m.move}:${m.category}`);
 
+// The same tests on Postgres: STARTS_PSQL is the address of a test database and PSQL_DRIVER the path of a driver such as pg. Each store gets a schema of its own.
+const pg = process.env.STARTS_PSQL && (await import(process.env.PSQL_DRIVER ?? "pg")).default; let schemas = 0;
+function onPostgres(now) {
+  const schema = `s${process.pid}_${++schemas}`, pool = new pg.Pool({ connectionString: process.env.STARTS_PSQL, options: `-c search_path=${schema}`, allowExitOnIdle: true, max: 4, idleTimeoutMillis: 500 }), ready = pool.query(`create schema ${schema}`).then(() => pool.query(kit.POSTGRES_SCHEMA));
+  return kit.createPostgresStore(async (text, params) => { await ready; return pool.query(text, params); }, { now });
+}
+
 /** The same store with versions that are only texts, in no order, as an ETag is. */
 export function opaque(inner) {
   const tag = v => `W/"${(Math.imul(v, 2654435761) >>> 0).toString(36)}"`, out = r => r && { ...r, version: tag(r.version) };
@@ -32,7 +39,7 @@ const shaped = async r => { const text = await r.text(); let json; try { json = 
  * w.fault(path, init, r): changes what the site answers the provider. w.toSite and w.toProvider: what was asked.
  */
 export async function world({ provider = { playbook: true, bell: true }, site = { playbook: true, bell: true }, store = s => s, run, siteMore, providerMore } = {}) {
-  let clock = 0; const now = () => Date.now() + clock, key = passkey(), kept = store(kit.createMemoryStore({ now })), siteStore = { ...store(createMemoryStore({ now })), durable: true };
+  let clock = 0; const now = () => Date.now() + clock, key = passkey(), kept = store(pg ? onPostgres(now) : kit.createMemoryStore({ now })), siteStore = { ...store(pg ? onPostgres(now) : createMemoryStore({ now })), durable: true };
   const w = { now, key, store: kept, siteStore, skip: ms => { clock += ms; }, runs: [], calls: [], toProvider: [], toSite: [], bells: [], errors: [], siteErrors: [], news: [] }; let P, S;
   w.agent = { id: "1", ownerId: "a", handle: HANDLE, discoverable: true };
   w.shop = createSiteKit({ origin: SITE, name: "Shop", keys: { keys: [newKey()] }, store: siteStore, account: q => q.headers["x-account"] ?? null, now, onError: (e, where) => w.siteErrors.push(`${where}: ${e.message}`), experimental: site,
@@ -65,7 +72,7 @@ export async function world({ provider = { playbook: true, bell: true }, site = 
   };
   w.allow = async (keys = ALL) => { const r = await go(`${w.page}/review`, { form: [["csrf", fields((await go(w.page)).html).csrf], ...keys.map(k => ["m", k])] }), done = await go(w.page, { form: signed(r.html) }); assert.equal(done.status, 303, done.html); clock += 1; };
   w.sub = async (id = w.id) => (await kept.get("connection", id)).value.sub;
-  w.rpc = async (method, params) => { const token = (await siteStore.due("connection", Infinity, 10))[0].value.access, r = await fetch(`${P.at}/agents/${HANDLE}/a2a`, { method: "POST", headers: { "content-type": "application/json", "a2a-version": "1.0", authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }), text = await r.text(); await sleep(15); return { http: r.status, ...(text ? JSON.parse(text) : {}) }; };
+  w.rpc = async (method, params) => { const token = (await siteStore.due("connection", Number.MAX_SAFE_INTEGER, 10))[0].value.access, r = await fetch(`${P.at}/agents/${HANDLE}/a2a`, { method: "POST", headers: { "content-type": "application/json", "a2a-version": "1.0", authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }), text = await r.text(); await sleep(15); return { http: r.status, ...(text ? JSON.parse(text) : {}) }; };
   w.raw = move => w.rpc("SendMessage", { message: { messageId: `m-${Math.random()}`, role: "ROLE_USER", parts: [{ text: "Hello." }], ...(move ? { metadata: { agent_move: move } } : {}) } });
   w.outcome = async r => (await kept.get("suggestion", r.result.task.id))?.value.outcome;
   w.list = () => w.provider.actions.list("a"); w.waiting = async () => (await w.list()).filter(p => p.status === "pending");

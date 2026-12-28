@@ -10,12 +10,15 @@ import { createHmac } from "node:crypto";
 import { decodeJwt, random, sha256, signingKeys, thumbprint, verifiedBy } from "./jose.mjs";
 import { parseStrict, stable } from "./schema.mjs";
 import { allows } from "./versions.mjs";
+import { markOf } from "./same.mjs";
 import { argumentsOf, catalogueProblems, covers, shownOf, toolHash } from "./catalogue.mjs";
 import { refuse } from "./sites.mjs";
 
 const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
 /** The maximums of 0005, section 8. You can only lower them. */
 export const START_LIMITS = { perGrant: 3, perOwner: 5, perDay: 10, refusals: 3 };
+/** What ended for a reason that is not the agent's nor the owner's says nothing about whether the owner wanted it. */
+const NO_ONES = ["tool_changed", "made_room", "connection_ended", "maybe_done"];
 const AGENTS = 10, HELPERS = 5, REQUESTS_PER_HOUR = 60, REQUEST = "agent-proposal-request+jwt";
 const NAME = /^[\w .-]{1,40}$/, ID = /^[\w.:-]{1,64}$/;
 const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v), only = (v, names) => isObject(v) && Object.keys(v).every(k => names.includes(k));
@@ -44,8 +47,9 @@ export function createStarts({ store, now, issuer, path, key, connections, limit
   /** What ran out of time frees its place and counts as not approved; who ran out of time is gone, with all that hangs from it. */
   function tidy(v) {
     const late = v.open.filter(x => x.until <= now()), gone = id => { const a = v.agents[id]; return !a || a.until <= now() || (a.parent !== undefined && (!v.agents[a.parent] || v.agents[a.parent].until <= now())); };
-    const next = { ...v, open: v.open.filter(x => x.until > now()), used: v.used.filter(x => x.at > now() - DAY), agents: Object.fromEntries(Object.entries(v.agents).filter(([id]) => !gone(id))), on: Object.fromEntries(Object.entries(v.on).filter(([, p]) => !gone(p.agent))) };
-    return late.reduce((r, x) => x.held ? r : strike(r, x.permission), next); // whoever could not approve it did not refuse it
+    // A place whose proposal was never made, because the process stopped in between, costs nothing.
+    const never = new Set(late.filter(x => x.making).map(x => x.id)), next = { ...v, open: v.open.filter(x => x.until > now()), used: v.used.filter(x => x.at > now() - DAY && !never.has(x.id)), agents: Object.fromEntries(Object.entries(v.agents).filter(([id]) => !gone(id))), on: Object.fromEntries(Object.entries(v.on).filter(([, p]) => !gone(p.agent))) };
+    return late.reduce((r, x) => x.held || x.making ? r : strike(r, x.permission), next); // whoever could not approve it did not refuse it
   }
   const read = async ownerId => tidy((await store.get("starts", idOf(ownerId)))?.value ?? blank(ownerId));
   /** fn answers the new record, or undefined to leave it. It may run several times. */
@@ -93,15 +97,19 @@ export function createStarts({ store, now, issuer, path, key, connections, limit
   }
   /** Cancels at once what waited under something that is gone. */
   async function cancel(ownerId) { for (const id of await actions.startedPending(ownerId)) await actions.current(ownerId, id).catch(e => { if (!e.expected) throw e; }); }
-  /** Takes agents away, with their helpers, permissions and keys. */
+  const dropKeys = async (ownerId, gone) => { if (gone.size) for (const k of await store.list("start-key", ownerId, 1000)) if (gone.has(k.value.agentId)) await store.take("start-key", k.id); };
+  /** The helpers that were made under one of these permissions. They end in the write that ends it (section 6.2): turning it on again brings none of them back. */
+  const helpersUnder = (v, keys) => new Set(Object.entries(v.agents).filter(([, a]) => a.parent !== undefined && (a.under ? a.under.some(k => keys.includes(k)) : keys.some(k => v.on[k]?.agent === a.parent))).map(([id]) => id));
+  const without = (v, gone) => gone.size ? { ...v, agents: Object.fromEntries(Object.entries(v.agents).filter(([id]) => !gone.has(id))), open: v.open.filter(o => !gone.has(o.agent)) } : v;
+  /** Takes agents away, with their helpers, permissions and keys. What a helper was waiting for counts as not approved: ending it is no way around the pause. */
   async function remove(ownerId, agentId, mine = () => true) {
     let gone, name; const done = await change(ownerId, v => {
       if (!Object.hasOwn(v.agents, agentId) || !mine(v.agents[agentId])) return; name = v.agents[agentId].name;
-      gone = new Set([agentId, ...Object.entries(v.agents).filter(([, a]) => a.parent === agentId).map(([id]) => id)]); const keep = o => Object.fromEntries(Object.entries(o).filter(([id]) => !gone.has(id)));
-      return { ...v, agents: keep(v.agents), on: Object.fromEntries(Object.entries(v.on).filter(([, p]) => !gone.has(p.agent))), open: v.open.filter(x => !gone.has(x.agent)) };
+      gone = new Set([agentId, ...Object.entries(v.agents).filter(([, a]) => a.parent === agentId).map(([id]) => id)]); const next = without(v.open.filter(x => gone.has(x.agent) && !x.held).reduce((r, x) => strike(r, x.permission), v), gone);
+      return { ...next, on: Object.fromEntries(Object.entries(next.on).filter(([, p]) => !gone.has(p.agent))) };
     });
     if (!done) return false;
-    for (const k of await store.list("start-key", ownerId, 1000)) if (gone.has(k.value.agentId)) await store.take("start-key", k.id);
+    await dropKeys(ownerId, gone);
     await cancel(ownerId); await log(ownerId, { what: "disconnected", agent: name });
     return true;
   }
@@ -138,19 +146,14 @@ export function createStarts({ store, now, issuer, path, key, connections, limit
   const setAside = (v, root) => Object.entries(v.agents).filter(([, a]) => a.parent === root).reduce((n, [id, a]) => n + Math.max(0, a.perDay - usedBy(v, x => x.agent === id)), 0);
 
   // --- asking (section 6) ----------------------------------------------------------------------------
-  const same = p => stable([p.clientId, p.tool, p.args]);
-  /** The same action with the same values, whoever asked and under whatever connection. Newest first. */
-  async function before(ownerId, mark, but) {
-    for (const { id, value: p } of await store.list("proposal", ownerId, 2000)) {
-      if (id === but || p.args === undefined || same(p) !== mark) continue;
-      const now_ = ["pending", "approved"].includes(p.status) ? await actions.current(ownerId, id).catch(() => p) : p, state = stateOf(now_);
-      if (state === "pending" || state === "approved") return { refused: "already_asked" };
-      // Nobody knows whether it was done. Asking again could do it twice, so only the owner can (E9 of the review of the plan).
-      if (state === "unknown") return { refused: "outcome_unknown" };
-      if (state !== "not_approved") return { at: now_.approvedAt };
-      if ((now_.endedAt ?? now_.at) > now() - DAY) return { refused: "repeated" };
-    }
-    return {};
+  /** The same action with the same values, whoever asked and under whatever connection. */
+  async function before(ownerId, clientId, tool, args, but) {
+    const e = await actions.before(ownerId, clientId, tool, args, but);
+    if (e.waiting || e.sending !== undefined) return { refused: "already_asked" };
+    // Nobody knows whether it was done. Asking again could do it twice, so only the owner can (E9 of the review of the plan).
+    if (e.unknown) return { refused: "outcome_unknown" };
+    if (e.no > now() - DAY && e.no > (e.at ?? 0)) return { refused: "repeated" };
+    return { at: e.at };
   }
   async function answer(ownerId, id) { const p = await actions.current(ownerId, id); return { id, status: stateOf(p), url: urlOf(id) }; }
 
@@ -172,7 +175,7 @@ export function createStarts({ store, now, issuer, path, key, connections, limit
     let fitted; try { fitted = await actions.fit(c, permission.connection, entry.tool, args); }
     catch (e) { if (!e.expected) throw e; onError(new Error(`the entry "${entry.label}" does not fit the action: ${e.message}`), "starts"); no("not_available"); }
     if (await field?.stops(permission.connection, c, entry.tool)) no("held"); // the owner could not approve it now (0010)
-    const permissionKey = permissionId(w.root, permission.connection), mark = stable([c.clientId, entry.tool, fitted.value]), start = { agent: w.id, root: w.root, name: w.name, permission: permissionKey, since: permission.since, ref };
+    const permissionKey = permissionId(w.root, permission.connection), mark = markOf(c.clientId, entry.tool, fitted.value), start = { agent: w.id, root: w.root, name: w.name, permission: permissionKey, since: permission.since, ref };
     let why, until; await change(ownerId, v => {
       const me = who(v, w.id), on = v.on[permissionKey]; until = undefined;
       why = !me || !holds(v, start) ? "not_available" : on.paused ? "paused" : undefined; if (why) return;
@@ -180,15 +183,18 @@ export function createStarts({ store, now, issuer, path, key, connections, limit
       if (v.open.some(o => o.id === id)) return;
       if (v.open.some(o => o.mark === mark)) { why = "already_asked"; return; }
       const used = usedBy(v, u => u.root === me.root);
-      if (v.open.filter(o => o.grantId === permission.grantId).length >= most.perGrant || v.open.length >= most.perOwner || v.used.length >= most.perDay
+      const waiting = v.open.filter(o => !o.held); // what the site holds takes no place: asking for a way out must be possible
+      if (waiting.filter(o => o.grantId === permission.grantId).length >= most.perGrant || waiting.length >= most.perOwner || v.used.length >= most.perDay
         || (me.helper ? used >= me.quota || usedBy(v, u => u.agent === me.id) >= Math.min(me.a.perDay, me.quota - 1) : used + setAside(v, me.root) >= me.quota)) { why = "limit"; return; }
-      return { ...v, open: [...v.open, { id, agent: me.id, permission: permissionKey, grantId: permission.grantId, mark, until }], used: [...v.used, { id, at: now(), agent: me.id, root: me.root }] };
+      return { ...v, open: [...v.open, { id, agent: me.id, permission: permissionKey, grantId: permission.grantId, mark, until: Math.min(until, now() + 5 * MINUTE), making: true }], used: [...v.used, { id, at: now(), agent: me.id, root: me.root }] };
     });
     if (why) no(why);
     // Looked at after the place is taken: whatever happens at the same time finds the place, or this finds the proposal.
-    const earlier = await before(ownerId, mark, id); if (earlier.refused) no(earlier.refused);
-    if ((await actions.undecided(c, permission.connection)).filter(p => p.id !== id).length >= 10) no("limit"); // the cap of v0.1, 8.2 rule 8
-    if (await actions.create(id, c, permission.connection, fitted, { start: { ...start, ...(earlier.at ? { before: earlier.at } : {}) } }, until)) { await tell(ownerId, permission.connection, id); await log(ownerId, { what: "asked", agent: w.name, host: c.host, tool: entry.tool, proposal: id }); }
+    const earlier = await before(ownerId, c.clientId, entry.tool, fitted.value, id); if (earlier.refused) no(earlier.refused);
+    if (await actions.noRoom(c, permission.connection, id)) no("limit"); // the cap of v0.1, 8.2 rule 8
+    const made = await actions.create(id, c, permission.connection, fitted, { start: { ...start, ...(earlier.at ? { before: earlier.at } : {}) } }, until);
+    await change(ownerId, v => v.open.some(o => o.id === id && o.making) ? { ...v, open: v.open.map(({ making, ...o }) => o.id === id ? { ...o, until } : { ...o, ...(making ? { making } : {}) }) } : undefined);
+    if (made) { await tell(ownerId, permission.connection, id); await log(ownerId, { what: "asked", agent: w.name, host: c.host, tool: entry.tool, proposal: id }); }
     return answer(ownerId, id); // turned off, or ended, at this very moment: then it does not wait for anybody
   }
   const free = (ownerId, id) => change(ownerId, v => v.open.some(o => o.id === id) || v.used.some(u => u.id === id) ? { ...v, open: v.open.filter(o => o.id !== id), used: v.used.filter(u => u.id !== id) } : undefined);
@@ -232,13 +238,14 @@ export function createStarts({ store, now, issuer, path, key, connections, limit
     if (!only(r, ["ownerId", "agentId", "actions", "perDay", "hours"]) || !Array.isArray(refs) || !refs.length || refs.length > 50 || !refs.every(x => typeof x === "string") || !Number.isInteger(perDay) || perDay < 1 || !Number.isInteger(hours) || hours < 1) no("bad_request");
     const v = await read(ownerId), w = who(v, agentId); if (!w || w.helper) no("not_available");
     if (!await limit(`start-request:${ownerId}:${w.root}`, REQUESTS_PER_HOUR, HOUR)) no("slow_down");
-    const mine = (await offered(v, w)).filter(x => x.permission.helpers).map(x => x.ref); if (!refs.every(x => mine.includes(x))) no("not_available");
+    const mine = (await offered(v, w)).filter(x => x.permission.helpers && refs.includes(x.ref)); if (!refs.every(x => mine.some(m => m.ref === x))) no("not_available");
+    const under = [...new Set(mine.map(x => permissionId(agentId, x.permission.connection)))];
     const id = `agt_${random(12)}`, until = now() + hours * HOUR; let why, name; const done = await change(ownerId, now_ => {
-      const me = who(now_, agentId); why = !me ? "not_available" : until > me.until ? "too_much" : Object.values(now_.agents).filter(a => a.parent === agentId).length >= HELPERS ? "limit" : undefined; if (why) return;
+      const me = who(now_, agentId); why = !me || !under.every(k => now_.on[k]?.helpers) ? "not_available" : until > me.until ? "too_much" : Object.values(now_.agents).filter(a => a.parent === agentId).length >= HELPERS ? "limit" : undefined; if (why) return;
       // Never all of it: a helper has less than the one that made it.
       if (usedBy(now_, u => u.root === agentId) + setAside(now_, agentId) + perDay > me.quota - 1) { why = "too_much"; return; }
       const n = me.a.made + 1; name = `Helper ${n} of ${me.name}`; // our words: the agent writes nothing that the owner reads
-      return { ...now_, agents: { ...now_.agents, [agentId]: { ...me.a, made: n }, [id]: { name, parent: agentId, at: now(), until, perDay, refs: [...new Set(refs)] } } };
+      return { ...now_, agents: { ...now_.agents, [agentId]: { ...me.a, made: n }, [id]: { name, parent: agentId, at: now(), until, perDay, refs: [...new Set(refs)], under } } };
     });
     if (!done) no(why);
     await log(ownerId, { what: "helper", agent: name });
@@ -259,8 +266,8 @@ export function createStarts({ store, now, issuer, path, key, connections, limit
     return ok;
   }
   /** It is not waiting any more. Several in a row without an approval pause the permission. */
-  async function release(ownerId, id, status) {
-    try { await change(ownerId, v => { const o = v.open.find(x => x.id === id); if (!o) return; const next = { ...v, open: v.open.filter(x => x !== o) }; return status === "approved" ? next : strike(next, o.permission); }); }
+  async function release(ownerId, id, status, why) {
+    try { await change(ownerId, v => { const o = v.open.find(x => x.id === id); if (!o) return; const next = { ...v, open: v.open.filter(x => x !== o) }; return status === "approved" || NO_ONES.includes(why) ? next : strike(next, o.permission); }); }
     catch (e) { onError(e, "starts"); } // the place frees itself when its time runs out
   }
 
@@ -278,19 +285,22 @@ export function createStarts({ store, now, issuer, path, key, connections, limit
   /** Only the kit's own page calls this, after the passkey. */
   async function turnOn(ownerId, agentId, connectionId, grantId, helpers) {
     const { w, c } = await mine(ownerId, agentId, connectionId); if (c.grantId !== grantId) throw refuse(409, "The connection changed. Look at it again.");
-    let ok; await change(ownerId, v => {
-      const me = who(v, agentId); ok = !!me && !me.parent.reads; if (!ok) return;
-      const k = permissionId(agentId, connectionId), old = v.on[k]; return { ...v, on: { ...v.on, [k]: { agent: agentId, connection: connectionId, grantId, host: c.host, since: old?.grantId === grantId ? old.since : now(), helpers, no: 0 } } };
+    let ok, gone; await change(ownerId, was => {
+      const me = who(was, agentId); ok = !!me && !me.parent.reads; if (!ok) return;
+      const k = permissionId(agentId, connectionId), old = was.on[k]; gone = helpers && old?.grantId === grantId ? new Set() : helpersUnder(was, [k]); const v = without(was, gone); return { ...v, on: { ...v.on, [k]: { agent: agentId, connection: connectionId, grantId, host: c.host, since: old?.grantId === grantId ? old.since : now(), helpers, no: 0 } } };
     });
     if (!ok) throw refuse(409, "The agent changed. Look at it again.");
+    await dropKeys(ownerId, gone);
     await cancel(ownerId); await log(ownerId, { what: helpers ? "on_with_helpers" : "on", agent: w.name, host: c.host });
   }
   /** Turns off one permission, those of one agent, or all. It needs no passkey, and cancels what waits. */
   async function stop(ownerId, { agentId, connectionId } = {}) {
-    let gone; await change(ownerId, v => {
+    let gone, helpers = new Set(); await change(ownerId, v => {
       const out = Object.entries(v.on).filter(([, p]) => (agentId === undefined || p.agent === agentId) && (connectionId === undefined || p.connection === connectionId)).map(([k]) => k); gone = out.map(k => ({ agent: v.agents[v.on[k].agent]?.name, host: v.on[k].host }));
-      return out.length ? { ...v, on: Object.fromEntries(Object.entries(v.on).filter(([k]) => !out.includes(k))), open: v.open.filter(o => !out.includes(o.permission)) } : undefined;
+      helpers = helpersUnder(v, out); const next = without(v, helpers);
+      return out.length ? { ...next, on: Object.fromEntries(Object.entries(v.on).filter(([k]) => !out.includes(k))), open: next.open.filter(o => !out.includes(o.permission)) } : undefined;
     });
+    await dropKeys(ownerId, helpers);
     await cancel(ownerId); for (const g of gone) await log(ownerId, { what: "off", ...g });
     return gone.length;
   }

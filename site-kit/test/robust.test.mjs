@@ -99,8 +99,8 @@ test("the new person inherits nothing of the one before: no message, no reply, n
   const task = (await w.raw(null)).result.task.id; await w.reply(task, "a private answer of Ana");
   assert.match(JSON.stringify(await w.rpc("GetTask", { id: task })), /a private answer of Ana/, "control");
   w.agent = { ...w.agent, ownerId: "e" }; await w.connect({ account: "eve", session: "eve" });
-  const row = (await w.siteStore.due("connection", Infinity, 10)).find(x => x.value.account === "eve"); assert.ok(row);
-  for (const { id, value } of await w.siteStore.due("connection", Infinity, 10)) if (value.account !== "eve") await w.siteStore.take("connection", id);
+  const row = (await w.siteStore.due("connection", Number.MAX_SAFE_INTEGER, 10)).find(x => x.value.account === "eve"); assert.ok(row);
+  for (const { id, value } of await w.siteStore.due("connection", Number.MAX_SAFE_INTEGER, 10)) if (value.account !== "eve") await w.siteStore.take("connection", id);
   assert.doesNotMatch(JSON.stringify(await w.rpc("GetTask", { id: task })), /Ana/); assert.ok(!(await w.provider.playbook.state("e", w.id)).some(m => m.on));
 });
 

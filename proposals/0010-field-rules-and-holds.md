@@ -88,7 +88,10 @@ It is an `https` address with the origin of `client_id`, without query, fragment
 | `earlier` | REQUIRED from the second version: every version of the last 90 days, each at an address of its own that never changes |
 
 - **The hash.** A version is identified by `s256`: base64url without padding of the SHA-256 of the exact bytes served. A notice names it. The same `rules_version` with other bytes is a broken file, and no hold can rest on it.
-- A site MUST NOT put in a rule the name of a provider, of a person or of a handle, nor a list of the providers it accepts (v0.1, A.4).
+- **A new version waits 7 days at the provider too.** A provider that had read other rules of this site before does not take a new version's word for its `valid_from`: no hold rests on it for facts of the first 7 days after the last reading in which it was not there. The first file that a provider ever reads counts from its `valid_from`.
+- **Every version but the newest has an end.** It is its `valid_until` in `earlier` or, if the newest file does not name it, the `valid_from` of that file. No hold rests on facts after it.
+- `earlier` names those that ended in the last 90 days. One that ended before that MAY be left out.
+- A site MUST NOT put in a rule the name of a provider, of a person or of a handle, nor a list of the providers it accepts (v0.1, A.4). A member that would be such a list, `allowed_providers` or `denylist`, voids the file. The words of `text` do not: whether "Node.js courses" names somebody is not for a program to say. Whoever writes the file is warned, and so is whoever checks it. Any other member that a provider does not know is ignored (v0.1, 2.1).
 - `per` has no "person". `sub` is different at every site and for every agent (v0.1, 6.4), so a site cannot count people, and MUST NOT ask a provider to help it do so.
 - The text of the file is site text (v0.1, 7.3). A provider MUST NOT give it to a model that has tools, private data or memory.
 - The provider reads it on a schedule that does not depend on the owner, like the list of tools (v0.1, 8.1), and keeps the versions it has seen while a case may need them.
@@ -108,7 +111,7 @@ In both, never more than the `max_hold_hours` of the rule, also when that is les
 - **A model MUST NOT decide a hold, extend one or refuse an appeal.** It MAY point a person to something. The notice says who decided.
 - It rests on a rule that was in force when the facts happened, and on facts the site saw itself.
 - **One case, one start.** While a case lasts, its notice may be signed again, with another `jti` or key. Its `case_id`, `iat`, `rule` and `facts` stay the same. Its `until` may come sooner. It may grow **once**, when `confirmed` goes from false to true, and the longest time still counts from the same `iat`.
-- **It ends at `until`, by itself, or sooner if the site lifts it.** Nobody has to do anything. A site lifts it by leaving the notice out: when a list of tools that the provider just read (section 5.2) does not have it, the hold is over. The site MUST NOT renew it, or make a new one, for the same facts. A new hold needs new facts: **all** of them, from `facts.from` on, after the start (`iat`) of the last one. If one old fact were enough beside a new one, a person with two open bookings could be held again and again for the same two. A hold that is over does not come back: the provider remembers that a list did not have it.
+- **It ends at `until`, by itself, or sooner if the site lifts it.** Nobody has to do anything. A site lifts it by leaving the notice out: when a list of tools that the provider asked for **after it knew of the hold** (section 5.2) does not have it, the hold is over. The site MUST NOT renew it, or make a new one, for the same facts. A new hold needs new facts: **all** of them, from `facts.from` on, after the start (`iat`) of the last one. If one old fact were enough beside a new one, a person with two open bookings could be held again and again for the same two. A hold that is over does not come back: the provider remembers that a list did not have it. It remembers up to when facts were used for longer than it keeps the case, and no number of other notices makes it forget.
 - It MUST NOT cover an action of `exit_tools`, nor close `exit_url`, nor stop the site from answering, exporting or deleting what the law or its own terms give the person.
 - It MUST NOT follow the person: not another connection, not another handle, not other people of the same provider. If the person connects again, the hold of the old connection goes on for the new one with the same (`iss`, `sub`) until its `until`, and no longer.
 - It MUST NOT be passed on to another site.
@@ -164,12 +167,15 @@ A JWS signed with ES256 and a key of the site (v0.1, 5), with `typ` `agent-hold+
 - There is no free text. The words that a person reads are those of the rule, and of the provider's own screen.
 - The facts fit the rule: the same `limit` and `window_seconds`, a `count` above the limit, `from` not after `to`, `to` not after `iat`, and for `rate` and `repeat` no more than the window between them. For `quantity`, `from` is when the oldest of those that are open began. `appeal_url` and `exit_url` are those of the rules file.
 - The facts happened while that version counted: not before its `valid_from`, nor after the `valid_until` that a later version gives it, nor before a moment when the provider read the file and that version was not there.
+- **What a site counts, the provider counts too.** For `rate` and `repeat`, `evidence` names at least one `call`, and every call that it names is one that the provider sent on this connection at that time, for an action of the rule, with that `body_sha256`. The provider sent at least `count` of them; for `repeat`, with the same action and arguments. If not, the notice does not follow the field's own rules. Two minutes of difference between the clocks change nothing. For `quantity` the provider cannot know: something may have been opened without the agent. Its screen says that this is what the site says.
 - `iat` is at most 30 seconds ahead of the provider's clock. The longest time counts from it, so a later one would make the hold longer.
 - `until - iat` is at most what the table of section 5 allows. A provider that gets a notice that breaks a rule of this section tells the owner that the hold **does not follow the field's own rules**, and says which.
 
 ### 5.2 How it arrives
 
-**First, in the list of tools.** The provider asks for `tools/list` on its schedule and just before every approved call (v0.1, 8.1). While there is a hold, a result fetched then and not taken from a copy carries it in `_meta` under `com.xagentconnect/holds`: a list of the notices in force for that `sub`. In a list of several pages it is on the first. The held actions stay in the list. So the provider can tell the owner **before** they approve, and does not send a call that would be held.
+**First, in the list of tools.** The provider asks for `tools/list` on its schedule and just before every approved call (v0.1, 8.1). While there is a hold, a result fetched then and not taken from a copy carries it in `_meta` under `com.xagentconnect/holds`: a list of the notices in force for that `sub`, at most 20, each of at most 16 KB. A provider MAY ignore what goes beyond. In a list of several pages it is on the first. The held actions stay in the list. So the provider can tell the owner **before** they approve, and does not send a call that would be held.
+
+Two lists can be on their way at the same time. One that was asked for before the provider knew of a hold says nothing about it, whenever it arrives, and MUST NOT end it.
 
 **If a call arrives all the same**, the site answers `200` with a result, `isError` true, and the notice in `result._meta` under `com.xagentconnect/hold`. It is a final answer of v0.1, 8.5: the approval is used up, nothing ran, and a repeat gets the same. For a hold, the site MUST NOT answer `403`, which says nothing, nor `409`, which says that it may work later.
 
@@ -211,7 +217,9 @@ A site may have its holds decided and signed by another company, under that comp
 - It tells the owner, in its own words: which site, which actions, which rule with its text marked as the site's, until when, how to leave (`exit_tools` by name, `exit_url`), and how to object. It says that the rest works.
 - It does not offer an action held by such a notice for approval while the hold lasts, and offers the exit actions as always. The hold is over at `until`, or when a list of tools that it just read does not carry the notice. While a hold is in force, it SHOULD read that list every hour, by the clock and never because of what the owner does (v0.1, 8.1), so that a hold lifted early ends soon.
 - **It MUST NOT stop, delay or hide** cancelling, disconnecting, exporting or objecting, whatever a site says.
-- A site can send many bad notices. The provider keeps few, and does not tell the owner about each one.
+- A site can send many bad notices. The provider keeps few, and does not tell the owner about each one. It never drops a case that stopped something to make room for one that did not.
+- What waits for an approval that a hold prevents does not take the place of something else: asking to cancel always has one.
+- It shows the addresses of the rules file, not those that a notice brings. It gives the reading of one site's rules a bounded time, so that a slow site does not hold up the work for others.
 
 **What the provider stops by itself.** A provider MAY stop a call that would break a published rule before it leaves, and tell the owner. It MUST NOT tell the site: not that something was stopped, nor why, nor that the owner refused, ignored or turned something off (v0.1, 7.2 and 8.2). The site learns only what it can work out alone: that a request was not well formed (`-32602`) or came too often (`429`). Those two answers MUST NOT depend on what the owner chose.
 
@@ -223,9 +231,11 @@ This is the other half of rule 6. A provider that answered "your proposal was st
 
 - **It works without a connection, without an agent and without an account of the site.** Who disconnected can still object.
 - It asks for the `case_id` and what the person wants to say, and for nothing else that is REQUIRED. The person MAY leave a way to be answered. The provider MAY help to fill it in; it MUST NOT send it without the owner's approval.
-- It shows nothing about the case to who only has the `case_id`, beyond that it exists, its state and its `until`. Of one that ended it says the same as of one that never was.
+- It shows nothing about the case to who only has the `case_id`, beyond that it exists, its state and its `until`. When asked for its state, it says the same of one that ended as of one that never was.
+- **A hold that ended can be objected to for 30 days after its end**, unless the site lifted it. A hold lasts 24 hours as a rule, and many people see it later. The answer puts the record right. It never brings the hold back.
+- **Several people can have the number of a case.** A second appeal, up to five, is kept beside the first with a code of its own, so that whoever comes first cannot silence the person. The 72 hours go on from the first, and one answer is for all.
 - When it takes an appeal it gives whoever objected a secret code, once. The answer and the signed decision are shown to who has the `case_id` and the code. The site keeps only a hash of the code.
-- A **person** answers, in writing, with the outcome and the reason. If a person decided the hold, another one answers if there is one.
+- A **person** answers, in writing, with the outcome and the reason. If a person decided the hold, another one answers if there is one. Whoever confirmed a longer hold decided it too: where two people did, a third answers, or the hold ends.
 - **An appeal without an answer after 72 hours ends the hold**, or at `until` if that is sooner.
 - The answer is signed, so that it can be shown later (section 7.1). The words for the person are the site's own page or mail.
 - If the answer is no and the rules file names an arbiter, the answer says how to go there. The arbiter MUST NOT be a provider or a site that competes with a party, and a provider MUST NOT decide a case of another provider. Any interest of the arbiter in the outcome is published beside its name.
@@ -253,6 +263,7 @@ A JWS signed with ES256, with `typ` `agent-hold-decision+jwt`:
 - `aud`, `case_id` and `sub` are those of the notice; without `sub` if it has none (section 5.3).
 - `outcome` is `upheld` or `lifted`. `reason` is one line of at most 200 characters, text of whoever decided, shown as such and inert (v0.1, 8.4).
 - The site delivers its own in the next list of tools, in `_meta` under `com.xagentconnect/hold-decisions`, for as long as it keeps the case (section 8). Whoever objected without a connection gets it on the page of the appeal, as a file, with their code. An arbiter gives its decision to both parties. The site MUST lift a hold at once when the arbiter's says so.
+- **Two decisions can be opposed**, because the arbiter is asked after the site said no. The provider keeps one of each. The arbiter's counts before the site's, whichever came first. Any of the two that says `lifted` ends the hold.
 - A decision that does not verify changes nothing: the hold goes on until `until` or until the notice is gone.
 
 ## 8. The case
@@ -291,7 +302,7 @@ A hold opens a case, and its `case_id` names it. Each side keeps its own copy. T
 
 What a site did after a revocation, or that it did something other than its receipt says, is at most `one_party`: proposals 0003 and 0004 say that a site that lies there is not found out. Repeating a call with the same `approval_id` is no breach at all: v0.1, 8.5 asks for it when an answer is lost. The same `approval_id` with other arguments is one, and two signed tokens show it.
 
-**Keeping.** A case freezes its own pieces, and only those, until it is closed and **30 days at most**, also where they would have been deleted sooner (v0.1, 8.3 asks a site for 24 hours). Then they are deleted. Each side keeps the public keys its pieces were signed with for as long. A site that changes its key meanwhile lists the old one as retired (0004, section 6.1), and never among those that sign.
+**Keeping.** A case freezes its own pieces, and only those, while the hold lasts and for **30 days after its end**, which is as long as it can be objected to, also where they would have been deleted sooner (v0.1, 8.3 asks a site for 24 hours). Then they are deleted. Each side keeps the public keys its pieces were signed with for as long. A site that changes its key meanwhile lists the old one as retired (0004, section 6.1), and never among those that sign.
 
 **Who sees it.** The parties. The arbiter gets the case, the pieces that the parties give it for this case, and nothing else. The person decides whether their side gives anything. A case, or how many there are, MUST NOT be published or shared as a mark on a person, and no other site may be told.
 
@@ -304,12 +315,14 @@ What a site did after a revocation, or that it did something other than its rece
 | A site traps a person: it holds what they need to leave | **Yes**, at a site that follows this | `exit_tools`, `exit_url`. A site that lies in its `exit_tools` can be seen to: the names are public |
 | A hold without end, by renewing it | **Yes** | It ends by itself, and the same facts are used up |
 | Rules written after the fact | **Yes** | Version, hash, `valid_from` and the earlier versions |
-| A site invents the facts | **Limited** | `evidence` says of what class they are. With `own_record`, nobody has to believe it |
+| A site invents the facts | **Limited** | The provider compares `rate` and `repeat` with what it sent (5.1). `quantity` and `conduct` it cannot check: `evidence` says of what class they are, and with `own_record` nobody has to believe it |
+| A site makes its rules stricter overnight, or uses some that it took away | **Yes**, at a provider that had read it before | Section 4. Not on the first reading of all |
+| A site shows other rules to each provider | **No** | Each provider sees one file. Whoever compares the copies of two providers sees it: the hash names them |
 | A site shuts out a competitor's provider | **Limited** | No lists, an end and a reason in public. A site can still break the rule |
 | Somebody else's notice, or one for another person | **Yes** | Signature, `aud`, `sub` |
 | A site learns what a person allows by watching what is stopped | **Yes**, at a provider that follows this | Section 6 |
 | `case_id` used to follow a person | **Limited** | New for each hold, and shared with nobody else |
-| Appeals used to flood a site | **Limited** | One appeal for each case. The page may slow down who sends many |
+| Appeals used to flood a site | **Limited** | Five appeals for each case. The page may slow down who sends many |
 | A site ignores all of this | **No** | The provider can say so to the owner, who can disconnect |
 
 ## 10. Compatibility, and what v0.2 would change
@@ -322,7 +335,7 @@ It does not cover payments, prices, or who is right about the goods or the servi
 
 ## 11. Conformance cases
 
-Both kits are run against each other in `site-kit/test/field.test.mjs`, and from a browser's side in `examples/fair-field`. Not implemented yet: the site's side of a hold of new connections (5.3, case 18), a decision of an arbiter reaching the site (case 25, the provider does check it), the objects of section 8 as a file, and rules with `per` `provider`. The provider kit reads the list every hour during a hold, and stops nothing by itself under a published rule.
+Both kits are run against each other in `site-kit/test/field.test.mjs`, and from a browser's side in `examples/fair-field`. Not implemented yet: the site's side of a hold of new connections (5.3, case 18), a decision of an arbiter reaching the site (case 25, the provider does check it), the objects of section 8 as a file, and rules with `per` `provider`. **Nor are the pieces of section 8 frozen**: each kit keeps the notice, the decisions and the keys, and the provider the hash of the body of each call, but neither keeps the signed call itself or its arguments for the case. Until then a `call` in the `evidence` can be checked by the two sides and not by a third. The tests against a site that lies are in `site-kit/test/holds-review.test.mjs`. The provider kit reads the list every hour during a hold, and stops nothing by itself under a published rule.
 
 The schemas of the [rules file](../drafts/v0.2/schemas/field-rules.schema.json), the [notice](../drafts/v0.2/schemas/hold-notice.schema.json) and the [decision](../drafts/v0.2/schemas/hold-decision.schema.json), and [vectors](../drafts/v0.2/vectors/README.md) of good and bad ones, are checked in `npm test`.
 
@@ -334,21 +347,21 @@ The schemas of the [rules file](../drafts/v0.2/schemas/field-rules.schema.json),
 | 4 | `403`, or a notice, to an action of `exit_tools`, because of a rule or a hold; `403` to the same action for a booking of somebody else | the site fails; right, that is v0.1, 8.3 |
 | 5 | A rule whose `tools` has an exit action | the rules file is refused as a whole |
 | 6 | `until` passes; or, before that, a list of tools just read has no notice | the action works again and is offered, with nothing done by the owner |
-| 7 | A second notice for the same facts, with another `case_id`; one new fact beside an old one; the same case with another `iat`, other facts or a later `until` without a second person | the owner is told that it does not follow the field's rules, and the action is still offered |
+| 7 | A `rate` notice for calls that the provider did not send, or that names none; a second notice for the same facts, with another `case_id`; one new fact beside an old one; the same case with another `iat`, other facts or a later `until` without a second person | the owner is told that it does not follow the field's rules, and the action is still offered |
 | 8 | A hold of 72 hours with `confirmed` false, or `decided_by` `rule` | the same as 7 |
 | 9 | `conduct` with `decided_by` `rule` | the same as 7 |
 | 10 | A notice that names a version whose `s256` is not that of the file; or one with a `valid_from` after the facts; facts that do not fit the rule; an `iat` an hour ahead | the same as 7 |
 | 11 | A notice signed by another key, for another `sub` or `aud`, or already ended | not shown as a hold; "gave no valid reason" |
-| 12 | A rules file with the `client_id` of another site, a duplicate key, an address on another origin, or the name of a provider | refused as a whole |
-| 13 | The owner disconnects, then opens `appeal_url` with the `case_id` | the appeal is taken |
-| 14 | `appeal_url` with a `case_id` that does not exist | the same page as for one that ended, and nothing about anybody |
-| 15 | An appeal with no answer for 72 hours | the hold ends |
+| 12 | A rules file with the `client_id` of another site, a duplicate key, an address on another origin, or a member with a list of providers | refused as a whole |
+| 13 | The owner disconnects, or the hold ended less than 30 days ago; then the person opens `appeal_url` with the `case_id` | the appeal is taken |
+| 14 | The state of a `case_id` that does not exist; objecting to one that ended more than 30 days ago | the same page in both, and the same as for the state of one that ended. Nothing about anybody |
+| 15 | An appeal with no answer for 72 hours; one answered by who confirmed the hold | the hold ends; the answer is refused |
 | 16 | Another person of the same provider, during the hold | not affected |
 | 17 | The same person at another site | not affected, and that site is not told |
 | 18 | A site that stops new connections of a provider | a notice without `sub`; the connections that exist go on |
 | 19 | The provider stops a call or a move under a rule of the field; the owner refuses; the owner has the move turned off | the site gets the same answers in the three cases, and cannot tell them apart |
 | 20 | A repeat with the same `approval_id` after a lost answer | never a fact of a hold |
-| 21 | 31 days after the case was opened | the frozen pieces are gone on both sides |
+| 21 | 31 days after the hold ended | the frozen pieces are gone on both sides |
 | 22 | A notice with `scope` `holder` or one that nobody knows | "gave no valid reason"; never shown as a hold of the whole connection |
 | 23 | An `agent-hold-delegated+jwt` signed by a listed signer, for a rule in its `may`; for another rule; after its `until`; without `signer`; with the key of the site | shown, with both names; the second and the third: the same as 7; the last two: "gave no valid reason" |
 | 24 | An `agent-hold+jwt` signed by a key of a signer | does not verify |
@@ -356,6 +369,9 @@ The schemas of the [rules file](../drafts/v0.2/schemas/field-rules.schema.json),
 | 26 | A rule with `per` `provider` and `then` `hold`, applied to one connection | the same as 7 |
 | 27 | The rules or the keys of the site out of reach when a notice arrives | said to be unchecked; the action is still offered |
 | 28 | An appeal looked at with the `case_id` and a wrong code | nothing of the answer |
+| 29 | A list of tools asked for before the hold began, which arrives after its notice | the hold goes on |
+| 30 | A second version that says that it counts from today, and a notice under it; a notice under a version that the newest file replaced | the same as 7 |
+| 31 | The site says `upheld` and then the arbiter `lifted`, or the reverse order | the hold is over |
 
 ## 12. Open questions
 

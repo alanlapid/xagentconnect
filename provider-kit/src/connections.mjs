@@ -75,5 +75,7 @@ export function createConnections({ store, now, agents, emit, ending, mark }) {
   }
 
   const list = async ownerId => (await store.list("connection", ownerId, 500)).filter(r => live(r.value)).map(r => ({ id: r.id, ...r.value }));
-  return { idOf, live, get, change, keepTools, toolsOf, start, end, usable, list, find: (agentId, clientId) => get(idOf(agentId, clientId)) };
+  /** Every one that a person has, for when an operator closes or a person is erased: also behind 500 that ended. How many. */
+  async function endAll(ownerId, by) { let n = 0; for (const r of await store.list("connection", ownerId, 10_000)) if (live(r.value) && await end(r.id, by)) n++; return n; }
+  return { idOf, live, endAll, get, change, keepTools, toolsOf, start, end, usable, list, find: (agentId, clientId) => get(idOf(agentId, clientId)) };
 }

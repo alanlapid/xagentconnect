@@ -10,10 +10,10 @@ const field = (name, label, more = "") => `<p><label>${label}<br><input name="${
 /** The kit's routes for it. field: of createField. html, form, reply: of the kit. */
 export function appealRoutes({ field: f, html, form, reply, name }) {
   // Nothing of a case is said before its code is given, so an address with a number in it says no more than the number does.
-  const start = caseId => `<p>${inert(name)} stopped some actions of your agent, and you do not agree. A person answers within 72 hours, or the hold ends by itself. Objecting costs nothing and never makes a hold longer.</p>` +
+  const start = caseId => `<p>${inert(name)} stopped some actions of your agent, and you do not agree. A person answers within 72 hours, or the hold ends by itself. Objecting costs nothing and never makes a hold longer. You can also object after the hold ended by itself, for 30 days.</p>` +
     `<form method="post">${field("case_id", "Number of the case", `required value="${inert(caseId)}"`)}<p><label>What you want to say<br><textarea name="text" required maxlength="4000" rows="6" cols="60"></textarea></label></p>${field("contact", "How to answer you, if you want (optional)")}<button name="do" value="object">Send</button></form>` +
     `<h2>Look at a case</h2><form method="post">${field("case_id", "Number of the case", `required value="${inert(caseId)}"`)}${field("code", "The code you got when you objected (optional)")}<button name="do" value="look">Look</button></form><p>You can always cancel and leave here, without an agent: <a href="${inert(f.exitUrl)}">${inert(f.exitUrl)}</a></p>`;
-  const none = res => html(res, 200, "No open case", "<p>There is no open case with that number. It may have ended, or the number may not be right.</p>");
+  const none = res => html(res, 200, "No open case", "<p>There is no open case with that number. It may have ended, or the number may not be right. You can still object to a hold that ended by itself, until 30 days after its end.</p>");
   return {
     [`GET ${APPEALS_PATH}`]: (req, res, query) => html(res, 200, "Object to a hold", start((query.get("case_id") ?? "").slice(0, 100))),
     [`POST ${APPEALS_PATH}`]: async (req, res) => {
@@ -30,8 +30,9 @@ export function appealRoutes({ field: f, html, form, reply, name }) {
       const text = (q.get("text") ?? "").trim(), contact = (q.get("contact") ?? "").trim();
       if (!text || [...text].length > 4000 || [...contact].length > 200) throw refuse("bad_form", "Say what you do not agree with, in at most 4,000 characters.");
       const taken = await f.appeal(caseId, text, contact); if (!taken) return none(res);
-      if (taken.again) return html(res, 200, "Already taken", "<p>Somebody already objected in this case. One time is enough: a person will answer.</p>");
-      html(res, 200, "We have it", `<p>A person answers before ${when(taken.answerBy)}. If nobody does, the hold ends.</p><p>To read the answer here, keep the number of the case and this code: <strong>${inert(taken.code)}</strong>. It is not shown again.</p>`);
+      if (!taken.code) return html(res, 200, "Already taken", "<p>Somebody already objected in this case, and more than once. A person will answer.</p>");
+      const next = taken.answered ? "The answer is there already: look at the case with the code below." : taken.over ? `The hold is over. A person still answers before ${when(taken.answerBy)}, so that what we keep about it is right.` : `A person answers before ${when(taken.answerBy)}. If nobody does, the hold ends.`;
+      html(res, 200, "We have it", `${taken.again ? "<p>Somebody already objected in this case. We keep yours beside it, and the time to answer stays the same. If the other one was not you, say so to us.</p>" : ""}<p>${next}</p><p>To read the answer here, keep the number of the case and this code: <strong>${inert(taken.code)}</strong>. It is not shown again.</p>`);
     },
   };
 }

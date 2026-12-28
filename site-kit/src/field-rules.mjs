@@ -6,7 +6,7 @@ export const HOLD = "agent-hold+jwt", DELEGATED = "agent-hold-delegated+jwt", DE
 /** Members of _meta: the holds in force and the decisions, in a list of tools, and the hold that stopped a call. */
 export const HOLDS = "com.xagentconnect/holds", DECISIONS = "com.xagentconnect/hold-decisions", HELD = "com.xagentconnect/hold";
 export const MAX_RULES = 32 * 1024;
-/** Hours: the longest hold that one decision makes, and the longest of all. A case is kept for 30 days from its start. */
+/** Hours: the longest hold that one decision makes, and the longest of all. A case is kept until 30 days after its hold ended. */
 export const ALONE = 24, LONGEST = 336, CASE_DAYS = 30, ANSWER_HOURS = 72;
 export const COUNTED = ["rate", "quantity", "repeat"], KINDS = [...COUNTED, "form", "conduct"];
 
@@ -23,10 +23,13 @@ const own = (v, origin) => { try { const u = new URL(v); return typeof v === "st
 const party = v => { try { const u = new URL(v); return typeof v === "string" && u.protocol === "https:" && u.origin === v; } catch { return false; } };
 const key = k => isObject(k) && k.kty === "EC" && k.crv === "P-256" && isHash(k.x) && isHash(k.y) && k.d === undefined && typeof k.kid === "string" && !!k.kid && [undefined, "sig"].includes(k.use) && [undefined, "ES256"].includes(k.alg);
 const keys = v => Array.isArray(v?.keys) && v.keys.length > 0 && v.keys.length <= 10 && v.keys.every(key) && new Set(v.keys.map(k => k.kid)).size === v.keys.length;
-/** A host, an address or a handle in the words of a rule: a rule is for everybody alike, so it names nobody. */
+/**
+ * What looks like a host, an address or a handle in the words of a rule: a rule is for everybody alike, so it names nobody.
+ * It is only a look: "Node.js courses" has one too. So it is a doubt for whoever writes the file, and no reason not to read it.
+ */
 const NAMES = /:\/\/|@[\p{L}\d]|(?<![\p{L}\d.-])[\p{L}\d-]{2,}(\.[\p{L}\d-]{2,})*\.\p{L}{2,}(?![\p{L}\d])/u;
-/** A member such as "allowed_providers". No reader would apply it, and the button takes any provider (v0.1, A.4). */
-const LISTS = /provider|issuer|operator|allow|deny|block/i;
+/** A member such as "allowed_providers" or "denylist". No reader would apply it, and the button takes any provider (v0.1, A.4). */
+const LISTS = /provider|issuer|operator|(allow|deny|block)(ed)?_?list/i;
 
 function ruleProblem(r, exits) {
   if (!isObject(r) || !isRuleId(r.id)) return "a rule has an id of 1 to 40 lower case letters, digits or -";
@@ -35,7 +38,6 @@ function ruleProblem(r, exits) {
   if (!Array.isArray(r.tools) || !r.tools.length || !listOf(r.tools, isTool, 50)) return `${at}: tools names 1 to 50 actions, each once`;
   const exit = r.tools.find(t => exits.includes(t)); if (exit) return `${at}: ${exit} is an exit tool, and no rule may stop it`;
   if (!line(r.text, 200)) return `${at}: text is one line of at most 200 characters`;
-  if (NAMES.test(r.text)) return `${at}: text names an address or a host, and a rule is for everybody alike`;
   if (!["refuse", "hold"].includes(r.then)) return `${at}: then is refuse or hold`;
   if (COUNTED.includes(r.kind)) {
     if (!whole(r.limit, 0)) return `${at}: limit is a whole number from 0`;
@@ -45,7 +47,7 @@ function ruleProblem(r, exits) {
   return r.then === "hold" && !whole(r.max_hold_hours, 1, LONGEST) ? `${at}: max_hold_hours goes from 1 to ${LONGEST}` : null;
 }
 
-/** { doc } for a good rules file, or { problem }, in words. text: exactly what was served. */
+/** { doc, doubt } for a good rules file, or { problem }, in words. doubt: what its author should look at. text: exactly what was served. */
 export function readRules(text, clientId) {
   const no = problem => ({ problem }), origin = new URL(clientId).origin;
   if (Buffer.byteLength(text) > MAX_RULES) return no("it is larger than 32 KB");
@@ -66,7 +68,8 @@ export function readRules(text, clientId) {
   if (d.arbiter?.id === origin) return no("the arbiter is not the site");
   if (d.signers !== undefined && !(Array.isArray(d.signers) && d.signers.length <= 5 && d.signers.every(s => isObject(s) && party(s.id) && line(s.name, 200) && keys(s.jwks) && s.may?.length > 0 && listOf(s.may, isRuleId, 50) && isTime(s.until)) && new Set(d.signers.map(s => s.id)).size === d.signers.length)) return no("signers is a list of at most 5, each with id, name, jwks, may and until");
   if (d.earlier !== undefined && !(Array.isArray(d.earlier) && d.earlier.length <= 50 && d.earlier.every(e => isObject(e) && whole(e.rules_version, 1) && e.rules_version < d.rules_version && isHash(e.s256) && own(e.url, origin) && isTime(e.valid_until)) && new Set(d.earlier.map(e => e.rules_version)).size === d.earlier.length)) return no("earlier lists each version before this one once, with rules_version, s256, url and valid_until");
-  return { doc: d };
+  const named = d.rules.find(r => NAMES.test(r.text));
+  return { doc: d, ...(named ? { doubt: `rule ${named.id}: text names an address or a host, and a rule is for everybody alike` } : {}) };
 }
 /** Hours that a hold may last (section 5): what one decision gives, or the rule's own limit once a second person confirmed it. */
 export const longest = (rule, { person, confirmed } = {}) => person && confirmed ? rule.max_hold_hours : Math.min(ALONE, rule.max_hold_hours);

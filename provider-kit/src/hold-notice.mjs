@@ -7,11 +7,12 @@ import { COUNTED, DECISION, DELEGATED, HOLD, isHash, isRuleId, KINDS, line, long
 export const MAX_NOTICE = 16 * 1024;
 const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v), text = (v, max = 200) => typeof v === "string" && v !== "" && v.length <= max;
 const time = v => Number.isSafeInteger(v) && v > 0 && v < 1e11, whole = v => Number.isSafeInteger(v) && v >= 0;
-const DAY = 24 * 3600, SKEW = 30;
+/** SLACK: a call is on its way for a while, and the two clocks differ. */
+const DAY = 24 * 3600, SKEW = 30, NOTICE = 7 * DAY, SLACK = 120;
 
 /** What a notice does against the field's own rules, in the provider's words (section 5.1). */
 export const AGAINST = { version: "it names rules that the site does not publish", rule: "it names a rule that is not there, or one that only refuses a single call", signer: "whoever signed it may not apply that rule", exit: "it stops something that you need to leave", tools: "it stops an action that the rule is not about",
-  provider: "the rule is about a whole provider, not about you", person: "only a person can decide that, and a program did", facts: "what it says that happened does not fit the rule", before: "it is about something from when the rule did not count", long: "it lasts longer than the site’s rules allow", future: "it says that it begins later than now", again: "it goes on, or starts again, for something that was already used", address: "its addresses are not those of the site’s rules" };
+  provider: "the rule is about a whole provider, not about you", person: "only a person can decide that, and a program did", facts: "what it says that happened does not fit the rule", before: "it is about something from when the rule did not count", long: "it lasts longer than the site’s rules allow", calls: "it counts calls that this provider did not send, or does not say which ones", future: "it says that it begins later than now", again: "it goes on, or starts again, for something that was already used", address: "its addresses are not those of the site’s rules" };
 
 function parse(jws) {
   if (typeof jws !== "string" || jws.length > MAX_NOTICE || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(jws)) return null;
@@ -33,14 +34,26 @@ function wellFormed({ h, c }) {
 /** The hash of the rules that a notice names, and the kid of its key: what has to be read before it can be judged. */
 export const needsOf = jws => { const p = parse(jws); return p && isHash(p.c.rule?.s256) ? { s256: p.c.rule.s256, kid: p.h.kid, delegated: p.h.typ === DELEGATED } : null; };
 
+/** Does what the site counted go against what this provider sent? What somebody opened without an agent (quantity) it cannot know. */
+function notSent(rule, { facts: f, evidence }, { calls, since }) {
+  if (!["rate", "repeat"].includes(rule.kind) || (f.from - SLACK) * 1000 < since) return false;
+  const near = calls.filter(x => rule.tools.includes(x.tool) && x.last >= (f.from - SLACK) * 1000 && x.first <= (f.to + SLACK) * 1000), alike = new Map(); for (const x of near) alike.set(x.mark, (alike.get(x.mark) ?? 0) + 1);
+  const named = evidence.filter(e => e.kind === "call");
+  return (rule.kind === "rate" ? near.length : Math.max(0, ...alike.values())) < f.count || !named.length || named.some(e => !near.some(x => x.id === e.id && x.bodies.includes(e.s256)));
+}
+
 /**
  * { state, why, claims, rule, signer }. state: "shown", and only that one stops anything; "against_the_rules", with why, a key
  * of AGAINST; or "no_valid_reason".
  * keys: those of the site. rules: { doc, validUntil, absentAt } of the version with the hash that the notice names, or
  * undefined if the site publishes none with it. absentAt: when that version was last seen not to be there, in seconds.
+ * changed: it took the place of other rules, so it counts 7 days after that moment and not sooner (section 4).
+ * used: the start, in seconds, of a hold that is not among past any more: facts up to then were used.
+ * sent: { calls: [{ id, tool, mark, first, last, bodies }], since }, what this provider sent on this connection, in milliseconds;
+ * mark is the same for the same call. undefined: it does not know. It is compared with what the site counted.
  * past: the claims of the other notices of this connection that verified. earlier: those of this same case, as last read.
  */
-export function readNotice(jws, { clientId, issuer, sub, keys, rules, now, past = [], earlier }) {
+export function readNotice(jws, { clientId, issuer, sub, keys, rules, now, past = [], earlier, used = 0, sent }) {
   const none = { state: "no_valid_reason" }, p = parse(jws), s = Math.floor(now / 1000);
   if (!p || !wellFormed(p)) return none;
   const { h, c } = p, doc = rules?.doc;
@@ -67,12 +80,14 @@ export function readNotice(jws, { clientId, issuer, sub, keys, rules, now, past 
   if (f.from > f.to || f.to > c.iat) return against("facts");
   if (COUNTED.includes(rule.kind) && (f.limit !== rule.limit || f.count <= rule.limit)) return against("facts");
   if (["rate", "repeat"].includes(rule.kind) && (f.window_seconds !== rule.window_seconds || f.to - f.from > rule.window_seconds)) return against("facts");
-  if (f.from < from || (rules.validUntil !== undefined && f.to * 1000 > rules.validUntil) || (rules.absentAt !== undefined && f.from < rules.absentAt)) return against("before");
+  if (f.from < from || (rules.validUntil !== undefined && f.to * 1000 > rules.validUntil) || (rules.absentAt !== undefined && f.from < rules.absentAt + (rules.changed ? NOTICE : 0))) return against("before");
   const most = c.scope === "new_connections" ? Math.min(14 * DAY, rule.max_hold_hours * 3600) : longest(rule, { person: c.decided_by === "person", confirmed: c.confirmed }) * 3600;
   if (c.until - c.iat > most) return against("long");
+  if (sent && c.scope === "tools" && notSent(rule, c, sent)) return against("calls");
   // One case keeps its start and its facts. It grows once at most: when a second person confirms it.
   if (earlier && (earlier.iat !== c.iat || !same(earlier.facts, f) || !same(earlier.rule, c.rule) || (c.until > earlier.until && !(c.confirmed && !earlier.confirmed)))) return against("again");
   // Between two cases, all the facts of the later one come after the earlier one began.
+  if (f.from <= used) return against("again");
   if (past.some(x => { const [a, b] = x.iat <= c.iat ? [x, c] : [c, x]; return b.facts.from <= a.iat; })) return against("again");
   return { state: "shown", ...said };
 }

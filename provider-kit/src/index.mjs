@@ -347,7 +347,9 @@ export function createProvider(options) {
     notify: emit,
     /** For a server that keeps running: does the pending work every second. Answers a function that stops it. */
     start({ every = 1000 } = {}) {
-      const timers = [actions.tick, events.tick, revocations.tick, ...(standing ? [standing.tick] : []), ...(bell ? [bell.tick] : [])].map(tick => { let busy = false; const t = setInterval(async () => { if (busy) return; busy = true; try { await tick(); } catch (e) { onError(e, "tick"); } finally { busy = false; } }, every); t.unref?.(); return t; });
+      const timers = [actions.tick, events.tick, revocations.tick, ...(standing ? [standing.tick] : []), ...(bell ? [bell.tick] : [])].map(tick => {
+        // A few at a time: a piece of work has a lease, so nobody does it twice, and one slow site does not make the others wait.
+        let busy = 0; const t = setInterval(async () => { if (busy >= 4) return; busy++; try { await tick(); } catch (e) { onError(e, "tick"); } finally { busy--; } }, every); t.unref?.(); return t; });
       return () => timers.forEach(clearInterval);
     },
     connections: {
@@ -356,7 +358,7 @@ export function createProvider(options) {
       /** Ended connections, and what each site said about it: { id, connectionId, host, handle, endedAt, state, say, actions }. Only with experimental.revocationNotices. */
       ended: revocations.list,
       /** When a handle is given up or changes, or an agent is deleted: every connection made under it ends (6.5). */
-      endAll: async ownerId => { for (const c of await connections.list(ownerId)) await connections.end(c.id, "owner"); },
+      endAll: async ownerId => { await connections.endAll(ownerId, "owner"); },
       /** Once for each owner when you update from a kit that kept no marks (README.md, "agents"): notes whose the identifiers of their connections are, also of those that ended in the last 30 days. */
       keepMarks: async ownerId => { for (const { value: c } of await store.list("connection", ownerId, 10_000)) await subjects.keep(c.agentId, c.clientId, ownerId); },
     },
@@ -391,10 +393,13 @@ export function createProvider(options) {
     /** Ends every connection and deletes what the kit holds about a person. The marks of their addresses stay: nobody gets those again. */
     async eraseOwner(ownerId) {
       for (const h of new Set([...(await options.agents.ofOwner(ownerId)).map(a => a.handle).filter(isHandle), ...(await store.list("connection", ownerId, 10_000)).map(r => r.value.handle)])) await addresses.claim(ownerId, h);
-      for (const c of await connections.list(ownerId)) await connections.end(c.id, "owner");
-      for (const kind of ["task", "proposal", "suggestion", "site-proposal", "ask", "site-no", "tools", "connection", "event", "revocation", "standing", "standing-record", "standing-job", "bell", "hold", "instruction", "api-key", "starts", "start-key", "start-request", "start-log"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) {
+      await connections.endAll(ownerId, "owner");
+      for (const kind of ["task", "proposal", "suggestion", "site-proposal", "ask", "site-no", "tools", "connection", "event", "revocation", "standing", "standing-record", "standing-job", "bell", "hold", "instruction", "api-key", "same", "sent", "hold-used", "starts", "start-key", "start-request", "start-log"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) {
         // A mark without a name stays, so that whoever gets this agent id later is not taken for this person (6.4).
-        if (kind === "connection") await subjects.keep(r.value.agentId, r.value.clientId, ownerId);
+        if (kind === "connection") {
+          await subjects.keep(r.value.agentId, r.value.clientId, ownerId);
+          for (let of; (of = await store.list("task-of", r.id, 200)).length;) for (const x of of) await store.take("task-of", x.id);
+        }
         await store.take(kind, r.id);
       }
     },

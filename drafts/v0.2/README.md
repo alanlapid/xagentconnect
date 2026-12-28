@@ -2,7 +2,7 @@
 
 Running code for nine proposals and one claim of a tenth, with schemas and vectors. They are optional, can still change, and are not part of [v0.1](../../spec/xagentconnect-v0.1.md).
 
-**Version 0.2 is v0.1 plus optional modules, one for each proposal.** [Proposal 0013](../../proposals/0013-version-0.2.md) is its text: which modules there are, which of them need a connection of 0.2, how to announce it and in which order to deploy. A side that has such a module on announces `0.1` and `0.2`, the site takes the highest version both speak, and the version belongs to the connection (v0.1, 2.1). What relaxes a rule of v0.1 works only on a connection made under 0.2: [0002](../../proposals/0002-standing-permissions.md), [0005](../../proposals/0005-agent-started-proposals.md), 0007 and 0009. A person who connected before has to connect that site again. 0001, 0003, 0004, 0010 and 0012 relax none, and work on both.
+**Version 0.2 is v0.1 plus optional modules, one for each proposal, and one rule that is not optional:** a provider that announces 0.2 gives each address out once (0013, section 6). [Proposal 0013](../../proposals/0013-version-0.2.md) is its text: which modules there are, which of them need a connection of 0.2, how to announce it and in which order to deploy. A side that has such a module on announces `0.1` and `0.2`, the site takes the highest version both speak, and the version belongs to the connection (v0.1, 2.1). What relaxes a rule of v0.1 works only on a connection made under 0.2: [0002](../../proposals/0002-standing-permissions.md), [0005](../../proposals/0005-agent-started-proposals.md), 0007 and 0009. A person who connected before has to connect that site again. 0001, 0003, 0004, 0010 and 0012 relax none, and work on both.
 
 | Proposal | What it adds | Turned on in the starter kit with |
 |---|---|---|
@@ -19,7 +19,7 @@ Running code for nine proposals and one claim of a tenth, with schemas and vecto
 
 `site.mjs` is the site's side of 0001, 0003, 0004 and 0006, in one file, to read and to test your provider against. **It is not production-safe**: its state is in memory. Its comments mark each step that needs one database transaction. It starts after the checks of a call token (v0.1, 8.3), which it does not repeat.
 
-**0007, 0009, 0010 and 0011 are not in `site.mjs`.** Their site side is, in the repository (not in the kit download), in the [site starter kit](../../site-kit/README.md#a-playbook-proposal-0007-a-draft). On the wire, all optional:
+**0007, 0009, 0010 and 0011 are not in `site.mjs`.** Their site side is, in the repository and in the kit download, in the [site starter kit](../../site-kit/README.md#a-playbook-proposal-0007-a-draft). On the wire, all optional:
 
 | Where | Member | Schema |
 |---|---|---|
@@ -48,6 +48,10 @@ node --test provider-kit/test/drafts.test.mjs
 node --test site-kit/test/playbook.test.mjs   # 0007, 0009 and the two versions
 node --test site-kit/test/field.test.mjs site-kit/test/message-proof.test.mjs   # 0010 and 0011
 node --test site-kit/test/robust.test.mjs     # the two kits with somebody hostile, slow or mistaken on one side
+node --test site-kit/test/holds-review.test.mjs   # 0010 and 0011 against a site that lies
+node --test provider-kit/test/starts.test.mjs provider-kit/test/starts-review.test.mjs   # 0005
+node --test provider-kit/test/addresses.test.mjs   # 0013: addresses given out once, the export and the end of an operator
+node --test site-kit/test/together.test.mjs   # 0005, 0010 and 0013 at the same time
 node --test conformance/test/versions.test.mjs
 node --test conformance/test/draft-vectors.test.mjs   # 0010, 0011 and 0012
 PLAYWRIGHT=$(npm root -g)/playwright/index.mjs node provider-kit/test/drafts-browser.mjs   # optional, real Chrome

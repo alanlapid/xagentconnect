@@ -164,9 +164,9 @@ test("an appeal that nobody answers in 72 hours ends the hold; an answer in time
     const l = await field([{ ...CONDUCT, max_hold_hours: 336 }]); try {
       const from = l.now(); l.skip(2000); const x = await l.shop.field.hold(staff("marta"), { account: "me", rule: "respect", from }); await l.shop.field.confirm(staff("luis"), x.caseId, { hours: 336 }); await l.appeal({ do: "object", case_id: x.caseId, text: "No." });
       l.skip(72 * HOUR + 1); assert.equal((await l.shop.field.of("me"))[0].state, "ended"); assert.equal((await l.act()).status, "sent");
-      assert.equal((await l.shop.field.answer(staff("luis"), x.caseId, { outcome: "upheld", reason: "Too late to hold." })).state, "ended", "an answer that comes late brings nothing back");
+      assert.equal((await l.shop.field.answer(staff("ana"), x.caseId, { outcome: "upheld", reason: "Too late to hold." })).state, "ended", "an answer that comes late brings nothing back");
     } finally { l.close(); }
-    const b = await made(); await w.appeal({ do: "object", case_id: b.caseId, text: "No." }); await w.shop.field.answer(staff("marta"), b.caseId, { outcome: "upheld", reason: "It happened.", nobodyElse: true }); w.skip(71 * HOUR); assert.equal(await state(b.caseId), "upheld");
+    const b = await made(); await w.appeal({ do: "object", case_id: b.caseId, text: "No." }); await assert.rejects(w.shop.field.answer(staff("marta"), b.caseId, { outcome: "upheld", reason: "It happened.", nobodyElse: true }), /not one of the two/); await w.shop.field.answer(staff("ana"), b.caseId, { outcome: "upheld", reason: "It happened." }); w.skip(71 * HOUR); assert.equal(await state(b.caseId), "upheld");
   } finally { w.close(); }
 });
 
@@ -226,13 +226,16 @@ test("rules change in the open: a version of its own address, its hash, and seve
   } finally { w.close(); }
 });
 
-/** A site that says what it wants about holds: every list carries what `say` answers. */
+/** A site that says what it wants about holds: every list carries what `say` answers. Three calls did arrive: what it counts has to be true (5.1). */
 async function liar(list = [RATE, CONDUCT]) {
   const key = newKey(), w = await field(list, { keys: [key] }), text = w.files[0], sub = await w.sub(), iss = `${SITE}/.well-known/agent-client/client.json`; let notices = [];
-  w.fault = (to, init, r) => { if (to !== "/mcp" || JSON.parse(init.body).method !== "tools/list" || !notices) return r; const json = structuredClone(r.json); json.result._meta = { ...json.result._meta, "com.xagentconnect/holds": notices }; return { ...r, json, text: JSON.stringify(json) }; };
+  w.fault = (to, init, r) => { if (to !== "/mcp") return r; const asked = JSON.parse(init.body); if (asked.method === "tools/call" && asked.params.name === "hold_order") { const json = { jsonrpc: "2.0", id: asked.id, result: { content: [{ type: "text", text: "On hold." }] } }; return { ...r, json, text: JSON.stringify(json) }; }
+    if (asked.method !== "tools/list" || !notices) return r; const json = structuredClone(r.json); json.result._meta = { ...json.result._meta, "com.xagentconnect/holds": notices }; return { ...r, json, text: JSON.stringify(json) }; };
   w.notice = (change = {}) => { const s = Math.floor(w.now() / 1000), { facts, ...more } = change; return signJwt(key, "agent-hold+jwt", { iss, aud: ISSUER, sub, iat: s, jti: `${Math.random()}`, case_id: `c-${sha256(`${Math.random()}`).slice(0, 24)}`, rule: { id: "pace", rules_version: 1, s256: sha256(text) }, scope: "tools", tools: ["hold_order"],
-    facts: { kind: "rate", limit: 2, count: 3, window_seconds: 3600, from: s - 10, to: s - 5, ...facts }, evidence: [{ kind: "own_record" }], decided_by: "rule", confirmed: false, until: s + 24 * 3600, appeal_url: `${SITE}/agent/appeals`, exit_url: EXIT, ...more }); };
-  w.tell = async (...n) => { notices = n; w.skip(1000); assert.equal((await w.act("cancel_order", { order_id: "A-1" })).status, "sent"); return w.holds(); }; w.skip(HOUR); await w.provider.tick(); await w.provider.tick(); return w;
+    facts: { kind: "rate", limit: 2, count: 3, window_seconds: 3600, from: s - 10, to: s - 5, ...facts }, evidence: w.evidence, decided_by: "rule", confirmed: false, until: s + 24 * 3600, appeal_url: `${SITE}/agent/appeals`, exit_url: EXIT, ...more }); };
+  w.tell = async (...n) => { notices = n; w.skip(1000); assert.equal((await w.act("cancel_order", { order_id: "A-1" })).status, "sent"); return w.holds(); }; w.skip(HOUR); await w.provider.tick(); await w.provider.tick();
+  notices = undefined; for (let i = 0; i < 3; i++) assert.equal((await w.act()).status, "sent"); notices = [];
+  w.evidence = (await w.store.list("sent", "a", 10)).map(({ value: v }) => ({ kind: "call", id: v.id, s256: v.bodies[0] })); return w;
 }
 
 test("a notice that breaks the field's own rules is said to do so, and stops nothing", async () => {

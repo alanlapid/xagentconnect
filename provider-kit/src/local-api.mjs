@@ -128,7 +128,11 @@ export function createLocalApi({ provider, store, choose, allow, now = Date.now,
   async function route(request) {
     // Your agents are programs. A page in a browser has no business here, whatever it knows.
     if (request.headers.get("origin") !== null || request.headers.get("sec-fetch-site") !== null) throw closed(403, "no_browsers");
-    if (isStartKey(request.headers.get("authorization"))) { if (await store.count(`api:${sha256(request.headers.get("authorization"))}`, MINUTE) > perMinute) throw closed(429, "too_many"); return startsApi(request, { bodyOf, json, closed }); }
+    if (isStartKey(request.headers.get("authorization"))) {
+      // Looked for before it is counted: an invented key writes nothing.
+      const me = await provider.starts?.byKey(request.headers.get("authorization").slice(7)); if (!me) return json({ error: "invalid_key" }, 401, { "www-authenticate": "Bearer" });
+      if (await store.count(`api:${me.agentId}`, MINUTE) > perMinute) throw closed(429, "too_many"); return startsApi(request, me, { bodyOf, json, closed });
+    }
     const token = /^Bearer (xak_[A-Za-z0-9_-]{43})$/.exec(request.headers.get("authorization") ?? "")?.[1], key = token && await keys.find(token);
     if (!key) return json({ error: "invalid_key" }, 401, { "www-authenticate": "Bearer" });
     if (await store.count(`api:${key.id}`, MINUTE) > perMinute) throw closed(429, "too_many");

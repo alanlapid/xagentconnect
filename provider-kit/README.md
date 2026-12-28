@@ -217,12 +217,14 @@ createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revo
   - Use `allowTool` to refuse actions, such as payments: the kit cannot recognise them, nor advertising, nor a question for a secret under a harmless label.
 - With `field`, holds are shown under `/connections/holds` and on the page of each action, and `provider.holds.list(ownerId)` gives them to your screens.
   - **Only a notice that follows the site's own published rules stops an action here.** One that breaks them, does not verify or cannot be checked now is explained, and the owner can still approve. What a person needs to leave is always offered.
+  - The kit remembers each call that it sent, by the hash of its body, for 60 days, and compares it with what a site counts. A new version of a site's rules counts 7 days after the kit first saw it. **It cannot check what a site says is open (`quantity`) or what a person of it saw (`conduct`)**, nor whether a site shows other rules to other providers.
   - An action that is held answers `409` to whoever tries to propose or approve it. The site is told nothing.
   - Your timer matters: `tick()` reads the rules daily, and the list of tools hourly while a hold lasts, so that one lifted early ends soon.
   - `contact`, a list of 1 to 3 `mailto:` or `https:` addresses that a person of yours reads, is published as `agent_contact`. Sites may write there about your service as a whole.
   - `onEvent` gets one more type, `hold`, with `state`, `until` and `connectionId`, and no text of the site.
 - With `messageProofs`, turn it on here before sites promise to sign. A move without a valid signature gets `-32602` only if the connection is of `0.2` and that site promised it. The answer is the same whatever the owner allows. If the site's keys cannot be read, it is `503`.
 - **Known limits.** A site that takes an action off its list after it proposed it can work out that the owner approved, because v0.1, 8.1 has the kit read that list just before it sends the call. And a site can learn that a visitor owns an address, or does not, if the visitor goes back to it: the kit shows a page of its own first, "This agent cannot be connected from your account", so that no site can try addresses unseen.
+- **Kinds of record new in this version**, if your store handles each kind apart: `same` (what was asked for before, kept as long as the action), `sent` and `hold-used` (with `field`) and `task-of` (the messages of each connection). `eraseOwner` deletes them.
 - After `eraseOwner`, a notice that has not been delivered is still tried for up to a day, and then deleted.
 
 ### A claim file
@@ -296,7 +298,7 @@ createProvider({ ...options, starts: { catalogue: [{
   fixed: { source: "agent" } }] } });
 ```
 
-`type` is `choice`, `integer`, `number` (with `decimals`) or `boolean`. There is no text, on purpose. An action that needs one has no entry.
+`type` is `choice`, `integer`, `number` (with `decimals`) or `boolean`. There is no text, on purpose. An action that needs one has no entry. **Keep numbers in a narrow range**: an agent that was tricked can hide a little information in a wide one, and the person sees only a number.
 
 | `provider.starts` | |
 |---|---|
@@ -311,7 +313,7 @@ createProvider({ ...options, starts: { catalogue: [{
 - **You say who asks.** `ownerId` and `agentId` come from your own authentication, or from `byKey`, never from the model.
 - The owner turns an agent on at `/connections/starts`, for one site, with the passkey. No function does it.
 - **Tell your model what `unknown` means**: it may have been done, so do not ask again and send the person to the site. The kit refuses the same action and values anyway.
-- Limits: 3 waiting for each site, 5 for each person, 10 a day, a pause after 3 in a row that were not approved. With `field`, an action that the site holds is refused with `held`, and one that ran out of time during a hold does not count for the pause. `starts.limits` only lowers them. An agent and its helpers count together.
+- Limits: 3 waiting for each site, 5 for each person, 10 a day, a pause after 3 in a row that were not approved. With `field`, an action that the site holds is refused with `held`, and one that ran out of time during a hold does not count for the pause, nor takes a place while it is held. An action that the site changed does not count either. `starts.limits` only lowers them. An agent and its helpers count together.
 - Events carry `from: "agent"`. The one of type `proposal` leaves at most once in an hour, with `more: true` when it stands for several.
 - Over HTTP, on the [local API](#a-local-api), with the secret as `Bearer`: `GET /v1/catalogue`, `POST /v1/requests`, `GET /v1/requests/{id}`, `POST /v1/helpers`, `POST /v1/helpers/{id}/end`.
 
@@ -328,7 +330,7 @@ Whoever held an address first is its only holder ([proposal 0013](https://github
 ## Closing your service
 
 1. `provider.closing.announce({ at, owners })`, with a date at least 30 days away. From then on no new connection starts, the person's page says it and offers the download, and each owner gets the event `closing`. Write to them yourself too.
-2. People download their data at `/connections/export`, with the passkey. `provider.exportOwner(ownerId)` gives you the same object. With `field` it has the holds of the last 30 days, with the signed notice, the key to check it, the number of the case and the address to object: that works at the site without you. It holds texts of sites: for the person, never for an agent.
+2. People download their data at `/connections/export`, with the passkey. `provider.exportOwner(ownerId)` gives you the same object. It has the messages with what the site signed and asked for, the standing permissions with the passkey's signature, the instructions and the actions. Each site has room for its last 5,000 messages; what did not fit is named in `not_complete`. With `field` it has the holds that are on or ended in the last 30 days, with the signed notice, the key to check it, the number of the case and the address to object: that works at the site without you. It holds texts of sites: for the person, never for an agent.
 3. On the date, `provider.closing.end(ownerId)` for each owner. With `revocationNotices` each site is told and answers what it stopped.
 4. Keep `tick()` running for a day more. The notices are repeated until each site confirms.
 5. **Keep the domain.** Whoever has it next can publish keys under your name. Keep `/jwks.json` up while anybody may want to check a record.

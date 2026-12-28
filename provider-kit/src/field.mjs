@@ -5,16 +5,21 @@ import { decodeJwt, sha256 } from "./jose.mjs";
 import { publicPart } from "./keys.mjs";
 import { refuse } from "./sites.mjs";
 import { isStorable } from "./store.mjs";
+import { stable } from "./schema.mjs";
 import { CASE_DAYS, DECISIONS, HELD, HOLDS, MAX_RULES, readRules } from "./field-rules.mjs";
 import { AGAINST, needsOf, readDecision, readNotice } from "./hold-notice.mjs";
 
 const HOUR = 3600_000, DAY = 24 * HOUR, SOON = 60_000, KEEP = 120 * DAY, VERSIONS = 60, CASES = 60, EACH = 20;
+/** For one reading of the rules of a site, whatever it answers: the time for all of it, and how many earlier versions. */
+const READING = 15_000, EARLIER = 3;
+/** What this provider sent is remembered for longer than a case is. Which facts were used up, for longer than that. */
+const SENT = 60 * DAY, USED = 400 * DAY, MANY = 2000;
 const date = ms => `${new Date(ms).toISOString().slice(0, 16).replace("T", " ")} UTC`;
 
 export function createField({ path, store, now, issuer, sites, fetch, connections, pages, respond, emit, limit, onError }) {
   // --- the rules file of a site, one copy for everybody ------------------------------------------------------
   const rulesId = clientId => sha256(clientId), json = r => r.status === 200 && /^application\/json\b/i.test(r.headers.get("content-type") ?? "");
-  const load = async url => { const r = await fetch(url, { timeout: 5000, limit: MAX_RULES, headers: { accept: "application/json" } }); if (!json(r)) throw new Error("the site did not answer with its rules"); return r.text; };
+  const load = async (url, stop) => { const left = stop - now(); if (left <= 0) throw new Error("the rules of the site take too long"); const r = await fetch(url, { timeout: Math.min(5000, left), limit: MAX_RULES, headers: { accept: "application/json" } }); if (!json(r)) throw new Error("the site did not answer with its rules"); return r.text; };
   function parsed(text, clientId) {
     const { doc, problem } = readRules(text, clientId);
     if (problem ?? (isStorable(JSON.stringify(doc)) ? null : "it holds characters that cannot be shown")) throw new Error(`the rules of the site are not usable: ${problem ?? "it holds characters that cannot be shown"}`);
@@ -22,30 +27,42 @@ export function createField({ path, store, now, issuer, sites, fetch, connection
   }
   /**
    * Reads the rules again, by the clock: at most once an hour for each site, whatever its owners do. A version stays while a
-   * case may need it, with the last time it was looked for and was not there. soon: a notice named rules that nobody here knows.
+   * case may need it, with what this provider saw of it: until when it counts, and the last time that it was looked for and
+   * was not there. soon: a notice named rules that nobody here knows. wanted: the hash of those, which are read first.
    */
-  async function refresh(clientId, soon = false) {
+  async function refresh(clientId, { soon = false, wanted } = {}) {
     const id = rulesId(clientId), old = (await store.get("rules", id))?.value; if (old && now() - old.tried < (soon ? SOON : HOUR)) return old;
-    const at = now(); let next;
+    const at = now(), stop = at + READING; let next;
     try {
       const { rulesUrl } = await sites.site(clientId);
-      if (!rulesUrl) next = { at, tried: at, current: null, versions: old?.versions ?? {} };
+      // Without a file nothing new can rest on what was in it.
+      if (!rulesUrl) next = { at, tried: at, current: null, versions: Object.fromEntries(Object.entries(old?.versions ?? {}).map(([h, v]) => [h, { ...v, validUntil: Math.min(v.validUntil ?? at, at) }])) };
       else {
-        const text = await load(rulesUrl), doc = parsed(text, clientId), s256 = sha256(text), known = { ...old?.versions };
-        const add = (hash, d) => {
+        const text = await load(rulesUrl, stop), doc = parsed(text, clientId), s256 = sha256(text), known = { ...old?.versions }, missing = {};
+        /** It was not there, or not the one that counts, at the last reading. changed: it takes the place of other rules, so it waits 7 days (section 4). */
+        const appeared = (hash, d) => old?.at === undefined ? {} : { absentAt: Math.floor(old.at / 1000), changed: d.rules_version > 1 || Object.keys(old.versions).some(h => h !== hash) };
+        const add = (hash, d, back) => {
           // One number for two contents: nothing can rest on such a file (section 4).
           if (Object.entries(known).some(([h, v]) => h !== hash && v.doc.rules_version === d.rules_version)) throw new Error("the site changed its rules without another rules_version");
-          known[hash] = { ...known[hash], doc: d, seen: at, ...(!known[hash] && old?.at !== undefined ? { absentAt: Math.floor(old.at / 1000) } : {}) };
+          known[hash] = { ...known[hash], doc: d, seen: at, ...(!known[hash] || back ? appeared(hash, d) : {}) };
         };
-        add(s256, doc); delete known[s256].validUntil;
-        for (const e of (doc.earlier ?? []).slice(0, 20)) {
-          if (Date.parse(e.valid_until) < at - 40 * DAY) continue; // no case is that old
-          try {
-            if (!known[e.s256]) { const t = await load(e.url); if (sha256(t) !== e.s256) throw new Error("an earlier version of the rules is not the one that its hash names"); add(e.s256, parsed(t, clientId)); }
-            known[e.s256] = { ...known[e.s256], seen: at, validUntil: Date.parse(e.valid_until) };
-          } catch (x) { onError(x, "rules"); }
+        add(s256, doc, old?.current !== s256); delete known[s256].validUntil;
+        const listed = (doc.earlier ?? []).filter(e => Date.parse(e.valid_until) >= at - 45 * DAY).sort((a, b) => (b.s256 === wanted) - (a.s256 === wanted) || b.rules_version - a.rules_version).slice(0, 20); let reads = 0; // no case is older
+        for (const e of listed) {
+          if (known[e.s256]) { known[e.s256] = { ...known[e.s256], seen: at }; continue; }
+          // A few each time, and one that failed not again within the hour: a slow site must not hold up the work for others.
+          if (reads >= EARLIER || now() >= stop || old?.missing?.[e.s256] > at - HOUR) { missing[e.s256] = old?.missing?.[e.s256] ?? 0; continue; }
+          try { reads++; const t = await load(e.url, stop); if (sha256(t) !== e.s256) throw new Error("an earlier version of the rules is not the one that its hash names"); add(e.s256, parsed(t, clientId)); }
+          catch (x) { onError(x, "rules"); missing[e.s256] = at; }
         }
-        next = { at, tried: at, current: s256, versions: Object.fromEntries(Object.entries(known).filter(([, v]) => v.seen > at - KEEP).sort(([, a], [, b]) => b.seen - a.seen).slice(0, VERSIONS)) };
+        // Every version but the current one has an end, also one that the site leaves out: the moment from which a later one counts.
+        const from = Date.parse(doc.valid_from);
+        for (const [h, v] of Object.entries(known)) {
+          if (h === s256 || v.validUntil <= at) continue; // what ended does not begin again
+          const said = listed.find(e => e.s256 === h);
+          known[h] = { ...v, validUntil: Math.min(said ? Date.parse(said.valid_until) : v.validUntil ?? Infinity, v.doc.rules_version < doc.rules_version ? from : at) };
+        }
+        next = { at, tried: at, current: s256, ...(Object.keys(missing).length ? { missing } : {}), versions: Object.fromEntries(Object.entries(known).filter(([, v]) => v.seen > at - KEEP).sort(([, a], [, b]) => b.seen - a.seen).slice(0, VERSIONS)) };
       }
     } catch (e) { onError(e, "rules"); next = { ...(old ?? { current: null, versions: {} }), tried: at, failed: true }; } // the last good copy serves
     for (let n = 0; n < 5; n++) {
@@ -66,58 +83,107 @@ export function createField({ path, store, now, issuer, sites, fetch, connection
   const inForce = k => k.state === "shown" && !k.over && k.claims.until * 1000 > now();
   /** They belong to the person that the site knows by this sub. Somebody else with the same agent does not inherit them. */
   const kept = async (id, c) => { const r = await store.get("hold", id); return r && { version: r.version, value: r.value.ownerId === c.ownerId && r.value.sub === c.sub ? r.value : null }; };
-  const options = v => ({ group: v.ownerId, expiresAt: Math.max(0, ...Object.values(v.cases).map(k => k.at)) + CASE_DAYS * DAY });
-  const young = k => k.at > now() - CASE_DAYS * DAY;
+  /** When a hold ended, or will at the latest. An `until` that no rule allows does not keep a record for ever. */
+  const endOf = k => Math.min(k.over ?? Infinity, k.claims ? Math.max(k.at, Math.min(k.claims.until * 1000, k.at + 15 * DAY)) : k.at);
+  const options = v => ({ group: v.ownerId, expiresAt: Math.max(0, ...Object.values(v.cases).map(endOf)) + CASE_DAYS * DAY });
+  /** A case is kept until 30 days after its end: for as long as the person can object to it (section 7). */
+  const young = k => endOf(k) > now() - CASE_DAYS * DAY;
+  /** The decision that counts: the arbiter's before the site's (section 7.1). */
+  const decisionsOf = k => k.decisions ?? (k.decision ? { [k.decision.by]: k.decision } : {}), decisionOf = k => decisionsOf(k).arbiter ?? decisionsOf(k).field;
 
-  /** One notice, with all that it takes to judge it. unchecked: something was out of reach, so it stops nothing and is looked at again. */
-  async function judge(jws, c, cases) {
+  // --- what is remembered so that a site cannot say what this provider knows to be false -----------------------
+  /** Before a call leaves: which one, for what, and the hash of its body. A site counts calls in its facts (section 5.1). */
+  async function sending({ ownerId, connection, approvalId, tool, args }, body) {
+    const id = sha256(`${connection}\n${approvalId}`), at = now();
+    for (let n = 0; n < 5; n++) {
+      const held = await store.get("sent", id), v = held?.value ?? { connection, id: approvalId, tool, mark: sha256(stable([tool, args])), first: at, bodies: [] }, next = { ...v, last: at, bodies: [...new Set([...v.bodies, body])] }, o = { group: ownerId, expiresAt: v.first + SENT };
+      if (held ? await store.replace("sent", id, held.version, next, o) : await store.create("sent", id, next, o)) return;
+    }
+    throw new Error("the record of a call is changing too often");
+  }
+  /** The calls of this connection, and since when this list has all of them. */
+  async function sentOf(id, ownerId) {
+    const rows = await store.list("sent", ownerId, MANY);
+    return { calls: rows.map(r => r.value).filter(v => v.connection === id), since: Math.max(now() - SENT + DAY, rows.length === MANY ? rows.at(-1).value.first : 0) };
+  }
+  /** The start of the last hold that stopped something here, in seconds. It outlives the cases: the same facts are never used twice. */
+  async function lastUsed(id, c) { const v = (await store.get("hold-used", id))?.value; return v?.ownerId === c.ownerId && v.sub === c.sub ? v.iat : 0; }
+  async function markUsed(id, c, iat) {
+    for (let n = 0; n < 5; n++) {
+      const held = await store.get("hold-used", id), mine = held?.value.ownerId === c.ownerId && held.value.sub === c.sub; if (mine && held.value.iat >= iat) return;
+      const next = { ownerId: c.ownerId, sub: c.sub, iat }, o = { group: c.ownerId, expiresAt: now() + USED };
+      if (held ? await store.replace("hold-used", id, held.version, next, o) : await store.create("hold-used", id, next, o)) return;
+    }
+  }
+
+  /**
+   * One notice, with all that it takes to judge it. unchecked: something was out of reach, so it stops nothing and is looked at again.
+   * since: when this reading began. used: see readNotice(). calls: a function to sentOf(), asked only if the notice counts calls.
+   */
+  async function judge(jws, c, cases, { since, used, calls }) {
     const needs = needsOf(jws); if (!needs) return { state: "no_valid_reason" };
-    const since = now(); let copy = await rulesOf(c.clientId); if (!copy?.versions[needs.s256]) copy = await refresh(c.clientId, true);
+    let copy = await rulesOf(c.clientId); if (!copy?.versions[needs.s256]) copy = await refresh(c.clientId, { soon: true, wanted: needs.s256 });
     const rules = copy.versions[needs.s256]; let keys = [];
-    if (!rules && (copy.failed || copy.tried < since)) return { state: "unchecked" };
+    if (!rules && (copy.failed || copy.tried < since || copy.missing?.[needs.s256] !== undefined)) return { state: "unchecked" };
     if (!needs.delegated) try { keys = await sites.keys(await sites.site(c.clientId), needs.kid); } catch (e) { if (!e.expected) throw e; return { state: "unchecked" }; }
-    let caseId; try { caseId = decodeJwt(jws).claims.case_id; } catch { /* judged below */ }
-    const others = Object.values(cases).filter(k => k.claims), read = readNotice(jws, { clientId: c.clientId, issuer, sub: c.sub, keys, rules, now: now(), past: others.filter(k => k.claims.case_id !== caseId).map(k => k.claims), earlier: others.find(k => k.claims.case_id === caseId)?.claims });
+    let caseId, kind; try { const { claims } = decodeJwt(jws); caseId = claims.case_id; kind = claims.facts?.kind; } catch { /* judged below */ }
+    const others = Object.values(cases).filter(k => k.claims), mine = others.find(k => k.claims.case_id === caseId);
+    const read = readNotice(jws, { clientId: c.clientId, issuer, sub: c.sub, keys, rules, now: now(), past: others.filter(k => k !== mine).map(k => k.claims), earlier: mine?.claims, used: mine?.state === "shown" ? 0 : used, sent: ["rate", "repeat"].includes(kind) ? await calls() : undefined });
     const key = (read.signer ? rules.doc.signers.find(s => s.id === read.signer.id).jwks.keys : keys).find(k => k.kid === needs.kid);
-    return { ...read, ...(read.rule ? { exits: rules.doc.exit_tools } : {}), ...(read.claims && key ? { siteKey: publicPart(key) } : {}), ...(read.claims && rules?.doc.arbiter ? { arbiter: rules.doc.arbiter } : {}) };
+    // The addresses that a person is shown are those of the published rules, whatever the notice says.
+    return { ...read, ...(read.rule ? { exits: rules.doc.exit_tools, pages: { exit: rules.doc.exit_url, appeal: rules.doc.appeal_url } } : {}), ...(read.claims && key ? { siteKey: publicPart(key) } : {}), ...(read.claims && rules?.doc.arbiter ? { arbiter: rules.doc.arbiter } : {}) };
+  }
+
+  /** What is kept: the holds that stopped something, which junk never pushes out, and a few of the others. used: the start of the last one that is let go. */
+  function room(cases, used) {
+    const newest = ([, a], [, b]) => inForce(b) - inForce(a) || b.at - a.at, all = Object.entries(cases), shown = all.filter(([, k]) => k.state === "shown").sort(newest), rest = all.filter(([, k]) => k.state !== "shown").sort(newest);
+    return { all: [...shown.slice(0, CASES), ...rest.slice(0, EACH)].sort(([, a], [, b]) => b.at - a.at), used: Math.max(used, ...shown.slice(CASES).map(([, k]) => k.claims.iat)) };
   }
 
   /**
    * What the site says about holds: with a list of tools that was just read, or (listed false) in the answer to a call.
-   * A list has all the holds in force, so one that is not there is over. Never throws: a hold that cannot be read stops nothing.
+   * A list has all the holds in force, so one that is not there is over, if it was known before the list was asked for
+   * (asked). Never throws: a hold that cannot be read stops nothing.
    */
-  async function take(id, c, meta, listed = true) {
+  async function take(id, c, meta, { listed = true, asked = now() } = {}, tries = 0) {
     try {
       const list = (v, max) => Array.isArray(v) ? v.slice(0, max) : [], notices = listed ? list(meta?.[HOLDS], EACH) : [meta?.[HELD]].filter(x => x !== undefined), decisions = listed ? list(meta?.[DECISIONS], EACH) : [];
-      let old = await kept(id, c); if (!notices.length && !decisions.length && !old?.value) return {};
-      const cases = Object.fromEntries(Object.entries(old?.value?.cases ?? {}).filter(([, k]) => young(k))), was = structuredClone(cases), there = new Set(); let last;
+      const old = await kept(id, c); if (!notices.length && !decisions.length && !old?.value) return {};
+      const before_ = Object.entries(old?.value?.cases ?? {}), cases = Object.fromEntries(before_.filter(([, k]) => young(k))), was = structuredClone(cases), there = new Set(), since = now(); let last, sent;
+      let used = Math.max(old?.value?.used ?? 0, ...before_.filter(([, k]) => k.state === "shown" && !young(k)).map(([, k]) => k.claims.iat));
+      if (!Object.values(cases).some(k => k.state === "shown")) used = Math.max(used, await lastUsed(id, c));
       for (const jws of notices) {
-        const read = await judge(jws, c, cases); let named; try { named = decodeJwt(jws).claims.case_id; } catch { /* it names none */ }
+        const read = await judge(jws, c, cases, { since, used, calls: () => sent ??= sentOf(id, c.ownerId) }); let named; try { named = decodeJwt(jws).claims.case_id; } catch { /* it names none */ }
         // The last list with a hold can arrive when its time has just run out.
         if (read.state === "no_valid_reason" && typeof named === "string" && Object.hasOwn(cases, named) && cases[named].claims?.until * 1000 <= now()) { there.add(named); continue; }
         // What cannot be checked has one place for all: a site does not fill the owner's page with it.
         const key = read.claims?.case_id ?? `? ${read.state}`, before = cases[key]; there.add(key); last = key;
         // A case that was shown keeps what was shown: a later notice that breaks a rule does not make it longer.
         if (before?.state === "shown" && read.state !== "shown") { if (read.state === "against_the_rules") cases[key] = { ...before, broken: read.why }; continue; }
-        const { state, why, claims, rule, signer, exits, siteKey, arbiter } = read;
-        cases[key] = { at: before?.at ?? now(), jws: String(jws).slice(0, 16 * 1024), state, why, claims, rule, signer, exits, siteKey, arbiter, over: before?.over, decision: before?.decision };
+        const { state, why, claims, rule, signer, exits, pages, siteKey, arbiter } = read;
+        cases[key] = { at: before?.at ?? now(), jws: String(jws).slice(0, 16 * 1024), state, why, claims, rule, signer, exits, pages, siteKey, arbiter, over: before?.over, decisions: before && decisionsOf(before) };
       }
       for (const jws of decisions) {
         let c1; try { c1 = decodeJwt(jws); } catch { continue; }
-        const k = Object.hasOwn(cases, c1.claims.case_id) ? cases[c1.claims.case_id] : undefined; if (!k?.claims || k.decision) continue;
-        let keys; try { keys = await sites.keys(await sites.site(c.clientId), c1.header.kid); } catch (e) { if (!e.expected) throw e; continue; }
-        const d = readDecision(jws, { clientId: c.clientId, issuer, notice: k.claims, keys, arbiter: k.arbiter, now: now() });
-        if (d) { k.decision = { by: d.by, outcome: d.outcome, reason: d.reason, at: d.iat * 1000, jws, key: publicPart((d.by === "field" ? keys : k.arbiter.jwks.keys).find(x => x.kid === c1.header.kid)) }; if (d.outcome === "lifted") k.over ??= now(); }
+        const k = Object.hasOwn(cases, c1.claims.case_id) ? cases[c1.claims.case_id] : undefined; if (!k?.claims) continue;
+        // One from each party. Whoever upheld it may still lift it, and nobody takes that back.
+        const own = c1.claims.iss === c.clientId, first = decisionsOf(k)[own ? "field" : "arbiter"]; if (first && !(first.outcome === "upheld" && c1.claims.outcome === "lifted")) continue;
+        let keys = []; if (own) try { keys = await sites.keys(await sites.site(c.clientId), c1.header.kid); } catch (e) { if (!e.expected) throw e; continue; }
+        const d = readDecision(jws, { clientId: c.clientId, issuer, notice: k.claims, keys, arbiter: k.arbiter, now: now() }); if (!d) continue;
+        k.decisions = { ...decisionsOf(k), [d.by]: { by: d.by, outcome: d.outcome, reason: d.reason, at: d.iat * 1000, jws, key: publicPart((own ? keys : k.arbiter.jwks.keys).find(x => x.kid === c1.header.kid)) } }; delete k.decision;
+        if (d.outcome === "lifted") k.over ??= now();
       }
-      if (listed) for (const [key, k] of Object.entries(cases)) if (!there.has(key)) { if (k.state === "unchecked") delete cases[key]; else k.over ??= now(); }
-      const all = Object.entries(cases).sort(([, a], [, b]) => b.at - a.at).slice(0, CASES), value = { ownerId: c.ownerId, sub: c.sub, host: c.host, handle: c.handle, clientId: c.clientId, connection: id, cases: Object.fromEntries(all) };
+      // A list that was asked for before the hold was known here may have been written before it began: it ends nothing.
+      if (listed) for (const [key, k] of Object.entries(cases)) if (!there.has(key)) { if (k.state === "unchecked") delete cases[key]; else if (k.at < asked) k.over ??= now(); }
+      const { all, used: u } = room(cases, used), value = { ownerId: c.ownerId, sub: c.sub, host: c.host, handle: c.handle, clientId: c.clientId, connection: id, cases: Object.fromEntries(all), ...(u ? { used: u } : {}) };
       if (!all.length && !old?.value) return {};
       if (!(old ? await store.replace("hold", id, old.version, value, options(value)) : await store.create("hold", id, value, options(value)))) {
-        // Somebody else wrote meanwhile. What a list says is said again by the next one; the answer to a call is not.
-        if (listed) return {}; return take(id, c, meta, listed);
+        // Somebody else wrote meanwhile: it is looked at again with what there is now.
+        if (tries >= 5) throw new Error("the holds of a connection are changing too often"); return take(id, c, meta, { listed, asked }, tries + 1);
       }
+      const news = all.filter(([key]) => !was[key]).map(([, k]) => k), k = news.find(inForce) ?? news[0], started = news.filter(k => k.state === "shown").map(k => k.claims.iat);
+      if (started.length) await markUsed(id, c, Math.max(...started));
       // One event for one reading, and a few a day: a site does not ring the owner by making cases up.
-      const news = all.filter(([key]) => !was[key]).map(([, k]) => k), k = news.find(inForce) ?? news[0];
       if (k && await limit(`hold:${id}`, 5, DAY)) await emit({ type: "hold", ownerId: c.ownerId, connectionId: id, state: k.state, ...(inForce(k) ? { until: new Date(k.claims.until * 1000).toISOString() } : {}) });
       return { fresh: all.some(([key, k]) => inForce(k) && !was[key]), held: listed ? undefined : { state: cases[last]?.state } };
     } catch (e) { onError(e, "field"); return {}; }
@@ -133,16 +199,19 @@ export function createField({ path, store, now, issuer, sites, fetch, connection
 
   const shown = (k, v) => ({ host: v.host, handle: v.handle, connectionId: v.connection, state: k.state, on: inForce(k), why: k.why && AGAINST[k.why], broken: k.broken && AGAINST[k.broken], at: k.at, over: k.over, until: k.claims && k.claims.until * 1000, tools: k.claims?.tools ?? [], caseId: k.claims?.case_id,
     // What the site says of itself is shown only from a notice whose signature holds, and an address only from its rules file.
-    rule: k.rule?.text, signer: k.signer, by: k.claims?.decided_by, confirmed: k.claims?.confirmed, exits: k.exits ?? [], exitUrl: k.rule && k.claims.exit_url, appealUrl: k.rule && k.claims.appeal_url, arbiter: k.arbiter && { name: k.arbiter.name, url: k.arbiter.url }, decision: k.decision && { by: k.decision.by, outcome: k.decision.outcome, reason: k.decision.reason } });
+    rule: k.rule?.text, signer: k.signer, by: k.claims?.decided_by, confirmed: k.claims?.confirmed, exits: k.exits ?? [], exitUrl: k.pages?.exit ?? (k.state === "shown" ? k.claims.exit_url : undefined), appealUrl: k.pages?.appeal ?? (k.state === "shown" ? k.claims.appeal_url : undefined), arbiter: k.arbiter && { name: k.arbiter.name, url: k.arbiter.url }, decision: decisionOf(k) && { by: decisionOf(k).by, outcome: decisionOf(k).outcome, reason: decisionOf(k).reason },
+    // Only the site knows how many are open: the person may have done some without an agent.
+    only: k.claims?.facts.kind === "quantity", objectUntil: k.claims && endOf(k) + CASE_DAYS * DAY });
   const all = async ownerId => (await store.list("hold", ownerId, 200)).flatMap(({ value: v }) => Object.values(v.cases).filter(young).map(k => shown(k, v))).sort((a, b) => b.at - a.at);
   const page = async owner => respond.page(pages.holds(await all(owner.id)));
   /** For your software: identifiers, dates and closed values, no text of a site. */
   const list = async ownerId => (await all(ownerId)).map(({ connectionId, host, state, on, until, tools, caseId, decision }) => ({ connectionId, host, state, inForce: on, until: until && new Date(until).toISOString(), tools, caseId, decision: decision?.outcome, url: `${issuer}${path}/holds` }));
+  const signedDecision = d => d ? { by: d.by, outcome: d.outcome, reason: d.reason, at: iso(d.at), jws: d.jws, key: d.key ?? null } : null;
   const iso = t => t === undefined ? null : new Date(t).toISOString();
   /** For the export of a person: the cases of one record, with what was signed and the keys to check it. The number and the addresses are what it takes to object, or to leave, when this provider is gone. */
   const exported = v => Object.values(v.cases).filter(young).map(k => { const s = shown(k, v); return { connection: v.connection, site: v.clientId, address: v.handle, case_id: s.caseId ?? null, state: k.state, does_not_follow: s.why ?? s.broken ?? null, in_force: s.on, seen_at: iso(k.at), until: iso(s.until), over_since: iso(k.over), tools: s.tools,
     rule: s.rule ?? null, facts: k.claims?.facts ?? null, evidence: k.claims?.evidence ?? [], decided_by: s.by ?? null, confirmed: s.confirmed ?? null, appeal_url: s.appealUrl ?? null, exit_url: s.exitUrl ?? null, arbiter: k.arbiter ?? null, signed_for_the_site_by: k.signer ?? null, notice: k.jws, key: k.siteKey ?? null,
-    decision: k.decision ? { by: k.decision.by, outcome: k.decision.outcome, reason: k.decision.reason, at: iso(k.decision.at), jws: k.decision.jws, key: k.decision.key ?? null } : null }; });
+    decision: signedDecision(decisionOf(k)), decisions: Object.values(decisionsOf(k)).map(signedDecision) }; });
   const refuseHeld = h => refuse(409, `The site holds this action until ${date(h.until)}, or sooner if it lifts it. Nothing was sent. How to leave and how to object is on the page of holds.`);
-  return { refresh, about, take, stops, waiting, page, list, exported, refuseHeld };
+  return { refresh, about, take, sending, stops, waiting, page, list, exported, refuseHeld };
 }

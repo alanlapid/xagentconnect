@@ -37,6 +37,16 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - The checker reads a published rules file, asks whether its page of appeals answers without a connection, and with `--profile-version 0.2` sends four wrong message proofs to a provider that lists them.
 - 0005 and 0010 say who signs and who answers, and keep types of their own for what somebody signs for another.
 
+### Found by three more reviews, of the holds and of the agents that ask
+
+- **0010, provider kit.** A notice that counts calls (`rate`, `repeat`) has to name calls that this provider sent, and no more than it sent. A new version of the rules counts 7 days after the provider first saw it, and one that was replaced stops counting. Bad notices do not make the kit forget what was used. The arbiter's decision counts before the site's. A list of tools asked for before a hold no longer ends it. The person sees the addresses of the rules file. What a hold stops takes no place from asking to cancel. A slow site holds up nobody else.
+- **0010, website kit.** A hold that ended can be objected to for 30 days, five people can object to a case, and who confirmed a hold cannot answer. Old versions of the rules no longer stop the kit from starting after 90 days. An action keeps its turn for up to 15 minutes. The record of a connection holds only what a rule counts.
+- **0005, provider kit.** An outcome that is `unknown` is found again however many actions came after, and only one that was done later ends it. What the person did meanwhile is looked at when a request is opened and approved. Helpers end with the permission and do not come back. A site that changes its action does not pause an agent.
+- A sentence such as "Node.js courses" no longer voids a rules file. The website kit and the checker warn about names in it.
+- 0011: the page of an unsigned message says so if that site promised to sign.
+- The export has signed messages, moves, standing permissions and instructions, and one site cannot push out the messages of another.
+- The kit download has the website kit, and its own tests pass where it is unpacked. CI checks that, and runs both kits on Postgres.
+
 ### Found by three reviews, and corrected in both kits
 
 - **Provider kit: an agent id that passes to another person** no longer keeps the identifier, messages or switches of the one before at a site (v0.1, 6.4). Connections made before this change get their protection when the site renews them or when they end, or all at once with `provider.connections.keepMarks(ownerId)`: call it for each owner when you update. Those that ended more than 30 days before cannot be covered (README of the kit, "Updating from a kit without marks").

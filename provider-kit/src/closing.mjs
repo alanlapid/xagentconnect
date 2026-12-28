@@ -4,7 +4,7 @@
 import { refuse } from "./sites.mjs";
 import { publicPart } from "./keys.mjs";
 
-const DAY = 24 * 3600_000, NOTICE = 30 * DAY, MOST = 10_000;
+const DAY = 24 * 3600_000, NOTICE = 30 * DAY, MOST = 10_000, EACH = 5000;
 
 export function createClosing({ store, now, issuer, name, keys, agents, connections, emit, pages, respond, verify, actions, inbox, revocations, asks, field, starts, standing }) {
   /** When the operator closes, or undefined. */
@@ -27,10 +27,27 @@ export function createClosing({ store, now, issuer, name, keys, agents, connecti
   /** Ends every connection of a person because you close. Not before the date. Keep tick() running for a day after the last one: the notices to the sites are repeated until each one confirms. */
   async function end(ownerId) {
     const t = await at(); if (t === undefined) throw new Error("announce the end first"); if (now() < t) throw new Error(`the date you announced is ${new Date(t).toISOString()}`);
-    let n = 0; for (const c of await connections.list(ownerId)) if (await connections.end(c.id, "provider_closed")) n++;
-    return n;
+    return connections.endAll(ownerId, "provider_closed");
   }
   const refuseNew = async () => { const t = await at(); if (t !== undefined) throw refuse(403, `${name} closes on ${new Date(t).toISOString().slice(0, 10)}, so it takes no new connections. The site has been told nothing.`); };
+
+  /**
+   * The messages of a person, the newest first. Each connection has room of its own, so a site that writes without end does
+   * not push out what the others wrote. cut: gets the connections that had more than that.
+   */
+  async function messagesOf(ownerId, connectionIds, cut) {
+    const found = new Map((await store.list("task", ownerId, MOST)).map(r => [r.id, r.value])), per = new Map(), out = [];
+    for (const id of connectionIds) {
+      const mine = await store.list("task-of", id, EACH); if (mine.length === EACH) cut.push(`messages of connection ${id}`);
+      for (let i = 0; i < mine.length; i += 50) await Promise.all(mine.slice(i, i + 50).map(async r => { if (!found.has(r.id)) { const t = (await store.get("task", r.id))?.value; if (t?.ownerId === ownerId) found.set(r.id, t); } }));
+    }
+    for (const [id, t] of [...found].sort(([, a], [, b]) => b.at - a.at)) { const n = (per.get(t.connection) ?? 0) + 1; per.set(t.connection, n); if (n <= EACH) out.push({ id, value: t }); else if (n === EACH + 1 && !cut.includes(`messages of connection ${t.connection}`)) cut.push(`messages of connection ${t.connection}`); }
+    return out;
+  }
+  /** What a permission of proposal 0002 is: what the owner signed, how to check it, and how it stands. */
+  function permissionsOf({ value: v }) {
+    return Object.entries(v.signed ?? {}).map(([s256, x]) => ({ connection: v.connectionId, s256, statement: x.statement, assertion: typeof x.assertion === "string" ? JSON.parse(x.assertion) : x.assertion, key: x.credential?.publicKey ?? null, expires_at: new Date(x.exp * 1000).toISOString(), state: v.permission?.s256 === s256 && x.exp * 1000 > now() ? "active" : "ended", ...(v.permission?.s256 === s256 ? { replies_sent: v.permission.total } : {}) }));
+  }
 
   /**
    * Everything the kit holds about a person, in one object. Member by member from a closed list: no token, no code, no
@@ -38,17 +55,21 @@ export function createClosing({ store, now, issuer, name, keys, agents, connecti
    */
   async function exportOwner(ownerId) {
     const iso = t => t === undefined ? null : new Date(t).toISOString(), cut = [], all = async kind => { const rows = await store.list(kind, ownerId, MOST); if (rows.length === MOST) cut.push(kind); return rows; };
-    const closes = await at(), proposals = await all("proposal"), notices = await all("revocation"), told = new Map((await revocations.list(ownerId)).map(r => [r.id, r.say]));
+    const closes = await at(), connected = (await all("connection")).filter(r => r.value.ownerId === ownerId), proposals = await all("proposal"), notices = await all("revocation"), told = new Map((await revocations.list(ownerId)).map(r => [r.id, r.say]));
     return {
       format: "xagentconnect-export-1", note: "Copied from the records of the provider. Texts under `message`, `tool`, `result`, `rule` and `reason` were written by sites.", provider: issuer, made_at: iso(now()), provider_closes_at: iso(closes),
       addresses: (await agents.ofOwner(ownerId)).map(a => a.handle), provider_keys: { keys: keys.jwks().map(publicPart), endorsements: keys.endorsements() },
-      connections: (await all("connection")).filter(r => r.value.ownerId === ownerId).map(({ id, value: c }) => ({ id, site: c.clientId, address: c.handle, sub: c.sub, version: c.version ?? "0.1", scopes: c.scopes, since: iso(c.since), ended_at: iso(c.endedAt), ended_by: c.endedBy ?? null, approval_key: c.proofKey ?? null })),
-      messages: await Promise.all((await all("task")).map(async ({ id, value: t }) => ({ id, connection: t.connection, site: t.clientId, at: iso(t.at), message: t.text, replies: (await inbox.answered(id, t)).map(r => ({ at: iso(r.at), text: r.text, with_ai: !!r.ai, standing_permission: !!r.standing })) }))),
+      connections: connected.map(({ id, value: c }) => ({ id, site: c.clientId, address: c.handle, sub: c.sub, version: c.version ?? "0.1", scopes: c.scopes, since: iso(c.since), ended_at: iso(c.endedAt), ended_by: c.endedBy ?? null, approval_key: c.proofKey ?? null })),
+      messages: await Promise.all((await messagesOf(ownerId, connected.map(r => r.id), cut)).map(async ({ id, value: t }) => ({ id, connection: t.connection, site: t.clientId, at: iso(t.at), message: t.text, replies: (await inbox.answered(id, t)).map(r => ({ at: iso(r.at), text: r.text, with_ai: !!r.ai, standing_permission: !!r.standing })),
+        // What the site asked for with it (0007), and what it signed (0011): with the key, that can be shown when this provider is gone.
+        move: t.move ? { move: t.move, outcome: (await actions.siteAsked(id))?.outcome ?? null } : null, signed: t.proof ? { content: t.proof.content, proof: t.proof.jws, site_key: t.proof.key, checked_at: iso(t.proof.at) } : null, draft: t.draft ?? null }))),
       actions: proposals.map(({ id, value: p }) => ({ id, connection: p.connection, ...actions.recordOf(p), result: p.result ?? null, tool_hash: p.toolHash ?? null })),
       notices_of_the_end: notices.map(({ id, value: r }) => ({ revocation_id: id, connection: r.connection, site_host: r.host, ended_at: iso(r.endedAt), state: r.state, in_words: told.get(id) ?? null, acknowledgement: r.ack ?? null, site_key: r.siteKey ?? null })),
       holds: field ? (await all("hold")).flatMap(r => field.exported(r.value)) : [],
       questions: asks ? (await all("ask")).map(({ id, value: a }) => ({ id, connection: a.connection, asked_for: a.entry.datum.label, status: a.status, at: iso(a.at), lent: a.given ? { value: a.given.value, until: iso(a.given.keepUntil) } : null })) : [],
       standing_replies: standing ? (await all("standing-record")).map(({ id, value: r }) => ({ message: id, connection: r.connection, at: iso(r.at), result: r.result })) : [],
+      standing_permissions: standing ? (await all("standing")).filter(r => r.value.ownerId === ownerId).flatMap(permissionsOf) : [],
+      instructions: (await all("instruction")).map(({ id, value: i }) => ({ id, connection: i.connectionId, at: iso(i.at), text: i.text ?? null, state: i.state, action: i.proposalId ?? null })),
       agents_that_may_ask: starts ? { agents: await starts.list(ownerId), log: await starts.records(ownerId, MOST) } : null,
       ...(cut.length ? { not_complete: cut } : {}),
     };

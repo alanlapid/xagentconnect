@@ -2,7 +2,7 @@
 // pushed notice) is not here: the kit does not push, which the proposal leaves optional.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createHash, generateKeyPairSync, randomUUID } from "node:crypto";
+import { createHash, createPublicKey, verify, generateKeyPairSync, randomUUID } from "node:crypto";
 import { createProvider, createKeyRing, createMemoryStore } from "../src/index.mjs";
 import { newKey } from "../src/keys.mjs";
 import { random, sha256, signJwt } from "../src/jose.mjs";
@@ -434,4 +434,12 @@ test("review 2: nothing about a new owner's message is written in the record of 
   assert.deepEqual([Object.keys(v.tasks ?? {}), v.ownerId, v.permission.sent.length], [[], "before", 0]);
   assert.equal(await w.store.get("standing-record", later), null);
   assert.deepEqual([(await w.sent(t, queued)).length, (await w.sent(t, later)).length], [0, 0]);
+});
+
+test("the export has the permissions of a person: what was signed, with the key to check it, and what the person typed", async () => {
+  const w = world(), t = await w.running(); await w.ask(t); const one = (await w.provider.exportOwner("a")).standing_permissions; assert.equal(one.length, 1);
+  const [p] = one; assert.deepEqual([p.connection, p.state, p.replies_sent], [t.cid, "active", 1]); assert.match(JSON.stringify(p.statement), /opening_hours/);
+  const data = JSON.parse(Buffer.from(p.assertion.clientDataJSON, "base64url")); assert.equal(data.origin, ISSUER); const bytes = Buffer.concat([Buffer.from(p.assertion.authenticatorData, "base64url"), createHash("sha256").update(Buffer.from(p.assertion.clientDataJSON, "base64url")).digest()]);
+  const key = typeof p.key === "string" ? createPublicKey({ key: Buffer.from(p.key, "base64url"), format: "der", type: "spki" }) : createPublicKey({ key: p.key, format: "jwk" }); assert.ok(verify("sha256", bytes, key, Buffer.from(p.assertion.signature, "base64url")), "with nothing but the export");
+  await w.provider.standing.revoke("a", t.cid); assert.equal((await w.provider.exportOwner("a")).standing_permissions[0]?.state ?? "ended", "ended");
 });
