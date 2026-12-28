@@ -92,14 +92,15 @@ test("0010: what a piece of a case is worth, and which files and decisions count
   const names = (o, list) => Object.keys(o).every(k => list.includes(k)), claims = jws => parts(jws).claims, endOf = n => Math.min(n.until, n.iat + 14 * 86400) + 30 * 86400;
   /** 8.2: "yes"; "no", under the kid of a published key; or "unknown". anew: what a side signs again with its old date. */
   const checked = (jws, side, iat, anew = false) => { const { kid } = parts(jws).header, old = side.retired_keys.filter(r => r.key.kid === kid), made = old.find(r => signedBy(jws, [r.key])); if (signedBy(jws, side.keys)) return "yes"; if (made) return iat <= made.until && (anew || iat >= made.from) ? "yes" : "unknown"; return old.length || side.keys.some(k => k.kid === kid) ? "no" : "unknown"; };
-  const CALL = ["iss", "aud", "sub", "iat", "exp", "jti", "htm", "htu", "body_sha256", "approval_id", "authority_checked_at"]; // section 8.1. No vector has the proof of a message
-  const NAMED = /^[A-Za-z0-9_.:+/=~-]{1,200}$/, inForm = c => NAMED.test(c.jti) && [c.iat, c.exp, c.authority_checked_at ?? 1].every(Number.isSafeInteger); // no words where only references and times go
-  const closedInside = x => fits("hold-notice", parts(x.notice)) && x.decisions.every(d => names(claims(d), ["iss", "aud", "sub", "iat", "jti", "case_id", "outcome", "reason", "decided_by", "until"]) && NAMED.test(claims(d).jti)) && x.pieces.every(p => p.jws === undefined || (names(claims(p.jws), CALL) && inForm(claims(p.jws)))) && new Set(x.pieces.map(p => `${p.kind} ${p.id}`)).size === x.pieces.length;
+  const CALL = ["iss", "aud", "sub", "iat", "exp", "jti", "htm", "htu", "body_sha256", "approval_id", "authority_checked_at"], PROOF = ["iss", "aud", "sub", "iat", "message_id", "content_sha256"]; // section 8.1
+  const NAMED = /^[A-Za-z0-9_.:+/=~-]{1,200}$/, inForm = (c, message) => message ? NAMED.test(c.message_id) && Number.isSafeInteger(c.iat) : NAMED.test(c.jti) && [c.iat, c.exp, c.authority_checked_at ?? 1].every(Number.isSafeInteger); // no words where only references and times go
+  const closedInside = x => fits("hold-notice", parts(x.notice)) && x.decisions.every(d => names(claims(d), ["iss", "aud", "sub", "iat", "jti", "case_id", "outcome", "reason", "decided_by", "until"]) && NAMED.test(claims(d).jti)) && x.pieces.every(p => p.jws === undefined || (names(claims(p.jws), p.kind === "message" ? PROOF : CALL) && inForm(claims(p.jws), p.kind === "message"))) && new Set(x.pieces.map(p => `${p.kind} ${p.id}`)).size === x.pieces.length;
   const worth = (p, by, n) => {
     if (p.jws === undefined) return "one_party"; const { header: h, claims: x } = parts(p.jws);
-    if (h.typ !== "agent-call+jwt" || x.approval_id !== p.id || x.body_sha256 !== p.s256 || x.iss !== P || x.aud !== SITE || x.sub !== n.sub) return null;
-    const s = checked(p.jws, v.provider, x.iat); if (s !== "yes") return s === "no" ? null : "indication";
-    return x.iat < n.facts.from - 120 || x.iat > n.facts.to + 120 ? "late" : by === "provider" ? "one_party" : "signed";
+    const message = p.kind === "message", [signer, from, to] = message ? ["site", SITE, P] : ["provider", P, SITE];
+    if (h.typ !== (message ? "agent-message+jwt" : "agent-call+jwt") || (message ? x.message_id : x.approval_id) !== p.id || (message ? x.content_sha256 : x.body_sha256) !== p.s256 || x.iss !== from || x.aud !== to || x.sub !== n.sub) return null;
+    const s = checked(p.jws, v[signer], x.iat); if (s !== "yes") return s === "no" ? null : "indication";
+    return x.iat < n.facts.from - 120 || x.iat > n.facts.to + 120 ? "late" : by === signer ? "one_party" : "signed";
   };
   const both = (a, b) => a === null || b === null ? a ?? b : [a, b].includes("signed") ? "signed" : [a, b].includes("late") ? "late" : "listed";
   for (const c of v.cases) {
@@ -114,7 +115,9 @@ test("0010: what a piece of a case is worth, and which files and decisions count
       if (side && !read.some(r => r.x.iss === x.iss) && n.case_id === x.case_id && n.iss === SITE && n.aud === P && x.exp === endOf(n) && x.exp > v.now && x.iat >= n.iat && x.iat <= v.now + 30 && checked(jws, side, x.iat) === "yes" && says !== "no") read.push({ x, n, sure: says === "yes" });
     }
     const sure = read.filter(r => r.sure), all = sure.length ? sure : read.slice(0, 1), n = all.map(r => r.n).sort((a, b) => a.until - b.until)[0], good = sure.length > 0 && all.every(r => follows(r.n) && canonical([r.n.iat, r.n.rule, r.n.facts]) === canonical([n.iat, n.rule, n.facts]));
-    const found = new Map(); for (const { x } of read) for (const p of x.pieces) { const k = `${p.kind} ${p.id} ${p.s256}`, w = worth(p, x.iss === P ? "provider" : "site", n), had = found.get(k), iat = p.jws && claims(p.jws).iat; found.set(k, { p, w: had ? both(had.w, w) : w, iat: w === "signed" || (w === "one_party" && p.jws) ? iat : had?.iat }); }
+    const found = new Map(); for (const { x } of read) for (const p of x.pieces) { const k = `${p.kind} ${p.id} ${p.s256}`, w = worth(p, x.iss === P ? "provider" : "site", n), had = found.get(k), iat = p.jws && claims(p.jws).iat;
+      // The time comes from a signature that does not favour whoever made it: that of a call from either file, that of a message from the provider's.
+      found.set(k, { p, w: had ? both(had.w, w) : w, iat: w === "signed" || (w === "one_party" && p.jws && p.kind === "call") ? iat : had?.iat }); }
     const pieces = [...found.values()], classes = pieces.map(({ w }) => ({ signed: "third_party", listed: "third_party", late: "indication" })[w] ?? w);
     // The calls that every notice names, and how many of them left within one stretch of the rule.
     const carry = pieces.filter(({ p, w }) => ["signed", "listed"].includes(w) && all.every(r => r.n.evidence.some(e => e.kind === p.kind && e.id === p.id && e.s256 === p.s256))), timed = carry.filter(x => x.w === "signed").map(x => x.iat), reach = n && n.facts.window_seconds + Math.min(30, n.facts.window_seconds / 4), near = (read.some(r => r.x.checked?.state === "shown") ? carry.length - timed.length : 0) + Math.max(0, ...timed.map(a => timed.filter(b => b >= a && b <= a + reach).length));

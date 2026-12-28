@@ -146,7 +146,11 @@ function readHold(read, twice) {
 }
 
 // --- the pieces ----------------------------------------------------------------------------------------------
-/** What a piece is worth, given by one side: { class, why, iat }. class null: it counts for nothing, not even as an indication. */
+/**
+ * What a piece is worth, given by one side: { class, why, iat }. class null: it counts for nothing, not even as an indication.
+ * iat: when it was, if somebody says so whom an early or a late date does not help. A date inside the facts helps the site. So the
+ * provider's signature on a call says when, whoever brings it, and the site's own on a message only if the provider brings it.
+ */
 function weigh(p, by, notice, parties) {
   if (p.jws === undefined) return { class: "one_party", why: "word" };
   const c = signedPiece(p), call = p.kind === "call", signer = call ? "provider" : "field";
@@ -155,7 +159,7 @@ function weigh(p, by, notice, parties) {
   const signed = signedBy(p.jws, parties[signer], c.iat); if (signed !== "yes") return signed === "no" ? { class: null, why: "altered" } : { class: "indication", why: "key" };
   if (c.iat < notice.facts.from - SLACK || c.iat > notice.facts.to + SLACK) return { class: "indication", why: "time" };
   // A signature shows something against whoever made it. For them it is only their word.
-  return signer === by ? { class: "one_party", why: "own", iat: c.iat } : { class: "third_party", why: "signed", iat: c.iat };
+  return signer === by ? { class: "one_party", why: "own", ...(by === "provider" ? { iat: c.iat } : {}) } : { class: "third_party", why: "signed", iat: c.iat };
 }
 /** What the same piece is worth when both sides give it. A copy that does not hold counts as if nobody had given it. */
 function together(a, b) {
@@ -177,8 +181,8 @@ function readPieces(read, all, claims) {
 /**
  * The least that can carry a hold (section 8.2): what the notice names and somebody else can check. The word of one side is not
  * enough for any kind of rule. { need, have, shown }: shown is before the time of the rule is looked at. Where the provider
- * cannot compare the times itself (quantity, form and conduct), only a piece whose signature was checked here counts, because
- * it says when: else a site would leave the token out to hide that the call is from another time.
+ * cannot compare the times itself (quantity, form and conduct), only a piece with a time counts (weigh): else a site would leave
+ * the token out to hide that the call is from another time, or sign its old message again with a new date.
  */
 function enough(pieces, facts, said) {
   const good = pieces.filter(p => p.named && p.class === "third_party"), dated = good.filter(p => p.iat !== undefined), calls = list => list.filter(p => p.kind === "call").length;
@@ -225,7 +229,7 @@ function report({ read, problems, notice, pieces, decisions, opposed, said, coun
   const c = notice.claims;
   return [`Case ${c.case_id}`, `Site: ${plain(c.iss, 500)}`, `Provider: ${plain(c.aud, 200)}`, `Files of: ${read.map(r => r.by === "field" ? "the site" : "the provider").join(" and ")}`, ...problems.map(p => `NOT READ: ${p}`), "", ...holdLines(notice),
     ...(said ? [`What the provider found when it got it: ${said.state}${said.why ? ` (${AGAINST[said.why]})` : ""}.${said.state === "against_the_rules" ? " So the hold cannot be upheld here." : ""}`] : []), ...(shared ? ["The arbiter of these rules has a key of one of the sides, so its decisions count for nothing."] : []), "", "THE PIECES", ...(pieces.length ? pieces.map(pieceLine) : ["- none"]),
-    ...(COUNTED.includes(c.facts.kind) ? [`Of the ${plain(c.facts.count, 20)} ${c.facts.kind === "quantity" ? "that the site counts as open" : "calls that the site counts"}, ${notice.signed ? count.shown : 0} can be checked${notice.signed && count.shown > count.have ? `, and ${count.have} of them ${count.have === 1 ? "is" : "are"} within the time of the rule` : ""}.`] : []), ...(count.have < count.need ? [`WHAT THERE IS DOES NOT CARRY THE HOLD: it takes ${count.need} that the notice names and somebody else can check${["rate", "repeat"].includes(c.facts.kind) ? "" : ", with the signature that says when"}, and there ${count.have === 1 ? "is" : "are"} ${count.have}.`] : []), "", "DECISIONS", ...(decisions.length ? decisions.map(d => `- ${d.by === "field" ? "the site" : "the arbiter"}, ${when(d.at)}: ${d.outcome}. "${plain(d.reason, 400)}"`) : ["- none"]),
+    ...(COUNTED.includes(c.facts.kind) ? [`Of the ${plain(c.facts.count, 20)} ${c.facts.kind === "quantity" ? "that the site counts as open" : "calls that the site counts"}, ${notice.signed ? count.shown : 0} can be checked${notice.signed && count.shown > count.have ? `, and ${count.have} of them ${count.have === 1 ? "is" : "are"} within the time of the rule` : ""}.`] : []), ...(count.have < count.need ? [`WHAT THERE IS DOES NOT CARRY THE HOLD: it takes ${count.need} that the notice names and somebody else can check${["rate", "repeat"].includes(c.facts.kind) ? "" : ", with the signature that says when (for a message, brought by the provider)"}, and there ${count.have === 1 ? "is" : "are"} ${count.have}.`] : []), "", "DECISIONS", ...(decisions.length ? decisions.map(d => `- ${d.by === "field" ? "the site" : "the arbiter"}, ${when(d.at)}: ${d.outcome}. "${plain(d.reason, 400)}"`) : ["- none"]),
     ...(opposed ? ["Two of them are OPPOSED. Both are signed. The one that lifts the hold counts."] : []), "", "WHAT THIS DOES NOT SHOW", ...LIMITS, "", `Delete all of this by ${when(until)}: ${CASE_DAYS} days after the hold.`];
 }
 

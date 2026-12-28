@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { rulesFile } from "../src/index.mjs";
-import { decodeJwt, newKey, publicPart, signJwt } from "../src/jose.mjs";
+import { decodeJwt, newKey, publicPart, sha256, signJwt } from "../src/jose.mjs";
 import { caseEnd, readRules } from "../src/field-rules.mjs";
 import { requestClaims } from "../src/hold-notice.mjs";
 import { validate } from "../../conformance/lib/validate.mjs";
@@ -15,6 +15,8 @@ import { CLIENT, HOUR, ISSUER, SITE } from "./world.mjs";
 import { CONDUCT, EXIT, file, PACE, staff } from "./hostile.mjs";
 
 const LIFT = { outcome: "lifted", reason: "It was a swap." }, UPHOLD = { outcome: "upheld", reason: "Three." }, FILES = `${ID}/files`;
+/** A file gets its place after the answer. */
+const placed = () => new Promise(done => setTimeout(done, 20));
 /** One case on paper. no: the answer of the site to an objection, which tells the person of the arbiter. */
 function scene(options) {
   const p = paper(options), pieces = [1, 2, 3].map(i => p.call(`c-${i}`)), evidence = bare(pieces), jws = p.say({ evidence }), n = { ...p.n, evidence }, no = ruling(n, "upheld", { iss: CLIENT }, p.site, p.s);
@@ -29,20 +31,28 @@ test("an old copy of a file does not take the place of a newer one, in any order
 
 test("the answer to a file is about the file and never about the case", async () => {
   const s = scene(), { p } = s; let down = false; const court = p.court({ slow: url => { if (down && url.startsWith(ISSUER)) throw new Error("no answer"); } }), other = { ...s.n, iat: p.n.iat - 1 }, second = p.bySite(s.pieces, { claims: other, jws: p.say(other) });
-  assert.deepEqual([await court.receive(s.site()), await court.receive(s.site()), await court.receive(second)], [202, 202, 202]); assert.equal(court.look(court.list()[0]).read.length, 1, "it counts by itself and does not get the place");
-  await court.decide("noa", court.list()[0], LIFT); assert.equal(await court.receive(second), 202, "nor after a decision, and nobody learns it"); assert.equal(await p.court().receive(second), 202, "the same where there is no case");
+  assert.deepEqual([await court.receive(s.site()), await court.receive(s.site()), await court.receive(second)], [202, 202, 202]); await placed(); assert.equal(court.look(court.list()[0]).read.length, 1, "it counts by itself and does not get the place");
+  await court.decide("noa", court.list()[0], LIFT); assert.equal(await court.receive(second), 202, "nor after a decision, and nobody learns it"); await placed(); assert.equal(await p.court().receive(second), 202, "the same where there is no case");
   for (const bad of ["", "junk", s.site({ aud: "https://other.example" }), s.site({ exp: 5 }), `${s.site().slice(0, -4)}AAAA`, p.byProvider([], { jws: p.say({}, { ...newKey(), kid: p.site.kid }) })]) assert.equal(await court.receive(bad), 400);
-  assert.equal(await court.receive("x".repeat(96 * 1024 + 1)), 413); down = true; assert.equal(await court.receive(s.person), 503); down = false; assert.equal(await court.receive(s.person), 202, "the same file, later"); assert.equal(court.look(court.list()[0]).read.length, 2);
+  assert.equal(await court.receive("x".repeat(96 * 1024 + 1)), 413); down = true; assert.equal(await court.receive(s.person), 503); down = false; assert.equal(await court.receive(s.person), 202, "the same file, later"); await placed(); assert.equal(court.look(court.list()[0]).read.length, 2);
 });
 
 test("the answer to a file does not say that somebody else was here before, also when the site changes its key", async () => {
   for (const kid of ["gone", "same"]) for (const came of [false, true]) {
     const s = scene(), { p } = s, next = newKey(), asked = []; if (kid === "same") next.kid = p.site.kid; let keys = p.pub.field.keys, down = false; const court = p.court({ keys: () => keys, asked, slow: url => { if (down && url.startsWith(ISSUER)) throw new Error("no answer"); } });
-    if (came) assert.equal(await court.receive(s.person), 202); keys = [publicPart(next)]; asked.length = 0;
+    if (came) { assert.equal(await court.receive(s.person), 202); await placed(); } keys = [publicPart(next)]; asked.length = 0;
     const again = signJwt(next, "agent-case-file+jwt", { ...claimsOf(s.site({ jti: "again" })) });
     const answers = [await court.hear(again)]; down = true; answers.push(await court.hear(again)); assert.deepEqual(answers, Array(2).fill({ status: 400, why: "Nobody can say that the site signed that notice." }), `${kid}, ${came}`); assert.ok(asked.every(u => u.startsWith(SITE)), "and nobody else is asked because of it"); assert.equal(asked.length, 6, "the same questions to the site");
     // In here it has its place all the same: what was good when it came stays good (section 8.2).
-    await new Promise(done => setTimeout(done, 20)); assert.deepEqual(court.list().map(k => [...court.look(k).read].sort()), came ? [["field", "provider"]] : []);
+    await placed(); assert.deepEqual(court.list().map(k => [...court.look(k).read].sort()), came ? [["field", "provider"]] : []);
+  }
+});
+
+test("whatever the answer is, the file gets its place after it, whether there is a case or not", async () => {
+  for (const came of [false, true]) {
+    const s = scene(), court = s.p.court(); if (came) { assert.equal(await court.receive(s.person), 202); await placed(); }
+    assert.equal(await court.receive(s.site()), 202); assert.deepEqual(court.list().map(k => court.look(k).read), came ? [["provider"]] : [], "nothing of the case was looked at before the answer");
+    await placed(); assert.deepEqual(court.list().map(k => [...court.look(k).read].sort()), [came ? ["field", "provider"] : ["field"]]);
   }
 });
 
@@ -95,6 +105,14 @@ test("a hold that the provider cannot compare itself needs the signature that sa
     assert.equal(may(pieces, none).mayUphold, days === 0, rule.kind); assert.equal(may(none, pieces).mayUphold, days === 0, "the token that the provider brings says it as well");
     const r = may(none, none); assert.deepEqual([r.problems, r.read.length, r.pieces.every(x => x.class === "third_party"), r.mayUphold], [[], 2, true, false], "both files are read"); assert.match(r.lines.join("\n"), /with the signature that says when/);
   }
+});
+
+test("the site signs the proof of its message itself, so that proof says when only if the provider brings it", () => {
+  const p = paper({ rule: CONDUCT, notice: { until: Math.floor(Date.now() / 1000) + 3600 } }), h = sha256("hello"), proof = iat => ({ kind: "message", id: "m-1", s256: h, jws: signJwt(p.site, "agent-message+jwt", { iss: CLIENT, aud: ISSUER, sub: "p-1", iat, message_id: "m-1", content_sha256: h }) });
+  const fresh = proof(p.s - 100), old = proof(p.s - 20 * 86400), [none] = bare([fresh]), jws = p.say({ evidence: [none] });
+  for (const checked of [undefined, { state: "unchecked" }, { state: "shown" }]) for (const [site, person, want] of [[fresh, none, ["third_party", false]], [none, none, ["third_party", false]], [none, fresh, ["third_party", true]], [fresh, fresh, ["third_party", true]], [fresh, old, ["indication", false]]])
+    for (const swap of [false, true]) { const files = [p.bySite([site], { jws }), p.byProvider([person], { jws, ...(checked ? { checked } : {}) })], r = p.read(...(swap ? files.reverse() : files)); assert.deepEqual([r.problems, r.pieces.map(x => x.class), r.mayUphold], [[], [want[0]], want[1]]); }
+  assert.equal(p.read(p.bySite([fresh], { jws })).mayUphold, false); assert.equal(p.read(p.byProvider([fresh], { jws })).mayUphold, true);
 });
 
 test("a hold for how many are open counts the call that was refused", async t => {

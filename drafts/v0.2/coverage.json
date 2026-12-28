@@ -246,10 +246,10 @@
       "68": {"tests": ["case-second: a notice that nobody can check, beside"]},
       "69": {"tests": ["case-third: a side may give the very file"]},
       "70": {"tests": ["case-hand-in: an old copy of a file", "case-hand-in: an old file with a notice"]},
-      "71": {"tests": ["case-hand-in: the answer to a file is about", "case-hand-in: the answer to a file does not say", "case-hand-in: a network brings", "case-hand-in: a test arbiter over HTTP"]},
+      "71": {"tests": ["case-hand-in: the answer to a file is about", "case-hand-in: the answer to a file does not say", "case-hand-in: whatever the answer is", "case-hand-in: a network brings", "case-hand-in: a test arbiter over HTTP"]},
       "72": {"tests": ["case-hand-in: the arbiter asks the site"]},
       "73": {"tests": ["case-hand-in: nobody upholds before"]},
-      "74": {"tests": ["case-hand-in: the word of one side", "case-hand-in: a hold that the provider cannot"]},
+      "74": {"tests": ["case-hand-in: the word of one side", "case-hand-in: a hold that the provider cannot", "case-hand-in: the site signs the proof"]},
       "75": {"tests": ["case-hand-in: a hold for how many"]},
       "76": {"tests": ["case-hand-in: an arbiter of the house", "checker-field: an arbiter of the house"]},
       "77": {"tests": ["case-hand-in: the time that the arbiter gives"]}

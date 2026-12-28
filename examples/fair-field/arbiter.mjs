@@ -150,6 +150,15 @@ export function createArbiter({ id, name, url, interest, sites, key = newKey(), 
   /** May this network bring one more now? */
   const room = network => { const t = now(); for (const [k, v] of came) if (v.until <= t) came.delete(k); const v = came.get(network) ?? { count: 0, until: t + WHILE }; came.set(network, v); return ++v.count <= FILES; };
   /**
+   * After the answer, whatever it was: only here does anybody look whether there is a case, so neither the time nor what we ask says so.
+   * alone: what the file is worth by itself, or { error }. Its notice may be good here all the same, because it was when it came with
+   * another file. Nobody is asked for that.
+   */
+  async function settle(f, alone) {
+    const known = knownOf(f); if (!known) return alone.error ? undefined : place(f, alone);
+    return place(f, await worth(alone.error ? { ...f, provider: async () => known.provider } : f, known));
+  }
+  /**
    * What to answer to a file that somebody brings (section 8.3): { status, why }. 202 if it counts by itself, 400 if it does not,
    * 503 if nobody can say now, 429 if too many came from that network. It is worked out as if there was no case here, so it says nothing of one.
    */
@@ -157,13 +166,8 @@ export function createArbiter({ id, name, url, interest, sites, key = newKey(), 
     if (Buffer.byteLength(String(jws)) > MAX_FILE) return { status: 413, why: "The file is too large." };
     if (!room(network)) return { status: 429, why: "Too many files came from your network. Try again in ten minutes." };
     try {
-      const f = await examine(jws), alone = await worth(f).catch(e => {
-        // Its notice may be good here all the same, because it was when it came with another file. It gets its place after the answer, and
-        // nobody is asked for that: neither the time nor what we ask says that there is a case.
-        const known = e.later ? undefined : knownOf(f); if (known) setImmediate(() => worth({ ...f, provider: async () => known.provider }, known).then(w => place(f, w)).catch(() => {}));
-        throw e;
-      });
-      const known = knownOf(f); await (known ? worth(f, known) : Promise.resolve(alone)).then(w => place(f, w)).catch(() => {}); return { status: 202 };
+      const f = await examine(jws), alone = await worth(f).catch(error => ({ error })); if (!alone.error?.later) setImmediate(() => settle(f, alone).catch(() => {}));
+      if (alone.error) throw alone.error; return { status: 202 };
     } catch (e) { return { status: e.later ? 503 : 400, why: e.message }; }
   }
   const receive = async (...a) => (await hear(...a)).status;
