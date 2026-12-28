@@ -48,7 +48,7 @@
 <details class="kcmenu"><summary><span>Developers</span> Conformance</summary><nav aria-label="Developer pages"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance" aria-current="page">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></details>
 <nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button">Connect Agent button</a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance" aria-current="page">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
 <div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/conformance.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/conformance.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
-<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#first-result">First result</a></li><li><a href="#provider">Provider</a></li><li><a href="#site">Site</a></li><li><a href="#a-reader-of-cases">A reader of cases</a></li><li><a href="#the-result">The result</a></li><li><a href="#the-report">The report</a></li><li><a href="#how-it-treats-other-peoples-servers">How it treats other
+<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#first-result">First result</a></li><li><a href="#provider">Provider</a></li><li><a href="#site">Site</a></li><li><a href="#a-reader-of-cases">A reader of cases</a></li><li><a href="#the-modules-of-02">The modules of 0.2</a></li><li><a href="#the-result">The result</a></li><li><a href="#the-report">The report</a></li><li><a href="#how-it-treats-other-peoples-servers">How it treats other
 people's servers</a></li><li><a href="#provider-checklist">Provider checklist</a></li><li><a href="#site-checklist">Site checklist</a></li></ul></nav></details><section class="hero slim wrap"><h1>Conformance.</h1><p class="lead">What to check before you say your side speaks xAgentConnect v0.1: a program for part of it, and a list for all of it.</p></section><section class="wrap prose"><p class="actions"><a class="btn" href="/xagentconnect-kit.tar.gz" download>Download the checker</a></p><p>One command checks a provider or a website against xAgentConnect v0.1
 and gives a clear result. <strong>It is partial: a pass does not mean
 that everything conforms</strong>, and it is not a certification or a
@@ -95,13 +95,13 @@ is then <code>INCOMPLETE</code> at best.</p>
 only that can give a <code>PASS</code>.</strong> The checker becomes a
 small website and prints a link. You follow it for a few minutes: allow
 four connections with your passkey, answer one message and approve one
-action. Four messages arrive: answer the newest, which begins "Please
-reply with this text"; the others, one "Length test" and two "Version
-test", need no answer. Meanwhile it checks codes and PKCE, client
-assertions, ID tokens, refresh and its repeats, reconnection, revocation
-(6), messages and replies (7), and the calls your provider signs,
-including what it does when an answer is lost (8). An inbox-only
-provider is not asked for the action.</p>
+action. Five messages arrive: answer the newest, which begins "Please
+reply with this text"; the others, one "Length test", one "Size test"
+and two "Version test", need no answer. Meanwhile it checks codes and
+PKCE, client assertions, ID tokens, refresh and its repeats,
+reconnection, revocation (6), messages and replies (7), and the calls
+your provider signs, including what it does when an answer is lost (8).
+An inbox-only provider is not asked for the action.</p>
 <p><strong>The version.</strong> The connection is made with version
 0.1, or with the draft 0.2 if you add
 <code>--profile-version 0.2</code>; the report says which in
@@ -122,6 +122,19 @@ a connection of 0.2 the ID token must name the version
 (<code>agent_profile_version</code>, <a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md">proposal
 0013</a>, section 4).</p>
+<p><strong>Size.</strong> 7.1 asks for 4,000 characters of text and for
+a body of 64 KB, and counts them apart. So the "Size test" has little
+text and a <code>data</code> part that brings the body to almost 64 KB:
+a provider that refuses it is a <code>FAIL</code>.</p>
+<p><strong>Without <code>resource</code>.</strong> A site sends
+<code>resource</code> in every token request (6.1). The text does not
+say what a provider does when it is missing: some take the inbox of the
+connection, and others answer <code>invalid_target</code>. One refresh
+of the last connection leaves it out. Both answers pass, and
+<code>detail</code> says which it was; anything else is a warning. If
+yours accepts it, a site that forgets <code>resource</code> works with
+you and fails elsewhere. A code exchange without <code>resource</code>
+is not tried.</p>
 <p>A code is tried with a wrong PKCE verifier as its first use, and then
 without any <code>code_verifier</code>: PKCE is for every client type
 (6.1), and a provider that compares the verifier only when one is sent
@@ -285,6 +298,29 @@ any language:</p>
 standard input and writes its answer as JSON. The members are in the <a
 href="https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/vectors/README.md">README
 of the vectors</a>. It is not told what is expected.</p>
+<h2 id="the-modules-of-02">The modules of 0.2</h2>
+<p>The cases of five modules of the draft of version 0.2 are vectors
+that your code can run, in any language: standing permissions (<a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0002-standing-permissions.md">0002</a>),
+revocation with acknowledgement (<a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revocation-acknowledgement.md">0003</a>),
+the playbook (<a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md">0007</a>),
+the doorbell (<a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md">0009</a>)
+and the version itself (<a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md">0013</a>).</p>
+<pre tabindex="0" role="region" aria-label="Example: The modules of 0.2"><code>node conformance/module-vectors.mjs --module 0009 --kind ring -- python3 my-reader.py</code></pre>
+<p>Your program starts once for each case, reads <code>module</code>,
+<code>kind</code>, <code>given</code> and <code>input</code> as JSON
+from standard input, and writes its answer as JSON. Leave out
+<code>--kind</code> to run all of a module. The kinds and their members
+are in the <a
+href="https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/vectors/README.md">README
+of the vectors</a>. What no vector can hold, such as a race or a screen,
+is in the <a
+href="https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/COVERAGE.md">table
+of cases</a>.</p>
 <h2 id="the-result">The result</h2>
 <div class="scroll" tabindex="0" role="region" aria-label="Table: The result"><table>
 <thead>
@@ -338,7 +374,7 @@ run it:</p>
 <pre tabindex="0" role="region" aria-label="Example: The report (2)"><code>{
   &quot;report&quot;: &quot;xagentconnect-conformance&quot;,
   &quot;reportVersion&quot;: 1,
-  &quot;tool&quot;: { &quot;name&quot;: &quot;xac-check&quot;, &quot;version&quot;: &quot;0.8.0&quot; },
+  &quot;tool&quot;: { &quot;name&quot;: &quot;xac-check&quot;, &quot;version&quot;: &quot;0.10.0&quot; },
   &quot;specification&quot;: &quot;0.1&quot;,
   &quot;kind&quot;: &quot;provider&quot;,
   &quot;target&quot;: &quot;you@your-provider.example&quot;,
@@ -385,9 +421,20 @@ of a provider look at <code>agent_contact</code> and
 <code>agent_message_proofs_supported</code> if it names them; with
 <code>--profile-version 0.2</code>, four wrong message proofs must each
 get <code>-32602</code>.</li>
-<li>Checks <code>0009/…</code> and <code>0003/…</code> of a site read
-<code>agent_events_url</code> and <code>agent_events_accepted</code>, if
-it names them. No event is sent.</li>
+<li>Checks <code>0009/…</code>, <code>0003/…</code> and
+<code>0002/…</code> of a site read <code>agent_events_url</code>,
+<code>agent_events_accepted</code> and
+<code>agent_revocation_url</code>, if it names them. One event goes to
+each address: in good form, about nobody, of a provider that does not
+exist, signed with a key that nobody knows. It must get
+<code>400</code>, and for a ring always <code>invalid_request</code>
+(0009, section 4). <code>503</code> and <code>429</code> are a warning:
+the site did not say. No event that a site should accept is sent.</li>
+<li>The check <code>0013/…members…</code> looks at the form of the other
+members that the drafts for 0.2 add to the metadata of either side, if
+there are any. A provider that names a module that needs 0.2 and does
+not list <code>0.2</code> gets a warning. On a connection of 0.1, an ID
+token that names another version is a <code>FAIL</code>.</li>
 <li><code>profileVersion</code>, only with <code>--connect</code>, is
 the version of the connection that was made. <code>specification</code>
 stays <code>0.1</code>: a run with 0.2 also checks what v0.1 asks, plus
@@ -555,7 +602,7 @@ and confirmation for risky operations (9)</label></p></li>
 </ul>
 </section>
 <nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/security"><span>Previous</span>Security</a><a class="next" href="/developers/kit"><span>Next</span>Kit and checker</a></nav></div>
-<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#first-result">First result</a></li><li><a href="#provider">Provider</a></li><li><a href="#site">Site</a></li><li><a href="#a-reader-of-cases">A reader of cases</a></li><li><a href="#the-result">The result</a></li><li><a href="#the-report">The report</a></li><li><a href="#how-it-treats-other-peoples-servers">How it treats other
+<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#first-result">First result</a></li><li><a href="#provider">Provider</a></li><li><a href="#site">Site</a></li><li><a href="#a-reader-of-cases">A reader of cases</a></li><li><a href="#the-modules-of-02">The modules of 0.2</a></li><li><a href="#the-result">The result</a></li><li><a href="#the-report">The report</a></li><li><a href="#how-it-treats-other-peoples-servers">How it treats other
 people's servers</a></li><li><a href="#provider-checklist">Provider checklist</a></li><li><a href="#site-checklist">Site checklist</a></li></ul></nav></div>
 </div>
 </main>

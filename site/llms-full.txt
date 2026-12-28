@@ -6149,9 +6149,13 @@ node conformance/xac-check.mjs --provider your-provider.example \
 
 Without `--connect` it needs no person. It checks discovery (4.1, 4.4), metadata (4.2), the agent card and resource metadata (4.3), keys and endorsements (8.3), and that the endpoints and the inbox refuse requests without a valid token (6.1, 7.1). The result is then `INCOMPLETE` at best.
 
-**With `--connect` it makes a real connection, and only that can give a `PASS`.** The checker becomes a small website and prints a link. You follow it for a few minutes: allow four connections with your passkey, answer one message and approve one action. Four messages arrive: answer the newest, which begins "Please reply with this text"; the others, one "Length test" and two "Version test", need no answer. Meanwhile it checks codes and PKCE, client assertions, ID tokens, refresh and its repeats, reconnection, revocation (6), messages and replies (7), and the calls your provider signs, including what it does when an answer is lost (8). An inbox-only provider is not asked for the action.
+**With `--connect` it makes a real connection, and only that can give a `PASS`.** The checker becomes a small website and prints a link. You follow it for a few minutes: allow four connections with your passkey, answer one message and approve one action. Five messages arrive: answer the newest, which begins "Please reply with this text"; the others, one "Length test", one "Size test" and two "Version test", need no answer. Meanwhile it checks codes and PKCE, client assertions, ID tokens, refresh and its repeats, reconnection, revocation (6), messages and replies (7), and the calls your provider signs, including what it does when an answer is lost (8). An inbox-only provider is not asked for the action.
 
 **The version.** The connection is made with version 0.1, or with the draft 0.2 if you add `--profile-version 0.2`; the report says which in `profileVersion`. The version belongs to the connection (2.1). In v0.1 a site message never originates a proposal (8.2, rule 7), and `agent_move` of [proposal 0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md) is an unknown member. So on a connection of 0.1 a message that carries one, well formed or not, must be answered like the message before it; a provider that marks it, or refuses the malformed one, applies the draft where it does not belong, and fails. On a connection of 0.2 with a provider that announces playbooks, the two answers of the proposal are expected instead. The run sees answers only: that nothing was prepared for the owner is for you to look at. What a provider publishes is also read for versions that are not written `major.minor`, a failure, or are listed twice, a warning. On a connection of 0.2 the ID token must name the version (`agent_profile_version`, [proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 4).
+
+**Size.** 7.1 asks for 4,000 characters of text and for a body of 64 KB, and counts them apart. So the "Size test" has little text and a `data` part that brings the body to almost 64 KB: a provider that refuses it is a `FAIL`.
+
+**Without `resource`.** A site sends `resource` in every token request (6.1). The text does not say what a provider does when it is missing: some take the inbox of the connection, and others answer `invalid_target`. One refresh of the last connection leaves it out. Both answers pass, and `detail` says which it was; anything else is a warning. If yours accepts it, a site that forgets `resource` works with you and fails elsewhere. A code exchange without `resource` is not tried.
 
 A code is tried with a wrong PKCE verifier as its first use, and then without any `code_verifier`: PKCE is for every client type (6.1), and a provider that compares the verifier only when one is sent gives tokens to whoever holds a stolen code. If the provider spent the code at the wrong verifier, which it may, the check asks you for one more connection, and the request without a verifier is the first use of that code. The next code is tried without a client assertion and with eight faulty ones, and then redeemed: that it still works shows that each refusal was about the assertion and not about a code already spent. A provider may spend a code at the first request it refuses. The check then asks you for two more connections, one to try a forged assertion on a new code and one for the tokens; the other seven faulty assertions are `SKIP` at the code exchange, and are tried on refresh requests as before.
 
@@ -6208,6 +6212,16 @@ node conformance/case-vectors.mjs -- python3 my-reader.py
 
 Your program starts once for each case, reads it as JSON from standard input and writes its answer as JSON. The members are in the [README of the vectors](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/vectors/README.md). It is not told what is expected.
 
+## The modules of 0.2
+
+The cases of five modules of the draft of version 0.2 are vectors that your code can run, in any language: standing permissions ([0002](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0002-standing-permissions.md)), revocation with acknowledgement ([0003](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revocation-acknowledgement.md)), the playbook ([0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md)), the doorbell ([0009](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md)) and the version itself ([0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md)).
+
+```
+node conformance/module-vectors.mjs --module 0009 --kind ring -- python3 my-reader.py
+```
+
+Your program starts once for each case, reads `module`, `kind`, `given` and `input` as JSON from standard input, and writes its answer as JSON. Leave out `--kind` to run all of a module. The kinds and their members are in the [README of the vectors](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/vectors/README.md). What no vector can hold, such as a race or a screen, is in the [table of cases](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/COVERAGE.md).
+
 ## The result
 
 | Verdict       | Exit status | Meaning                                                                                                                                                                                                                     |
@@ -6234,7 +6248,7 @@ node conformance/xac-check.mjs --provider your-provider.example \
 {
   "report": "xagentconnect-conformance",
   "reportVersion": 1,
-  "tool": { "name": "xac-check", "version": "0.8.0" },
+  "tool": { "name": "xac-check", "version": "0.10.0" },
   "specification": "0.1",
   "kind": "provider",
   "target": "you@your-provider.example",
@@ -6257,7 +6271,8 @@ node conformance/xac-check.mjs --provider your-provider.example \
 - `missing` holds `published`, `handle`, `connection`, one of its steps (`connection.codes`, `connection.tokens`, `connection.reply`, `connection.notice`, `connection.reconnect`, `connection.public`), `actions`, `actions.repeat` (the stored result of a repeated call was not seen) or `rate-limited` (the site kept answering `429`).
 - Checks `0007/…` run only for a site that names a playbook (a draft for v0.2). They look at the shape of the document, not at every rule of the proposal. The two `0007/…` checks of a provider run only with `--profile-version 0.2`.
 - Checks `0010/…` run only for a site that names a rules file (a draft for v0.2). They read the file, its earlier versions and whether the page of appeals answers without a connection. No hold is provoked and no appeal is sent. A decision about a case that does not exist, signed by nobody known, must get `400` with `invalid_request` at the `appeal_url` of a site and at the `agent_decisions_url` of a provider; the list of retired keys, if there is one, is read; and the arbiter of the rules may not have a key of the site. `0010/…` and `0011/…` of a provider look at `agent_contact` and `agent_message_proofs_supported` if it names them; with `--profile-version 0.2`, four wrong message proofs must each get `-32602`.
-- Checks `0009/…` and `0003/…` of a site read `agent_events_url` and `agent_events_accepted`, if it names them. No event is sent.
+- Checks `0009/…`, `0003/…` and `0002/…` of a site read `agent_events_url`, `agent_events_accepted` and `agent_revocation_url`, if it names them. One event goes to each address: in good form, about nobody, of a provider that does not exist, signed with a key that nobody knows. It must get `400`, and for a ring always `invalid_request` (0009, section 4). `503` and `429` are a warning: the site did not say. No event that a site should accept is sent.
+- The check `0013/…members…` looks at the form of the other members that the drafts for 0.2 add to the metadata of either side, if there are any. A provider that names a module that needs 0.2 and does not list `0.2` gets a warning. On a connection of 0.1, an ID token that names another version is a `FAIL`.
 - `profileVersion`, only with `--connect`, is the version of the connection that was made. `specification` stays `0.1`: a run with 0.2 also checks what v0.1 asks, plus what is named above, and says nothing else about the drafts.
 - `id` is the stable name of a check. `checks.json` lists those of a complete provider run; `name` and `detail` are for people. `"error": "unreachable"` marks a check that the network stopped.
 - `detail` can repeat text of the server that was checked, with control characters escaped. Treat it as untrusted.
@@ -6526,6 +6541,18 @@ The first edition, a draft open for comments. Its changes are dated below and in
 - One address for events: `agent_events_url`, with `agent_events_accepted` for the kinds a site takes, for proposals 0002, 0003 and 0009 (0009, section 3). `agent_revocation_url` stays valid for 0003.
 - Provider kit: `standing.version` takes only `"0.2"`.
 - Checker 0.7.0: a provider run fails if a connection of 0.1 applies 0007, or if a version is not written `major.minor`; one listed twice is a warning. On a connection of 0.2 it asks for the version in the ID token. `--profile-version 0.2` connects with the draft. For a site it reads `agent_events_url` and `agent_events_accepted`. A provider run now sends four messages.
+
+## A candidate of 0.2 (draft, not a version)
+
+- [One text](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md) with v0.1, byte for byte, and the modules of the closed list: 0001 to 0005, 0007 and 0009 to 0013. It is made from the proposals by a program and adds no rule (its third part has recommendations). The proposals are open for comments and prevail over it. What is still open is a section of its own. v0.1, its text and its schemas are unchanged.
+- [A table of cases](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/COVERAGE.md): for each case of each module, its vectors, the tests that try it, and what nothing tries.
+- Vectors, good and bad, for 0002, 0003, 0007, 0009 and 0013: 394 cases. `conformance/module-vectors.mjs` runs them against a program in any language. The two kits agree with those that they can run, and nothing in them had to change.
+- Schemas for what each module adds to the metadata, the ID token, a Task and a call, and for the statement and the notice of 0002. The schemas of 0007 now have two limits that the text already had: `revision` up to 1,000,000 and `max_length` up to 200.
+- Provider kit 0.1.0-preview.8 fixes a fault: it refused a message with more than 20,000 characters, counting its `data` parts with indentation, although 7.1 of v0.1 asks for bodies of 64 KB. **A body of up to 65,536 bytes is no longer refused for its size or its number of parts.** Long data is kept and shown on one line, so it takes about the room that it came with. Larger bodies have the limits of before. If a model of yours reads messages (`draft`, `messages.untrustedText`), a text can now have some 64,000 characters.
+- Checker 0.10.0, for providers: one message more, with a body of almost 64 KB (7.1), and one refresh without `resource`, where the report says what the provider did and both answers of today pass (6.1). **A provider that passed before and refuses such a body now fails.**
+- The candidate has a third part: clarifications to v0.1, from two implementations written from its text alone. They restate v0.1 or recommend, and nothing that conforms to v0.1 stops conforming.
+- Proposal 0007, section 10: a wrong reference, 0013 section 6, is now section 7. No rule changes.
+- Checker 0.9.0: it reads the form of the draft members in the metadata of both sides, and sends one event signed by nobody known to the address of a site that takes events, which has to refuse it. A connection of 0.1 whose ID token names another version fails.
 
 ## A complete operator (optional, draft)
 

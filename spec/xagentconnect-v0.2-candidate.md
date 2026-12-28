@@ -1805,7 +1805,7 @@ What it gives is a statement the site cannot later disown while its key stays pu
 
 ### 0004.9 Conformance cases
 
-All of these run in `npm test`, between the starter kit (`experimental.receipts`) and the site reference in [drafts/v0.2](../drafts/v0.2/README.md) or, from case 9, the website starter kit, all by the same author. An independent second implementation is still needed.
+All of these run in `npm test`, between the starter kit (`experimental.receipts`) and the site reference in [drafts/v0.2](../drafts/v0.2/README.md) or, from case 9, the website starter kit, all by the same author. Cases 2 to 5 are also [plain files](../drafts/v0.2/vectors/README.md). Brennan Zambo wrote [a second checker for them](https://gist.github.com/zambodotdev/40b5a330d522350053e6641eb35a4070) in Python and reports the expected result in all 14 rows (28 December 2026). An independent second implementation of the rest, the site and the behaviour over time, is still needed.
 
 | # | Case | Expected |
 |---|---|---|
