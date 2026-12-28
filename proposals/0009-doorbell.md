@@ -2,7 +2,7 @@
 
 **Status:** proposal for v0.2, open for comments. Optional, and not part of v0.1. **The bell works only on a connection made under version 0.2** (v0.1, 2.1): under 0.1 it is silent. Nothing here changes v0.1. It is implemented in both starter kits, off by default.
 
-**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). The closing date and the issue are added when it is published.
+**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 11 January 2027. Comments: [issue 12](https://github.com/alanlapid/xagentconnect/issues/12).
 
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.
 

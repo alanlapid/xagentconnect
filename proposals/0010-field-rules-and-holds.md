@@ -2,7 +2,7 @@
 
 **Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1. Text only: nothing implements it yet, and no example here comes from running code. It has had no legal review.
 
-**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). The closing date and the issue are added when it is published.
+**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 11 January 2027. Comments: [issue 13](https://github.com/alanlapid/xagentconnect/issues/13).
 
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.
 
