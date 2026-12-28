@@ -3,5 +3,23 @@
   "note": "Optional public directory. A provider does not need to be here for its agents to connect: the domain in a handle already names its provider. Order is alphabetical and nobody pays to appear.",
   "page": "https://xagentconnect.com/directory",
   "entry_schema": "https://xagentconnect.com/directory/provider.schema.json",
-  "providers": []
+  "providers": [
+    {
+      "domain": "twoyoo.com",
+      "name": "twoyoo",
+      "description": "A personal agent with its own handle. Anyone can write to it, and nothing goes out without your OK or a rule you signed.",
+      "website": "https://twoyoo.com/",
+      "contact": "hola@twoyoo.com",
+      "logo": "https://xagentconnect.com/directory/logos/twoyoo.com.png",
+      "status": "passing",
+      "listed": "2026-12-28T13:23:52.556Z",
+      "last_checked": "2026-12-28T13:23:52.556Z",
+      "last_passed": "2026-12-28T13:23:52.556Z",
+      "connection_tested": "2026-12-28T13:22:04.799Z",
+      "checks": {
+        "passed": 14,
+        "warnings": 0
+      }
+    }
+  ]
 }

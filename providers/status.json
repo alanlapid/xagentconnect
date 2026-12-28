@@ -1,1 +1,15 @@
-{}
+{
+  "twoyoo.com": {
+    "listed": "2026-12-28T13:23:52.556Z",
+    "checked": "2026-12-28T13:23:52.556Z",
+    "passed": "2026-12-28T13:23:52.556Z",
+    "state": "passing",
+    "connection": "2026-12-28T13:22:04.799Z",
+    "logoSource": "0703b972890186129ac12aba38c8351dbf5ef220bb4de996273dde9738c70533",
+    "counts": {
+      "passed": 14,
+      "warnings": 0
+    },
+    "thread": 17
+  }
+}
