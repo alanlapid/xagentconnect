@@ -25,19 +25,23 @@
     },
     "iss": {
       "type": "string",
-      "pattern": "^https://"
+      "pattern": "^https://",
+      "maxLength": 1000
     },
     "aud": {
       "type": "string",
-      "pattern": "^https://"
+      "pattern": "^https://",
+      "maxLength": 1000
     },
     "sub": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "maxLength": 255
     },
     "connection": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "maxLength": 255
     },
     "responsible": {
       "type": "object",

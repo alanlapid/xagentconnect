@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Members of the client metadata for delegations",
+  "$comment": "Proposal 0014, section 4. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "type": "object",
+  "required": [
+    "agent_delegates",
+    "agent_approval_proof",
+    "agent_execution_receipts",
+    "agent_events_url",
+    "agent_events_accepted"
+  ],
+  "properties": {
+    "agent_delegates": {
+      "type": "array",
+      "contains": {
+        "const": "delegation-1"
+      }
+    },
+    "agent_approval_proof": {
+      "const": "required"
+    },
+    "agent_execution_receipts": {
+      "type": "array",
+      "contains": {
+        "const": "execution-1"
+      }
+    },
+    "agent_events_url": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "agent_events_accepted": {
+      "type": "array",
+      "allOf": [
+        {
+          "contains": {
+            "const": "urn:agent-handle:event:connection-revoked"
+          }
+        },
+        {
+          "contains": {
+            "const": "urn:agent-handle:event:delegation-created"
+          }
+        },
+        {
+          "contains": {
+            "const": "urn:agent-handle:event:delegation-ended"
+          }
+        }
+      ]
+    }
+  }
+}

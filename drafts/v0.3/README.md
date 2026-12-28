@@ -4,20 +4,30 @@ What goes with proposals that need a connection of 0.3. Drafts: the text of each
 
 | Proposal | Schemas | Vectors |
 |---|---|---|
-| [0016](../../proposals/0016-mandates.md), mandates | `schemas/`, all of them | `vectors/mandate-cases.json` |
+| [0014](../../proposals/0014-delegated-approvers.md), delegated approvers | `schemas/delegat*` | `vectors/delegation-cases.json` |
+| [0016](../../proposals/0016-mandates.md), mandates | the others in `schemas/` | `vectors/mandate-cases.json` |
 
-## The vectors of 0016
+## The vectors
 
-Plain inputs and expected results. The keys were made for this file, and no private key is in it. `given` holds for every case. `of` is the number of the case in section 14 of the proposal. Times are in seconds.
+Both files have one form: plain inputs and expected results. The keys were made for these files, and no private key is in them. `given` holds for every case. `of` is the number of the case in the list of the proposal (section 14 of 0016, section 12 of 0014). Times are in seconds.
 
 | `kind` | The question | `expected` |
 |---|---|---|
-| `mandate` | may this text be a mandate (6 and 6.1)? `statement` is the exact text. The form alone: no signature, clock or connection | `accepted` |
-| `call` | what does the site answer (8.2)? The call token has passed v0.1, 8.3, except for what the case is about | `answer`, `takes_unit` |
+| `mandate`, `delegation` | may this text be one (0016, 6 and 6.1; 0014, 5.1)? `statement` is the exact text. The form alone: no signature, clock or connection | `accepted` |
+| `created` | what does the site answer when it is told of one (0016, 6.4; 0014, 5.4)? The event token has passed 0003, 5 | `answer`: `202` or `400` |
+| `call` | what does the site answer to the call (0016, 8.2; 0014, 7.2)? The call token has passed v0.1, 8.3, except for what the case is about | `answer`, `check` and, in 0016, `takes_unit` |
+
+Everywhere:
+
+- `connection_version` is that of the connection.
+- `served_tools` and `exit_tools`, where they are there, take the place of those of `given.site`. `exit_tools` is that of the rules file in force.
+- `keys` of `given` are the signing keys that each side publishes.
+
+In a `created`, `event` is the value inside `events`. `state` is what the site has kept: whether it recorded this one already (`known`), whether it `ended` here, whether the person refused all of them (`refuses_all`), how many `others` of this connection have not ended, whether there is `room` to keep an end, and the RFC 7638 thumbprints of the keys of the others (`other_keys`).
 
 In a `call`:
 
-- `call` has the `typ` and the `approval_id` of the token, and the `params` of the body without the members of MCP. `connection_version` is that of the connection.
-- `state` is what the site has kept: whether the mandate `ended`, the `iat` of each of its `units`, the `last_seq` that took one, and the `record` of this `approval_id`, or `null`. A record of a use has its `use_sha256`.
-- `served_tools`, where it is there, takes the place of the `tools` of `given`.
-- `answer` is `runs`, `stored` (the stored answer), `401`, `403`, `approval_conflict`, or a value of `mandate-refused`. The site has no rules of its own in these cases.
+- `call` has the `typ`, the `approval_id` and the `act`, if any, of the token, and the `params` of the body without the members of MCP.
+- `state` is what the site has kept: whether it was told of the mandate or delegation (`known`), whether it `ended`, and the `record` of this `approval_id`, or `null`. A record has the hashes of the two statements that made it. `can_sign` says whether the key for receipts is at hand. In 0016 there are also the `iat` of each of the `units` and the `last_seq` that took one.
+- `answer` is `runs`, `stored` (the stored answer), `401`, `403`, `503`, `approval_conflict`, or a value of `mandate-refused` or `delegation-refused`. The site has no rules of its own in these cases.
+- `check` is the number of the check in the table of the proposal that gave the answer, `null` for `runs`. **It is there to find a fault in a reader. On the wire every `403` is the same.**

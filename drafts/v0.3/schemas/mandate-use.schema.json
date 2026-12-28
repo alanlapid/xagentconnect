@@ -24,7 +24,8 @@
     },
     "aud": {
       "type": "string",
-      "pattern": "^https://"
+      "pattern": "^https://",
+      "maxLength": 1000
     },
     "use_id": {
       "type": "string",

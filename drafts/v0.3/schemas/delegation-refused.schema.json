@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Result of a delegated call that the site refused",
+  "$comment": "Proposal 0014, section 7.2. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "type": "object",
+  "required": [
+    "isError",
+    "content",
+    "_meta"
+  ],
+  "properties": {
+    "isError": {
+      "const": true
+    },
+    "content": {
+      "type": "array",
+      "minItems": 1
+    },
+    "_meta": {
+      "type": "object",
+      "required": [
+        "com.xagentconnect/delegation-refused",
+        "com.xagentconnect/receipt"
+      ],
+      "properties": {
+        "com.xagentconnect/delegation-refused": {
+          "enum": [
+            "ended",
+            "not_covered",
+            "needs_person"
+          ]
+        },
+        "com.xagentconnect/receipt": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

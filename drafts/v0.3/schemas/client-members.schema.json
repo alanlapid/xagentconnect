@@ -41,6 +41,11 @@
         },
         {
           "contains": {
+            "const": "urn:agent-handle:event:mandate-created"
+          }
+        },
+        {
+          "contains": {
             "const": "urn:agent-handle:event:mandate-ended"
           }
         }
