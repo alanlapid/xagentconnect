@@ -404,6 +404,11 @@ test("what a person may take along, and what is left when they go", async () => 
   await w.provider.eraseOwner("a"); await calm(w); for (const kind of ["mandate", "mandate-line", "holder-draft"]) assert.deepEqual(await w.store.list(kind, "a", 10), [], kind); assert.deepEqual(await w.store.list("mandate-use", id, 10), []); assert.equal((await h.use()).status, 401);
 });
 
+test("mandates were turned off since: the export still has them, and what is left when the person goes is nothing", async () => {
+  const { w, id, h } = await ready(FREE); await h.use(); await calm(w); const on = await w.provider.exportOwner("a"); assert.equal(on.mandates[0].uses.length, 1); w.restart({ mandates: undefined }); assert.equal(w.provider.mandates, undefined); assert.deepEqual((await w.provider.exportOwner("a")).mandates, on.mandates);
+  await w.provider.eraseOwner("a"); for (const kind of ["mandate", "mandate-line", "holder-draft"]) assert.deepEqual(await w.store.list(kind, "a", 10), [], kind); assert.deepEqual(await w.store.list("mandate-use", id, 10), []); assert.equal((await w.provider.exportOwner("a")).mandates, undefined);
+});
+
 test("the state file of a holder is for its user alone, and the command says how it is used", async () => {
   const { mkdtempSync, rmSync, statSync, existsSync } = await import("node:fs"), { tmpdir } = await import("node:os"), { join } = await import("node:path"), { spawnSync } = await import("node:child_process"), { fileURLToPath } = await import("node:url"), { fileState } = await import("../src/holder.mjs");
   const dir = mkdtempSync(join(tmpdir(), "xac-holder-")), file = join(dir, "state.json"), run = (...args) => spawnSync(process.execPath, [fileURLToPath(new URL("../bin/holder.mjs", import.meta.url)), "--state", file, ...args], { encoding: "utf8" });

@@ -12,6 +12,7 @@ From its next release, 0.1.0-preview.15.
 
 - **The screens of mandates and delegations** were walked through in a real browser. Fewer presses, larger codes and controls, and a form that does not fit keeps what was typed. The first page says what waits for the person.
 - **Fixed, with several processes on one store.** The same use sent twice at once could be answered `busy` although it had been taken, so a device could do it again. A process that stopped right after a mandate or a delegation was signed could leave one that no site was told of. When the copy of a site was old, some requests failed with "keys could not be read".
+- **The export and the erasure** cover mandates, delegations and what a small team wrote, also after you turned the module off. Before, `eraseOwner` left those records until their end date, and the export did not have them. The record of a delegation now says which actions need a second person.
 
 ## Both kits: changing provider, a draft for version 0.3
 
@@ -37,7 +38,7 @@ Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0
 [Proposal 0019](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md): one account that several people look after. A draft, not open for comments yet. Both kits have it, off by default, from their next release: provider kit 0.1.0-preview.15 and website kit 0.1.0-preview.7. Nobody outside has reviewed it.
 
 - **A team is a set of delegations of 0014**, with one new name on the wire: a site says in `agent_delegates_max` how many it takes, from 4 to 20. Without it, three. In the website kit it is `maxDelegates`.
-- **With `delegates.team: true` the provider kit** asks a second person for the actions that the owner marked, takes a person out of everything in one step, also what was half signed, and lists who did what. The second person is a rule of the provider: the site cannot check it, and the screens say so.
+- **With `delegates.team: true` the provider kit** asks a second person for the actions that the owner marked, takes a person out of everything in one step, also what was half signed, and lists who did what. The second person is a rule of the provider: the site cannot check it, and the screens say so. Their yes ends with the delegation under which it was given, also if the same person gets another one, and also if that happens while the first person is signing.
 - **When the holder of the account leaves**, what they signed ends. The next one connects and signs anew.
 - **[examples/teams](https://github.com/alanlapid/xagentconnect/tree/main/examples/teams)** plays both kits: two people with different permissions over the same thing, which the site enforces by itself. 19 vectors in `drafts/v0.3`.
 

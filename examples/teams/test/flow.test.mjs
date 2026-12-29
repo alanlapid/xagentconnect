@@ -35,3 +35,22 @@ test("somebody is taken out while the site is out of reach: nothing more is sent
   const a = await ana.delegate(bo, [TOOL]), b = await ana.delegate(bo, [CANCEL]), c = await ana.delegate(cleo, [TOOL]); w.down = true; assert.equal(await team.remove("ana", a.id), 2); await assert.rejects(bo.actFor(a.id, TOOL, args(w)), /ended/); assert.equal((await w.listed(a.id, "delegates")).ended, null);
   w.down = false; w.skip(60 * 60_000); await w.until("the site hears of both", async () => (await w.listed(a.id, "delegates")).ended && (await w.listed(b.id, "delegates")).ended); assert.equal((await cleo.actFor(c.id, TOOL, args(w))).status, "sent"); assert.equal((await team.people("ana")).length, 1);
 }));
+
+test("a yes from before somebody left does not come back with them: a new delegation of the same action does not bring it", async () => {
+  for (const how of ["remove", "end"]) await world({}, async (w, team, ana, bo, cleo, dan) => {
+    const forBo = await ana.delegate(bo, [TOOL, CANCEL], { second: [CANCEL] }), forDan = await ana.delegate(dan, [CANCEL]); await bo.actFor(forBo.id, TOOL, args(w)); const { id } = await team.propose("bo", forBo.id, { tool: CANCEL, args: R, instruction: "cancel R-1" }), at = `${w.P}/delegated/${id}`;
+    await agree(w, dan, id); await team[how]("ana", forDan.id); w.skip(60 * 60_000); const again = await ana.delegate(dan, [CANCEL]); assert.equal((await team.list("ana")).find(d => d.id === again.id).state, "active");
+    assert.equal((await bo.sign(await bo.go(at), bo.keys[forBo.id])).status, 409, how); assert.equal(w.site.reservations.size, 1, how); assert.equal((await team.log("ana")).some(x => x.id === id), false);
+    // Asked again, he can say it anew.
+    await agree(w, dan, id); await bo.sign(await bo.go(at), bo.keys[forBo.id]); await w.until("it ran", () => w.site.reservations.size === 0);
+  });
+});
+
+test("the second person is taken out while the first one's signature is handled and the site is slow to answer: nothing is sent", async () => {
+  let gate; const wrap = next => async (req, res) => { if (gate && req.url === "/mcp") { gate.seen(); await gate.open; } return next(req, res); };
+  await world({ site: { ...TEAM.site, wrap } }, async (w, team, ana, bo, cleo, dan) => {
+    const forBo = await ana.delegate(bo, [TOOL, CANCEL], { second: [CANCEL] }), forDan = await ana.delegate(dan, [CANCEL]); await bo.actFor(forBo.id, TOOL, args(w)); const { id } = await team.propose("bo", forBo.id, { tool: CANCEL, args: R, instruction: "cancel R-1" }), at = `${w.P}/delegated/${id}`; await agree(w, dan, id); const page = await bo.go(at);
+    let open, seen; const reached = new Promise(done => { seen = done; }); gate = { seen, open: new Promise(done => { open = done; }) }; const signing = bo.sign(page, bo.keys[forBo.id]); await reached; assert.equal(await team.remove("ana", forDan.id), 1); gate = undefined; open();
+    assert.equal((await signing).status, 409); assert.equal(w.site.reservations.size, 1); const c = (await team.calls("bo", forBo.id)).find(c => c.id === id); assert.deepEqual([c.status, c.second], ["open", undefined]); await agree(w, ana, id); await bo.sign(await bo.go(at), bo.keys[forBo.id]); await w.until("it ran", () => w.site.reservations.size === 0);
+  });
+});

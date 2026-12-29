@@ -21,8 +21,23 @@ const REASONS = { owner: "you ended it", holder: "you said that the device or ag
 const uses = (s256, id) => sha256(`${s256}\n${id}`);
 const refused = (status, error, after) => ({ status, body: { error }, ...(after === undefined ? {} : { after: Math.max(1, Math.ceil(after)) }) });
 
+/** What the module keeps about people, read and deleted without it: a person takes it along, and it goes with them, also when the module was turned off since. */
+export function mandateRecords({ store, issuer }) {
+  const usesOf = async s256 => (await store.list("mandate-use", s256, 1000)).map(x => x.value).sort((a, b) => b.at - a.at);
+  return {
+    usesOf,
+    async record(ownerId, s256) {
+      const r = (await store.get("mandate", s256))?.value; if (r?.ownerId !== ownerId) return null; const iso = t => t === undefined ? null : new Date(t).toISOString();
+      return { note: "The mandate is a signature made with the passkey registered for this connection, and each use one of the key that it names. They do not prove what the screen showed, that anybody read it, or in whose hands the device was. A receipt is the site's own statement.", provider: issuer, site: r.clientId, mandate_id: s256, state: r.state, signals: r.signals, ended: r.endedAt === undefined ? null : { at: iso(r.endedAt), why: r.why, notice: r.notice ? { state: r.notice.state, event: r.notice.event ?? null, acknowledgement: r.notice.ack ?? null, site_key: r.notice.siteKey ?? null } : null },
+        type: MANDATE_1, mandate: r.member, key: r.ownerKey, holder: { name: r.name, kind: r.kind }, resumed: r.resumes ?? [],
+        uses: (await usesOf(s256)).map(u => ({ use_id: u.id, at: iso(u.at), state: u.state, [USE_MEMBER]: { type: MANDATE_1, mandate: r.member, use: u.member }, result: u.answer?.text ?? null, receipt: u.answer?.jws ? { jws: u.answer.jws, checked: u.receipt?.state ?? "unchecked", site_key: u.receipt?.siteKey ?? null } : null })) };
+    },
+    async erase(ownerId) { for (const kind of ["mandate", "mandate-line"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) { if (kind === "mandate") for (let u; (u = await store.list("mandate-use", r.id, 200)).length;) for (const x of u) await store.take("mandate-use", x.id); await store.take(kind, r.id); } },
+  };
+}
+
 export function createMandates({ store, now, issuer, keys, sites, connections, fetch, onError, emit, limit, field, engine, recovering, eligible, allowTool }, { wait = WAIT } = {}) {
-  const seconds = () => Math.floor(now() / 1000), statementOf = r => JSON.parse(Buffer.from(r.member.statement, "base64url"));
+  const kept = mandateRecords({ store, issuer }), seconds = () => Math.floor(now() / 1000), statementOf = r => JSON.parse(Buffer.from(r.member.statement, "base64url"));
   const read = async s256 => (await store.get("mandate", s256))?.value;
   const options = r => ({ group: r.ownerId, expiresAt: r.exp * 1000 + KEEP });
   async function change(s256, fn) {
@@ -57,7 +72,7 @@ export function createMandates({ store, now, issuer, keys, sites, connections, f
     const signed = units.map(x => x.iat), taken = units.map(x => (x.at ?? 0) / 1000), t = now() / 1000, why = room(signed, iat, limits) ?? room(taken, t, limits);
     return why ? { why, after: Math.max(freeAfter(signed, t, limits), freeAfter(taken, t, limits)) } : undefined;
   }
-  const usesOf = async s256 => (await store.list("mandate-use", s256, 1000)).map(x => x.value).sort((a, b) => b.at - a.at);
+  const usesOf = kept.usesOf;
   /** The uses that may have reached the site since then, newest first (9.3). */
   const sentSince = async (s256, since) => (await usesOf(s256)).filter(u => u.attempts > 0 && u.at >= since);
   const sent = async (s256, since) => (await sentSince(s256, since)).slice(0, 50).map(u => u.id);
@@ -354,13 +369,8 @@ export function createMandates({ store, now, issuer, keys, sites, connections, f
     /** The uses of a grant that may have reached the site since then: 0003 asks about them too. */
     sentOf: async (ownerId, connection, grantId, since) => { const out = []; for (const { id, value: r } of await store.list("mandate", ownerId, 10_000)) if (r.connection === connection && r.grantId === grantId) out.push(...(await sentSince(id, since)).map(u => ({ approvalId: u.id, tool: u.tool, at: u.at, mandateId: id, ran: ["valid", "differs"].includes(u.receipt?.state) && u.receipt.status === "done" }))); return out; },
     /** What there is to show a third party (section 10). It has texts of the site: for the owner, never for an agent. */
-    async record(ownerId, s256) {
-      const r = await mine(ownerId, s256); if (!r) return null; const iso = t => t === undefined ? null : new Date(t).toISOString();
-      return { note: "The mandate is a signature made with the passkey registered for this connection, and each use one of the key that it names. They do not prove what the screen showed, that anybody read it, or in whose hands the device was. A receipt is the site's own statement.", provider: issuer, site: r.clientId, mandate_id: s256, state: r.state, signals: r.signals, ended: r.endedAt === undefined ? null : { at: iso(r.endedAt), why: r.why, notice: r.notice ? { state: r.notice.state, event: r.notice.event ?? null, acknowledgement: r.notice.ack ?? null, site_key: r.notice.siteKey ?? null } : null },
-        type: MANDATE_1, mandate: r.member, key: r.ownerKey, holder: { name: r.name, kind: r.kind }, resumed: r.resumes ?? [],
-        uses: (await usesOf(s256)).map(u => ({ use_id: u.id, at: iso(u.at), state: u.state, [USE_MEMBER]: { type: MANDATE_1, mandate: r.member, use: u.member }, result: u.answer?.text ?? null, receipt: u.answer?.jws ? { jws: u.answer.jws, checked: u.receipt?.state ?? "unchecked", site_key: u.receipt?.siteKey ?? null } : null })) };
-    },
-    async erase(ownerId) { for (const kind of ["mandate", "mandate-line"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) { if (kind === "mandate") for (let u; (u = await store.list("mandate-use", r.id, 200)).length;) for (const x of u) await store.take("mandate-use", x.id); await store.take(kind, r.id); } },
+    record: async (ownerId, s256) => await mine(ownerId, s256) ? kept.record(ownerId, s256) : null,
+    erase: kept.erase,
     tick: queue.tick, pull: queue.pull,
   };
 }

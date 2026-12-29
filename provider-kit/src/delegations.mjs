@@ -28,8 +28,42 @@ export function delegateProblems(o) {
   return [...(o.wait === undefined || (Number.isInteger(o.wait) && o.wait >= 0 && o.wait <= 25_000) ? [] : ["delegates.wait: 0 to 25000 milliseconds"]), ...(o.team === undefined || typeof o.team === "boolean" ? [] : ["delegates.team: true or false"])];
 }
 
+/** Everything that the holder and this person asked or signed before now is over. One write says it (0019, 6). */
+const outId = (ownerId, to) => sha256(JSON.stringify([ownerId, to]));
+async function markOut(store, now, ownerId, to) {
+  const id = outId(ownerId, to), o = { group: ownerId, expiresAt: now() + OUT };
+  for (let n = 0; n < 20; n++) { const held = await store.get("delegate-out", id), v = { at: Math.max(now(), held?.value.at ?? 0) }; if (held ? await store.replace("delegate-out", id, held.version, v, o) : await store.create("delegate-out", id, v, o)) return; }
+  throw new Error("this is changing too often");
+}
+/** The calls that one of the two people sees: the owner every one that was approved, the other person their own. */
+const callsOf = async (store, r, who, s256) => (await store.list("delegated", s256, 1000)).map(({ id, value }) => ({ id, ...value })).filter(p => r.to === who ? p.to === who : p.approvedAt).sort((a, b) => b.at - a.at);
+/** say: how the notice of the end stands, for the owner. */
+const shownOf = (who, s256, r, say = () => "") => ({ id: s256, role: r.ownerId === who ? "owner" : "delegate", ...(r.ownerId === who ? { connectionId: r.connection, calls: r.calls.length } : {}), host: r.host, handle: r.ownerId === who ? r.toHandle : r.handle, state: r.state, why: r.why, say: r.state === "ended" ? `Ended: ${REASONS[r.why]}.${r.notice && r.ownerId === who ? ` ${say(r)}.` : ""}` : undefined, signedAt: r.signedAt, expiresAt: r.exp * 1000, endedAt: r.endedAt, changed: r.gone, ...(r.second ? { second: r.second } : {}) });
+
+/** What the module keeps about people, read and deleted without it: a person takes it along, and it goes with them, also when the module was turned off since. */
+export function delegationRecords({ store, now, issuer }) {
+  return {
+    /** What there is to show a third party (9). Only for the owner: it has the texts of the site and the results. */
+    async record(ownerId, s256) {
+      const r = (await store.get("delegation", s256))?.value; if (r?.ownerId !== ownerId) return null; const iso = t => t === undefined ? null : new Date(t).toISOString();
+      return { note: "The delegation is a signature made with the passkey registered for this connection, and each approval one of the passkey that it names. They do not prove whose hands it was in, what the screens showed, or a right in law. A receipt is the site's own statement.", provider: issuer, site: r.clientId, delegation_id: s256, state: r.state, ended: r.endedAt === undefined ? null : { at: iso(r.endedAt), why: r.why, notice: r.notice ? { state: r.notice.state, event: r.notice.event ?? null, acknowledgement: r.notice.ack ?? null, site_key: r.notice.siteKey ?? null } : null }, type: DELEGATION_1, delegation: r.member, key: r.ownerKey, delegate_handle: r.toHandle, ...(r.second ? { second_person_for: r.second } : {}),
+        calls: (await callsOf(store, r, ownerId, s256)).map(p => ({ approval_id: p.approvalId, at: iso(p.approvedAt), status: p.status, tool: p.tool, arguments: p.args, ...(p.second ? { second_person: { handle: p.second.handle, at: iso(p.second.at), note: "as this provider recorded it: the site was not told" } } : {}), approval: p.member, result: p.answer?.text ?? null, receipt: p.answer?.jws ? { jws: p.answer.jws, checked: p.receipt?.state ?? "unchecked", site_key: p.receipt?.siteKey ?? null } : null })) };
+    },
+    /** The delegations with which this person approves for others. */
+    async received(who) {
+      const out = []; for (const { value: { delegation: s256 } } of await store.list("delegate-of", who, 1000)) { const r = s256 && (await store.get("delegation", s256))?.value; if (r?.to === who) out.push(shownOf(who, s256, r)); } return out.sort((a, b) => b.signedAt - a.signedAt);
+    },
+    async erase(who) {
+      // What others asked of this person or signed for them stays theirs, and is over: here at once, and the site hears of it when the module runs.
+      for (const { value: v } of await store.list("delegate-of", who, 10_000)) { const x = (await store.get(v.ask ? "delegate-ask" : "delegation", v.ask ?? v.delegation))?.value; if (x?.to === who && !["void", "ended"].includes(x.state)) await markOut(store, now, x.ownerId, who); }
+      for (let rows; (rows = await store.list("delegation", who, 200)).length;) for (const r of rows) { for (let p; (p = await store.list("delegated", r.id, 200)).length;) for (const x of p) await store.take("delegated", x.id); await store.take("delegate-of", r.id); await store.take("delegation", r.id); }
+      for (const kind of ["delegate-ask", "delegate-of", "delegate-out", "delegation-line"]) for (let rows; (rows = await store.list(kind, who, 200)).length;) for (const r of rows) { if (kind === "delegate-ask") await store.take("delegate-of", `ask:${r.id}`); await store.take(kind, r.id); }
+    },
+  };
+}
+
 export function createDelegations({ store, now, issuer, keys, sites, connections, agents, fetch, onError, emit, limit, field, engine, recovering, verify, ownKeys, localOrigin }, { review, wait = 25 * SECOND, team = false }) {
-  const seconds = () => Math.floor(now() / 1000), statementOf = r => JSON.parse(Buffer.from(r.member.statement, "base64url"));
+  const kept = delegationRecords({ store, now, issuer }), seconds = () => Math.floor(now() / 1000), statementOf = r => JSON.parse(Buffer.from(r.member.statement, "base64url"));
   const read = async s256 => (await store.get("delegation", s256))?.value;
   const options = r => ({ group: r.ownerId, expiresAt: r.exp * 1000 + KEEP });
   /** Compare and swap on one record. fn answers the new value, or undefined to leave it. */
@@ -46,12 +80,7 @@ export function createDelegations({ store, now, issuer, keys, sites, connections
   const tell = async (r, s256, more) => { for (const ownerId of [r.ownerId, r.to]) await emit({ type: "delegation", ownerId, role: ownerId === r.to ? "delegate" : "owner", ...(ownerId === r.ownerId ? { connectionId: r.connection } : {}), delegationId: s256, state: r.state, ...more }); };
 
   // --- somebody who is out of everything of an owner (0019, 6). One record says it, so one write is enough: what was asked or signed before it is over, whoever looks first ---
-  const outId = (ownerId, to) => sha256(JSON.stringify([ownerId, to])), outAt = async (ownerId, to) => to ? (await store.get("delegate-out", outId(ownerId, to)))?.value.at ?? 0 : 0;
-  async function markOut(ownerId, to) {
-    const id = outId(ownerId, to), o = { group: ownerId, expiresAt: now() + OUT };
-    for (let n = 0; n < 20; n++) { const held = await store.get("delegate-out", id), v = { at: Math.max(now(), held?.value.at ?? 0) }; if (held ? await store.replace("delegate-out", id, held.version, v, o) : await store.create("delegate-out", id, v, o)) return; }
-    throw new Error("this is changing too often");
-  }
+  const outAt = async (ownerId, to) => to ? (await store.get("delegate-out", outId(ownerId, to)))?.value.at ?? 0 : 0;
 
   // --- asking the other person (5.2) ------------------------------------------------------------------------------------------
   const askOptions = a => ({ group: a.ownerId, expiresAt: a.until + DAY });
@@ -203,11 +232,19 @@ export function createDelegations({ store, now, issuer, keys, sites, connections
   }
 
   // --- the second person (0019, 5): says yes to this very call before the one who asked for it signs. What travels is as before ---
-  /** The handle under which this person may be the second one for this call: the holder, or somebody who may approve the same action on this connection. Null for anybody else, and for the one who asked. */
-  async function secondOf(who, p) {
-    const r = await read(p.s256); if (!team || !p.needsSecond || who === p.to || r?.state !== "active") return null; if (who === p.ownerId) return await recovering(who) ? null : r.handle;
-    for (const { id, value: x } of await ofConnection(p.ownerId, p.connection, r.grantId)) if (x.to === who && (await current(id))?.state === "active" && (await tools(who, id)).some(o => o.tool.name === p.tool)) return x.toHandle;
+  /** As whom this person may be the second one for this call: { handle } of the holder, or { handle, by } of somebody who may approve the same action on this connection, by that delegation. Null for anybody else, and for the one who asked.
+   *  by: that delegation and no other one. */
+  async function secondOf(who, p, by) {
+    const r = await read(p.s256); if (!team || !p.needsSecond || who === p.to || r?.state !== "active") return null; if (who === p.ownerId) return await recovering(who) ? null : { handle: r.handle };
+    for (const { id, value: x } of await ofConnection(p.ownerId, p.connection, r.grantId)) if (x.to === who && (by === undefined || id === by) && (await current(id))?.state === "active" && (await tools(who, id)).some(o => o.tool.name === p.tool)) return { handle: x.toHandle, by: id };
     return null;
+  }
+  /** Does the yes of this call still count? Only while what it was given under is on: somebody who left and came back says it anew. */
+  const agreed = async p => !p.needsSecond || (!!p.second && (p.second.who === p.ownerId || !!p.second.by) && !!await secondOf(p.second.who, p, p.second.by));
+  /** Before anything is approved. A yes that does not count any more is taken off, and somebody else can agree. */
+  async function needAgreed(id, p) {
+    if (await agreed(p)) return; if (p.second) await swap("delegated", id, x => x.status === "open" && x.second?.who === p.second.who && x.second.at === p.second.at ? { ...x, second: undefined } : undefined, callOptions);
+    throw refuse(409, p.second ? "The person who agreed may not do that any more. Somebody else has to agree. Nothing was done." : "A second person has to agree first. Nothing was done.");
   }
   const agreers = async p => { const r = await read(p.s256), all = new Set([p.ownerId, ...(await ofConnection(p.ownerId, p.connection, r.grantId)).map(x => x.value.to)]), out = []; for (const who of all) if (await secondOf(who, p)) out.push(who); return out; };
   /** A call that waits for the second person, for somebody who may be that person: { p, r }. Null for everybody else. */
@@ -215,7 +252,7 @@ export function createDelegations({ store, now, issuer, keys, sites, connections
   const agreeing = async (owner, id) => { const x = await wanting(owner.id, id); return x && { ...x, options: await verify.options(owner, AGREE, [id]) }; };
   async function agree(owner, id, assertion) {
     const x = await wanting(owner.id, id); if (!x) throw refuse(409, "This is not waiting for you any more."); await verify.check(owner, AGREE, [id], assertion);
-    const handle = await secondOf(owner.id, x.p); if (!handle || !await swap("delegated", id, p => p.status === "open" && !p.second ? { ...p, second: { who: owner.id, handle, at: now() } } : undefined, callOptions)) throw refuse(409, "This is not waiting for you any more.");
+    const as = await secondOf(owner.id, x.p); if (!as || !await swap("delegated", id, p => p.status === "open" && !p.second ? { ...p, second: { who: owner.id, ...as, at: now() } } : undefined, callOptions)) throw refuse(409, "This is not waiting for you any more.");
     await emit({ type: "delegated-call", ownerId: x.p.to, delegationId: x.p.s256, state: "agreed" });
   }
   const decline = async (who, id) => { if (!await wanting(who, id)) throw refuse(409, "This is not waiting for you any more."); await settle(id, "open", "cancelled", { why: "second" }); };
@@ -241,8 +278,7 @@ export function createDelegations({ store, now, issuer, keys, sites, connections
   const refuseIt = async (who, id) => { const p = await get(who, id); if (p?.to !== who) throw refuse(404, "There is nothing at this address."); await settle(id, "open", "refused"); };
   async function approve(owner, id, assertion) {
     const p = await get(owner.id, id); if (p?.to !== owner.id) throw refuse(404, "There is nothing at this address."); if (p.status !== "open") return;
-    if (p.needsSecond && !p.second) throw refuse(409, "A second person has to agree first. Nothing was done.");
-    if (p.needsSecond && !await secondOf(p.second.who, p)) { await amend(id, { second: undefined }); throw refuse(409, "The person who agreed may not do that any more. Somebody else has to agree. Nothing was done."); }
+    await needAgreed(id, p);
     let r = await acting(owner.id, p.s256); const d = statementOf(r), { statement } = await verify.check(owner, APPROVE, [id, p.s256], assertion, d.delegate.cnf);
     const { authenticatorData, clientDataJSON, signature } = JSON.parse(assertion), member = { statement: Buffer.from(statement, "base64url").toString("base64url"), authenticatorData, clientDataJSON, signature }, a = JSON.parse(bytesOf(member.statement));
     if (!(await tools(owner.id, p.s256)).some(o => o.tool.name === p.tool) || approvalProblem(member, d, p.s256, { approvalId: a.approval_id, name: p.tool, args: p.args }, seconds())) throw refuse(409, "That cannot be approved any more. Nothing was done.");
@@ -250,14 +286,16 @@ export function createDelegations({ store, now, issuer, keys, sites, connections
     const c = await connections.usable(r.connection, r.grantId); if (!c) throw refuse(409, "This ended.");
     try { await engine.readTools(r.connection, r.grantId); } catch (e) { if (!e.expected) onError(e, "delegation"); throw refuse(502, "The site is out of reach. Nothing was done. Try again in a moment."); }
     r = await acting(owner.id, p.s256); if (r.gone.includes(p.tool)) throw refuse(409, "The site changed this action. Nothing was done."); const hold = await field?.stops(r.connection, c, p.tool); if (hold) throw field.refuseHeld(hold);
+    await needAgreed(id, p); // again: the site took its time to answer
     await add("call", p.s256, now() + LEAD, id);
     if (!await settle(id, "open", "approved", { approvalId: a.approval_id, member, deadline: a.exp * 1000, approvedAt: now(), attempts: 0, notRun: 0, bodies: [] })) return;
     // One write on the delegation, which is a record of the owner: it is live, this call is one of it, and the owner's notice is there (7.1).
     if (!await noted(id, p.s256, a.approval_id, p.tool)) { await settle(id, "approved", "not_sent", { why: "ended" }); return; }
     justRead.set(id, now()); await within(kick(`call:${p.s256}:${id}`), wait);
   }
-  /** Answers false if it ended. A call without this note never leaves. */
+  /** Answers false if it ended. A call without this note never leaves. The yes of the second person is looked at once more here, after the call was written down as approved: whoever was out before that is seen. */
   async function noted(id, s256, approvalId, tool) {
+    const p = (await store.get("delegated", id))?.value; if (!p || (!(await read(s256))?.calls.some(k => k.id === id) && !await agreed(p))) return false;
     const next = await change(s256, x => x.state !== "active" || x.gone.includes(tool) || x.calls.some(k => k.id === id) ? undefined : { ...x, calls: [{ id, approvalId, tool, at: now() }, ...x.calls].slice(0, 100) }), r = next ?? await read(s256);
     if (next) await emit({ type: "delegated-call", ownerId: r.ownerId, connectionId: r.connection, delegationId: s256, state: "approved" });
     return r?.state === "active" && r.calls.some(k => k.id === id);
@@ -316,13 +354,13 @@ export function createDelegations({ store, now, issuer, keys, sites, connections
     record: { read, change, end, list: ownerId => store.list("delegation", ownerId, 10_000), sent: async (s256, since) => (await sentSince(s256, since)).slice(0, 50).map(p => p.value.approvalId), taken: async s256 => { const next = await change(s256, x => x.state === "pending" ? { ...x, state: "active" } : undefined); if (next) await tell(next, s256); } } });
   telling.through(add);
 
-  const shown = (who, s256, r) => ({ id: s256, role: r.ownerId === who ? "owner" : "delegate", ...(r.ownerId === who ? { connectionId: r.connection, calls: r.calls.length } : {}), host: r.host, handle: r.ownerId === who ? r.toHandle : r.handle, state: r.state, why: r.why, say: r.state === "ended" ? `Ended: ${REASONS[r.why]}.${r.notice && r.ownerId === who ? ` ${telling.say(r)}.` : ""}` : undefined, signedAt: r.signedAt, expiresAt: r.exp * 1000, endedAt: r.endedAt, changed: r.gone, ...(r.second ? { second: r.second } : {}) });
+  const shown = (who, s256, r) => shownOf(who, s256, r, telling.say);
   /** The delegation, for one of its two people. */
   const mine = async (who, s256) => { const r = await read(s256); return r && (r.ownerId === who || r.to === who) ? current(s256) : null; };
   /** One step, by either of the two: everything that this person may approve for this holder ends, at every site, and what was asked of them too (0019, 6). id: any delegation or ask between them. Answers how many ended. */
   async function remove(who, id) {
     const x = await read(id) ?? (await store.get("delegate-ask", id))?.value; if (!team || !x?.to || (x.ownerId !== who && x.to !== who)) return false; const { ownerId, to } = x; let n = 0;
-    await markOut(ownerId, to); // from here on it is over, also if this process stops now
+    await markOut(store, now, ownerId, to); // from here on it is over, also if this process stops now
     for (const a of await store.list("delegate-ask", ownerId, 10_000)) if (a.value.to === to) await drop(ownerId, a.id);
     for (const { id: s256, value: r } of await store.list("delegation", ownerId, 10_000)) if (r.to === to && r.state !== "ended" && await end(s256, ownerId === who ? "removed" : "left")) n++;
     return n;
@@ -347,21 +385,16 @@ export function createDelegations({ store, now, issuer, keys, sites, connections
     async asks(who) { const ids = [...(await store.list("delegate-ask", who, 100)).map(r => r.id), ...(await store.list("delegate-of", who, 1000)).map(r => r.value.ask).filter(Boolean)], out = []; for (const id of new Set(ids)) { const a = await askOf(who, id); if (a && a.state !== "void") out.push({ id, role: a.ownerId === who ? "owner" : "delegate", host: a.host, handle: a.ownerId === who ? a.toHandle : a.handle, state: a.state }); } return out; },
     end: async (who, s256) => { const r = await read(s256); return r && (r.ownerId === who || r.to === who) ? end(s256, r.ownerId === who ? "owner" : "delegate") : false; },
     /** The calls: the owner sees every one that was approved, the other person their own. */
-    calls: async (who, s256) => { const r = await read(s256); if (!r || (r.ownerId !== who && r.to !== who)) return []; return (await store.list("delegated", s256, 1000)).map(({ id, value }) => ({ id, ...value })).filter(p => r.to === who ? p.to === who : p.approvedAt).sort((a, b) => b.at - a.at); },
+    calls: async (who, s256) => { const r = await read(s256); if (!r || (r.ownerId !== who && r.to !== who)) return []; return callsOf(store, r, who, s256); },
     connectionEnded: async (id, c) => { for (const x of await ofConnection(c.ownerId, id, c.grantId)) await end(x.id, "connection", { knows: true }); },
     shownUntil: telling.shownUntil,
     sentOf: async (ownerId, connection, grantId, since) => { const out = []; for (const { id, value: r } of await store.list("delegation", ownerId, 10_000)) if (r.connection === connection && r.grantId === grantId) out.push(...(await sentSince(id, since)).map(({ value: p }) => ({ approvalId: p.approvalId, tool: p.tool, at: p.approvedAt, delegationId: id, ran: ["valid", "differs"].includes(p.receipt?.state) && p.receipt.status === "done" }))); return out; },
     /** What there is to show a third party (9). Only for the owner: it has the texts of the site and the results. */
-    async record(ownerId, s256) {
-      const r = await read(s256); if (r?.ownerId !== ownerId) return null; const iso = t => t === undefined ? null : new Date(t).toISOString();
-      return { note: "The delegation is a signature made with the passkey registered for this connection, and each approval one of the passkey that it names. They do not prove whose hands it was in, what the screens showed, or a right in law. A receipt is the site's own statement.", provider: issuer, site: r.clientId, delegation_id: s256, state: r.state, ended: r.endedAt === undefined ? null : { at: iso(r.endedAt), why: r.why, notice: r.notice ? { state: r.notice.state, event: r.notice.event ?? null, acknowledgement: r.notice.ack ?? null, site_key: r.notice.siteKey ?? null } : null }, type: DELEGATION_1, delegation: r.member, key: r.ownerKey, delegate_handle: r.toHandle,
-        calls: (await this.calls(ownerId, s256)).map(p => ({ approval_id: p.approvalId, at: iso(p.approvedAt), status: p.status, tool: p.tool, arguments: p.args, ...(p.second ? { second_person: { handle: p.second.handle, at: iso(p.second.at), note: "as this provider recorded it: the site was not told" } } : {}), approval: p.member, result: p.answer?.text ?? null, receipt: p.answer?.jws ? { jws: p.answer.jws, checked: p.receipt?.state ?? "unchecked", site_key: p.receipt?.siteKey ?? null } : null })) };
-    },
+    record: kept.record,
     async erase(who) {
       for (const s of await this.list(who)) await end(s.id, s.role); // of both kinds: for the other person it is over too
       for (const { value: v } of await store.list("delegate-of", who, 10_000)) if (v.ask) await drop(who, v.ask);
-      for (let rows; (rows = await store.list("delegation", who, 200)).length;) for (const r of rows) { for (let p; (p = await store.list("delegated", r.id, 200)).length;) for (const x of p) await store.take("delegated", x.id); await store.take("delegate-of", r.id); await store.take("delegation", r.id); }
-      for (const kind of ["delegate-ask", "delegate-of", "delegate-out", "delegation-line"]) for (let rows; (rows = await store.list(kind, who, 200)).length;) for (const r of rows) await store.take(kind, r.id);
+      await kept.erase(who);
     },
     tick: queue.tick, pull: queue.pull,
   };

@@ -992,8 +992,9 @@ href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-versio
 day that you announce 0.2 or turn <code translate="no">signUp</code> on, the kit
 applies it: an address of your domains that belonged to another
 <code translate="no">ownerId</code> is answered as one that does not exist.
-<code translate="no">eraseOwner</code> deletes the person's data and keeps the mark,
-which names nobody.</p>
+<code translate="no">eraseOwner</code> deletes the person's data, also that of
+<code translate="no">mandates</code> and <code translate="no">delegates</code> after you turned them
+off, and keeps the mark, which names nobody.</p>
 <ul>
 <li><code translate="no">ownerId</code> must stay the same for a person for as long as
 the account exists.</li>
@@ -1029,8 +1030,10 @@ instructions and the actions. Each site has room for its last 5,000
 messages; what did not fit is named in <code translate="no">not_complete</code>. With
 <code translate="no">field</code> it has the holds that are on or ended in the last 30
 days, with the signed notice, the key to check it, the number of the
-case and the address to object: that works at the site without you. It
-holds texts of sites: for the person, never for an agent.</li>
+case and the address to object: that works at the site without you. The
+mandates and the delegations are there too, also after you turned
+<code translate="no">mandates</code> or <code translate="no">delegates</code> off. It holds texts of
+sites: for the person, never for an agent.</li>
 <li>On the date, <code translate="no">provider.closing.end(ownerId)</code> for each
 owner. With <code translate="no">revocationNotices</code> each site is told and answers
 what it stopped.</li>

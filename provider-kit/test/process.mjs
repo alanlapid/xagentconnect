@@ -20,13 +20,13 @@ if (process.env.XAC_PROCESS) {
   for (const k of ["create", "replace", "take", "count"]) store[k] = async (...a) => { const v = await real[k](...a); if (v !== false && v !== null && --left <= 0) process.kill(process.pid, "SIGKILL"), await new Promise(() => {}); return v; };
   const onError = (e, where) => process.send({ error: `${where}: ${e.message}` }); let served;
   if (o.role === "provider") {
-    const { startProvider } = await import("../../examples/mandates/provider.mjs"), session = r => /(?:^|; )session=(\w+)-([\w-]+)/.exec(r.headers.get("cookie") ?? "");
-    served = await startProvider({ people: o.people, sites: o.sites, now, store, keys: createKeyRing({ keys: [o.key], endorsements: [] }, { now }), pairwiseSecret: o.secret, onError,
+    const { startProvider } = await import("../../examples/mandates/provider.mjs"), team = o.team ? (await import("../../examples/teams/run.mjs")).TEAM.provider : {}, session = r => /(?:^|; )session=(\w+)-([\w-]+)/.exec(r.headers.get("cookie") ?? "");
+    served = await startProvider({ people: o.people, sites: o.sites, now, store, keys: createKeyRing({ keys: [o.key], endorsements: [] }, { now }), pairwiseSecret: o.secret, onError, ...team,
       local: { browserOrigin: o.browserOrigin, origins: o.sites }, auth: { owner: async r => { const s = session(r); return s ? { id: s[1], session: s[2] } : null; }, signInUrl: () => "/enter", passkeys: async id => o.people[id]?.passkeys ?? [], recovering: async () => false },
       wrap: next => (req, res) => { const as = req.url.startsWith("/enter") && new URL(req.url, "http://x").searchParams.get("as"); return as ? void res.writeHead(200, { "set-cookie": `session=${as}-only; HttpOnly; SameSite=Lax; Path=/` }).end("Signed in.") : next(req, res); } });
   } else {
     const { startCharger } = await import("../../examples/mandates/charger.mjs"), { rulesFile } = await import("../../site-kit/src/index.mjs");
-    served = await startCharger({ providers: o.providers, now, store, keys: [o.key], onError, local: { browserOrigin: o.browserOrigin, origins: o.providers }, field: { rules: [rulesFile({ origin: o.origin, draft: { exit_tools: ["cancel_charger"], exit_url: `${o.origin}/account`, rules: [] }, now: o.since })], staff: () => null }, // one file for all of them
+    served = await startCharger({ providers: o.providers, now, store, keys: [o.key], onError, ...(o.team ? (await import("../../examples/teams/run.mjs")).TEAM.site : {}), local: { browserOrigin: o.browserOrigin, origins: o.providers }, field: { rules: [rulesFile({ origin: o.origin, draft: { exit_tools: ["cancel_charger"], exit_url: `${o.origin}/account`, rules: [] }, now: o.since })], staff: () => null }, // one file for all of them
       after: async (name, { approvalId }) => { appendFileSync(o.effects, `${name} ${approvalId}\n`); } });
   }
   process.send({ port: Number(new URL(served.browserOrigin).port) });

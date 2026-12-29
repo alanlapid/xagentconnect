@@ -14,12 +14,13 @@ import { newKey } from "../src/keys.mjs";
 import { random, sha256 } from "../src/jose.mjs";
 import { passkey } from "./person.mjs";
 import { openStore } from "./process.mjs";
+import { agree as says, TEAM } from "../../examples/teams/run.mjs";
 import { startWorld, CLIENT, ISSUER, ORIGIN, TOOL } from "../../examples/mandates/world.mjs";
 
 const sqlite = await import("node:sqlite").then(() => true, () => false), SECOND = 1000, LEASE = 181 * SECOND, PROGRAM = fileURLToPath(new URL("process.mjs", import.meta.url));
 const FREE = { max_uses: 50, total: 100, stations: ["0"] }; let worlds = 0;
 
-async function processes(where, fn, { providers = 3, sites = 2 } = {}) {
+async function processes(where, fn, { providers = 3, sites = 2, team = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "xac-processes-")), effects = join(dir, "effects"), key = newKey(), siteKey = newKey(), secret = random(48), errors = []; writeFileSync(effects, "");
   const at = side => where === "sqlite" ? { file: join(dir, `${side}.db`) } : { url: process.env.STARTS_PSQL, driver: process.env.PSQL_DRIVER, schema: `p${process.pid}_${++worlds}_${side}`, make: true };
   let clock = 0; const now = () => Date.now() + clock, since = now(), stores = { provider: at("provider"), site: at("site") }, pools = { provider: [], site: [] }, turn = { provider: 0, site: 0 };
@@ -29,11 +30,11 @@ async function processes(where, fn, { providers = 3, sites = 2 } = {}) {
     const live = pools[side].filter(p => p.port), p = pools[side].find(p => p.first) ?? live[turn[side]++ % live.length]; if (!p) return void res.writeHead(503).end();
     const out = http.request({ host: "127.0.0.1", port: p.port, path: req.url, method: req.method, headers: req.headers, agent: false }, r => { res.writeHead(r.statusCode, r.headers); r.on("error", () => res.destroy()); r.pipe(res); }); out.on("error", () => res.destroy()); req.pipe(out);
   };
-  const w = await startWorld({ provider: { store: own.provider, keys: createKeyRing({ keys: [key], endorsements: [] }, { now }), pairwiseSecret: secret, now, wrap: front("provider") }, site: { store: own.site, keys: [siteKey], now, wrap: front("site") } });
+  const more = team ? TEAM : {}, w = await startWorld({ ...more, provider: { ...more.provider, store: own.provider, keys: createKeyRing({ keys: [key], endorsements: [] }, { now }), pairwiseSecret: secret, now, wrap: front("provider") }, site: { ...more.site, store: own.site, keys: [siteKey], now, wrap: front("site") } });
   const people = Object.fromEntries(Object.entries(w.people).map(([id, p]) => [id, { handle: p.handle, passkeys: p.passkeys.map(k => ({ id: k.id, publicKey: k.publicKey.export({ format: "jwk" }) })) }]));
   const providerAt = w.provider.browserOrigin, siteAt = w.site.browserOrigin;
   async function start(side) {
-    const o = side === "provider" ? { role: side, people, sites: { [ORIGIN]: siteAt }, key, secret, browserOrigin: providerAt } : { role: side, providers: { [ISSUER]: providerAt }, key: siteKey, browserOrigin: siteAt, effects, origin: ORIGIN, since }, child = fork(PROGRAM, { env: { ...process.env, XAC_PROCESS: JSON.stringify({ ...o, where: stores[side], clock }) }, execArgv: ["--no-warnings"] }), p = { child, waits: new Map() }; let n = 0;
+    const o = side === "provider" ? { role: side, people, sites: { [ORIGIN]: siteAt }, key, secret, browserOrigin: providerAt } : { role: side, providers: { [ISSUER]: providerAt }, key: siteKey, browserOrigin: siteAt, effects, origin: ORIGIN, since }, child = fork(PROGRAM, { env: { ...process.env, XAC_PROCESS: JSON.stringify({ ...o, team, where: stores[side], clock }) }, execArgv: ["--no-warnings"] }), p = { child, waits: new Map() }; let n = 0;
     p.gone = new Promise(done => child.once("exit", (code, signal) => { p.port = undefined; pools[side] = pools[side].filter(x => x !== p); for (const f of p.waits.values()) f(); done(signal); }));
     p.tell = m => new Promise(done => { if (!child.connected) return done(); const id = ++n; p.waits.set(id, done); child.send({ ...m, id }, () => {}); });
     await new Promise((done, failed) => { child.on("message", m => { if (m.port) { p.port = m.port; done(); } if (m.error) errors.push(`${side}, ${m.error}`); p.waits.get(m.done)?.(); p.waits.delete(m.done); }); p.gone.then(() => failed(new Error(`a process of the ${side} did not start`))); });
@@ -126,4 +127,28 @@ for (const [where, skip] of [["sqlite", !sqlite && "node:sqlite is needed"], ["p
     }
     assert.ok(deaths > 3, `it was killed ${deaths} times`); calm(w);
   }));
+
+  test(`${where}: a small team (0019): one yes and one run however many press, and a process that is killed while somebody is taken out leaves nothing of them, their yes neither`, { skip }, () => processes(where, async w => {
+    const [ana, bo, cleo, dan] = await Promise.all(["ana", "bo", "cleo", "dan"].map(id => w.person(id))); await ana.connect(); const forBo = await ana.delegate(bo, [TOOL], { second: [TOOL] }), forCleo = await ana.delegate(cleo, [TOOL]), P = w.provider.provider.delegations; let outs = 0, signs = 0;
+    const propose = async (who = "bo", d = forBo) => (await P.propose(who, d.id, { tool: TOOL, args: { station: "MAD-014", minutes: 30, start: w.start() }, instruction: "Reserve it" })).id, page = (me, id) => me.go(`${w.P}/delegated/${id}`), is = async id => (await P.calls("bo", forBo.id)).find(c => c.id === id), ended = id => w.until("an end", async () => { const c = await is(id); return c.status === "approved" ? null : c; });
+    const calls = async () => (await w.own.provider.get("delegation", forBo.id)).value.calls.map(c => c.id), out = async d => ana.post(await ana.go(`${w.P}/delegations/team`), `delegations/${d.id}/remove`), known = (d, what) => w.until(`${what}: the site hears of it`, async () => { if ((await w.listed(d.id, "delegates"))?.ended) return true; await w.later(30 * SECOND); return false; });
+    { // Two people say yes on several processes, and then the first one signs on all of them.
+      const id = await propose(); assert.ok(!(await page(bo, id)).text.includes("data-passkey")); const yes = await Promise.all([ana, cleo, ana, cleo].map(async me => [me, await page(me, id)])), said = await Promise.all(yes.map(([me, p]) => me.sign(p))); assert.equal(said.filter(r => r.status === 200).length, 1, said.map(r => r.status).join()); assert.equal(w.ran().length, 0);
+      const mine = await Promise.all([page(bo, id), page(bo, id)]); await Promise.all([...mine, ...mine, ...mine].map(p => bo.sign(p, forBo.key))); assert.equal((await ended(id)).status, "sent"); assert.equal(w.ran().length, 1);
+    }
+    // Taking Dan out is killed after each write. From the first one on, nothing that he prepared or agreed to leaves, on any process.
+    for (let n = 1, whole = 0; whole < 1; n++) {
+      assert.ok(n < 60); await w.later(6 * 3600 * SECOND); const forDan = await ana.delegate(dan, [TOOL]), before = w.ran().length, id = await propose(), own = await propose("dan", forDan); await says(w, dan, id); const mine = await page(bo, id), his = await page(dan, own);
+      const { died } = await w.doomed("provider", n, () => out(forDan)); if (died) outs++; else whole++; await Promise.all([bo.sign(mine, forBo.key), dan.sign(his, forDan.key)]); await w.later(LEASE); await known(forDan, `out, write ${n}`);
+      assert.equal(w.ran().length, before, `out, write ${n}`); const c = await is(id); assert.deepEqual([c.status, c.second], ["open", undefined], `out, write ${n}`); await cleo.sign(await page(cleo, id), undefined, { decision: "refuse" }); assert.equal((await is(id)).status, "cancelled");
+    }
+    // Bo's signature is killed after each write, and then Dan is taken out. What was noted for the holder before that goes on, once. The rest never leaves.
+    for (let n = 1, whole = 0; whole < 1; n++) {
+      assert.ok(n < 60); await w.later(6 * 3600 * SECOND); const forDan = await ana.delegate(dan, [TOOL]), before = w.ran().length, id = await propose(); await says(w, dan, id); const mine = await page(bo, id), { died } = await w.doomed("provider", n, () => bo.sign(mine, forBo.key)); if (died) signs++; else whole++;
+      const noted = (await calls()).includes(id); await out(forDan); await w.later(LEASE); const c = await ended(id), ran = w.ran().length - before; assert.equal(ran, noted ? 1 : 0, `signing, write ${n}: ${c.status}, ran ${ran}`); assert.ok((noted ? ["sent"] : ["open", "not_sent"]).includes(c.status), `signing, write ${n}: ${c.status}`);
+      await known(forDan, `signing, write ${n}`); if (c.status === "open") { await bo.sign(await page(bo, id), forBo.key).catch(() => {}); assert.equal(w.ran().length, before); await cleo.sign(await page(cleo, id), undefined, { decision: "refuse" }).catch(() => {}); }
+    }
+    assert.ok(outs > 1 && signs > 3, `${outs} and ${signs}`); assert.equal((await P.list("ana")).find(d => d.id === forCleo.id).state, "active"); assert.equal((await cleo.actFor(forCleo.id, TOOL, { station: "MAD-014", minutes: 30, start: w.start() })).status, "sent");
+    w.all = w.all.filter(e => e !== "provider, delegation: the site answered 400"); calm(w); // the clock jumped while a notice was on its way, so its token was old: it is sent again, and known() saw it arrive
+  }, { team: true }));
 }

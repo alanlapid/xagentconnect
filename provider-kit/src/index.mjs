@@ -30,12 +30,12 @@ import { createStarts, startsProblems } from "./starts.mjs";
 import { createStartsPages } from "./starts-pages.mjs";
 import { createAddresses } from "./addresses.mjs";
 import { createClosing } from "./closing.mjs";
-import { createMandates } from "./mandates.mjs";
+import { createMandates, mandateRecords } from "./mandates.mjs";
 import { createHolders } from "./holders.mjs";
 import { createSigning, eligibleBy, mandateProblems } from "./mandate-signing.mjs";
 import { createMandatePages } from "./mandate-pages.mjs";
 import { MANDATE_1 } from "./mandate-rules.mjs";
-import { createDelegations, delegateProblems } from "./delegations.mjs";
+import { createDelegations, delegateProblems, delegationRecords } from "./delegations.mjs";
 import { createDelegationPages } from "./delegation-pages.mjs";
 import { DELEGATION_1 } from "./delegation-rules.mjs";
 import { createOwnKeys } from "./own-keys.mjs";
@@ -256,7 +256,9 @@ export function createProvider(options) {
   const mandates = options.mandates && createMandates({ ...later, eligible: eligibleBy(options.mandates.tools) }, options.mandates);
   const holders = mandates && createHolders({ ...later, mandates }, options.mandates), signing = mandates && createSigning({ ...later, mandates, holders }, options.mandates), mandatePages = mandates && createMandatePages({ ...later, mandates, holders, signing });
   const delegations = options.delegates && createDelegations(later, options.delegates), delegationPages = delegations && createDelegationPages({ ...later, delegations });
-  const closing = createClosing({ ...base, actions, asks, field, starts, inbox: { answered: (...a) => inbox.answered(...a) }, revocations: { list: (...a) => revocations.list(...a) }, later: () => ({ mandates, delegations }) }); Object.assign(base, { closing });
+  // What the two keep about a person can be taken along and deleted also after one of them was turned off.
+  const kept = { mandates: mandateRecords(base), delegations: delegationRecords(base) };
+  const closing = createClosing({ ...base, actions, asks, field, starts, inbox: { answered: (...a) => inbox.answered(...a) }, revocations: { list: (...a) => revocations.list(...a) }, later: () => ({ mandates, delegations }), kept }); Object.assign(base, { closing });
   /** What a notice of 0003 asks about: the calls that the owner approved, and those of the modules of 0.3. */
   async function approvalsOf(...of) {
     const own = await actions.approvalsOf(...of), more = (await Promise.all([mandates, delegations].map(m => m?.sentOf(...of) ?? []))).flat(); if (!more.length) return own;
@@ -474,7 +476,7 @@ export function createProvider(options) {
     /** Ends every connection and deletes what the kit holds about a person. The marks of their addresses stay: nobody gets those again. */
     async eraseOwner(ownerId) {
       for (const h of new Set([...(await options.agents.ofOwner(ownerId)).map(a => a.handle).filter(isHandle), ...(await store.list("connection", ownerId, 10_000)).map(r => r.value.handle)])) await addresses.claim(ownerId, h);
-      await connections.endAll(ownerId, "owner"); await mandates?.erase(ownerId); await delegations?.erase(ownerId);
+      await connections.endAll(ownerId, "owner"); await (mandates ?? kept.mandates).erase(ownerId); await (delegations ?? kept.delegations).erase(ownerId);
       for (const kind of ["holder-draft", "task", "proposal", "suggestion", "site-proposal", "ask", "site-no", "tools", "connection", "event", "revocation", "standing", "standing-record", "standing-job", "bell", "hold", "case", "instruction", "api-key", "same", "sent", "hold-used", "starts", "start-key", "start-request", "start-log", "arrival"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) {
         // A mark without a name stays, so that whoever gets this agent id later is not taken for this person (6.4).
         if (kind === "connection") {

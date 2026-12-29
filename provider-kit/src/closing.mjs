@@ -6,7 +6,7 @@ import { publicPart } from "./keys.mjs";
 
 const DAY = 24 * 3600_000, NOTICE = 30 * DAY, MOST = 10_000, EACH = 5000;
 
-export function createClosing({ store, now, issuer, name, keys, agents, connections, emit, pages, respond, verify, actions, inbox, revocations, asks, field, starts, standing, later = () => ({}) }) {
+export function createClosing({ store, now, issuer, name, keys, agents, connections, emit, pages, respond, verify, actions, inbox, revocations, asks, field, starts, standing, kept, later = () => ({}) }) {
   /** When the operator closes, or undefined. */
   const at = async () => (await store.get("closing", "operator"))?.value.at;
   async function write(value) {
@@ -49,6 +49,12 @@ export function createClosing({ store, now, issuer, name, keys, agents, connecti
     return Object.entries(v.signed ?? {}).map(([s256, x]) => ({ connection: v.connectionId, s256, statement: x.statement, assertion: typeof x.assertion === "string" ? JSON.parse(x.assertion) : x.assertion, key: x.credential?.publicKey ?? null, expires_at: new Date(x.exp * 1000).toISOString(), state: v.permission?.s256 === s256 && x.exp * 1000 > now() ? "active" : "ended", ...(v.permission?.s256 === s256 ? { replies_sent: v.permission.total } : {}) }));
   }
 
+  /** Mandates and delegations, also when the module that wrote them was turned off since. */
+  async function signedOnce(ownerId, all) {
+    const { mandates, delegations } = later(), m = await all("mandate"), d = await all("delegation"), received = delegations ? (await delegations.list(ownerId)).filter(x => x.role === "delegate") : await kept.delegations.received(ownerId);
+    return { ...(mandates || m.length ? { mandates: await Promise.all(m.map(r => (mandates ?? kept.mandates).record(ownerId, r.id))) } : {}), ...(delegations || d.length || received.length ? { delegations: { given: await Promise.all(d.map(r => kept.delegations.record(ownerId, r.id))), received } } : {}) };
+  }
+
   /**
    * Everything the kit holds about a person, in one object. Member by member from a closed list: no token, no code, no
    * hash of a key, no credential of an agent. It has texts that sites wrote, so it is for the owner and never for an agent.
@@ -71,8 +77,7 @@ export function createClosing({ store, now, issuer, name, keys, agents, connecti
       standing_permissions: standing ? (await all("standing")).filter(r => r.value.ownerId === ownerId).flatMap(permissionsOf) : [],
       instructions: (await all("instruction")).map(({ id, value: i }) => ({ id, connection: i.connectionId, at: iso(i.at), text: i.text ?? null, state: i.state, action: i.proposalId ?? null })),
       agents_that_may_ask: starts ? { agents: await starts.list(ownerId), log: await starts.records(ownerId, MOST) } : null,
-      ...(later().mandates ? { mandates: await Promise.all((await all("mandate")).map(r => later().mandates.record(ownerId, r.id))) } : {}),
-      ...(later().delegations ? { delegations: { given: await Promise.all((await all("delegation")).map(r => later().delegations.record(ownerId, r.id))), received: (await later().delegations.list(ownerId)).filter(d => d.role === "delegate") } } : {}),
+      ...await signedOnce(ownerId, all),
       ...(cut.length ? { not_complete: cut } : {}),
     };
   }
