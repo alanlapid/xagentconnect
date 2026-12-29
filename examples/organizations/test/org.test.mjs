@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { world, openMatter } from "../world.mjs";
+import { fileStore } from "../store.mjs";
 import { createServer } from "node:http";
 import { createOrganization, EXTENSION, keyPair, verifyLog } from "../org.mjs";
 import { decodeJwt, random, sha256, signJwt } from "../../../provider-kit/src/jose.mjs";
+import { authenticator } from "../authenticator.mjs";
 import { canonical } from "../../../provider-kit/src/i-json.mjs";
 
 const soon = (s = 3600) => Math.floor(Date.now() / 1000) + s;
@@ -114,11 +116,11 @@ const post = async (base, jws) => (await (await fetch(`${base}/a2a`, { method: "
 
 async function withHostile(t) {
   const w = await setup(t), h = await hostile(t, w, "peer.example");
-  const org = createOrganization({ id: "firm.example", name: "Firm", resolve: h.resolveHost });
+  const org = createOrganization({ id: "firm.example", name: "Firm", resolve: h.resolveHost, passkeys: { rpId: "firm.example", origin: "https://firm.example" } });
   await new Promise(done => org.server.listen(0, "127.0.0.1", done));
   t.after(() => { org.server.close(); org.server.closeAllConnections(); });
-  const partner = keyPair(); org.addMember("ana", { role: "partner", jwk: partner.jwk });
-  const sig = s => partner.sign(Buffer.from(`xac-org-approval-v1\n${canonical(s)}`)).toString("base64url");
+  const device = authenticator("firm.example"); org.addMember("ana", { role: "partner", passkeys: [device.passkey] });
+  const sig = device.approve;
   const base = `http://127.0.0.1:${org.server.address().port}`;
   const { matter } = org.draft("peer.example", soon());
   org.staff(matter, { team: ["ana"], policy: { open: ["partner"], share: ["partner"] } });
@@ -159,8 +161,7 @@ test("a second proposal never replaces a matter, and a bad one changes nothing",
 });
 
 test("the receiver's own rules can refuse, and hidden characters never get in", async t => {
-  const w = await setup(t), matter = await openMatter(w);
-  w.client.staff(matter, { team: ["carla"], policy: {}, accepts: ({ document }) => document.mediaType === "application/pdf" });
+  const w = await setup(t, { "client.example": { accepts: ({ document }) => document.mediaType === "application/pdf" } }), matter = await openMatter(w);
   const p = prepare(w, matter, { mediaType: "text/html" });
   await assert.rejects(w.firm.share(matter, "ana", p.statement, w.partner.sign(p.statement)), code("refused_by_rules"));
   assert.equal(w.client.offered(matter).length, 0);
@@ -301,4 +302,74 @@ test("an accept whose answer was lost can be made again by somebody with another
   await w.client.accept(matter, "alex", w.analyst.sign(w.client.openStatement(matter)));
   assert.equal(w.firm.state(matter), "open");
   assert.equal(w.client.state(matter), "open");
+});
+
+test("only a passkey of that person, on that page, for that statement, with the person verified", async t => {
+  const w = await setup(t), matter = await openMatter(w), p = prepare(w, matter);
+  const other = authenticator("firm.example"), evil = authenticator("firm.example", "https://evil.example");
+  for (const bad of [other.approve(p.statement), evil.approve(p.statement), w.partner.sign(p.statement, { flags: 0x01 }),
+    w.partner.sign(p.statement, { at: "https://evil.example" }), w.partner.sign({ ...p.statement, to: "other.example" }), "{}", "not json"]) {
+    await assert.rejects(w.firm.share(matter, "ana", p.statement, bad), code("bad_approval"));
+  }
+  await w.firm.share(matter, "ana", p.statement, w.partner.sign(p.statement));
+});
+
+test("sending another organization's file onward takes a second person", async t => {
+  const w = await setup(t), third = createOrganization({ id: "third.example", name: "Third", resolve: w.resolve, passkeys: { rpId: "third.example", origin: "https://third.example" } });
+  await new Promise(done => third.server.listen(0, "127.0.0.1", done));
+  t.after(() => { third.server.close(); third.server.closeAllConnections(); });
+  w.book.set("third.example", `http://127.0.0.1:${third.server.address().port}`);
+  const boss = authenticator("firm.example"), judge = authenticator("third.example");
+  w.firm.addMember("bea", { role: "partner", passkeys: [boss.passkey] });
+  third.addMember("tom", { role: "counsel", passkeys: [judge.passkey] });
+
+  // The client sends the firm a file, and ana reads it.
+  const matter = await openMatter(w);
+  const theirs = w.client.prepare(matter, { name: "secret.pdf", mediaType: "application/pdf", bytes: Buffer.from("client secret"), until: soon(1800) });
+  await w.client.share(matter, "carla", theirs.statement, w.counsel.sign(theirs.statement));
+  const got = await w.firm.fetchDocument(matter, theirs.document, "ana");
+
+  const { matter: out } = w.firm.draft("third.example", soon(86000));
+  w.firm.staff(out, { team: ["ana", "bea"], policy: { open: ["partner"], share: ["partner"] } });
+  await w.firm.propose(out, "ana", w.partner.sign(w.firm.openStatement(out)));
+  third.staff(out, { team: ["tom"], policy: { open: ["counsel"] } });
+  await third.accept(out, "tom", judge.approve(third.openStatement(out)));
+
+  const send = (bytes, second) => {
+    const p = w.firm.prepare(out, { name: "a.pdf", mediaType: "application/pdf", bytes, until: soon(1800) });
+    return w.firm.share(out, "ana", p.statement, w.partner.sign(p.statement), second?.(p.statement));
+  };
+  await assert.rejects(send(got.bytes), code("second_approval_needed"));
+  await assert.rejects(send(Buffer.from("my own")), code("second_approval_needed"));
+  await assert.rejects(send(got.bytes, st => ({ memberId: "ana", assertion: w.partner.sign({ ...st, second_to: "ana" }) })), code("second_approval_needed"));
+  await assert.rejects(send(got.bytes, st => ({ memberId: "bea", assertion: boss.approve(st) })), code("bad_approval"));
+  await send(got.bytes, st => ({ memberId: "bea", assertion: boss.approve({ ...st, second_to: "ana" }) }));
+  assert.equal(third.offered(out).length, 1);
+  assert.ok(!JSON.stringify((await third.exportLog(out)).entries).includes("client.example"), "the third side does not learn where it came from");
+});
+
+test("after a restart the matter, the file, the walls and the log are all there", async t => {
+  const { mkdtempSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const directory = mkdtempSync(`${tmpdir()}/org-`);
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const secret = keyPair().secret;
+  const w = await setup(t, { "firm.example": { store: fileStore(directory), signingKey: secret } });
+  const { matter, document } = await shared(w);
+  w.firm.wall("pablo", "client.example");
+  const before = await w.firm.exportLog(matter);
+
+  w.firm.server.close(); w.firm.server.closeAllConnections();
+  const again = createOrganization({ id: "firm.example", name: "Firm", resolve: w.resolve, passkeys: { rpId: "firm.example", origin: "https://firm.example" }, store: fileStore(directory), signingKey: secret });
+  await new Promise(done => again.server.listen(0, "127.0.0.1", done));
+  t.after(() => { again.server.close(); again.server.closeAllConnections(); });
+  w.book.set("firm.example", `http://127.0.0.1:${again.server.address().port}`);
+
+  assert.equal((await w.client.fetchDocument(matter, document, "carla")).bytes.toString(), "hello");
+  const after = await again.exportLog(matter);
+  assert.deepEqual(after.entries.slice(0, before.entries.length), before.entries);
+  assert.ok(verifyLog(after, again.key));
+  await assert.rejects(again.end(matter, "pablo"), code("ethical_wall"));
+  assert.deepEqual(await again.end(matter, "ana"), { told: true });
+  assert.equal(w.client.state(matter), "ended");
 });
