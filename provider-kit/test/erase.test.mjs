@@ -142,6 +142,32 @@ test("a message that arrives while the account is being closed leaves no text be
   assert.ok(!JSON.stringify(await w.a.rows()).includes("Late words"));
 });
 
+test("a message that the product could not be told of before the account was closed leaves no text behind", async () => {
+  const w = world(); await w.friends(); const { events } = w.a; events.push = () => { throw new Error("the product is down"); }; await w.say(w.b, "Late words");
+  await w.a.kit.eraseOwner(w.a.owner); w.a.gone = true; delete events.push; await w.pass(HOUR); assert.ok(events.some(e => e.text === "Late words")); assert.ok(!JSON.stringify(await w.a.rows()).includes("Late words"));
+});
+
+test("somebody who left and closes the account just as a sending ends: its text goes with the rest", async () => {
+  const w = world(); await w.friends(); const { people } = w.a.kit, [{ contact }] = await people.contacts(w.a.id), { store } = w.a, { replace, list } = store; let go, there, wrote, state = 0; const held = new Promise(x => { go = x; }), came = new Promise(x => { there = x; }), written = new Promise(x => { wrote = x; });
+  store.replace = async (k, id, n, v, o) => { if (state || k !== "people-message" || v.status !== "received" || v.text !== "Bring the blue one") return replace(k, id, n, v, o); state = 1; there(); await held; const done = await replace(k, id, n, v, o); wrote(); return done; };
+  store.list = async (k, ...a) => { const rows = await list(k, ...a); if (state === 1 && k === "people-message" && rows.some(r => r.value.text === "Bring the blue one")) { state = 2; go(); await written; } return rows; };
+  const d = await people.prepareMessage(w.a.id, { contact, text: "Bring the blue one", aiGenerated: false }); await people.approve(w.a.id, d.approval); const sending = w.a.kit.tick(); await came;
+  await people.leave(w.a.id, { newAddress: "ana@gamma.example", newIssuer: "https://gamma.example", verified: true }); await w.a.kit.eraseOwner(w.a.owner); w.a.gone = true; await sending; assert.equal(state, 2);
+  await w.pass(41 * 24 * HOUR); assert.ok(!JSON.stringify(await w.a.rows()).includes("Bring the blue one"));
+});
+
+test("a tap that is still at work when the account is closed begins no contact and sends no knock", async () => {
+  for (const what of ["accept", "knock"]) {
+    const w = world(), { people } = w.a.kit; let act;
+    if (what === "accept") { await w.knock(w.b, w.a); const [k] = await people.knocks(w.a.id); act = () => people.accept(w.a.id, k.knock); }
+    else { const d = await people.prepareKnock(w.a.id, { to: w.b.handle, reason: "work" }); act = () => people.approve(w.a.id, d.approval); await people.setKnocks(w.a.id, true); }
+    const { store } = w.a, { take } = store; let go, there, first = false; const held = new Promise(x => { go = x; }), came = new Promise(x => { there = x; }), stop = async () => { first = true; there(); await held; };
+    if (what === "accept") w.b.wait = () => first ? undefined : stop(); else store.take = async (k, id) => { const row = await take(k, id); if (!first && k === "people-draft") await stop(); return row; };
+    const done = act().then(() => "done", e => e.status); await came; await w.a.kit.eraseOwner(w.a.owner); w.a.gone = true; go(); assert.equal(await done, what === "accept" ? 404 : 409); await w.settle();
+    assert.deepEqual(await w.b.kit.people.contacts(w.b.id), []); assert.deepEqual(await w.b.kit.people.knocks(w.b.id), []);
+  }
+});
+
 test("people is off: what waits for the person who has the address now is not deleted with the one who had it before", async () => {
   const w = world(); w.a.more = { reuseAddresses: true }; w.a.make(ON); await w.friends(); const lane = w.a.handle, zoe = { id: "agent-zoe", ownerId: "owner-zoe", handle: lane };
   w.a.agent.handle = "ana2@alpha.example"; w.a.others = [zoe]; await w.a.store.create("people-in", "for zoe", { x: { to: lane }, lane }, { group: lane, at: Date.now() + HOUR });

@@ -104,7 +104,8 @@ export function createPeople(o) {
     for (let n = 0; n < 30; n++) {
       const held = await store.get("people-book", id); let v = held?.value;
       if (!v) { const a = await agents.byId(id); if (!a) return null; v = { book: newBook(a.handle, issuer), owner: a.ownerId, out: [], tell: [], bound: [] }; }
-      const e = make(v.book); if (!e || ((e.person || more.own) && !more.closing && await isOther(id, v))) return null; const at = e.at ?? seconds(), perDay = e.person === "knock" && o.knocksPerDay ? Math.min(limits.knocksOut, await o.knocksPerDay(await agents.byId(id))) : limits.knocksOut;
+      const e = make(v.book); if (v.until && ["knock", "accept"].includes(e?.person)) return null; // the account was closed while this tap was at work: nobody would end what it begins
+      if (!e || ((e.person || more.own) && !more.closing && await isOther(id, v))) return null; const at = e.at ?? seconds(), perDay = e.person === "knock" && o.knocksPerDay ? Math.min(limits.knocksOut, await o.knocksPerDay(await agents.byId(id))) : limits.knocksOut;
       const r = step(v.book, { ...e, at }, { limits: { ...limits, knocksOut: perDay }, domainOf, known: () => more.known === true });
       const { contacts, knocks, asked } = v.book; for (const [k, x] of [knocks, asked, contacts].flatMap(m => Object.entries(m))) x.local ??= knocks[k]?.local ?? asked[k]?.local ?? contacts[k]?.local ?? `pc_${random(12)}`;
       for (const { wire, contact, kind, to, ...x } of r.sent) {
@@ -125,7 +126,7 @@ export function createPeople(o) {
   }
   /** Hands on what the book holds for others. Doing it twice does no harm: every piece has its identifier. */
   async function flush(id) {
-    const v = (await store.get("people-book", id))?.value; if (!v) return; const { book } = v, want = issuersOf(book), done = new Set(), other = v.tell.length > 0 && await isOther(id, v);
+    const v = (await store.get("people-book", id))?.value; if (!v) return; const { book } = v, want = issuersOf(book), done = new Set(), wrote = v.out.some(x => ["message", "knock"].includes(x.kind)) || v.tell.some(x => x.what === "message"), other = v.tell.length > 0 && await isOther(id, v);
     for (const i of want) if (!v.bound.includes(i)) await store.create("people-bound", sha256(`${i}\n${id}`), {}, { group: i });
     for (const i of v.bound) if (!want.includes(i)) await store.take("people-bound", sha256(`${i}\n${id}`));
     for (const { record, ...x } of v.out) {
@@ -149,7 +150,7 @@ export function createPeople(o) {
     }
     for (let n = 0; n < 30; n++) {
       const held = await store.get("people-book", id); if (!held) return; const w = held.value;
-      if (w.until && !v.until && done.size) await forget(id, w); // the account was closed since this began: what it wrote goes too
+      if (w.until && wrote) await forget(id, w); // the account is closed, maybe since this began: what it wrote goes too, also if the product could not be told
       const next = { ...w, bound: want, out: w.out.filter(x => !done.has(x.messageId)), tell: w.tell.filter(x => !done.has(x.id)) }; if (await save(id, held, next)) return;
     }
   }
@@ -168,7 +169,7 @@ export function createPeople(o) {
     const threads = await store.list("people-thread", id, 100_000);
     for (const contact of new Set([...Object.keys(book.contacts), ...threads.map(t => t.value.contact)])) {
       const group = `${id}\n${contact}`, stays = book.contacts[contact]?.state === "left";
-      if (stays) for (const m of await store.list("people-message", group, 100_000)) await store.replace("people-message", m.id, m.version, m.value, { group, expiresAt: until }); else for (let rows; (rows = await store.list("people-message", group, 200)).length;) for (const m of rows) await store.take("people-message", m.id);
+      if (stays) for (const m of await store.list("people-message", group, 100_000)) { for (let row = m; row && !await store.replace("people-message", m.id, row.version, row.value, { group, expiresAt: until });) row = await store.get("people-message", m.id); } else for (let rows; (rows = await store.list("people-message", group, 200)).length;) for (const m of rows) await store.take("people-message", m.id);
     }
     for (const t of threads) await store.take("people-thread", t.id);
   }
