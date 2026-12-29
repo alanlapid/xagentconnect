@@ -285,3 +285,19 @@ test("an unreadable answer is sent again, and a refused accept can be made by so
   await w.client.accept(m2, "alex", w.analyst.sign(w.client.openStatement(m2)));
   assert.equal(w.firm.state(m2), "open");
 });
+
+test("an accept whose answer was lost can be made again by somebody with another role", async t => {
+  const w = await setup(t), line = await lossy(t, w, "firm.example");
+  const { matter } = w.firm.draft("client.example", soon());
+  w.firm.staff(matter, { team: ["ana"], policy: { open: ["partner"] } });
+  await w.firm.propose(matter, "ana", w.partner.sign(w.firm.openStatement(matter)));
+  w.client.staff(matter, { team: ["carla", "alex"], policy: { open: ["counsel", "analyst"] } });
+  line.set("lose_answer");
+  await assert.rejects(w.client.accept(matter, "carla", w.counsel.sign(w.client.openStatement(matter))));
+  w.client.removeMember("carla");
+  line.set("pass");
+  await assert.rejects(w.client.retry(matter, "alex"), code("unknown_member"));
+  await w.client.accept(matter, "alex", w.analyst.sign(w.client.openStatement(matter)));
+  assert.equal(w.firm.state(matter), "open");
+  assert.equal(w.client.state(matter), "open");
+});

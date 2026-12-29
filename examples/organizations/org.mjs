@@ -154,7 +154,7 @@ export function createOrganization({ id, name, resolve, now = () => Math.floor(D
     m.pending.set(slot, job);
     try { await send(m.peer, m, claims, expect, still); }
     catch (error) {
-      // A "no" is final. Only a lost or unreadable answer is worth sending again.
+      // A listed "no" is final. A lost or unreadable answer, or any other error, can be sent again.
       // Ours (`still`) or a listed one of theirs.
       if (error instanceof Refused && (error.final || error.local)) {
         if (m.pending.get(slot) === job) m.pending.delete(slot);
@@ -194,7 +194,13 @@ export function createOrganization({ id, name, resolve, now = () => Math.floor(D
     accept(c, m, _, jws) {
       need(now() < m.terms.until && canonical(c.terms) === canonical(m.terms) && goodApproval(c.approval) &&
         c.approval.statement_sha256 === sha256(canonical({ action: "open", matter: m.id, terms: m.terms })), "bad_state");
-      if (m.state === "open" && m.ours) { need(m.acceptance === canonical(c.approval), "bad_state"); return { state: "open" }; }
+      if (m.state === "open" && m.ours) { // our answer was lost: the same acceptance again, or one by another of their people
+        if (m.acceptance !== canonical(c.approval)) {
+          log(m, "matter_accepted_by_peer", { by_role: c.approval.role, via: c.approval.via, message_sha256: sha256(jws) });
+          m.acceptance = canonical(c.approval);
+        }
+        return { state: "open" };
+      }
       need(m.state === "proposed_by_us", "bad_state");
       log(m, "matter_accepted_by_peer", { by_role: c.approval.role, via: c.approval.via, message_sha256: sha256(jws) });
       m.acceptance = canonical(c.approval);

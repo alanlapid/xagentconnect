@@ -6,7 +6,7 @@
 
 ## 1. The problem
 
-A law firm and its client, an accountant and a company, or an insurer and a broker each run their own agents. To pass a document between them today, one side joins the other side's tool, or a third party sits in the middle. Email carries the file, and the other ways need one side inside the other's tool or a party in the middle. This asks that both sides record what was approved and by which role, and that either of them can stop further access.
+A law firm and its client, an accountant and a company, or an insurer and a broker each run their own agents. To pass a document between them today, one side joins the other side's tool, or a third party sits in the middle. Email carries the file but none of this. This asks that both sides record what was approved and by which role, and that either of them can stop further access.
 
 ## 2. What it adds, and what it does not
 
@@ -39,7 +39,7 @@ It does not move money, does not define how an operator knows its staff, and giv
 
 ## 4. Messages
 
-`SendMessage` with `extensions: [the URI]` and one data part `{ "jws": "..." }`. Claims `type` is `propose`, `accept`, `share`, `end`, `fetch` (in the proof of a download, with `document`) or, in answers, `receipt`, and `matter` names the matter. While a token is valid, the same `jti` with the same bytes gets the same answer and with other bytes it is refused; a fetch proof works once. Refusals by a rule are remembered too. An unknown matter, a matter of somebody else and a bad signature get the same error. A sender logs the approval before the message leaves and keeps it until it is acknowledged. A `propose`, `accept` or `share` sent again, with a new `jti` and the same content, gets the same result, so a lost message or a lost answer is repaired by sending it again. The receiver recomputes `approval.statement_sha256`, and the sender records the digest of every receipt. A listed refusal is final; a lost or unreadable answer and any other error can be sent again. Refusals are unsigned JSON-RPC errors. A lost `end` is repeated by ending again. A document is fetched at most 50 times.
+`SendMessage` with `extensions: [the URI]` and one data part `{ "jws": "..." }`. Claims `type` is `propose`, `accept`, `share`, `end`, `fetch` (in the proof of a download, with `document`) or, in answers, `receipt`, and `matter` names the matter. While a token is valid, the same `jti` with the same bytes gets the same answer and with other bytes it is refused; a fetch proof works once. Refusals by a rule are remembered too. An unknown matter, a matter of somebody else and a bad signature get the same error. A sender logs the approval before the message leaves and keeps it until it is acknowledged. A `propose`, `accept` or `share` sent again, with a new `jti` and the same content, gets the same result, so a lost message or a lost answer is repaired by sending it again. The receiver recomputes `approval.statement_sha256`, and the sender records the digest of every receipt. These refusals are final: `refused`, `refused_by_rules`, `bad_matter`, `bad_terms`, `bad_claims`, `bad_state`, `bad_document`, `matter_closed` and `too_many`; a lost or unreadable answer and any other error can be sent again. Refusals are unsigned JSON-RPC errors. A lost `end` is repeated by ending again. A document is fetched at most 50 times.
 
 ## 5. What it does not protect
 
