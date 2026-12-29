@@ -94,6 +94,7 @@ export function createPeople(o) {
   const isOther = async (id, v) => { const a = v && await agents.byId(id); return !!a && a.ownerId !== v.owner; };
   /** The book for the person's own screens. */
   const own = async id => { const v = (await store.get("people-book", id))?.value; return v && !await isOther(id, v) ? v.book : undefined; };
+  const mine = async id => { if (await isOther(id, (await store.get("people-book", id))?.value)) throw no(409, "Another person had this account before. Try again later."); };
   const byLocal = (map, local) => Object.values(map).find(x => x.local === local);
   /**
    * Changes the book, and keeps in the same record what has to go out and what the person has to hear, so that a crash
@@ -148,6 +149,7 @@ export function createPeople(o) {
     }
     for (let n = 0; n < 30; n++) {
       const held = await store.get("people-book", id); if (!held) return; const w = held.value;
+      if (w.until && !v.until && done.size) await forget(id, w); // the account was closed since this began: what it wrote goes too
       const next = { ...w, bound: want, out: w.out.filter(x => !done.has(x.messageId)), tell: w.tell.filter(x => !done.has(x.id)) }; if (await save(id, held, next)) return;
     }
   }
@@ -158,6 +160,17 @@ export function createPeople(o) {
     const last = until ? { expiresAt: until } : {}; // the account is closed: what still arrives goes with the rest
     await store.create("people-thread", sha256(`${id}\n${contact}`), { contact }, { group: id, ...last });
     await store.create("people-message", messageKey(id, contact, messageId, value.mine), { local: `pm_${random(12)}`, ...value }, { group: `${id}\n${contact}`, ...last });
+  }
+  /** Of a closed account: what did not go out yet does not, and the texts go, or with the book if the person left for another provider (section 9). */
+  async function forget(id, { book, until }) {
+    for (const m of await store.list("people-out", id, 100_000)) if (["message", "knock"].includes(m.value.kind)) await store.take("people-out", m.id);
+    // Also by the contacts of the book: a write that was under way may have its thread deleted already.
+    const threads = await store.list("people-thread", id, 100_000);
+    for (const contact of new Set([...Object.keys(book.contacts), ...threads.map(t => t.value.contact)])) {
+      const group = `${id}\n${contact}`, stays = book.contacts[contact]?.state === "left";
+      if (stays) for (const m of await store.list("people-message", group, 100_000)) await store.replace("people-message", m.id, m.version, m.value, { group, expiresAt: until }); else for (let rows; (rows = await store.list("people-message", group, 200)).length;) for (const m of rows) await store.take("people-message", m.id);
+    }
+    for (const t of threads) await store.take("people-thread", t.id);
   }
   /** A domain is no longer new when three different people here have a contact there, or when your code says so. */
   async function meet(domain, id) { for (let n = 0; n < 5; n++) { const held = await store.get("people-domain", domain), of = held?.value.of ?? [], mark = sha256(id); if (of.length >= 3 || of.includes(mark)) return; if (held ? await store.replace("people-domain", domain, held.version, { of: [...of, mark] }) : await store.create("people-domain", domain, { of: [mark] })) return; } }
@@ -240,7 +253,8 @@ export function createPeople(o) {
     const { id, kind, contact, to } = v, at = seconds(), b = await load(id), c = b?.contacts[contact], later = (secs, more = {}) => ({ at: now() + secs * SECOND, ...more });
     const over = async outcome => {
       if (kind === "accept" || kind === "moved") await change(id, () => ({ contact, of: kind, delivery: outcome === "received" ? "received" : "expired" }));
-      if (kind === "message") for (let n = 0; n < 5; n++) { const key = messageKey(id, contact, v.messageId, true), held = await store.get("people-message", key); if (!held || await store.replace("people-message", key, held.version, { ...held.value, status: outcome }, { group: `${id}\n${contact}` })) break; }
+      if (kind === "message") for (let n = 0; n < 5; n++) { const key = messageKey(id, contact, v.messageId, true), held = await store.get("people-message", key), until = (await store.get("people-book", id))?.value.until; if (!held || await store.replace("people-message", key, held.version, { ...held.value, status: outcome }, { group: `${id}\n${contact}`, ...(until ? { expiresAt: until } : {}) })) break; }
+      if (await isOther(id, (await store.get("people-book", id))?.value)) return;
       // The person hears what is known, and never that it was delivered to somebody or read (6.3).
       if (["message", "knock", "accept", "report"].includes(kind) && (outcome !== "received" || kind === "message")) await o.onEvent({ person: id, id: v.messageId, what: "sending", of: kind, contact: c?.local ?? b?.asked[contact]?.local ?? b?.knocks[contact]?.local, outcome, at });
     };
@@ -347,7 +361,7 @@ export function createPeople(o) {
     async end(id, contact) { const b = await load(id); await tap(id, contact, b && byLocal(b.contacts, contact) ? "contacts" : "asked", c => ({ person: "end", contact: c.id })); },
     /** One of { address }, { host }, { contact } and { knock }. The other side is told nothing. */
     block: (id, x) => blocking(id, "block", x), unblock: (id, x) => blocking(id, "unblock", x),
-    async setKnocks(id, on) { await change(id, b => { b.knocksOn = on === true; return {}; }, { own: true }); },
+    async setKnocks(id, on) { await mine(id); await change(id, b => { b.knocksOn = on === true; return {}; }, { own: true }); },
     async contacts(id) { const b = await own(id); return b ? Object.values(b.contacts).filter(c => ["open", "waiting", "suspended", "left"].includes(c.state)).map(c => ({ contact: c.local, address: c.address, provider: nameOf(c.issuer), state: c.state, since: c.since, blocked: blocks(b, c.address) })) : []; },
     async messages(id, contact, limit = 100) { const c = byLocal((await own(id))?.contacts ?? {}, contact); if (!c) return []; return (await messageRows(id, c.id, limit)).map(({ value: { local, proof, ...m } }) => ({ message: local, ...m, care: !m.mine && needsCare(m.text) })); },
     /** The token, the body, the key and the time of a message that came: what a third party can check (section 10). */
@@ -372,21 +386,22 @@ export function createPeople(o) {
     },
     /** The account is closed: `end` goes to every open contact and for every knock that waits, what did not go out yet does not, and the texts are deleted. Somebody who left still has the 30 days of section 9. */
     async close(id) {
-      await records.drafts(id); const b = await load(id); if (!b) return; const until = now() + 40 * DAY * SECOND;
-      for (const c of [...Object.values(b.contacts).filter(c => c.state !== "left"), ...Object.values(b.asked).filter(k => k.state === "waits")]) await change(id, () => ({ person: "end", contact: c.id }), { closing: true });
-      for (const m of await store.list("people-out", id, 100_000)) if (["message", "knock"].includes(m.value.kind)) await store.take("people-out", m.id);
-      for (const t of await store.list("people-thread", id, 100_000)) {
-        const { contact } = t.value, group = `${id}\n${contact}`, stays = b.contacts[contact]?.state === "left";
-        if (stays) for (const m of await store.list("people-message", group, 100_000)) await store.replace("people-message", m.id, m.version, m.value, { group, expiresAt: until }); else for (let rows; (rows = await store.list("people-message", group, 200)).length;) for (const m of rows) await store.take("people-message", m.id);
-        await store.take("people-thread", t.id);
+      await records.drafts(id); const until = now() + 40 * DAY * SECOND;
+      // The mark first, so that whatever runs at the same time sees it, and clears up what it writes.
+      for (let n = 0; ; n++) {
+        const held = await store.get("people-book", id); if (!held) return;
+        if (held.value.until && await isOther(id, held.value)) return; // closed already, by the person who had this agent id before: their 40 days stay as they are
+        const v = { ...held.value, until }; v.book.knocksOn = false; if (await save(id, held, v)) break; if (n === 30) throw new Error("the contacts of a person could not be written");
       }
+      const b = await load(id); if (!b) return;
+      for (const c of [...Object.values(b.contacts).filter(c => c.state !== "left"), ...Object.values(b.asked).filter(k => k.state === "waits")]) await change(id, () => ({ person: "end", contact: c.id }), { closing: true });
+      const v = (await store.get("people-book", id))?.value; if (v) await forget(id, v);
       const at = canonical(b.address), there = await store.get("people-address", at); if (there?.value.id === id) await store.replace("people-address", at, there.version, there.value, { expiresAt: until });
-      for (let n = 0; n < 30; n++) { const held = await store.get("people-book", id), v = { ...held.value, until }; v.book.knocksOn = false; if (await save(id, held, v)) return; }
     },
   };
   function messageRows(id, contact, limit = 1000) { return store.list("people-message", `${id}\n${contact}`, limit); }
   async function blocking(id, what, { address, host, contact, knock }) {
-    const b = await own(id), x = contact ? byLocal(b?.contacts ?? {}, contact)?.address : knock ? byLocal(b?.knocks ?? {}, knock)?.from : undefined; let a = x ?? address, h = host;
+    await mine(id); const b = await own(id), x = contact ? byLocal(b?.contacts ?? {}, contact)?.address : knock ? byLocal(b?.knocks ?? {}, knock)?.from : undefined; let a = x ?? address, h = host;
     try { if (h) ({ host: h } = normalizeHandle(h)); else a = normalizeHandle(a).handle; } catch { throw no(400, "That is not an address."); }
     await change(id, () => ({ person: what, ...(h ? { host: h } : { address: a }) }));
   }

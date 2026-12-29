@@ -15,7 +15,7 @@ const TEXTS = { mine: "Shall we meet at the lighthouse?", theirs: "Yes, bring th
 function world() {
   let clock = 0; const now = () => Date.now() + clock, all = {};
   const shaped = async r => { const text = await r.text(); let json; try { json = JSON.parse(text); } catch { /* not JSON */ } return { status: r.status, headers: r.headers, text, json, size: Buffer.byteLength(text) }; };
-  const up = p => { if (p.down) throw Object.assign(new Error("nobody answers"), { code: "ECONNREFUSED" }); return p; };
+  const up = async p => { await p.wait?.(); if (p.down) throw Object.assign(new Error("nobody answers"), { code: "ECONNREFUSED" }); return p; };
   const provider = (name, person) => {
     const issuer = `https://${name}.example`, rows = new Map(), s = createMemoryStore({ now }), key = passkey(), keys = createKeyRing({ keys: [newKey()], endorsements: [] }, { now }), secret = random(), p = { issuer, events: [], errors: [], id: `agent-${person}`, owner: `owner-${person}`, handle: `${person}@${name}.example` };
     p.store = { ...s, create: async (k, id, v, o) => { const done = await s.create(k, id, v, o); if (done) rows.set(`${k}\n${id}`, [k, id]); return done; } };
@@ -23,7 +23,7 @@ function world() {
     const agent = p.agent = { id: p.id, ownerId: p.owner, handle: p.handle };
     p.make = experimental => { p.kit = createProvider({ issuer, name, store: p.store, keys, pairwiseSecret: secret, registrableDomain: h => h.split(".").slice(-2).join("."), now, development: true, experimental, domainProven: () => true, ...p.more,
       ...(experimental.people ? { people: { onEvent: e => { p.events.push(e); }, onReport() {} } } : {}), onError: e => p.errors.push(e.message),
-      fetch: async (url, init) => shaped(await up(Object.values(all).find(x => x.issuer === new URL(url).origin)).kit.fetch(new Request(url, init)) ?? new Response("", { status: 404 })),
+      fetch: async (url, init) => shaped(await (await up(Object.values(all).find(x => x.issuer === new URL(url).origin))).kit.fetch(new Request(url, init)) ?? new Response("", { status: 404 })),
       agents: { byHandle: async h => p.others?.find(a => a.handle === h) ?? (p.gone || h !== agent.handle ? null : agent), byId: async id => p.gone || id !== p.id ? null : agent, ofOwner: async o => p.gone || o !== p.owner ? [] : [agent] },
       auth: { owner: async r => r.headers.get("cookie") ? { id: p.owner, session: "one" } : null, signInUrl: () => "/login", passkeys: async () => [{ id: key.id, publicKey: key.publicKey }] } }); };
     p.make(ON);
@@ -108,6 +108,38 @@ test("whoever gets the agent id later sees nothing of the person before, and can
   assert.deepEqual([mine.contacts, mine.blocked, mine.knocks_sent, mine.knocks_received], [[], [], [], []]); assert.ok(!JSON.stringify(mine).includes(w.b.handle));
   assert.deepEqual([await people.contacts(w.a.id), await people.knocks(w.a.id), await people.messages(w.a.id, contact)], [[], [], []]);
   await assert.rejects(people.leave(w.a.id, { newAddress: "zoe@gamma.example", newIssuer: "https://gamma.example", verified: true }), { status: 409 }); await assert.rejects(people.end(w.a.id, contact), { status: 404 });
+});
+
+/** The agent id of Ana goes to Zoe, against the rule of the README. */
+const passOn = w => { w.a.owner = w.a.agent.ownerId = "owner-zoe"; w.a.agent.handle = "zoe@alpha.example"; };
+
+test("whoever gets the agent id later and closes their account does not keep the person before for another 40 days", async () => {
+  const w = world(); await w.friends(); await w.a.kit.eraseOwner(w.a.owner); await w.settle(); passOn(w); await w.pass(39 * 24 * HOUR);
+  await w.a.kit.eraseOwner("owner-zoe"); w.a.gone = true; await w.pass(2 * 24 * HOUR); assert.ok(!JSON.stringify(await w.a.rows()).includes("ana@alpha.example"));
+});
+
+test("whoever gets the agent id later hears nothing of what the person before still had to send", async () => {
+  const w = world(); await w.knock(w.b, w.a); const [k] = await w.a.kit.people.knocks(w.a.id); w.b.down = true; await w.a.kit.people.accept(w.a.id, k.knock); await w.settle();
+  await w.a.kit.eraseOwner(w.a.owner); passOn(w); w.a.events.length = 0; for (let n = 0; n < 16; n++) await w.pass(6 * HOUR); assert.deepEqual(w.a.events, []);
+});
+
+test("whoever gets the agent id later is told that a block or a switch was not kept", async () => {
+  const w = world(); await w.friends(); await w.a.kit.eraseOwner(w.a.owner); passOn(w); const { people } = w.a.kit;
+  await assert.rejects(people.block(w.a.id, { address: "eve@gamma.example" }), { status: 409 }); await assert.rejects(people.setKnocks(w.a.id, false), { status: 409 });
+});
+
+test("somebody who left and closes the account while a message is on its way: its text goes with the rest", async () => {
+  const w = world(); await w.friends(); const { people } = w.a.kit, [{ contact }] = await people.contacts(w.a.id), d = await people.prepareMessage(w.a.id, { contact, text: "Bring the blue one", aiGenerated: false }); await people.approve(w.a.id, d.approval);
+  let go, there; const held = new Promise(x => { go = x; }), came = new Promise(x => { there = x; }); w.b.wait = () => { there(); return held; };
+  const sending = w.a.kit.tick(); await came; await people.leave(w.a.id, { newAddress: "ana@gamma.example", newIssuer: "https://gamma.example", verified: true }); await w.a.kit.eraseOwner(w.a.owner); w.a.gone = true;
+  w.b.wait = undefined; go(); await sending; await w.settle(); await w.pass(41 * 24 * HOUR); assert.ok(!JSON.stringify(await w.a.rows()).includes("Bring the blue one"));
+});
+
+test("a message that arrives while the account is being closed leaves no text behind", async () => {
+  const w = world(); await w.friends(); const { store } = w.a, { create } = store; let go, there, first = false; const held = new Promise(x => { go = x; }), came = new Promise(x => { there = x; });
+  store.create = async (k, id, v, o) => { if (!first && k === "people-message" && v.text === "Late words") { first = true; there(); await held; } return create(k, id, v, o); };
+  w.a.make(ON); const saying = w.say(w.b, "Late words"); await came; await w.a.kit.eraseOwner(w.a.owner); w.a.gone = true; go(); await saying; await w.settle();
+  assert.ok(!JSON.stringify(await w.a.rows()).includes("Late words"));
 });
 
 test("people is off: what waits for the person who has the address now is not deleted with the one who had it before", async () => {
