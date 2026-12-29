@@ -2,7 +2,7 @@
 
 **Status:** proposal for v0.3, a draft for comments. It goes on top of [0014](0014-delegated-approvers.md), for version 0.3, and works only where 0014 does. Both starter kits implement it, off by default, by the same author. It has had no independent security or cryptographic review, and no legal review.
 
-**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 12 January 2027.
+**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 12 January 2027. Comments: [issue 21](https://github.com/alanlapid/xagentconnect/issues/21).
 
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.
 
