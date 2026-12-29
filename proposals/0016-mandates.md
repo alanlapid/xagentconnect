@@ -2,7 +2,7 @@
 
 **Status:** proposal for v0.3, a draft for comments. Not part of v0.1, and not one of the modules that [proposal 0013](0013-version-0.2.md) lists for version 0.2: it is meant for version 0.3, and **works only on a connection made under 0.3** (section 4). Both starter kits implement it, off by default, by the same author. It has had no independent security or cryptographic review, and no legal review.
 
-**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 12 January 2027.
+**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 12 January 2027. Comments: [issue 19](https://github.com/alanlapid/xagentconnect/issues/19).
 
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.
 
