@@ -141,6 +141,17 @@ export function createField({ store, connections, now, wait, origin, clientId, p
   /** It is kept for as long, and until whoever objected last has had the time to read the answer. If the person was erased, until the hold ends. */
   const kept = v => v.erased ? { expiresAt: v.claims.until * 1000, ...(v.appeal && !v.decision ? { at: v.appeal.at } : {}) } : ({ expiresAt: Math.max(objectUntil(v), ...(v.appeal ? [v.appeal, ...(v.more ?? [])].map(a => a.at + ANSWER_HOURS * HOUR + 7 * DAY) : [])), ...(v.appeal && !v.decision ? { at: v.appeal.at } : {}) });
   const casesOf = async value => (await Promise.all(value.cases.map(c => store.get("hold", c)))).filter(Boolean).map(r => r.value);
+  /**
+   * The cases that a ledger names, 60 at most. A hold in force is never left out for one that is over, however many of those
+   * there are and whenever they began: else enough cases that ended would take a hold away. Then the newest stay.
+   */
+  const NAMED = 60;
+  async function named(cases) {
+    if (cases.length <= NAMED) return cases;
+    const all = (await Promise.all(cases.map(async c => [c, (await store.get("hold", c))?.value]))).filter(([, v]) => v), rank = ([, v]) => inForce(v) ? 1 : 0;
+    const keep = new Set(all.sort((x, y) => rank(x) - rank(y) || x[1].claims.iat - y[1].claims.iat).slice(-NAMED).map(([c]) => c));
+    return cases.filter(c => keep.has(c));
+  }
   const caseOf = async caseId => isCase(caseId) ? store.get("hold", caseId) : null;
   /** Its signed calls go 30 days after the hold in any case, also if somebody objected on the last day and the answer stays longer. */
   const ownPieces = caseId => sha256(`case\n${caseId}`);
@@ -219,7 +230,7 @@ export function createField({ store, connections, now, wait, origin, clientId, p
     await remember(account, claims.case_id); if (!await store.create("hold", claims.case_id, v, kept(v))) throw new Error("a case could not be kept");
     // The case is there before the ledger names it. If the ledger went on meanwhile, it never was.
     const { turn, ...rest } = value;
-    if (!await save(id, version, { ...rest, cases: [...value.cases, claims.case_id].slice(-60), last: iat })) { await store.take("hold", claims.case_id); return null; }
+    if (!await save(id, version, { ...rest, cases: await named([...value.cases, claims.case_id]), last: iat })) { await store.take("hold", claims.case_id); return null; }
     tell(onHold, view(v)); return v;
   }
 
@@ -320,8 +331,7 @@ export function createField({ store, connections, now, wait, origin, clientId, p
       const a = await ledger(from), b = await ledger(to); if (a.version === undefined) return; // nothing was ever counted or held there
       const have = new Set(b.value.events.map(e => `${e.id}\n${e.t}`)), events = a.value.events.filter(e => !have.has(`${e.id}\n${e.t}`)).map(e => ({ ...e, c: 1 }));
       let cases = [...new Set([...b.value.cases, ...a.value.cases])];
-      // More than a ledger names: the newest stay, as when a case is made.
-      if (cases.length > 60) cases = (await Promise.all(cases.map(async c => [c, (await store.get("hold", c))?.value.claims.iat]))).filter(([, iat]) => iat !== undefined).sort((x, y) => x[1] - y[1]).map(([c]) => c).slice(-60);
+      cases = await named(cases);
       const last = Math.max(a.value.last, b.value.last);
       if (!events.length && last === b.value.last && cases.length === b.value.cases.length && cases.every(c => b.value.cases.includes(c))) return;
       if (await save(to, b.version, { ...b.value, events: [...b.value.events, ...events].sort((x, y) => x.t - y.t), cases, last })) return;

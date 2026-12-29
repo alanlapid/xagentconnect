@@ -208,3 +208,32 @@ test("a failure of the site's own store at the moment of the move sheds nothing:
     assert.deepEqual((await w.ledger(A, subA)).cases, [made.caseId]);
   } finally { w.close(); }
 });
+
+test("attack: many cases that are over never push a hold in force out of what the new connection is held for", async () => {
+  const w = await world(); try {
+    // The agent at the new provider was connected here before, and the site still names cases of it that are over.
+    assert.equal((await w.connect(w.b, AT_B)).status, 303); const subB = w.connected.at(-1).sub;
+    assert.equal((await w.connect(w.a, AT_A)).status, 303); const made = await w.hold(), subA = await w.a.sub(), first = await w.siteStore.get("hold", made.caseId);
+    // Cases that began after the hold and are over, as many as two ledgers can name together.
+    const over = async n => { const id = `c-over${String(n).padStart(13, "0")}`, iat = first.value.claims.iat + 1 + n; assert.ok(await w.siteStore.create("hold", id, { ...first.value, lifted: w.now(), claims: { ...first.value.claims, case_id: id, jti: `j-${n}`, iat, until: iat + 60 } }, { expiresAt: w.now() + 30 * DAY })); return id; };
+    const ids = []; for (let n = 0; n < 70; n++) ids.push(await over(n)); w.skip(120_000);
+    const la = await w.siteStore.get("ledger", connectionId(A, subA)); assert.ok(await w.siteStore.replace("ledger", connectionId(A, subA), la.version, { ...la.value, cases: [made.caseId, ...ids.slice(0, 59)] }, { expiresAt: w.now() + 30 * DAY }));
+    assert.ok(await w.siteStore.create("ledger", connectionId(B, subB), { events: [], cases: ids.slice(59), last: 0 }, { expiresAt: w.now() + 30 * DAY }));
+    assert.equal(await w.does(w.a), false, "held at the provider before");
+    await w.plant("a", "1", AT_B, await w.statement(subA)); assert.equal((await w.connect(w.b, AT_B)).status, 303); assert.equal((await w.connection()).changedFrom, A); assert.equal(w.connected.at(-1).sub, subB);
+    const l = await w.ledger(B, subB); assert.ok(l.cases.length <= 60); assert.ok(l.cases.includes(made.caseId), "the hold in force is among what the new connection is held for");
+    assert.equal(await w.does(w.b), false, "and the action is still held"); assert.ok((await w.cases()).some(([id, state]) => id === made.caseId && state === "open"));
+  } finally { w.close(); }
+});
+
+test("without any change of provider too: a new case never pushes a hold in force out of the ledger, however many are over", async () => {
+  const w = await world({ providerChange: false }); try {
+    assert.equal((await w.connect(w.a, AT_A)).status, 303); const made = await w.hold(), subA = await w.a.sub(), first = await w.siteStore.get("hold", made.caseId);
+    const ids = []; for (let n = 0; n < 59; n++) { const id = `c-over${String(n).padStart(13, "0")}`, iat = first.value.claims.iat + 1 + n; assert.ok(await w.siteStore.create("hold", id, { ...first.value, lifted: w.now(), claims: { ...first.value.claims, case_id: id, jti: `j-${n}`, iat, until: iat + 60 } }, { expiresAt: w.now() + 30 * DAY })); ids.push(id); }
+    w.skip(120_000); const la = await w.siteStore.get("ledger", connectionId(A, subA)); assert.ok(await w.siteStore.replace("ledger", connectionId(A, subA), la.version, { ...la.value, cases: [made.caseId, ...ids], last: first.value.claims.iat + 60 }, { expiresAt: w.now() + 30 * DAY }));
+    // One case more, for new facts, and it is lifted at once. The first hold was the oldest of 61.
+    const second = await w.hold(); await w.shop.field.lift(second.caseId);
+    const l = await w.ledger(A, subA); assert.equal(l.cases.length, 60); assert.ok(l.cases.includes(made.caseId) && l.cases.includes(second.caseId));
+    assert.equal(await w.does(w.a), false, "the first hold is still in force"); assert.ok((await w.cases()).some(([id, state]) => id === made.caseId && state === "open"));
+  } finally { w.close(); }
+});
