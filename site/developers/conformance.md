@@ -112,6 +112,8 @@ node conformance/module-vectors.mjs --module 0009 --kind ring -- python3 my-read
 
 Your program starts once for each case, reads `module`, `kind`, `given` and `input` as JSON from standard input, and writes its answer as JSON. Leave out `--kind` to run all of a module. The kinds and their members are in the [README of the vectors](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/vectors/README.md). What no vector can hold, such as a race or a screen, is in the [table of cases](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/COVERAGE.md).
 
+Mandates and delegated approvers, the drafts for 0.3, have [vectors](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.3/README.md) of their own. The checker does not look at them yet.
+
 ## The result
 
 | Verdict       | Exit status | Meaning                                                                                                                                                                                                                     |

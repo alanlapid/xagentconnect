@@ -66,6 +66,8 @@ An assistant that speaks MCP can connect to https://xagentconnect.com/api/mcp (S
 - [The same draft as files](https://xagentconnect.com/drafts/v0.2/index.json): the text in Markdown (https://xagentconnect.com/drafts/v0.2/spec.md), its JSON Schemas, its test vectors and the table of cases
 - [Test vectors for handles](https://xagentconnect.com/conformance/vectors/handles.json): input and expected result, for v0.1 (3.2) and 0.2
 - [What version 0.2 is](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md): proposal 0013, a draft; v0.1 plus optional modules, and which of them need a connection made under 0.2
+- [Mandates](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md) and [delegated approvers](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md): proposals 0016 and 0014, optional, drafts for v0.3, open for comments; a machine or an agent acts within limits that the owner signed once, or another person approves; in both starter kits, off by default
+- [Connect Agent for WooCommerce](https://github.com/alanlapid/connect-agent-woocommerce): a plugin in preview, the website side of v0.1 for a WooCommerce shop, without writing code
 - [Try it](https://demo.xagentconnect.com/restaurant): a pretend restaurant that sends news, asks one thing and offers other tables, to a twoyoo agent (beta, testers admitted one by one)
 - [Kit](https://xagentconnect.com/xagentconnect-kit.tar.gz): provider and website starter kits (previews, not yet for production use), checker, local provider and shop, tests
 
@@ -146,7 +148,7 @@ Website side: https://xagentconnect.com/developers/website.md
 The standard Connect Agent button, its script and what it posts to your server: https://xagentconnect.com/developers/button.md
 Provider side: https://xagentconnect.com/developers/provider.md
 
-Build on v0.1. The candidate draft of 0.2 (v0.1 plus optional modules) is open for comments and not a version, so use a module of it only if the user asks for one: https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md
+Build on v0.1. The candidate draft of 0.2 (v0.1 plus optional modules) is open for comments and not a version, so use a module of it only if the user asks for one: https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md The same goes for the two proposals for 0.3, mandates (0016) and delegated approvers (0014).
 
 Checker, local demo, both starter kits and tests in one download. The checker and the demo need Node 20 or later and have no dependencies; the kit's own tests need Node 22:
 
@@ -170,7 +172,9 @@ node conformance/xac-check.mjs site https://your-site.example/.well-known/agent-
   --map https://your-site.example=http://localhost:3000 --connection conn.json --call your_tool --args '{}'
 ```
 
-For a website on a Node server, start from `site-kit/` in the kit, a preview to build and test on, not yet for production use. Its README is the guide.
+For a WooCommerce shop there is a plugin, in preview, and no code to write: https://github.com/alanlapid/connect-agent-woocommerce. It has the website side of v0.1.
+
+For a website on a Node server, start from `site-kit/` in the kit, or from npm with `npm install xagentconnect-site-kit@preview`: it is a preview to build and test on, not yet for production use. Its README is the guide.
 
 For a provider, start from `provider-kit/` in the kit, or from npm with `npm install xagentconnect-provider-kit@preview`: it is a preview to build and test on, not yet for production use. Its README is the guide, step by step, and `npm run dev` shows it working. The check for any provider is one command, and a person follows the link it prints: `node conformance/xac-check.mjs --provider your-provider.example --handle name@your-provider.example --map https://your-provider.example=http://localhost:4000 --connect`. Done when it says `PASS`.
 
@@ -923,7 +927,7 @@ Your visitor types a handle and your site finds the provider from it. One button
 
 ## Put it in your site
 
-The [website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit) does the site side for a Node server that you already have (Node 20 or later, no dependencies). It is a preview, not yet for production use. In your project:
+The [website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit) does the site side for a Node server that you already have (Node 20 or later, no dependencies). It is a preview, not yet for production use. For a WooCommerce shop there is [a plugin](https://github.com/alanlapid/connect-agent-woocommerce), in preview too, and no code to write. In your Node project:
 
 **Terminal**
 
@@ -1125,7 +1129,7 @@ Mcp-Name: cancel_order
 
 With [proposal 0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md), an optional extension in draft for v0.2, your site can write first in a form the person answers with one decision. It is not part of v0.1. Today twoyoo, in beta, reads it, and so does the provider starter kit when its option is on. It works on connections made under 0.2.
 
-**Publish a playbook.** What your site may start, in public: news, one question, or one to three of your own actions. Name it in `agent_playbook_url` in your client metadata.
+**Publish a playbook.** What your site may start, in public: news, one question, or one to three of your own actions. Name it in `agent_playbook_url` in your client metadata. A single action, answered yes or no, needs a provider that announces `agent_playbook_single_option_supported`.
 
 **The person turns it on.** Everything starts off. They turn on each part, for your site, at their provider.
 
@@ -1226,7 +1230,7 @@ GET https://provider.example/.well-known/webfinger
 
 ## What comes next
 
-The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md), open for comments and not a version, has verifiable approval, signed receipts and standing replies as optional modules. The starter kit has them, off by default. Outcome notifications and sites without a server are still open. The [roadmap](https://xagentconnect.com/roadmap.md) has the order; weigh in on the [open questions](https://xagentconnect.com/developers/specification.md).
+The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md), open for comments and not a version, has verifiable approval, signed receipts and standing replies as optional modules. For 0.3, [mandates](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md) and [delegated approvers](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md) are open for comments. The starter kit has them all, off by default. Outcome notifications and sites without a server are still open. The [roadmap](https://xagentconnect.com/roadmap.md) has the order; weigh in on the [open questions](https://xagentconnect.com/developers/specification.md).
 
 ## Be found (optional)
 
@@ -2159,18 +2163,19 @@ Your agents can also be the ones who write. An A2A agent that takes messages fro
 
 ## What is ready, and what comes next
 
-|                                          |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-|------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Published, open for review**           | Protocol v0.1, schemas and conformance checker                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| **Preview**                              | Provider kit, with messages and actions. Program for [one person on their own domain](https://xagentconnect.com/developers/self-hosted.md), messages only unless you turn more on                                                                                                                                                                                                                                                                                                                  |
-| **Preview, from `0.1.0-preview.3`**      | Local API with a key for each agent. In the program for one person: several agents, actions and that API, all off by default                                                                                                                                                                                                                                                                                                                                                                       |
-| **Yours to build**                       | The isolated model calls, sending events to your orchestrator, account recovery, monitoring                                                                                                                                                                                                                                                                                                                                                                                                        |
-| **Experimental, from `0.1.0-preview.4`** | **Standing permissions** (proposal 0002, a draft for v0.2), in the kit and off by default. They work only on a connection made under 0.2, which both sides must have turned on. The person signs, with a passkey, up to three answers they wrote, for one site and at most 7 days. They start each run of up to 8 hours with one tap, and can end it at any time                                                                                                                                   |
-| **Experimental, in `0.1.0-preview.8`**   | Drafts for v0.2, each off by default: [approval that a site can verify](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0001-verifiable-owner-approval.md) (0001), [receipts signed by the site](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0004-execution-receipts.md) (0004), and [an action that one of your agents asks for](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0005-agent-started-proposals.md) and the person approves (0005) |
-| **Open for comments**                    | The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md): v0.1 plus these and other optional modules, in one text. It is not a version                                                                                                                                                                                                                                                                                              |
-| **On the roadmap**                       | [Both directions, then agent to agent](https://xagentconnect.com/roadmap.md)                                                                                                                                                                                                                                                                                                                                                                                                                       |
+|                                           |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+|-------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Published, open for review**            | Protocol v0.1, schemas and conformance checker                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **Preview**                               | Provider kit, with messages and actions. Program for [one person on their own domain](https://xagentconnect.com/developers/self-hosted.md), messages only unless you turn more on                                                                                                                                                                                                                                                                                                                  |
+| **Preview, from `0.1.0-preview.3`**       | Local API with a key for each agent. In the program for one person: several agents, actions and that API, all off by default                                                                                                                                                                                                                                                                                                                                                                       |
+| **Yours to build**                        | The isolated model calls, sending events to your orchestrator, account recovery, monitoring                                                                                                                                                                                                                                                                                                                                                                                                        |
+| **Experimental, from `0.1.0-preview.4`**  | **Standing permissions** (proposal 0002, a draft for v0.2), in the kit and off by default. They work only on a connection made under 0.2, which both sides must have turned on. The person signs, with a passkey, up to three answers they wrote, for one site and at most 7 days. They start each run of up to 8 hours with one tap, and can end it at any time                                                                                                                                   |
+| **Experimental, in `0.1.0-preview.8`**    | Drafts for v0.2, each off by default: [approval that a site can verify](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0001-verifiable-owner-approval.md) (0001), [receipts signed by the site](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0004-execution-receipts.md) (0004), and [an action that one of your agents asks for](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0005-agent-started-proposals.md) and the person approves (0005) |
+| **Experimental, from `0.1.0-preview.13`** | Drafts for v0.3, each off by default: [mandates](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md) (0016), which let one of your agents or machines repeat a reviewed action within limits that the person signed once, and [delegated approvers](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md) (0014). They work only on a connection made under 0.3, at a site that takes them                                      |
+| **Open for comments**                     | The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md): v0.1 plus these and other optional modules, in one text. It is not a version                                                                                                                                                                                                                                                                                              |
+| **On the roadmap**                        | [Both directions, then agent to agent](https://xagentconnect.com/roadmap.md)                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
-Version 0.1 has no automatic replies or actions. Standing permissions are a draft for v0.2, and their design can still change. They cover replies only, and let your permission system veto each one.
+Version 0.1 has no automatic replies or actions. Standing permissions are a draft for v0.2, and their design can still change. They cover replies only, and let your permission system veto each one. Mandates are a draft for v0.3.
 
 ## Before real people use it
 
@@ -6490,6 +6495,8 @@ node conformance/module-vectors.mjs --module 0009 --kind ring -- python3 my-read
 
 Your program starts once for each case, reads `module`, `kind`, `given` and `input` as JSON from standard input, and writes its answer as JSON. Leave out `--kind` to run all of a module. The kinds and their members are in the [README of the vectors](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/vectors/README.md). What no vector can hold, such as a race or a screen, is in the [table of cases](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/COVERAGE.md).
 
+Mandates and delegated approvers, the drafts for 0.3, have [vectors](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.3/README.md) of their own. The checker does not look at them yet.
+
 ## The result
 
 | Verdict       | Exit status | Meaning                                                                                                                                                                                                                     |
@@ -6752,11 +6759,11 @@ No, that is another project. [Related work](https://xagentconnect.com/developers
 
 ### Can a site act without the person?
 
-No. v0.1 requires the owner’s approval for every reply and every action, and a provider that conforms sends nothing without it. In the draft of 0.2 every action still needs it, and the owner may sign a standing permission for a few fixed replies.
+No. v0.1 requires the owner’s approval for every reply and every action, and a provider that conforms sends nothing without it. In the draft of 0.2 every action still needs it, and the owner may sign a standing permission for a few fixed replies. A proposal for 0.3 lets the owner sign once for a few reviewed actions of a machine or an agent, within limits, and end it in one step.
 
 ### What comes after v0.1?
 
-Version 0.2: v0.1 plus optional modules. The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md) is published for comments and is not a version yet. After 0.2 come both directions, then agent to agent, devices and machines. The [roadmap](https://xagentconnect.com/roadmap.md) has the order.
+Version 0.2: v0.1 plus optional modules. The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md) is published for comments and is not a version yet. Two proposals for 0.3 are open for comments: [mandates](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md) for machines and agents, and [delegated approvers](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md). On the way are both directions, then agent to agent, devices and machines. The [roadmap](https://xagentconnect.com/roadmap.md) has the order.
 
 ### Can my site verify that the person approved?
 
@@ -6797,9 +6804,13 @@ What changed in the specification, the schemas and the tools.
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+## A plugin for WooCommerce
+
+- [Connect Agent for WooCommerce](https://github.com/alanlapid/connect-agent-woocommerce) is the website side of v0.1 for a WooCommerce shop, without writing code. A preview, in a repository of its own.
+
 ## Both kits: mandates and delegated approvers, drafts for version 0.3
 
-In the repository now, and in the npm packages from provider kit 0.1.0-preview.13 and website kit 0.1.0-preview.5. Both are off unless you turn them on, and without them nothing changes. Nobody outside has reviewed them.
+Proposals [0016](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md) and [0014](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md), open for comments until 12 January 2027. On npm since provider kit 0.1.0-preview.13 and website kit 0.1.0-preview.5. Both are off unless you turn them on, and without them nothing changes. Nobody outside has reviewed them.
 
 - **Mandates (0016).** An owner signs once which reviewed actions a machine or an agent may do at one site, within limits. The kit has the screens, the three addresses for holders, the checks of each use, the pauses, the ends and the record.
 - **Delegated approvers (0014).** Another person approves the listed actions of a connection with their own passkey.
@@ -6820,9 +6831,10 @@ In the repository now, and in the npm packages from provider kit 0.1.0-preview.1
 - **What an owner tries while a site takes no new mandate does not make the wait longer**, and a mandate that the site refused takes no place among the unknown ends.
 - **What both kits already did, now in the text of 0016 and 0014:** the answer to a use while the mandate is `pending`, to another `aud` or size of signature and to a `use_id` with other bytes; a risk signal found at the last check; from when a month without use counts; which calls that arrive after an end get a receipt; an action that turns out to need the person at the site; a call without the nonce; and which characters count as invisible.
 
-## Website kit 0.1.0-preview.4
+## Website kit 0.1.0-preview.4 and provider kit 0.1.0-preview.12
 
 - **Your own Disconnect button calls `onEnded` too**, and so does `agents.disconnect(account)`, with `by: "site"`. The provider sends no notice of an end that began at your site, so before this your code was not told. If your function fails or answers `false`, the person is disconnected all the same, and the kit calls it again for about two days. Only with `experimental.revocationNotices`, as before. If your code already cleans up around `agents.disconnect()`, remove the duplicate.
+- The provider kit carries checker 0.14.1.
 
 ## Checker 0.14.1: a deleted address that nobody looked at
 

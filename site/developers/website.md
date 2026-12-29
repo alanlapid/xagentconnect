@@ -4,7 +4,7 @@ Your visitor types a handle and your site finds the provider from it. One button
 
 ## Put it in your site
 
-The [website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit) does the site side for a Node server that you already have (Node 20 or later, no dependencies). It is a preview, not yet for production use. In your project:
+The [website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit) does the site side for a Node server that you already have (Node 20 or later, no dependencies). It is a preview, not yet for production use. For a WooCommerce shop there is [a plugin](https://github.com/alanlapid/connect-agent-woocommerce), in preview too, and no code to write. In your Node project:
 
 **Terminal**
 
@@ -206,7 +206,7 @@ Mcp-Name: cancel_order
 
 With [proposal 0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md), an optional extension in draft for v0.2, your site can write first in a form the person answers with one decision. It is not part of v0.1. Today twoyoo, in beta, reads it, and so does the provider starter kit when its option is on. It works on connections made under 0.2.
 
-**Publish a playbook.** What your site may start, in public: news, one question, or one to three of your own actions. Name it in `agent_playbook_url` in your client metadata.
+**Publish a playbook.** What your site may start, in public: news, one question, or one to three of your own actions. Name it in `agent_playbook_url` in your client metadata. A single action, answered yes or no, needs a provider that announces `agent_playbook_single_option_supported`.
 
 **The person turns it on.** Everything starts off. They turn on each part, for your site, at their provider.
 

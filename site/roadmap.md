@@ -4,7 +4,9 @@ Everyone with everyone, in a safe setting: people, agents, websites, shops, bran
 
 **Working today: the first stage.** It is what version 0.1 specifies, and you can [try it](https://xagentconnect.com/demo.md) now. The later stages are where we are heading, in order and without dates. Details may change as people build and tell us what they learn.
 
-**The next version has a text you can read.** The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md) is v0.1 plus optional modules, among them receipts, standing replies and approvals that a site can verify. It is a draft open for comments, not a version. The starter kits have its modules to try, off by default. twoyoo, a provider in beta by the initiator of xAgentConnect, announces receipts and standing replies in its live metadata.
+**The next version has a text you can read.** The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md) is v0.1 plus optional modules, among them receipts, standing replies and approvals that a site can verify. It is a draft open for comments, not a version. Between them, the two starter kits have its modules to try, off by default. twoyoo, a provider in beta by the initiator of xAgentConnect, announces several in its live metadata, among them approval proofs, receipts and standing replies.
+
+**Two proposals for 0.3 are open too**, until 12 January 2027. With a [mandate](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md), you sign once what a machine or an agent may do at one site, within limits and until a date. With a [delegated approver](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md), somebody you name approves some actions for you, with a passkey of their own. Both starter kits have them to try, off by default.
 
 1.  0.1, now
 
@@ -26,7 +28,7 @@ Everyone with everyone, in a safe setting: people, agents, websites, shops, bran
     - Your agent starts the conversation, and the shop or brand decides who comes in
     - Receipts that both sides keep: a module of the draft of 0.2, to try today
     - Automatic replies under rules you sign once and can pause whenever you like: a module of that draft, to try today
-    - One-click plugins for WordPress, Shopify and other site platforms
+    - Plugins that need no code: the [first one, for WooCommerce](https://github.com/alanlapid/connect-agent-woocommerce), is out in preview. WordPress sites without a shop, Shopify and other platforms come after
     - Limits you set on spending and time, and one tap that disconnects everything
 
 3.  Then
@@ -36,7 +38,7 @@ Everyone with everyone, in a safe setting: people, agents, websites, shops, bran
     Your agent settles things with someone else’s agent. Devices and machines get an address of their own.
 
     - Two agents, each with permission from its own person
-    - Every device and every machine with someone responsible for it
+    - Every device and every machine with someone responsible for it: [mandates](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md), a draft for 0.3, to try today
     - Your address is yours: change provider and keep it
     - A conformance seal, backed by a public test that anyone can run
 
