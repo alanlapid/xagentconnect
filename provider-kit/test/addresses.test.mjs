@@ -8,6 +8,8 @@ import { CLINIC, clientOf, DAY, HOUR, INJECTED, ISSUER, SHOP, VALUES, world } fr
 const finger = (w, handle) => w.go(`/.well-known/webfinger?resource=${encodeURIComponent(`acct:${handle}`)}`, { as: null });
 const card = (w, handle) => w.go(`/agents/${handle}/agent-card.json`, { as: null });
 const say = (w, access, text = "Hello", handle = "ana@agents.test") => w.provider.fetch(new Request(`${ISSUER}/agents/${handle}/a2a`, { method: "POST", headers: { authorization: `Bearer ${access}`, "a2a-version": "1.0", "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "SendMessage", params: { message: { messageId: text, role: "ROLE_USER", parts: [{ text }] } } }) }));
+/** What the kit does without being waited for. It looks at most 250 times, so a slow machine only takes longer. */
+const until = async (what, ok) => { for (let n = 0; n < 250; n++) { await new Promise(done => setTimeout(done, 20)); if (await ok()) return; } assert.fail(`never: ${what}`); };
 /** The product gives ana's name to eve. */
 const passTo = (w, ownerId, change = {}) => { w.agents[0] = { ...w.agents[0], id: "9", ownerId, ...change }; };
 
@@ -55,7 +57,7 @@ test("D1, D2 and C1: thirty days, no new connections, then each site is told and
   const w = world(), { c } = await w.ready(), { closing } = w.provider; await assert.rejects(closing.end("a"), /announce/); await assert.rejects(closing.announce({ at: w.now() + 29 * DAY }), /30 days/); await assert.rejects(closing.announce({ at: "soon" }), /30 days/);
   await closing.announce({ at: new Date(w.now() + 31 * DAY), owners: ["a", "b"] }); await w.tick(); assert.deepEqual(w.events.filter(e => e.type === "closing").map(e => e.ownerId).sort(), ["a", "b"]); assert.match((await w.go("/connections/")).html, /Agents closes on .*download your data/s);
   const no = await w.connect({ site: CLINIC }); assert.deepEqual([no.status, /takes no new connections/.test(no.html)], [403, true]); assert.equal((await say(w, c.access_token)).status, 200, "what there is goes on"); await assert.rejects(closing.end("a"), /the date you announced/); await assert.rejects(closing.announce({ at: w.now() + DAY }), /30 days/, "nor is it brought forward");
-  await w.skip(31 * DAY); assert.equal(await closing.end("a"), 1); await new Promise(done => setTimeout(done, 20)); assert.equal(w.notices.length, 1); const [e] = await w.provider.connections.ended("a"); assert.equal(e.state, "stopped"); assert.equal(w.events.find(e => e.type === "ended").by, "provider_closed"); assert.equal((await say(w, c.access_token)).status, 401);
+  await w.skip(31 * DAY); assert.equal(await closing.end("a"), 1); await until("the site answered the notice", async () => (await w.provider.connections.ended("a")).some(e => e.state !== "telling")); assert.equal(w.notices.length, 1); const [e] = await w.provider.connections.ended("a"); assert.equal(e.state, "stopped"); assert.equal(w.events.find(e => e.type === "ended").by, "provider_closed"); assert.equal((await say(w, c.access_token)).status, 401);
 });
 test("D2: a consent page opened before the announcement connects nothing after it; taking the date back opens again", async () => {
   const w = world(), q = new URLSearchParams({ response_type: "code", client_id: clientOf(SHOP), redirect_uri: `${SHOP}/back`, scope: "openid agent:inbox", resource: `${ISSUER}/agents/ana@agents.test/a2a`, login_hint: "ana@agents.test", agent_profile_version: "0.2", state: "s", nonce: "n", code_challenge: "A".repeat(43), code_challenge_method: "S256" }), page = await w.go(`/authorize?${q}`);
@@ -66,7 +68,7 @@ test("C1: a site that is away is told again, and the notice survives that the pe
 });
 test("D3, C3 and C4: the export has what was signed on both sides, can be checked with it alone, and has no secret", async () => {
   const w = world({ recordDays: 400 }), { c, agent } = await w.ready({ helpers: true }), helper = await w.provider.starts.delegate({ ownerId: "a", agentId: agent.agentId, actions: [await w.ref(agent)], perDay: 1 }), r = await w.ask(agent); await w.approve(r.id); await say(w, c.access_token, "A message for Ana");
-  assert.deepEqual((await w.provider.actions.receipts("a")).map(x => [x.proposalId, x.receipt, x.says]), [[r.id, "valid", "done"]]); await w.provider.connections.end("a", c.id); await new Promise(done => setTimeout(done, 20));
+  assert.deepEqual((await w.provider.actions.receipts("a")).map(x => [x.proposalId, x.receipt, x.says]), [[r.id, "valid", "done"]]); await w.provider.connections.end("a", c.id); await until("the site answered the notice", async () => (await w.provider.connections.ended("a")).some(e => e.state !== "telling"));
   const out = await w.provider.exportOwner("a"), text = JSON.stringify(out), [done] = out.actions, [end] = out.notices_of_the_end;
   assert.deepEqual([out.format, out.addresses, out.connections[0].sub, out.connections[0].version, out.messages[0].message, done.status, done.asked.agent], ["xagentconnect-export-1", ["ana@agents.test"], c.claims.sub, "0.2", "A message for Ana", "sent", "Planner"]);
   assert.ok(verifiedBy(done.receipt.jws, [done.receipt.site_key])); assert.ok(verifiedBy(end.acknowledgement, [end.site_key])); assert.equal(decodeJwt(end.acknowledgement).claims.sub ?? c.claims.sub, c.claims.sub); assert.equal(end.state, "already_executed");

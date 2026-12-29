@@ -49,6 +49,12 @@ Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0
 
 - [Connect Agent for WooCommerce](https://github.com/alanlapid/connect-agent-woocommerce) is the website side of v0.1 for a WooCommerce shop, without writing code. A preview, in a repository of its own.
 
+## Website kit 0.1.0-preview.6
+
+- **It serves Connect Agent button v0.2.0**, the one published on xagentconnect.com. It still served v0.1.0. A test now compares it with the newest released button.
+- The link for people without JavaScript, in the guide and the example shop, has `translate="no"`, as the button itself has: a browser that translates the page leaves **Connect Agent** as it is. If you copied that link, add it to yours.
+- The panel that lists providers has new wording and styling. If your site pinned an `integrity` hash of the old file on `/agent/connect-agent.js`, update it.
+
 ## Both kits: mandates and delegated approvers, drafts for version 0.3
 
 Proposals [0016](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md) and [0014](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md), open for comments until 12 January 2027. On npm since provider kit 0.1.0-preview.13 and website kit 0.1.0-preview.5. Both are off unless you turn them on, and without them nothing changes. Nobody outside has reviewed them.

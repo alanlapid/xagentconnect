@@ -261,20 +261,21 @@ test("actions that waited under an earlier connection neither block new ones nor
   const says = (await w.provider.actions.list("a")).map(p => p.status); assert.deepEqual(says, ["pending", ...Array(10).fill("cancelled")]);
 });
 
-const soon = () => new Promise(done => setTimeout(done, 20));
+/** What the kit does without being waited for. It looks at most 250 times, so a slow machine only takes longer. */
+const until = async (what, ok) => { for (let n = 0; n < 250; n++) { await new Promise(done => setTimeout(done, 20)); if (await ok()) return; } assert.fail(`never: ${what}`); };
 test("a slow or broken onEvent holds nothing up, and no notice is lost", async () => {
   let mode = "hang"; const got = [], w = world({ onEvent: async e => { if (mode === "hang") return new Promise(() => {}); if (mode === "fail") throw new Error("down"); got.push(e); } });
   const start = performance.now(), t = await w.connect(); assert.equal((await w.say(t.access_token)).status, 200); assert.ok(performance.now() - start < 1000);
-  mode = "fail"; w.pass(4 * MINUTE); await w.provider.tick(); await soon(); assert.ok(w.errors.includes("down")); assert.equal(got.length, 0);
+  mode = "fail"; w.pass(4 * MINUTE); await w.provider.tick(); await until("onEvent failed", () => w.errors.includes("down")); assert.ok(w.errors.includes("down")); assert.equal(got.length, 0);
   mode = "ok"; for (let i = 0; i < 6; i++) await w.tick(30_000); assert.deepEqual(got.map(e => e.type).sort(), ["connected", "message"]); assert.equal(new Set(got.map(e => e.id)).size, 2);
   for (let i = 0; i < 5; i++) await w.tick(MINUTE); assert.equal(got.length, 2, "once each"); assert.equal((await w.store.list("event", "a")).length, 0);
   mode = "fail"; await w.provider.notify({ type: "own", ownerId: "a" }); for (let i = 0; i < 90; i++) await w.tick(60 * MINUTE); assert.equal((await w.store.list("event", "a")).length, 0, "it gives up after three days");
 });
 
 test("many messages of one site make one notice at once and one for the rest", async () => {
-  const w = world(), t = await w.connect(), notices = () => w.events.filter(e => e.type === "message"); for (let i = 0; i < 8; i++) await w.say(t.access_token); await soon();
+  const w = world(), t = await w.connect(), notices = () => w.events.filter(e => e.type === "message"); for (let i = 0; i < 8; i++) await w.say(t.access_token); await until("the first notice", () => notices().length);
   assert.equal(notices().length, 1); assert.ok(notices()[0].messageId); await w.tick(9 * MINUTE); assert.equal(notices().length, 1); await w.tick(2 * MINUTE); assert.equal(notices().length, 2);
-  assert.deepEqual([notices()[1].more, notices()[1].messageId, notices()[1].url], [true, undefined, `${ISSUER}/connections/`]); await w.say(t.access_token); await soon(); assert.equal(notices().length, 3, "a quiet time later it is announced at once again");
+  assert.deepEqual([notices()[1].more, notices()[1].messageId, notices()[1].url], [true, undefined, `${ISSUER}/connections/`]); await w.say(t.access_token); await until("the third notice", () => notices().length > 2); assert.equal(notices().length, 3, "a quiet time later it is announced at once again");
 });
 
 test("strangers cannot use up what others need, nor list handles", async () => {

@@ -116,7 +116,7 @@ ${agent ? `&lt;p&gt;Your agent: ${inert(agent.handle)}${live ? <span class="k">&
 &lt;form method=<span class="s">&quot;post&quot;</span> action=<span class="s">&quot;/agent/disconnect&quot;</span>&gt;&lt;button&gt;Disconnect&lt;/button&gt;&lt;/form&gt;` : <span class="s">&quot;&quot;</span>}
 ${live ? <span class="k">&quot;&quot;</span> : `&lt;script src=<span class="s">&quot;/agent/connect-agent.js&quot;</span> defer&gt;&lt;/script&gt;
 &lt;connect-agent action=<span class="s">&quot;/agent/connect&quot;</span>&gt;&lt;/connect-agent&gt;
-&lt;noscript&gt;&lt;a href=<span class="s">&quot;/agent/connect&quot;</span>&gt;Connect Agent&lt;/a&gt;&lt;/noscript&gt;`}`);
+&lt;noscript&gt;&lt;a href=<span class="s">&quot;/agent/connect&quot;</span> translate=<span class="s">&quot;no&quot;</span>&gt;Connect Agent&lt;/a&gt;&lt;/noscript&gt;`}`);
 }</code></pre></figure><p>Start your site and a provider on this machine:</p><figure class="code"><figcaption>Terminal<button type="button" class="copy" data-copy="code-terminal-2" hidden>Copy</button></figcaption><pre translate="no" tabindex="0" role="region" aria-label="Terminal: Put it in your site (2)"><code translate="no" id="code-terminal-2">PORT=3000 XAC_SITE_KEYS=<span class="s">&quot;$(cat site-keys.json)&quot;</span> node server.mjs
 
 # In a second terminal, in the same folder: a provider

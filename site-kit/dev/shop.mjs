@@ -58,7 +58,7 @@ export function createShop() {
 <script src="/agent/connect-agent.js" defer></script>
 <h1>Example shop</h1><p>For trying the site starter kit on this machine. The orders are invented.</p>
 ${c ? `<p>Your agent: <b>@${inert(c.handle)}</b>${c.suspended ? " (the connection ended, connect it again)" : ""}</p><form method="post" action="/agent/disconnect"><button>Disconnect</button></form>` : ""}
-${!c || c.suspended ? `<p><connect-agent action="/agent/connect">${offers}</connect-agent></p><noscript><a href="/agent/connect">Connect Agent</a></noscript>` : ""}
+${!c || c.suspended ? `<p><connect-agent action="/agent/connect">${offers}</connect-agent></p><noscript><a href="/agent/connect" translate="no">Connect Agent</a></noscript>` : ""}
 <h2>Your orders</h2><table>${mine.orders.map(o => `<tr><td>${o.id}</td><td>${o.item}</td><td>${o.state}</td><td>${o.asked ? `<form method="post" action="/confirm">${csrf}<input type="hidden" name="order" value="${o.id}">Your agent's provider sent a request to cancel this. <button name="answer" value="yes">Cancel the order</button> <button name="answer" value="no">Keep it</button></form>` : ""}</td></tr>`).join("")}</table>
 ${c && !c.suspended ? `<h2>Write to your agent</h2><form method="post" action="/message">${csrf}<textarea name="text" required maxlength="4000" rows="3" cols="50">Your order A-100 is ready to ship. Is the address still right?</textarea><br><button>Send</button></form>${messages.join("")}` : ""}</html>`, headers);
     },
