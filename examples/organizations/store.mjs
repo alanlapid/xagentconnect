@@ -1,11 +1,14 @@
 // State in one JSON file, replaced whole, and each document in a file of its own. One process only.
-import { closeSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeSync } from "node:fs";
-import { join } from "node:path";
+import { closeSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 function write(path, data) {
   const file = openSync(`${path}.tmp`, "w", 0o600);
-  try { writeSync(file, data); fsyncSync(file); } finally { closeSync(file); }
+  // writeFileSync writes all of it or throws: a full disk never replaces a good file with half of one.
+  try { writeFileSync(file, data); fsyncSync(file); } finally { closeSync(file); }
   renameSync(`${path}.tmp`, path);
+  const directory = openSync(dirname(path), "r");
+  try { fsyncSync(directory); } finally { closeSync(directory); }
 }
 
 export function fileStore(directory) {

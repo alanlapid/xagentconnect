@@ -345,6 +345,14 @@ test("sending another organization's file onward takes a second person", async t
   await assert.rejects(send(got.bytes, st => ({ memberId: "bea", assertion: boss.approve(st) })), code("bad_approval"));
   await send(got.bytes, st => ({ memberId: "bea", assertion: boss.approve({ ...st, second_to: "ana" }) }));
   assert.equal(third.offered(out).length, 1);
+  // The second person is asked again when a lost message is sent again.
+  const real = w.book.get("third.example");
+  w.book.set("third.example", "http://127.0.0.1:1");
+  await assert.rejects(send(Buffer.from("later"), st => ({ memberId: "bea", assertion: boss.approve({ ...st, second_to: "ana" }) })));
+  w.book.set("third.example", real);
+  w.firm.removeMember("bea");
+  await assert.rejects(w.firm.retry(out, "ana"), code("unknown_member"));
+  assert.equal(third.offered(out).length, 1);
   assert.ok(!JSON.stringify((await third.exportLog(out)).entries).includes("client.example"), "the third side does not learn where it came from");
 });
 
@@ -372,4 +380,14 @@ test("after a restart the matter, the file, the walls and the log are all there"
   await assert.rejects(again.end(matter, "pablo"), code("ethical_wall"));
   assert.deepEqual(await again.end(matter, "ana"), { told: true });
   assert.equal(w.client.state(matter), "ended");
+});
+
+test("a store needs the operator's key, and a passkey that cannot be read is refused", async t => {
+  const { mkdtempSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const directory = mkdtempSync(`${tmpdir()}/org-`);
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  assert.throws(() => createOrganization({ id: "firm.example", name: "F", resolve: async () => {}, store: fileStore(directory) }), code("signing_key_required"));
+  const w = await setup(t), device = authenticator("firm.example");
+  assert.throws(() => w.firm.addMember("x", { role: "partner", passkeys: [{ ...device.passkey, usableFrom: NaN }] }));
 });

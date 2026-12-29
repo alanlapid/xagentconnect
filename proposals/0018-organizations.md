@@ -35,6 +35,7 @@ It does not move money, does not define how an operator knows its staff, and giv
 | Chain | `approval.via` lists who handed the authority on, at most 4 entries. A person who signs has none. |
 | Text | Names and roles carry no control, direction or invisible characters. |
 | End | One step, no signature, by anybody on the matter who is not behind a wall. The owner stops serving even if the other side cannot be told. |
+| Sequence | A file that came from another organization, or a sender who read another organization's files in the last day, takes a second person. It sees exact files and single people, not a file that was changed or passed by hand to a colleague. |
 | Log | Each entry holds the hash of the one before. The export is signed at its head. Each accepted share returns a signed receipt. |
 
 ## 4. Messages

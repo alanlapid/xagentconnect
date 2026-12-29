@@ -4,7 +4,7 @@ import { createHash, createPrivateKey, generateKeyPairSync, sign } from "node:cr
 import { createServer } from "node:http";
 import { decodeJwt, random, sha256, signJwt, verifiedBy } from "../../provider-kit/src/jose.mjs";
 import { canonical, parseIJson } from "../../provider-kit/src/i-json.mjs";
-import { verifyAssertion } from "../../provider-kit/src/passkey.mjs";
+import { publicKey, startOf, verifyAssertion } from "../../provider-kit/src/passkey.mjs";
 
 export const EXTENSION = "urn:agent-handle:a2a:organizations:1";
 const JWS_TYPE = "agent-organization+jwt";
@@ -69,6 +69,8 @@ const DAY = 86400;
  */
 export function createOrganization({ id, name, resolve, passkeys, accepts = () => true, store, signingKey,
   now = () => Math.floor(Date.now() / 1000), maxDocument = 50 * 1024 * 1024 }) {
+  // Peers pin the public key: a new one at each start would break every open matter.
+  need(!store || (signingKey?.d && signingKey.kid), "signing_key_required");
   const key = keyPair(signingKey);
   const saved = store?.load() ?? {};
   const members = new Map(saved.members), walls = new Map(saved.walls?.map(([m, list]) => [m, new Set(list)])), seen = new Map(saved.seen);
@@ -76,14 +78,14 @@ export function createOrganization({ id, name, resolve, passkeys, accepts = () =
   const history = saved.history ?? [];
   const matters = new Map(saved.matters?.map(m => [m.id, { ...m, team: new Set(m.team), approvals: new Set(m.approvals),
     inbox: new Map(m.inbox), pending: new Map(m.pending),
-    outbox: new Map(m.outbox.map(([k, d]) => [k, { ...d, bytes: store.bytes(k) }])) }]));
+    outbox: new Map(m.outbox) }]));
 
   /** Called before anything leaves and after anything changes. */
   function commit() {
     store?.save({
       members: [...members], walls: [...walls].map(([m, set]) => [m, [...set]]), seen: [...seen], history,
       matters: [...matters.values()].map(m => ({ ...m, team: [...m.team], approvals: [...m.approvals], inbox: [...m.inbox],
-        pending: [...m.pending], outbox: [...m.outbox].map(([k, { bytes, ...d }]) => [k, d]) })),
+        pending: [...m.pending], outbox: [...m.outbox].map(([k, { bytes, ...d }]) => [k, store ? d : { ...d, bytes }]) })),
     });
   }
 
@@ -178,6 +180,8 @@ export function createOrganization({ id, name, resolve, passkeys, accepts = () =
 
   /** Is what was approved still allowed to leave? Asked again just before it does. */
   function still(m, claims, memberId) {
+    const second = claims.type === "share" && m.outbox.get(claims.document.id)?.second;
+    if (second) actor(m, second, "share");
     if (claims.type === "share") {
       const d = m.outbox.get(claims.document.id);
       need(m.state === "open" && d && !d.ended && now() < d.until && now() < m.terms.until, "matter_closed");
@@ -286,7 +290,8 @@ export function createOrganization({ id, name, resolve, passkeys, accepts = () =
    */
   function sequence(m, memberId, document) {
     const other = e => e.from !== m.peer;
-    if (history.some(e => other(e) && e.sha256 === document.sha256)) return "file_of_another_organization";
+    if (history.some(e => other(e) && e.sha256 === document.sha256) ||
+      [...matters.values()].some(x => x.peer !== m.peer && [...x.inbox.values()].some(d => d.sha256 === document.sha256))) return "file_of_another_organization";
     if (history.some(e => other(e) && e.member === memberId && e.at > now() - DAY)) return "read_another_organization_today";
     return null;
   }
@@ -348,7 +353,8 @@ export function createOrganization({ id, name, resolve, passkeys, accepts = () =
     d.fetches += 1;
     log(m, "document_fetched_by_peer", { document: docId, sha256: d.sha256 });
     commit();
-    return d;
+    // Read when asked for: a file that went missing fails its own download, not the whole organization.
+    return { bytes: d.bytes ?? store.bytes(docId) };
   }
 
   const server = createServer(async (req, res) => {
@@ -398,7 +404,12 @@ export function createOrganization({ id, name, resolve, passkeys, accepts = () =
 
     // ---- What the organization's own people do ----
     /** passkeys: [{ id, publicKey }], registered by your own product, as in the starter kit. */
-    addMember(memberId, { role, passkeys: list }) { need(text(role, 64), "bad_role"); members.set(memberId, { role, passkeys: list, active: true }); },
+    addMember(memberId, { role, passkeys: list }) {
+      need(text(role, 64), "bad_role");
+      // Kept in one form that survives being written down; what cannot be read is refused now, not let in later.
+      const kept = list.map(p => ({ id: p.id, publicKey: publicKey(p.publicKey).export({ format: "jwk" }), usableFrom: startOf(p.usableFrom) }));
+      members.set(memberId, { role, passkeys: kept, active: true });
+    },
     removeMember(memberId) { const who = members.get(memberId); if (who) who.active = false; },
     /** Kept apart from the member, so that changing a role never lifts a wall. */
     wall(memberId, peerId) { need(DOMAIN.test(peerId), "bad_organization"); walls.set(memberId, (walls.get(memberId) ?? new Set()).add(peerId)); },
@@ -472,14 +483,16 @@ export function createOrganization({ id, name, resolve, passkeys, accepts = () =
       need(m.state === "open" && now() < m.terms.until, "matter_closed");
       const d = m.outbox.get(statement?.document?.id);
       need(d && !d.approved && !d.ended, "unknown_document");
-      const { bytes, ended, approved: _, fetches, ...document } = d;
+      const { bytes, ended, approved: _, fetches, second: __, ...document } = d;
       need(canonical(statement) === canonical({ action: "share", matter: mid, to: m.peer, document }), "statement_changed");
       const approval = approved(m, memberId, "share", statement, signature);
       // What happened before decides how much this takes: see `sequence`.
       const why = sequence(m, memberId, d);
       if (why) {
-        need(second && second.memberId !== memberId, "second_approval_needed", why);
-        approval.via = [approved(m, second.memberId, "share", { ...statement, second_to: memberId }, second.assertion).role];
+        const mine = new Set(members.get(memberId).passkeys.map(p => p.id));
+        need(second && second.memberId !== memberId && !members.get(second.memberId)?.passkeys.some(p => mine.has(p.id)), "second_approval_needed", why);
+        approved(m, second.memberId, "share", { ...statement, second_to: memberId }, second.assertion);
+        d.second = second.memberId;
         log(m, "second_approval", { why, member: second.memberId });
       }
       d.approved = true;
@@ -518,6 +531,7 @@ export function createOrganization({ id, name, resolve, passkeys, accepts = () =
         m.pending.delete(docId);
       } else { m.state = "ended"; m.pending.clear(); }
       log(m, docId !== undefined ? "document_ended" : "matter_ended", { member: memberId, ...(docId !== undefined && { document: docId }) });
+      commit(); // on disk before the other side is even looked up
       if (!told) return { told: false };
       try { await send(m.peer, m, { type: "end", matter: mid, ...(docId !== undefined && { document: docId }) }, "ended"); return { told: true }; }
       catch { return { told: false }; }
