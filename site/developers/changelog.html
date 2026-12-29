@@ -48,7 +48,10 @@
 <details class="kcmenu"><summary><span>Developers</span> Changelog</summary><nav aria-label="Developer pages"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button"><x-t><x-n translate="no">Connect Agent</x-n> button</x-t></a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/mandates">Mandates (0.3 draft)</a></li><li><a translate="no" href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog" aria-current="page">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></details>
 <nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button"><x-t><x-n translate="no">Connect Agent</x-n> button</x-t></a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/mandates">Mandates (0.3 draft)</a></li><li><a translate="no" href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog" aria-current="page">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
 <div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/changelog.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/changelog.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
-<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#provider-kit-the-screens-of-0-3-on-a-phone-and-several-proce">Provider
+<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#provider-kit-people-a-draft-for-version-03">Provider kit:
+people, a draft for version 0.3</a></li><li><a href="#both-kits-the-data-for-one-task-a-draft-for-version-03">Both
+kits: the data for one task, a draft for version 0.3</a></li><li><a href="#provider-kit-taking-everything-along-and-deleting-everything-2">Provider
+kit: taking everything along, and deleting everything</a></li><li><a href="#provider-kit-the-screens-of-0-3-on-a-phone-and-several-proce">Provider
 kit: the screens of 0.3 on a phone, and several processes</a></li><li><a href="#both-kits-changing-provider-a-draft-for-version-03">Both kits:
 changing provider, a draft for version 0.3</a></li><li><a href="#organizations-a-draft">Organizations, a draft</a></li><li><a href="#checker-0-15-0-mandates-and-delegated-approvers-and-a-guide">Checker
 0.15.0: mandates and delegated approvers, and a guide</a></li><li><a href="#both-kits-small-teams-a-draft-on-top-of-delegated-approvers-2">Both
@@ -84,6 +87,64 @@ three reviews, and corrected in both kits</a></li><li><a href="#a-site-hears-at-
 <p>The first edition, a draft open for comments. Its changes are dated
 below and in the specification (2.2). Once it is final, its text and
 schemas stay as they are (2.1).</p>
+<h2 id="provider-kit-people-a-draft-for-version-03">Provider kit:
+people, a draft for version 0.3</h2>
+<p>Proposal <a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md">0015</a>,
+open for comments until 12 January 2027. <strong>Not on npm
+yet:</strong> it is in the repository, and in the provider kit from
+0.1.0-preview.16. Off unless you turn on
+<code translate="no">experimental.people</code>, and without it nothing changes. Nobody
+outside has reviewed it.</p>
+<ul>
+<li><strong>Two people at different providers can write to each
+other.</strong> Provider to provider on A2A 1.0 transport, with nobody
+in between. The first contact is a knock without words, nobody writes
+before the other accepts, and silence is never a yes. A person can end,
+block and report, and change provider without losing contacts. With
+schemas and 336 vectors.</li>
+<li><strong>The provider kit has it to try</strong>, without screens:
+finding a provider, the signed requests, the inbox, contacts, moves,
+blocks, reports and repeats. It agrees with every vector, and two kits
+with their own domains and stores were run against each other.</li>
+<li><strong>It was tried on one machine against a second implementation
+of the same project</strong>, and the text now says more exactly what
+that test left open.</li>
+</ul>
+<h2 id="both-kits-the-data-for-one-task-a-draft-for-version-03">Both
+kits: the data for one task, a draft for version 0.3</h2>
+<p><a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md">Proposal
+0008</a>, now a draft for 0.3 with schemas, vectors and code, open for
+comments until 12 January 2027 instead of 10 January. <strong>Not on npm
+yet:</strong> it is in the repository, and in the kits from provider kit
+0.1.0-preview.16 and website kit 0.1.0-preview.8. Off unless you turn on
+<code translate="no">experimental.data</code>, and without it nothing changes. Nobody
+outside has reviewed it.</p>
+<ul>
+<li><strong>A site asks for the few things that a task needs.</strong>
+The person sees each one with its purpose and its exact value, leaves
+out what they want, and approves once with their passkey. The values go
+from server to server.</li>
+<li><strong>The site keeps its own form.</strong> The website kit does
+not start without its path, and sends the person there when something is
+missing.</li>
+<li><strong>Schemas and 105 vectors</strong> in
+<code translate="no">drafts/v0.3</code>, and <a
+href="https://github.com/alanlapid/xagentconnect/blob/main/provider-kit/DATA-THREATS.md">what
+was considered</a>, row by row, with its tests.</li>
+</ul>
+<h2
+id="provider-kit-taking-everything-along-and-deleting-everything" id="provider-kit-taking-everything-along-and-deleting-everything-2">Provider
+kit: taking everything along, and deleting everything</h2>
+<p>Not on npm yet: from 0.1.0-preview.16.</p>
+<ul>
+<li><strong><code translate="no">eraseOwner</code> also deletes what the two drafts
+above wrote before you turned them off</strong>, and the export has
+it.</li>
+<li>The export has the list of sites that a person brought from another
+provider (0017).</li>
+</ul>
 <h2
 id="provider-kit-the-screens-of-03-on-a-phone-and-several-processes" id="provider-kit-the-screens-of-0-3-on-a-phone-and-several-proce">Provider
 kit: the screens of 0.3 on a phone, and several processes</h2>
@@ -1390,7 +1451,10 @@ announces versions 0.1 and 0.2 (a draft).</li>
 </ul>
 </section>
 <nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/faq"><span>Previous</span>FAQ</a></nav></div>
-<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#provider-kit-the-screens-of-0-3-on-a-phone-and-several-proce">Provider
+<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#provider-kit-people-a-draft-for-version-03">Provider kit:
+people, a draft for version 0.3</a></li><li><a href="#both-kits-the-data-for-one-task-a-draft-for-version-03">Both
+kits: the data for one task, a draft for version 0.3</a></li><li><a href="#provider-kit-taking-everything-along-and-deleting-everything-2">Provider
+kit: taking everything along, and deleting everything</a></li><li><a href="#provider-kit-the-screens-of-0-3-on-a-phone-and-several-proce">Provider
 kit: the screens of 0.3 on a phone, and several processes</a></li><li><a href="#both-kits-changing-provider-a-draft-for-version-03">Both kits:
 changing provider, a draft for version 0.3</a></li><li><a href="#organizations-a-draft">Organizations, a draft</a></li><li><a href="#checker-0-15-0-mandates-and-delegated-approvers-and-a-guide">Checker
 0.15.0: mandates and delegated approvers, and a guide</a></li><li><a href="#both-kits-small-teams-a-draft-on-top-of-delegated-approvers-2">Both

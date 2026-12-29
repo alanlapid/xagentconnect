@@ -239,6 +239,7 @@ createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revo
 | `bell`              | When the owner sends a reply or lends a datum, a site that takes the event `urn:agent-handle:event:task-updated` at its `agent_events_url` is told, with no content: at once on a server that keeps running, and otherwise at your next `tick()`. If the site asks to wait (`Retry-After`), the kit waits, up to an hour. Nothing rings for a refusal. The site still polls. From 0.1.0-preview.6 | [0009](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md)                   |
 | `field`             | A site can say why it stops an action, for how long and where to object. The kit checks the signature, the published rule and the time, and shows it before the owner approves. From 0.1.0-preview.8                                                                                                                                                                                              | [0010](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0010-field-rules-and-holds.md)      |
 | `messageProofs`     | The site's signature on a message is checked and kept with it, for the owner to download. From 0.1.0-preview.8                                                                                                                                                                                                                                                                                    | [0011](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0011-signed-site-messages.md)       |
+| `people`            | People write to people at other providers. A draft for v0.3, with settings of its own: see [People](#people-proposal-0015-experimental). From 0.1.0-preview.16                                                                                                                                                                                                                                    | [0015](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md)                     |
 
 - The kit keeps the passkeys made for sites. Your sign-in never gets them, and must refuse a passkey it does not know, as it does today.
 - The signature does not prove that the owner saw or read the text. Say "signed with the passkey registered for this connection". A receipt or an acknowledgement is the site's own statement.
@@ -410,7 +411,7 @@ Whoever held an address first is its only holder ([proposal 0013](https://github
 ## Closing your service
 
 1.  `provider.closing.announce({ at, owners })`, with a date at least 30 days away. From then on no new connection starts, the person's page says it and offers the download, and each owner gets the event `closing`. Write to them yourself too.
-2.  People download their data at `/connections/export`, with the passkey. `provider.exportOwner(ownerId)` gives you the same object. It has the messages with what the site signed and asked for, the standing permissions with the passkey's signature, the instructions and the actions. Each site has room for its last 5,000 messages; what did not fit is named in `not_complete`. With `field` it has the holds that are on or ended in the last 30 days, with the signed notice, the key to check it, the number of the case and the address to object: that works at the site without you. The mandates and the delegations are there too, also after you turned `mandates` or `delegates` off. Somebody who approves for others gets their own calls, with what they typed and what they signed, and not what the site answered. It holds texts of sites: for the person, never for an agent.
+2.  People download their data at `/connections/export`, with the passkey. `provider.exportOwner(ownerId)` gives you the same object. It has the messages with what the site signed and asked for, the standing permissions with the passkey's signature, the instructions and the actions. Each site has room for its last 5,000 messages; what did not fit is named in `not_complete`. With `field` it has the holds that are on or ended in the last 30 days, with the signed notice, the key to check it, the number of the case and the address to object: that works at the site without you. The mandates and the delegations are there too, also after you turned `mandates` or `delegates` off. So is what `experimental.people` and `experimental.data` kept, also after you turned them off, and the list of a person who came from another provider. Somebody who approves for others gets their own calls, with what they typed and what they signed, and not what the site answered. It holds texts of sites: for the person, never for an agent.
 3.  On the date, `provider.closing.end(ownerId)` for each owner. With `revocationNotices` each site is told and answers what it stopped.
 4.  Keep `tick()` running for a day more. The notices are repeated until each site confirms. A site that had a mandate or a delegation, and has not confirmed, is asked until its end date.
 5.  **Keep the domain.** Whoever has it next can publish keys under your name. Keep `/jwks.json` up while anybody may want to check a record.
@@ -520,6 +521,46 @@ delegates: { review: async ({ clientId, host, tool, hash }) => "never" } // or "
 - **To see both run against a site**, read [`examples/mandates`](https://github.com/alanlapid/xagentconnect/tree/main/examples/mandates): a car, a family and the website kit.
 - **Nobody outside has reviewed these two proposals or this code.** Do not turn them on for real accounts yet.
 - **Not included:** payments, holders that are neither a machine nor an agent, and the options in the self-hosted program.
+
+## People (proposal 0015, experimental)
+
+Two people whose agents are at different providers write to each other, with nobody in the middle. Off by default, and a draft for v0.3 that can still change. From `0.1.0-preview.16`. The kit has no screens for it yet: you build them.
+
+```
+const provider = createProvider({ ..., experimental: { people: true }, people: {
+  onEvent: e => tellThePerson(e),       // e.person is the id of the agent; e.what: knock, contact, message, ended, moved, suspended, sending...
+  onReport: r => bringToOurTeam(r) } }); // a person or a process of yours has to look at reports
+const { approval, needs_passkey, show } = await provider.people.prepareKnock(agentId, { to: "bo@beta.example", reason: "work" });
+// Show all of `show`. Only the person's tap on that screen calls this, once:
+await provider.people.approve(agentId, approval, { verified: needs_passkey && await checkPasskey() });
+```
+
+`src/people.mjs` says what each call is. The rules for your code:
+
+- **Only a tap of the person calls `approve`, `accept`, `end`, `block`, `leave` and `arrive`.** An agent may call the `prepare` functions, and nothing else.
+- **What arrives is text of a stranger**, and so is an address in a knock. Escape it, show invisible characters, make no link of it, and give it to no model that has tools, private data or memory.
+- In a knock, `other_provider` and `new_keys` say that it comes from the address of a contact, but from another provider or with keys that nobody vouched for. Say so before the person accepts: the domain may have another owner.
+- "Received" means that the other provider has it. Never show it as delivered to the person, or read.
+- `onEvent` can be called twice for the same thing after a crash: each event has an `id`. A message also has its text in `messages(agentId, contact)`.
+- Call `tick()` or `start()`: repeats, moves and checks need it. If your platform stops after the answer, give `people.waitUntil`.
+- An address is given out once, as with 0.2.
+- `exportOwner`, and the download at `/connections/export`, have the contacts, the knocks both ways, the blocks and the messages, with the texts of others. `eraseOwner` ends every contact and takes back every knock that waits, which tells the peers, and deletes the texts at once, also of what did not go out yet; the list of contacts goes 40 days later, because somebody who moved needs it until then.
+- **Both also work after you turn the module off.** Then `eraseOwner` deletes everything at once, and the peers are not told, because nothing is sent.
+
+Settings beside those two, all optional: `refused(issuer)`, `known(domain)` for domains that are not new to you, `knocksPerDay(agent)` for new accounts, and `limits` (the names are in `src/people.mjs` and `src/people-contacts.mjs`). To use it without the rest of the kit: `import { createPeople } from "xagentconnect-provider-kit/people"`. It takes the same `store`, `keys` and `agents`, and answers `fetch(request)` for its three addresses and `metadata` for your provider metadata.
+
+## The data for one task (proposal 0008, experimental)
+
+From `0.1.0-preview.16`. Off unless you pass `experimental: { data: true }`. It is a [proposal](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md) and can still change. A site asks for the few things that a task needs, such as a name and an address. The person sees each one with what it is for and its exact value, and approves them once, with the connection. The site gets them in the token response, from server to server.
+
+- **It works on connections of any version.** The kit announces `authorization_details_types_supported: ["agent_data_request"]` and `pushed_authorization_request_endpoint`, which is `/par`. Serve that path too. Pass `ip` or `clientIp`, because nobody is signed in there and the limits count by network.
+- **The screens** come with the consent. What the person kept stands there already, and they are asked only for what is missing. Required items start on and optional ones off. Any of them can be left out.
+- **Nothing is kept unless they say so**, item by item. `/connections/data` shows what is kept, with a way to delete it, and which site got what and when, without the values. That list lasts `recordDays`. `eraseOwner` deletes all of it, and whatever still waits for an answer.
+- **Your code and your agent cannot read or give a value.** There is no call for it. `exportOwner` includes what is kept, because it is for the person.
+- **Never** passwords, one-time codes, payment data or identity documents. The kit refuses the names that the proposal lists and requests that say it in plain words, and it does not let out a value that looks like a card number. It cannot recognise everything: the person reads every item.
+- With [`signUp`](#accounts-created-while-connecting), the person fills in the items before the passkey that creates the account.
+
+[What was considered, and what stays](https://github.com/alanlapid/xagentconnect/blob/main/provider-kit/DATA-THREATS.md). Nobody outside has reviewed it: do not turn it on for real accounts yet.
 
 ## What it decides for you
 

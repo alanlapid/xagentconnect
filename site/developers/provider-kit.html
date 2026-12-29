@@ -53,7 +53,9 @@ connecting</a></li><li><a href="#agents-that-ask-proposal-0005-experimental">Age
 (proposal 0005, experimental)</a></li><li><a href="#addresses-are-given-out-once">Addresses are given out once</a></li><li><a href="#closing-your-service">Closing your service</a></li><li><a href="#standing-replies-proposal-0002-experimental">Standing replies
 (proposal 0002, experimental)</a></li><li><a href="#changing-provider-proposal-0017-experimental">Changing provider
 (proposal 0017, experimental)</a></li><li><a href="#mandates-and-delegated-approvers-proposals-0016-and-0014-exp">Mandates
-and delegated approvers (proposals 0016 and 0014, experimental)</a></li><li><a href="#what-it-decides-for-you">What it decides for you</a></li><li><a href="#what-stays-with-you">What stays with you</a></li><li><a href="#change-the-signing-key">Change the signing key</a></li><li><a href="#for-one-person-on-their-own-domain">For one person, on their own
+and delegated approvers (proposals 0016 and 0014, experimental)</a></li><li><a href="#people-proposal-0015-experimental">People (proposal 0015,
+experimental)</a></li><li><a href="#the-data-for-one-task-proposal-0008-experimental">The data for
+one task (proposal 0008, experimental)</a></li><li><a href="#what-it-decides-for-you">What it decides for you</a></li><li><a href="#what-stays-with-you">What stays with you</a></li><li><a href="#change-the-signing-key">Change the signing key</a></li><li><a href="#for-one-person-on-their-own-domain">For one person, on their own
 domain</a></li></ul></nav></details><section class="hero slim wrap"><h1>Become a provider.</h1><p class="lead">Code to start from, a guide of seven steps, and a check that tells you when it works.</p></section><section class="wrap prose"><p class="actions"><a class="btn" href="/xagentconnect-kit.tar.gz" download>Download the kit</a></p><p><x-t>Give the people who use your agent a <x-n translate="no">handle</x-n> that any website can
 connect to. The kit is the provider side of <x-n translate="no">xAgentConnect</x-n> v0.1. You put
 it in front of the agent product you already have.</x-t></p>
@@ -557,6 +559,15 @@ the owner to download. From 0.1.0-preview.8</td>
 <td><a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0011-signed-site-messages.md">0011</a></td>
 </tr>
+<tr class="odd">
+<td><code translate="no">people</code></td>
+<td>People write to people at other providers. A draft for v0.3, with
+settings of its own: see <a
+href="#people-proposal-0015-experimental">People</a>. From
+0.1.0-preview.16</td>
+<td><a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md">0015</a></td>
+</tr>
 </tbody>
 </table></div>
 <ul>
@@ -1040,10 +1051,13 @@ messages; what did not fit is named in <code translate="no">not_complete</code>.
 days, with the signed notice, the key to check it, the number of the
 case and the address to object: that works at the site without you. The
 mandates and the delegations are there too, also after you turned
-<code translate="no">mandates</code> or <code translate="no">delegates</code> off. Somebody who
-approves for others gets their own calls, with what they typed and what
-they signed, and not what the site answered. It holds texts of sites:
-for the person, never for an agent.</li>
+<code translate="no">mandates</code> or <code translate="no">delegates</code> off. So is what
+<code translate="no">experimental.people</code> and <code translate="no">experimental.data</code>
+kept, also after you turned them off, and the list of a person who came
+from another provider. Somebody who approves for others gets their own
+calls, with what they typed and what they signed, and not what the site
+answered. It holds texts of sites: for the person, never for an
+agent.</li>
 <li>On the date, <code translate="no">provider.closing.end(ownerId)</code> for each
 owner. With <code translate="no">revocationNotices</code> each site is told and answers
 what it stopped.</li>
@@ -1288,6 +1302,107 @@ code.</strong> Do not turn them on for real accounts yet.</li>
 <li><strong>Not included:</strong> payments, holders that are neither a
 machine nor an agent, and the options in the self-hosted program.</li>
 </ul>
+<h2 id="people-proposal-0015-experimental">People (proposal 0015,
+experimental)</h2>
+<p>Two people whose agents are at different providers write to each
+other, with nobody in the middle. Off by default, and a draft for v0.3
+that can still change. From <code translate="no">0.1.0-preview.16</code>. The kit has
+no screens for it yet: you build them.</p>
+<pre translate="no" tabindex="0" role="region" aria-label="Example: People (proposal 0015, experimental)"><code translate="no">const provider = createProvider({ ..., experimental: { people: true }, people: {
+  onEvent: e =&gt; tellThePerson(e),       // e.person is the id of the agent; e.what: knock, contact, message, ended, moved, suspended, sending...
+  onReport: r =&gt; bringToOurTeam(r) } }); // a person or a process of yours has to look at reports
+const { approval, needs_passkey, show } = await provider.people.prepareKnock(agentId, { to: &quot;bo@beta.example&quot;, reason: &quot;work&quot; });
+// Show all of `show`. Only the person&#39;s tap on that screen calls this, once:
+await provider.people.approve(agentId, approval, { verified: needs_passkey &amp;&amp; await checkPasskey() });</code></pre>
+<p><code translate="no">src/people.mjs</code> says what each call is. The rules for
+your code:</p>
+<ul>
+<li><strong>Only a tap of the person calls <code translate="no">approve</code>,
+<code translate="no">accept</code>, <code translate="no">end</code>, <code translate="no">block</code>,
+<code translate="no">leave</code> and <code translate="no">arrive</code>.</strong> An agent may call
+the <code translate="no">prepare</code> functions, and nothing else.</li>
+<li><strong>What arrives is text of a stranger</strong>, and so is an
+address in a knock. Escape it, show invisible characters, make no link
+of it, and give it to no model that has tools, private data or
+memory.</li>
+<li>In a knock, <code translate="no">other_provider</code> and <code translate="no">new_keys</code>
+say that it comes from the address of a contact, but from another
+provider or with keys that nobody vouched for. Say so before the person
+accepts: the domain may have another owner.</li>
+<li>"Received" means that the other provider has it. Never show it as
+delivered to the person, or read.</li>
+<li><code translate="no">onEvent</code> can be called twice for the same thing after a
+crash: each event has an <code translate="no">id</code>. A message also has its text in
+<code translate="no">messages(agentId, contact)</code>.</li>
+<li>Call <code translate="no">tick()</code> or <code translate="no">start()</code>: repeats, moves and
+checks need it. If your platform stops after the answer, give
+<code translate="no">people.waitUntil</code>.</li>
+<li>An address is given out once, as with 0.2.</li>
+<li><code translate="no">exportOwner</code>, and the download at
+<code translate="no">/connections/export</code>, have the contacts, the knocks both
+ways, the blocks and the messages, with the texts of others.
+<code translate="no">eraseOwner</code> ends every contact and takes back every knock
+that waits, which tells the peers, and deletes the texts at once, also
+of what did not go out yet; the list of contacts goes 40 days later,
+because somebody who moved needs it until then.</li>
+<li><strong>Both also work after you turn the module off.</strong> Then
+<code translate="no">eraseOwner</code> deletes everything at once, and the peers are
+not told, because nothing is sent.</li>
+</ul>
+<p>Settings beside those two, all optional:
+<code translate="no">refused(issuer)</code>, <code translate="no">known(domain)</code> for domains
+that are not new to you, <code translate="no">knocksPerDay(agent)</code> for new
+accounts, and <code translate="no">limits</code> (the names are in
+<code translate="no">src/people.mjs</code> and <code translate="no">src/people-contacts.mjs</code>).
+To use it without the rest of the kit:
+<code translate="no">import { createPeople } from "xagentconnect-provider-kit/people"</code>.
+It takes the same <code translate="no">store</code>, <code translate="no">keys</code> and
+<code translate="no">agents</code>, and answers <code translate="no">fetch(request)</code> for its
+three addresses and <code translate="no">metadata</code> for your provider
+metadata.</p>
+<h2 id="the-data-for-one-task-proposal-0008-experimental">The data for
+one task (proposal 0008, experimental)</h2>
+<p>From <code translate="no">0.1.0-preview.16</code>. Off unless you pass
+<code translate="no">experimental: { data: true }</code>. It is a <a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md">proposal</a>
+and can still change. A site asks for the few things that a task needs,
+such as a name and an address. The person sees each one with what it is
+for and its exact value, and approves them once, with the connection.
+The site gets them in the token response, from server to server.</p>
+<ul>
+<li><strong>It works on connections of any version.</strong> The kit
+announces
+<code translate="no">authorization_details_types_supported: ["agent_data_request"]</code>
+and <code translate="no">pushed_authorization_request_endpoint</code>, which is
+<code translate="no">/par</code>. Serve that path too. Pass <code translate="no">ip</code> or
+<code translate="no">clientIp</code>, because nobody is signed in there and the limits
+count by network.</li>
+<li><strong>The screens</strong> come with the consent. What the person
+kept stands there already, and they are asked only for what is missing.
+Required items start on and optional ones off. Any of them can be left
+out.</li>
+<li><strong>Nothing is kept unless they say so</strong>, item by item.
+<code translate="no">/connections/data</code> shows what is kept, with a way to delete
+it, and which site got what and when, without the values. That list
+lasts <code translate="no">recordDays</code>. <code translate="no">eraseOwner</code> deletes all of
+it, and whatever still waits for an answer.</li>
+<li><strong>Your code and your agent cannot read or give a
+value.</strong> There is no call for it. <code translate="no">exportOwner</code>
+includes what is kept, because it is for the person.</li>
+<li><strong>Never</strong> passwords, one-time codes, payment data or
+identity documents. The kit refuses the names that the proposal lists
+and requests that say it in plain words, and it does not let out a value
+that looks like a card number. It cannot recognise everything: the
+person reads every item.</li>
+<li>With <a
+href="#accounts-created-while-connecting"><code translate="no">signUp</code></a>, the
+person fills in the items before the passkey that creates the
+account.</li>
+</ul>
+<p><a
+href="https://github.com/alanlapid/xagentconnect/blob/main/provider-kit/DATA-THREATS.md">What
+was considered, and what stays</a>. Nobody outside has reviewed it: do
+not turn it on for real accounts yet.</p>
 <h2 id="what-it-decides-for-you">What it decides for you</h2>
 <ul>
 <li><strong>Every grant, every reply and every action needs the
@@ -1346,7 +1461,9 @@ connecting</a></li><li><a href="#agents-that-ask-proposal-0005-experimental">Age
 (proposal 0005, experimental)</a></li><li><a href="#addresses-are-given-out-once">Addresses are given out once</a></li><li><a href="#closing-your-service">Closing your service</a></li><li><a href="#standing-replies-proposal-0002-experimental">Standing replies
 (proposal 0002, experimental)</a></li><li><a href="#changing-provider-proposal-0017-experimental">Changing provider
 (proposal 0017, experimental)</a></li><li><a href="#mandates-and-delegated-approvers-proposals-0016-and-0014-exp">Mandates
-and delegated approvers (proposals 0016 and 0014, experimental)</a></li><li><a href="#what-it-decides-for-you">What it decides for you</a></li><li><a href="#what-stays-with-you">What stays with you</a></li><li><a href="#change-the-signing-key">Change the signing key</a></li><li><a href="#for-one-person-on-their-own-domain">For one person, on their own
+and delegated approvers (proposals 0016 and 0014, experimental)</a></li><li><a href="#people-proposal-0015-experimental">People (proposal 0015,
+experimental)</a></li><li><a href="#the-data-for-one-task-proposal-0008-experimental">The data for
+one task (proposal 0008, experimental)</a></li><li><a href="#what-it-decides-for-you">What it decides for you</a></li><li><a href="#what-stays-with-you">What stays with you</a></li><li><a href="#change-the-signing-key">Change the signing key</a></li><li><a href="#for-one-person-on-their-own-domain">For one person, on their own
 domain</a></li></ul></nav></div>
 </div>
 </main>
