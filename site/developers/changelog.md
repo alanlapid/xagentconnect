@@ -26,6 +26,7 @@ Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0
 
 - **It serves Connect Agent button v0.2.0**, the one published on xagentconnect.com. It still served v0.1.0. A test now compares it with the newest released button.
 - The link for people without JavaScript, in the guide and the example shop, has `translate="no"`, as the button itself has: a browser that translates the page leaves **Connect Agent** as it is. If you copied that link, add it to yours.
+- The panel that lists providers has new wording and styling. If your site pinned an `integrity` hash of the old file on `/agent/connect-agent.js`, update it.
 
 ## Both kits: mandates and delegated approvers, drafts for version 0.3
 
