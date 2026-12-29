@@ -227,3 +227,31 @@ test("an ended draft is not shared, and blank or invisible text is refused", asy
   await assert.rejects(w.firm.share(matter, "ana", p.statement, w.partner.sign(p.statement)), code("unknown_document"));
   for (const name of ["   ", "a\u3164.pdf", "a\u2800.pdf", "a\u{E0101}.pdf"]) assert.throws(() => prepare(w, matter, { name }), code("bad_document"));
 });
+
+test("one delivery that is refused or withdrawn never holds back the next", async t => {
+  const w = await setup(t), line = await lossy(t, w, "client.example"), matter = await openMatter(w);
+  const send = p => w.firm.share(matter, "ana", p.statement, w.partner.sign(p.statement));
+  const one = prepare(w, matter), two = prepare(w, matter);
+  line.set("lose_answer");
+  await assert.rejects(send(one));
+  line.set("drop");
+  await assert.rejects(send(two));
+  await w.client.end(matter, "carla", one.document);
+  line.set("pass");
+  await w.firm.retry(matter, "ana");
+  assert.equal(w.client.offered(matter).filter(d => !d.ended).length, 1);
+});
+
+test("cancelled proposals do not lock an organization out", async t => {
+  let skew = 0;
+  const w = await setup(t, { now: () => Math.floor(Date.now() / 1000) + skew });
+  const propose = async () => {
+    const { matter } = w.firm.draft("client.example", soon(10 * 86400));
+    w.firm.staff(matter, { team: ["ana"], policy: { open: ["partner"] } });
+    await w.firm.propose(matter, "ana", w.partner.sign(w.firm.openStatement(matter)));
+  };
+  for (let i = 0; i < 20; i++) await propose();
+  await assert.rejects(propose(), code("too_many"));
+  skew = 2 * 86400;
+  await propose();
+});

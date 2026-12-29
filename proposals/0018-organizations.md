@@ -39,13 +39,15 @@ It does not move money, does not define how an operator knows its staff, and giv
 
 ## 4. Messages
 
-`SendMessage` with `extensions: [the URI]` and one data part `{ "jws": "..." }`. Claims `type` is `propose`, `accept`, `share`, `end` or, in answers, `receipt`, and `matter` names the matter. The same `jti` with the same bytes gets the same answer; with other bytes it is refused. Refusals are remembered too. An unknown matter, a matter of somebody else and a bad signature get the same error. A sender logs the approval before the message leaves and keeps it until it is acknowledged. A `propose`, `accept` or `share` sent again, with a new `jti` and the same content, gets the same result, so a lost message or a lost answer is repaired by sending it again. The receiver recomputes `approval.statement_sha256` and records the digest of every receipt. A document is fetched at most 50 times.
+`SendMessage` with `extensions: [the URI]` and one data part `{ "jws": "..." }`. Claims `type` is `propose`, `accept`, `share`, `end` or, in answers, `receipt`, and `matter` names the matter. The same `jti` with the same bytes gets the same answer; with other bytes it is refused. Refusals are remembered too. An unknown matter, a matter of somebody else and a bad signature get the same error. A sender logs the approval before the message leaves and keeps it until it is acknowledged. A `propose`, `accept` or `share` sent again, with a new `jti` and the same content, gets the same result, so a lost message or a lost answer is repaired by sending it again. The receiver recomputes `approval.statement_sha256`, and the sender records the digest of every receipt. A refusal is final; only a lost or unreadable answer is sent again. A lost `end` is repeated by ending again. A document is fetched at most 50 times.
 
 ## 5. What it does not protect
 
 - **Each operator reads what its own organization sends and receives.** There is no end-to-end encryption between people.
 - **A copy that was fetched stays fetched.** Ending stops the next read.
 - **A dishonest sender's operator can claim any role.** The log shows that it claimed it.
+- A share refused by the receiver stops being served.
+- File names with invisible characters are refused, including some ordinary emoji.
 - Inside one operator, the lists of offered files and the log export of the reference take no member: a real operator must apply team and wall to them.
 - A log shows what its own side recorded. Two logs that differ show a disagreement, not who is right.
 - The first resolution of a domain is trusted (DNS and TLS). Key rotation inside an open matter is not defined: open a new matter.

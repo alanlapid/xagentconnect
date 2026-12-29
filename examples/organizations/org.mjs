@@ -133,6 +133,7 @@ export function createOrganization({ id, name, resolve, now = () => Math.floor(D
     const receipt = body.result.message.parts[0].data.jws;
     const answer = read(receipt, m.peerKeys, peerId);
     need(answer.type === "receipt" && answer.answers === decodeJwt(jws).claims.jti && answer.matter === m.id && answer.state === expect, "wrong_receipt");
+    if (claims.type === "share") need(answer.sha256 === claims.document.sha256, "wrong_receipt");
     log(m, "peer_receipt", { answers: claims.type, ...(claims.document && { document: claims.document.id ?? claims.document }), receipt_sha256: sha256(receipt) });
     return answer;
   }
@@ -141,8 +142,17 @@ export function createOrganization({ id, name, resolve, now = () => Math.floor(D
   async function deliver(m, slot, claims, expect, still) {
     const job = { claims, expect, still };
     m.pending.set(slot, job);
-    const answer = await send(m.peer, m, claims, expect, still);
-    if (claims.document) need(answer.sha256 === claims.document.sha256, "wrong_receipt");
+    try { await send(m.peer, m, claims, expect, still); }
+    catch (error) {
+      // A "no" is final. Only a lost or unreadable answer is worth sending again.
+      if (error instanceof Refused && !["peer_error", "wrong_receipt"].includes(error.code)) {
+        if (m.pending.get(slot) === job) m.pending.delete(slot);
+        log(m, "delivery_refused", { type: claims.type, ...(claims.document && { document: claims.document.id }), code: String(error.code).slice(0, 64) });
+        const d = claims.document && m.outbox.get(claims.document.id);
+        if (d) d.ended = true;
+      }
+      throw error;
+    }
     if (m.pending.get(slot) === job) m.pending.delete(slot);
   }
 
@@ -158,7 +168,7 @@ export function createOrganization({ id, name, resolve, now = () => Math.floor(D
         need(old.proposal === c.approval.statement_sha256 && old.state !== "ended", "bad_matter");
         return { state: "proposed" };
       }
-      need([...matters.values()].filter(m => m.peer === c.iss && !m.opened && !m.ours).length < MAX_PENDING, "too_many");
+      need([...matters.values()].filter(m => m.peer === c.iss && !m.opened && !m.ours && m.terms.until > now() && m.at > now() - 86400).length < MAX_PENDING, "too_many");
       const m = newMatter(c.matter, c.iss, c.terms, card.keys, "proposed");
       m.proposal = c.approval.statement_sha256;
       log(m, "matter_proposed_to_us", { by_role: c.approval.role, via: c.approval.via, terms: c.terms, message_sha256: sha256(jws) });
@@ -183,12 +193,13 @@ export function createOrganization({ id, name, resolve, now = () => Math.floor(D
       need(goodApproval(c.approval) && goodDocument(d, m, now(), maxDocument) && !m.outbox.has(d.id) &&
         c.approval.statement_sha256 === sha256(canonical({ action: "share", matter: m.id, to: id, document: d })), "bad_document");
       const had = m.inbox.get(d.id);
-      if (had) { need(had.sha256 === d.sha256 && !had.ended, "bad_document"); return { state: "received", sha256: d.sha256 }; }
+      const offer = canonical({ statement: c.approval.statement_sha256, role: c.approval.role, via: c.approval.via });
+      if (had) { need(had.offer === offer && !had.ended, "bad_document"); return { state: "received", sha256: d.sha256 }; }
       need(m.inbox.size < MAX_DOCUMENTS, "too_many");
       // Both sides' rules hold: ours can only narrow what theirs allowed.
       need(m.accepts({ document: structuredClone(d), role: c.approval.role, via: [...c.approval.via], from: m.peer }) === true, "refused_by_rules");
       log(m, "document_offered_to_us", { document: d.id, sha256: d.sha256, by_role: c.approval.role, via: c.approval.via, message_sha256: sha256(jws) });
-      m.inbox.set(d.id, { ...d, ended: false });
+      m.inbox.set(d.id, { ...d, offer, ended: false });
       return { state: "received", sha256: d.sha256 };
     },
     end(c, m, _, jws) {
@@ -196,6 +207,7 @@ export function createOrganization({ id, name, resolve, now = () => Math.floor(D
         need(id8(c.document), "unknown_document");
         const d = m.inbox.get(c.document) ?? m.outbox.get(c.document);
         need(d && (m.inbox.has(c.document) || d.approved), "unknown_document");
+        m.pending.delete(c.document);
         if (!d.ended) { d.ended = true; log(m, "document_ended_by_peer", { document: c.document, message_sha256: sha256(jws) }); }
       } else if (m.state !== "ended") {
         m.state = "ended";
@@ -209,7 +221,7 @@ export function createOrganization({ id, name, resolve, now = () => Math.floor(D
   const newMatter = (mid, peer, terms, peerKeys, state) => ({
     id: mid, peer, terms, peerKeys, state, team: new Set(), policy: {}, approvals: new Set(),
     outbox: new Map(), inbox: new Map(), log: [], accepts: () => true,
-    pending: new Map(), proposal: null, opened: false, ours: state === "draft",
+    pending: new Map(), at: now(), proposal: null, opened: false, ours: state === "draft",
   });
 
   async function receive(body) {
@@ -318,6 +330,7 @@ export function createOrganization({ id, name, resolve, now = () => Math.floor(D
     /** Step 1: a local draft, so that there is something to staff and to sign. */
     draft(peerId, until) {
       need(DOMAIN.test(peerId), "bad_organization");
+      need(Number.isInteger(until) && until > now() && until <= now() + MAX_TERM, "bad_terms");
       const mid = random(16), terms = { from: id, to: peerId, until };
       matters.set(mid, newMatter(mid, peerId, terms, [], "draft"));
       return { matter: mid, statement: { action: "open", matter: mid, terms: { ...terms } } };
@@ -354,10 +367,16 @@ export function createOrganization({ id, name, resolve, now = () => Math.floor(D
     async retry(mid, memberId) {
       const m = matter(mid);
       actor(m, memberId);
-      for (const [slot, { claims, expect, still }] of [...m.pending]) {
-        await deliver(m, slot, claims, expect, still);
-        if (claims.type === "accept" && m.state === "accepting") { m.state = "open"; m.opened = true; }
+      const failed = [];
+      for (const [slot, job] of [...m.pending]) {
+        if (m.pending.get(slot) !== job) continue; // ended while we were busy with another one
+        const { claims, expect, still } = job;
+        try {
+          await deliver(m, slot, claims, expect, still);
+          if (claims.type === "accept" && m.state === "accepting") { m.state = "open"; m.opened = true; }
+        } catch (error) { failed.push(error); } // one that fails never holds back the others
       }
+      if (failed.length) throw failed[0];
     },
 
     /** The statement that a member sees and signs: the exact file, for whom, until when. */
@@ -382,7 +401,7 @@ export function createOrganization({ id, name, resolve, now = () => Math.floor(D
       m.approvals.add(approval.statement_sha256);
       log(m, "document_shared", { document: d.id, sha256: d.sha256, member: memberId, role: approval.role });
       await deliver(m, d.id, { type: "share", matter: mid, document, approval }, "received", () => {
-        need(m.state === "open" && !d.ended, "matter_closed");
+        need(m.state === "open" && !d.ended && now() < d.until && now() < m.terms.until, "matter_closed");
         actor(m, memberId, "share");
       });
     },
@@ -421,7 +440,7 @@ export function createOrganization({ id, name, resolve, now = () => Math.floor(D
       catch { return { told: false }; }
     },
     state: mid => matter(mid).state,
-    offered: mid => [...matter(mid).inbox.values()].map(d => ({ ...d })),
+    offered: mid => [...matter(mid).inbox.values()].map(({ offer, ...d }) => ({ ...d })),
     async exportLog(mid) {
       const m = matter(mid);
       const entries = structuredClone(m.log);
