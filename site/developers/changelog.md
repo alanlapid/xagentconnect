@@ -8,7 +8,7 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 ## Both kits: changing provider, a draft for version 0.3
 
-Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md), open for comments until 12 January 2027. From provider kit 0.1.0-preview.14 and website kit 0.1.0-preview.6, off unless you turn it on (`experimental.providerChange`).
+Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md), open for comments until 12 January 2027. In the repository now; on npm from provider kit 0.1.0-preview.14 and website kit 0.1.0-preview.6, neither published there yet. Off unless you turn it on (`experimental.providerChange`).
 
 - A person who leaves a provider gets a list of their connected sites, and reconnects each one from the new provider. The account at each site stays. Each permission is given again.
 - A site that takes it checks the old provider's signed statement that the person moved their agent.
@@ -23,6 +23,8 @@ Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0
 - [Connect Agent for WooCommerce](https://github.com/alanlapid/connect-agent-woocommerce) is the website side of v0.1 for a WooCommerce shop, without writing code. A preview, in a repository of its own.
 
 ## Website kit 0.1.0-preview.6
+
+Not on npm yet: the newest there is 0.1.0-preview.5.
 
 - **It serves Connect Agent button v0.2.0**, the one published on xagentconnect.com. It still served v0.1.0. A test now compares it with the newest released button.
 - The link for people without JavaScript, in the guide and the example shop, has `translate="no"`, as the button itself has: a browser that translates the page leaves **Connect Agent** as it is. If you copied that link, add it to yours.
