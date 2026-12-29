@@ -206,14 +206,14 @@ Then, in the browser:
 
 1.  Open `http://localhost:4000/account/setup`, type the code that the provider printed, and create the passkey.
 2.  Open `http://localhost:3000/account`, press **Connect Agent**, type `you@provider.test` and approve. The provider asks you to make a second passkey: this one is for that site alone, and it signs the mandates. The page then says `version 0.3`.
-3.  Open `http://localhost:4000/connections/mandates`. Choose `chargers.example` and **A machine**, give it a name, and press **Get a code for it**. If it says that the site offers nothing, go back to that page after a few seconds and press again: the provider is still reading the actions.
+3.  Open `http://localhost:4000/connections/mandates`. For `chargers.example`, choose **A machine**, give it a name, and press **Get a code for it**. If it says that the site offers nothing, go back to that page after a few seconds and press again: the provider is still reading the actions.
 4.  In a third terminal, with that code:
 
 ```
 node charger.mjs register CODE
 ```
 
-5.  Follow **Type them here** and type the six digits. Tick **Reserve a charger**, tick `"north"`, and enter 15 to 30 minutes, at most 2 times in 24 hours, 5 in all, for 30 days. Check the page and sign.
+5.  Type the six digits on the page that showed the code. A kit before `0.1.0-preview.15` has a link there first, **Type them here**. Under **Reserve a charger**, tick **north**, and give 15 to 30 minutes, at most 2 times in a day (24 hours), 5 in all, for 30 days. Check the page and sign.
 
 Now the device works alone:
 
@@ -222,7 +222,7 @@ node charger.mjs charge north 30
 node charger.mjs charge south 30
 ```
 
-The first answers `state: 'answered'`, and `R-1` is on the account page of the site. The second says `not_covered`, because you did not tick `"south"`. Nobody was asked for either.
+The first answers `state: 'answered'`, and `R-1` is on the account page of the site. The second says `not_covered`, because you did not tick **south**. Nobody was asked for either.
 
 6.  On the account page of the site, press **End it**, and charge north again. It answers `not_run`, and from then on it says `ended`. You can also end it at the provider.
 

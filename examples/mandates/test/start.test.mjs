@@ -47,10 +47,11 @@ test("the steps of the guide do what it says", { timeout: 90_000 }, async () => 
     assert.match((await me.go(`${w.S}/account`)).text, /Connect Agent/);
     const consent = await me.go(`${w.S}/agent/connect`, { form: { handle: "you@provider.test" } }), second = await me.submit(consent); assert.match(second.text, /Make a passkey for this site/);
     assert.match((await me.submit(second, { by: forSite })).text, /Connected: you@provider\.test, version 0\.3/);
-    const list = await me.go(M), connection = /<option value="([^"]+)">chargers\.example/.exec(list.text)[1]; let code;
+    const list = await me.go(M), connection = /<mark>chargers\.example<\/mark><\/span><\/p><input type="hidden" name="connection" value="([^"]+)"/.exec(list.text)[1]; // one site: nothing to choose
+    let code;
     for (let n = 0; n < 60; n++) { code = await me.go(`${M}/new`, { form: { ...hidden(list.text), connection, kind: "machine", name: "My charger" } }); if (code.status !== 409) break; assert.match(code.text, /offers nothing/); await wait(250); }
-    assert.equal(code.status, 200, code.text); const at = `${M}/${/mandates\/([\w-]+)">Type them here/.exec(code.text)[1]}`, check = /digits at your provider: (\d{6})/.exec(await w.charger("register", />\s*([A-Z2-9]{8})<\/pre>/.exec(code.text)[1]))[1];
-    const choose = await me.go(`${at}/check`, { form: { ...hidden((await me.go(at)).text), check } }); assert.match(choose.text, /Reserve a charger/); assert.match(choose.text, /&quot;north&quot;/);
+    assert.equal(code.status, 200, code.text); const at = `${M}/${/mandates\/([\w-]+)">Type them later/.exec(code.text)[1]}`, check = /digits at your provider: (\d{6})/.exec(await w.charger("register", />\s*([A-Z2-9]{8})<\/pre>/.exec(code.text)[1]))[1];
+    const choose = await me.go(`${at}/check`, { form: { ...hidden((await me.go(at)).text), check } }); assert.match(choose.text, /Reserve a charger/); assert.match(choose.text, /name="v0\.0" value="0"> <span translate="no">north<\/span>/);
     const review = await me.go(`${at}/review`, { form: { ...hidden(choose.text), a0: "1", "v0.0": "0", "v0.1.a": 15, "v0.1.b": 30, max_uses: 2, hours: 24, total: 5, days: 30 } }); assert.match(review.text, /Sign this mandate\?/); assert.equal((await me.submit(review, { by: forSite })).status, 200);
     for (let n = 0; n < 40 && !/"state": "active"/.test(await w.charger("status")); n++) await wait(200);
 

@@ -1194,6 +1194,36 @@ what <code translate="no">tools</code> answers and nothing else. <code translate
 <code translate="no">.asks</code>, <code translate="no">.calls</code>, <code translate="no">.record</code> and
 <code translate="no">.end</code> are for the screens of both. No call approves.</li>
 </ul>
+<p><strong>A small team</strong> (proposal 0019, a draft, not open for
+comments yet): <code translate="no">delegates: { review, team: true }</code>. Without
+it, nothing here exists.</p>
+<ul>
+<li><strong>More than three people on a connection</strong>, up to what
+the site says in <code translate="no">agent_delegates_max</code>. Without that number
+it stays at three.</li>
+<li><strong>A second person.</strong> The owner marks the actions that
+need one. The owner, or somebody else who may approve the same action
+there, says yes with a passkey before the one who prepared the call can
+approve it. <strong>Your service keeps this rule. The site cannot check
+it.</strong></li>
+<li><strong>One step takes a person out of everything</strong> at every
+site: <code translate="no">/connections/delegations/team</code>, or
+<code translate="no">provider.delegations.remove(who, id)</code>, with any delegation
+or ask between the two. The other person can leave in the same way.</li>
+<li><strong>Who did what</strong>:
+<code translate="no">provider.delegations.log(ownerId)</code>,
+<code translate="no">.people(ownerId)</code>, and <code translate="no">.toAgree(who)</code> for what
+waits for a second person. <code translate="no">onEvent</code> gets
+<code translate="no">delegated-call</code> with the states <code translate="no">second_wanted</code>
+and <code translate="no">agreed</code> too.</li>
+<li><strong>When the holder of a business's account leaves</strong>,
+call <code translate="no">provider.connections.endAll(ownerId)</code> before anybody
+else gets the account. What they signed ends, and the next one signs
+anew.</li>
+<li><a
+href="https://github.com/alanlapid/xagentconnect/tree/main/examples/teams"><code translate="no">examples/teams</code></a>
+plays it against the website kit.</li>
+</ul>
 <h3 id="for-both">For both</h3>
 <ul>
 <li><strong>Say when an account is being recovered.</strong>

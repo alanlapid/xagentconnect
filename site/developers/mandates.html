@@ -269,27 +269,28 @@ that the provider printed, and create the passkey.</li>
 approve. The provider asks you to make a second passkey: this one is for
 that site alone, and it signs the mandates. The page then says
 <code translate="no">version 0.3</code>.</li>
-<li>Open <code translate="no">http://localhost:4000/connections/mandates</code>. Choose
-<code translate="no">chargers.example</code> and <strong>A machine</strong>, give it a
-name, and press <strong>Get a code for it</strong>. If it says that the
-site offers nothing, go back to that page after a few seconds and press
-again: the provider is still reading the actions.</li>
+<li>Open <code translate="no">http://localhost:4000/connections/mandates</code>. For
+<code translate="no">chargers.example</code>, choose <strong>A machine</strong>, give
+it a name, and press <strong>Get a code for it</strong>. If it says that
+the site offers nothing, go back to that page after a few seconds and
+press again: the provider is still reading the actions.</li>
 <li>In a third terminal, with that code:</li>
 </ol>
 <pre translate="no" tabindex="0" role="region" aria-label="Example: 5. Try it (3)"><code translate="no">node charger.mjs register CODE</code></pre>
 <ol start="5" type="1">
-<li>Follow <strong>Type them here</strong> and type the six digits. Tick
-<strong>Reserve a charger</strong>, tick <code translate="no">"north"</code>, and enter
-15 to 30 minutes, at most 2 times in 24 hours, 5 in all, for 30 days.
-Check the page and sign.</li>
+<li>Type the six digits on the page that showed the code. A kit before
+<code translate="no">0.1.0-preview.15</code> has a link there first, <strong>Type them
+here</strong>. Under <strong>Reserve a charger</strong>, tick
+<strong>north</strong>, and give 15 to 30 minutes, at most 2 times in a
+day (24 hours), 5 in all, for 30 days. Check the page and sign.</li>
 </ol>
 <p>Now the device works alone:</p>
 <pre translate="no" tabindex="0" role="region" aria-label="Example: 5. Try it (4)"><code translate="no">node charger.mjs charge north 30
 node charger.mjs charge south 30</code></pre>
 <p>The first answers <code translate="no">state: 'answered'</code>, and
 <code translate="no">R-1</code> is on the account page of the site. The second says
-<code translate="no">not_covered</code>, because you did not tick <code translate="no">"south"</code>.
-Nobody was asked for either.</p>
+<code translate="no">not_covered</code>, because you did not tick
+<strong>south</strong>. Nobody was asked for either.</p>
 <ol start="6" type="1">
 <li>On the account page of the site, press <strong>End it</strong>, and
 charge north again. It answers <code translate="no">not_run</code>, and from then on it

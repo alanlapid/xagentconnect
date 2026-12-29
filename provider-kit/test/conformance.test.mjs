@@ -216,7 +216,7 @@ function mandated(change = {}) {
   return Object.assign(async (title, page, person, dev) => {
     if (title === "Begin a mandate" && !draft) {
       let list; for (let n = 0; n < 100 && !/name="connection"/.test(list?.text ?? ""); n++) { list = await person.go(base(dev)); await wait(50); }
-      const connection = [...list.text.matchAll(/<option value="([^"]+)">site\.test/g)].at(-1)[1]; let code;
+      const connection = ([...list.text.matchAll(/<option value="([^"]+)">site\.test/g)].at(-1) ?? /<mark>site\.test<\/mark><\/span><\/p><input type="hidden" name="connection" value="([^"]+)"/.exec(list.text))[1]; let code; // with one site there is nothing to choose
       for (let n = 0; n < 50; n++) { code = await person.go(`${base(dev)}/new`, { form: { ...hidden(list.text), connection, kind: "machine", name: "The checker" } }); if (code.status !== 409) break; await wait(100); } // its actions are being read
       assert.equal(code.status, 200, code.text.slice(-400)); draft = /mandates\/([\w-]+)">Type them/.exec(code.text)[1]; await person.submit(page, { change: { typed: />\s*([A-Z2-9]{8})<\/pre>/.exec(code.text)[1] } });
     }
