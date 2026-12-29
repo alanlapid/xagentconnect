@@ -117,6 +117,6 @@ export function createTelling({ noun, urlOf, created, ended, ack, store, now, is
     shownUntil: async (ownerId, connection, grantId) => Math.max(0, ...(await record.list(ownerId)).map(x => x.value).filter(r => r.connection === connection && r.grantId === grantId && r.told && (r.state !== "ended" || r.why === "connection" || (r.notice && !r.notice.ack))).map(r => r.exp * 1000)),
     /** For the screen where the next one is signed: the ones that ended here while the site has not said so. */
     unconfirmedText: async r => { const l = (await unconfirmed(r)).map(({ id }) => id.slice(0, 8)); return l.length ? `The site has not said that it ended ${l.join(", ")}. Nothing more of that is sent, and the site may still show it as on: look there. This one starts once the site says so, or an hour after that end.` : ""; },
-    say: r => r.notice ? `${SAY[r.notice.state]}${["telling", "unconfirmed"].includes(r.notice.state) && !r.notice.over ? `. It is asked again until ${new Date(r.notice.until).toISOString().slice(0, 16).replace("T", " ")} UTC` : ""}` : "",
+    say: r => r.notice ? `${SAY[r.notice.state].replace(/^Ended here\. /, "")}${["telling", "unconfirmed"].includes(r.notice.state) && !r.notice.over ? `. It is asked again until ${new Date(r.notice.until).toISOString().slice(0, 16).replace("T", " ")} UTC` : ""}` : "",
   };
 }

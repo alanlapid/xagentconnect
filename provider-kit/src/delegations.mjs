@@ -128,9 +128,11 @@ export function createDelegations({ store, now, issuer, keys, sites, connections
     const r = { ownerId: owner.id, connection: a.connection, grantId: c.grantId, clientId: c.clientId, host: c.host, handle: c.handle, sub: c.sub, ref: c.ref, to: a.to, toAgentId: a.toAgentId, toHandle: a.toHandle, member, key: thumbprint(c.proofKey.jwk), ownerKey: c.proofKey, exp: d.exp, state: "pending", told: false, gone: [], calls: [], signedAt: now() };
     if (!await telling.reserve(r, s256)) throw refuse(409, "This connection has three already. End one first.");
     if (!await store.take("delegate-ask", id)) { await telling.free(r, s256); throw refuse(409, "That was signed already."); }
+    // What hangs on it exists before it, and does nothing if this write does not come: a stop in between would leave one that the other person does not see, or that no site is ever told of.
+    await store.create("delegate-of", s256, { delegation: s256 }, { group: a.to, expiresAt: options(r).expiresAt });
+    for (const [what, at] of [["watch", now() + HOUR], ["created", now() + LEAD]]) await queue.add(`${what}:${s256}`, { what, s256, clientId: r.clientId }, at);
     if (!await store.create("delegation", s256, r, options(r))) throw new Error("that delegation exists");
-    await store.take("delegate-of", `ask:${id}`); await store.create("delegate-of", s256, { delegation: s256 }, { group: a.to, expiresAt: options(r).expiresAt });
-    await add("watch", s256, now() + HOUR); await add("created", s256); await within(kick(`created:${s256}`), wait);
+    await store.take("delegate-of", `ask:${id}`); await add("created", s256); await within(kick(`created:${s256}`), wait);
     return s256;
   }
 

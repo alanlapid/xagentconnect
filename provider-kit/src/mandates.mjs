@@ -174,6 +174,13 @@ export function createMandates({ store, now, issuer, keys, sites, connections, f
     const conflict = async signal => { if (signal && fresh) await pause(s256, ["sequence"]); return refused(409, "use_conflict"); };
     const had = await readUse(first, s256, u.use_id);
     if (had) return had.hash === hash ? { status: 200, body: { use_id: u.use_id, state: had.state } } : conflict(true);
+    const said = await decide({ input, u, s256, m, hash, fresh, conflict }); if (said.status === 200) return said;
+    // The same bytes may have been taken meanwhile, by another request or another process. "Refused" would tell the holder that nothing ran.
+    const held = await read(s256), taken = held && await readUse(held, s256, u.use_id);
+    return taken?.hash === hash ? { status: 200, body: { use_id: u.use_id, state: taken.state } } : said;
+  }
+  /** Everything after step 3: is it let through now? */
+  async function decide({ input, u, s256, m, hash, fresh, conflict }) {
     let r = await current(s256);
     if (!r || r.state === "ended") return refused(410, "ended"); if (r.state !== "active") return refused(403, "paused");
     if (!fresh) return refused(400, "not_valid_now");
@@ -326,10 +333,11 @@ export function createMandates({ store, now, issuer, keys, sites, connections, f
     const r = { ownerId: owner.id, connection: id, grantId: c.grantId, clientId: c.clientId, host: c.host, handle: c.handle, sub: c.sub, ref: c.ref, name: holder.name, kind: m.holder.kind, member, key: thumbprint(c.proofKey.jwk), ownerKey: c.proofKey, jwk: m.holder.cnf.jwk, holderId: m.holder.id, iat: m.iat, exp: m.exp, limits: m.limits,
       state: "pending", told: false, signals: [], units: [], lastSeq: 0, noted: [], row: { refusals: 0, noEffect: 0 }, signedAt: now() };
     if (!await telling.reserve(r, s256)) return false;
+    // The work exists before the mandate, and does nothing if this write does not come: a stop in between would leave one that no site is ever told of.
+    for (const [what, at] of [["watch", now() + HOUR], ["created", now() + LEAD]]) await queue.add(`${what}:${s256}`, { what, s256, clientId: r.clientId }, at);
     if (!await store.create("mandate", s256, r, options(r))) throw new Error("that mandate exists");
     await changedSite(c.clientId).catch(e => { if (!e.expected) onError(e, "mandate"); });
-    await add("watch", s256, now() + HOUR); await add("created", s256);
-    await within(kick(`created:${s256}`), wait);
+    await add("created", s256); await within(kick(`created:${s256}`), wait);
     return true;
   }
 

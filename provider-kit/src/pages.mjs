@@ -11,14 +11,16 @@ export const visible = (v, { lines = false } = {}) => String(v).replace(/(?! )[\
 /** After <pre> it goes on a new line: a browser drops the first line break there, and the owner must see all there is. */
 const inert = (v, options) => esc(visible(v, options));
 
-export const STYLE = `:root{color-scheme:light dark;--bg:#fff;--fg:#111;--soft:#666;--line:#d9d9d9;--panel:#f5f5f5;--mark:#ffe08a;--accent:#111;--on:#fff}
+export const STYLE = `:root{color-scheme:light dark;--bg:#fbfbf9;--fg:#111;--soft:#666;--line:#d9d9d9;--panel:#f5f5f5;--mark:#ffe08a;--accent:#111;--on:#fbfbf9}
 @media(prefers-color-scheme:dark){:root{--bg:#121212;--fg:#f2f2f2;--soft:#a8a8a8;--line:#3a3a3a;--panel:#1e1e1e;--mark:#6b5200;--accent:#f2f2f2;--on:#111}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}main{max-width:38rem;margin:0 auto;padding:2rem 1.25rem 4rem}
 h1{font-size:1.6rem;line-height:1.2;margin:1.5rem 0 1rem}h2{font-size:1.05rem;margin:2.2rem 0 .6rem}a{color:inherit}.soft,small{color:var(--soft)}
-section{border:1px solid var(--line);border-radius:14px;padding:1rem 1.2rem;margin:1rem 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);border-radius:8px;padding:.7rem .8rem;margin:.4rem 0;font:14px/1.5 ui-monospace,monospace}
+section{border:1px solid var(--line);border-radius:14px;padding:1rem 1.2rem;margin:1rem 0}section>:first-child,fieldset>:first-child{margin-top:0}section>:last-child,fieldset>:last-child{margin-bottom:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);border-radius:8px;padding:.7rem .8rem;margin:.4rem 0;font:14px/1.5 ui-monospace,monospace}
 table{border-collapse:collapse;width:100%}th,td{border-top:1px solid var(--line);padding:.5rem .4rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{font-weight:600;width:35%}
 mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 .15em}.host{font-weight:600;overflow-wrap:anywhere}
-textarea,input{font:inherit;width:100%;padding:.6rem;border:1px solid var(--soft);border-radius:8px;background:var(--bg);color:var(--fg)}input[type=checkbox]{width:auto}textarea{min-height:7rem}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:.4rem .9rem .8rem;margin:1rem 0;min-width:0}legend{padding:0 .3rem;margin-left:-.3rem}
+.code{font-size:1.7rem;letter-spacing:.15em}.pick{display:flex;align-items:center;gap:.7rem;min-height:44px;overflow-wrap:anywhere}.pick input[type]{flex:none;width:1.3rem;height:1.3rem;margin:0}
+textarea,input,select{font:inherit;min-height:44px;width:100%;padding:.6rem;border:1px solid var(--soft);border-radius:8px;background:var(--bg);color:var(--fg)}input[type=checkbox],input[type=radio]{width:auto;min-height:0}textarea{min-height:7rem}
 button{font:inherit;font-weight:600;min-height:44px;padding:.5rem 1.2rem;border-radius:10px;border:1px solid var(--soft);background:none;color:var(--fg);margin:.8rem .5rem 0 0;cursor:pointer}
 button.main{background:var(--accent);color:var(--on);border-color:var(--accent)}button:disabled{opacity:.5}:focus-visible{outline:3px solid #2f6feb;outline-offset:2px}`;
 
@@ -57,12 +59,17 @@ ${r.recipients.length ? `<table>${r.recipients.map(x => `<tr><th>${inert(x.kind)
   const heldNow = h => `<p role="status"><b>The site holds this action until ${when(h.until)}, or sooner if it lifts it.</b> You cannot approve it now. The rest works. <a href="${path}/holds">Why, how to leave and how to object</a></p>`;
   const away = (u, siteHost) => { try { const x = new URL(u); return x.protocol === "https:" && x.host === siteHost ? `<a href="${esc(x.href)}" rel="noopener noreferrer" referrerpolicy="no-referrer" target="_blank">${esc(x.href)}</a>` : esc(visible(u)); } catch { return esc(visible(u)); } };
   const closing = t => `<section><p role="status"><b>${esc(name)} closes on ${when(t)}.</b> Your connections end then, and each site is told. Until then you can <a href="${path}/export">download your data</a>. Sites that you want to keep need an agent at another provider: connect them again there.</p></section>`;
+  /** A choice of one from a list of [value, words], with nothing chosen for the person. was: what they had chosen before. */
+  const pickOne = (name, label, list, was) => `<p><label for="${name}">${label}</label><select id="${name}" name="${name}" required><option value="">Choose</option>${list.map(([v, t]) => `<option value="${esc(v)}"${String(v) === was ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></p>`;
+  const DAYS = max => [[1, "1 day"], [7, "1 week"], [14, "2 weeks"], [30, "30 days"], [60, "60 days"], [max, `${max} days, the most`]];
+  /** What waits for this person in the screens of 0.3: the first thing on their page, because nothing goes on without them. */
+  const waiting = l => l?.length ? `<section><h2>Waiting for you</h2>${l.map(x => `<p><a href="${path}/${x.at}">${inert(x.say)}</a></p>`).join("")}</section>` : "";
   const back = `<p><a href="${path}/">Back to your agent</a></p>`;
 
   return {
     layout,
     /** The pieces that the screens of 0.3 share with these (mandate-pages.mjs, delegation-pages.mjs). */
-    parts: { host, hidden, decision, args, when, receipt, inert, back },
+    parts: { host, hidden, decision, args, when, receipt, inert, back, pickOne, DAYS },
     consent: ({ siteHost, claimedName, handle, act, proof, replaces, fields, options, signUp }) => layout(signUp ? "Create your agent and connect this site?" : "Connect this site to your agent?", `<section><p>${host(siteHost)}</p>
 <p class="soft">It calls itself “${inert(claimedName)}”. That is the site’s own claim. Check the address above.</p><p>Your ${signUp ? "new " : ""}handle: <b translate="no">${esc(handle)}</b></p></section>
 <h2>The site will be able to</h2><ul><li>Send messages to your agent, and read the replies you approve.</li>${act ? "<li>Offer actions. Each one still needs your approval.</li>" : ""}</ul>
@@ -88,7 +95,7 @@ ${problem ? `<p id="problem" role="alert"><b>${esc(problem)}</b></p>` : ""}<p cl
 <p class="soft">It does not sign you in, here or there. If you lose it, end the connection and connect again.</p></section>
 <form method="post" action="${path}/consent/passkey">${hidden({ ...fields, created: "", decision: "" })}<button type="button" class="main" data-site-passkey="${esc(JSON.stringify(options))}">Make the passkey</button><button name="answer" value="refuse">Do not connect</button><p role="alert" data-say></p></form>`, true),
 
-    home: ({ agents, connections, messages, proposals, ended, csrf, standing, asks, holds, starts, mandates, delegates, closes }) => layout("Your agent", `${closes ? closing(closes) : ""}<p>${agents.map(a => `<b translate="no">${esc(a.handle)}</b>`).join(", ") || "No agent yet."}</p>
+    home: ({ agents, connections, messages, proposals, ended, csrf, standing, asks, holds, starts, mandates, delegates, closes, needs }) => layout("Your agent", `${closes ? closing(closes) : ""}<p>${agents.map(a => `<b translate="no">${esc(a.handle)}</b>`).join(", ") || "No agent yet."}</p>${waiting(needs)}
 ${standing ? `<p><a href="${path}/standing">Standing replies</a></p>` : ""}${starts ? `<p><a href="${path}/starts">Agents that may ask</a></p>` : ""}${mandates ? `<p><a href="${path}/mandates">Machines and agents that act within limits</a></p>` : ""}${delegates ? `<p><a href="${path}/delegations">People who approve for each other</a></p>` : ""}${holds ? `
 <p><a href="${path}/holds">Holds of sites</a></p>` : ""}
 <h2>Actions</h2>${proposals.length ? `<table>${proposals.map(p => `<tr><td><a href="${path}/proposals/${esc(p.id)}" translate="no">${esc(p.tool)}</a> at ${esc(p.host)}${p.from === "site" ? "<br><small>Proposed by the site, not by you</small>" : p.from === "agent" ? `<br><small>Started by ${esc(p.startedBy)}, not typed by you</small>` : ""}</td><td>${esc(p.say)}</td></tr>`).join("")}</table>` : "<p class=\"soft\">None.</p>"}${asks?.length ? `

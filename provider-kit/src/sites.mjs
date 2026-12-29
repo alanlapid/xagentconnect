@@ -114,7 +114,9 @@ export function createSites({ store, fetch, now, limit, onError, issuer, registr
     }
     const problem = metadataProblem(clientId, r);
     if (problem) throw refuse(400, `The site’s description is not usable: ${problem}.`, "invalid_client");
-    const value = { metadata: r.json, fetchedAt: now(), keys: null, keysAt: 0 };
+    // The keys that were read stay with their own date, if they have the same address: another process may have just renewed them.
+    const last = (await store.get("site", recordId(clientId)))?.value, kept = r.json.jwks_uri !== undefined && last?.metadata.jwks_uri === r.json.jwks_uri;
+    const value = { metadata: r.json, fetchedAt: now(), keys: kept ? last.keys : null, keysAt: kept ? last.keysAt : 0 };
     await save(clientId, value);
     return shape(clientId, value);
   }
@@ -127,7 +129,15 @@ export function createSites({ store, fetch, now, limit, onError, issuer, registr
     const usable = age < OLDEST ? have : [];
     // No new copy for now. The old one serves if it holds this key; if not, the fault is not the site's (2.3, 5).
     const stale = () => { if (usable.some(k => k.kid === kid)) return usable; throw refuse(502, "The site’s keys could not be read for the moment.", "invalid_client"); };
-    if (!await limit(`jwks:${recordId(s.clientId)}`, 2, 30_000)) return stale(); // also while the site does not answer
+    if (!await limit(`jwks:${recordId(s.clientId)}`, 2, 30_000)) { // also while the site does not answer
+      // Other processes used the places up, and what they read is for all. Without any key at all it is worth a short wait.
+      for (let n = 0; n < (have.length ? 1 : 10); n++) {
+        if (n) await new Promise(done => setTimeout(done, 200));
+        const v = (await store.get("site", recordId(s.clientId)))?.value;
+        if (v?.keys && v.keysAt > s.held.keysAt && v.metadata.jwks_uri === s.metadata.jwks_uri) { s.held = v; return signingKeys(v.keys); }
+      }
+      return stale();
+    }
     try {
       const r = await fetch(new URL(s.metadata.jwks_uri).href, { timeout: 5000, limit: 64 * 1024, headers: { accept: "application/json" } });
       if (r.status !== 200 || !Array.isArray(r.json?.keys)) return stale();

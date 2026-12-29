@@ -341,15 +341,15 @@ export function createProvider(options) {
     if (typeof owner.id !== "string" || typeof owner.session !== "string") throw new Error("auth.owner must answer { id, session }");
     const [, kind, id, what] = p.slice(path.length).split("/"), form = post ? new URLSearchParams(await respond.form(request)) : null;
     const own = () => { if (form.get("csrf") !== csrf(owner)) throw refuse(403, "That page was too old. Open it again."); };
-    if (get && !kind) return respond.page(pages.home({ agents: await agents.ofOwner(owner.id), connections: await connections.list(owner.id), messages: await inbox.list(owner.id), proposals: inboxOnly ? [] : await actions.list(owner.id), ended: experimental.revocationNotices ? await revocations.list(owner.id) : undefined, csrf: csrf(owner), standing: !!standing, asks: moves ? await asks.list(owner.id) : undefined, holds: !!field, starts: !!starts, mandates: !!mandates, delegates: !!delegations, closes: await closing.at() }));
+    if (get && !kind) return respond.page(pages.home({ agents: await agents.ofOwner(owner.id), connections: await connections.list(owner.id), messages: await inbox.list(owner.id), proposals: inboxOnly ? [] : await actions.list(owner.id), ended: experimental.revocationNotices ? await revocations.list(owner.id) : undefined, csrf: csrf(owner), standing: !!standing, asks: moves ? await asks.list(owner.id) : undefined, holds: !!field, starts: !!starts, mandates: !!mandates, delegates: !!delegations, needs: [...await mandatePages?.needs(owner.id) ?? [], ...await delegationPages?.needs(owner.id) ?? []], closes: await closing.at() }));
     if (kind === "export" && !id) return get ? closing.page(owner) : closing.download(owner, form, respond.redirect(`${path}/`));
     if (post && kind === "consent" && !id) return oauth.consent(owner, form);
     if (post && kind === "consent" && id === "passkey" && !what) return oauth.sitePasskey(owner, form);
     if (get && kind === "proposals" && id && what === "record" && !inboxOnly) return respond.json(await actions.record(owner.id, id), 200, { "content-disposition": 'attachment; filename="action-record.json"' });
     if ((kind === "leave" || kind === "arrive") && change) return change.route(owner, kind, id, what, form);
     if (kind === "starts" && starts) return startsPages(owner, id, what, form);
-    if (kind === "mandates" && mandates) return mandatePages(owner, id, what, form);
-    if (["delegations", "delegated"].includes(kind) && delegations) return delegationPages(owner, kind, id, what, form);
+    if (kind === "mandates" && mandates) return mandatePages.route(owner, id, what, form);
+    if (["delegations", "delegated"].includes(kind) && delegations) return delegationPages.route(owner, kind, id, what, form);
     if (kind === "standing" && standing) return standingPages(owner, id, what, form);
     if (kind === "playbook" && id && moves) {
       if (get && !what) return moves.page(owner, id);

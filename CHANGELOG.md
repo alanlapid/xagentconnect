@@ -4,6 +4,11 @@
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+### Provider kit, not published yet: the screens of 0.3 on a phone, and several processes
+
+- **The screens of mandates and delegations** were walked through in a real browser. Fewer presses, larger codes and controls, and a form that does not fit keeps what was typed. The first page says what waits for the person.
+- **Fixed, with several processes on one store.** The same use sent twice at once could be answered `busy` although it had been taken, so a device could do it again. A process that stopped right after a mandate or a delegation was signed could leave one that no site was told of. When the copy of a site was old, some requests failed with "keys could not be read".
+
 ### Both kits: changing provider, a draft for version 0.3
 
 Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md), open for comments until 12 January 2027. From provider kit 0.1.0-preview.14 and website kit 0.1.0-preview.6, off unless you turn it on (`experimental.providerChange`).
