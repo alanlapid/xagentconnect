@@ -17,8 +17,8 @@ export const ACTIONS = [
 /** The definition as the kit serves it in tools/list: what a provider reviews, and what the account holder signs. */
 export const served = ({ name, description, inputSchema, mandate }) => ({ name, description, inputSchema, ...(mandate ? { _meta: { "com.xagentconnect/mandate": mandate } } : {}) });
 
-/** providers: { origin on the wire: where it is on this machine }. actions: change what is offered. before(name): waits before an action takes effect, for the tests. */
-export async function startCharger({ port = 0, providers, now = Date.now, actions = ACTIONS, before, store = createMemoryStore({ now }), wrap = x => x, onError, ...more }) {
+/** extra: more of the drafts to turn on. providers: { origin on the wire: where it is on this machine }. actions: change what is offered. before(name), after(name): wait before and after an action takes effect, for the tests; before may answer in its place. */
+export async function startCharger({ port = 0, providers, now = Date.now, actions = ACTIONS, before, after, store = createMemoryStore({ now }), keys = [newKey()], wrap = x => x, onError, extra = {}, ...more }) {
   const reservations = new Map(), told = []; let n = 0;
   const cookie = req => /(?:^|; )member=([\w-]+)/.exec(req.headers.cookie ?? "")?.[1] ?? null, mine = account => [...reservations].filter(([, r]) => r.account === account);
   const code = {
@@ -28,16 +28,16 @@ export async function startCharger({ port = 0, providers, now = Date.now, action
     close_account: () => "Closed." };
   let listener; const server = http.createServer((req, res) => listener(req, res)); await new Promise((done, failed) => server.once("error", failed).listen(port, "127.0.0.1", done));
   const browserOrigin = `http://localhost:${server.address().port}`;
-  const agents = createSiteKit({ origin: ORIGIN, name: "Example Charge", keys: { keys: [newKey()] }, store, now, development: true, local: { browserOrigin, origins: providers }, account: cookie, after: "/account", onError,
-    experimental: { mandates: true, delegates: true, approvalProofs: "required", receipts: true, revocationNotices: true, field: true }, onEnded() {},
+  const agents = await (async () => createSiteKit({ origin: ORIGIN, name: "Example Charge", keys: { keys }, store, now, development: true, local: { browserOrigin, origins: providers }, account: cookie, after: "/account", onError,
+    experimental: { mandates: true, delegates: true, approvalProofs: "required", receipts: true, revocationNotices: true, field: true, ...extra }, onEnded() {},
     field: { rules: [rulesFile({ origin: ORIGIN, draft: { exit_tools: ["cancel_charger"], exit_url: `${ORIGIN}/account`, rules: [] }, now: now() })], staff: () => null },
     // By a way of your own, such as a mail: a dishonest provider would not tell the person.
     onMandate: x => { told.push(x); }, onDelegation: x => { told.push(x); },
     actions: actions.map(a => ({ ...a, run: async (args, context) => {
-      await before?.(a.name, context);
+      const instead = await before?.(a.name, context); if (typeof instead === "string") return instead;
       // Just before the effect: the connection, the mandate or the delegation may have ended meanwhile.
       if (!await context.stillConnected()) return "";
-      const text = code[a.name](args, context); context.ran({ arguments: args, recipients: [] }); return text; } })), ...more });
+      const text = code[a.name](args, context); context.ran({ arguments: args, recipients: [] }); await after?.(a.name, context); return text; } })), ...more }))().catch(e => { server.close(); throw e; }); // it says what is wrong before anything is served
 
   const say = (res, title, body) => res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(`<!doctype html><html lang="en"><meta charset="utf-8"><title>${title}</title><h1>${title}</h1>${body}</html>`);
   const end = (path, id) => `<form method="post" action="/agent/${path}"><input type="hidden" name="id" value="${id}"><button>End it</button></form>`;

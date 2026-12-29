@@ -5,6 +5,8 @@ import { createHolder, softwareKey } from "../../provider-kit/src/holder.mjs";
 import { encode, useInput } from "../../provider-kit/src/signed.mjs";
 import { browser, freePort, passkey, unescape } from "../../provider-kit/test/person.mjs";
 import { ACTIONS, CLIENT, ORIGIN, startCharger } from "./charger.mjs";
+import { createMemoryStore } from "../../site-kit/src/index.mjs";
+import { newKey } from "../../site-kit/src/jose.mjs";
 import { ISSUER, startProvider } from "./provider.mjs";
 
 export const HOUR = 3600_000, DAY = 24 * HOUR, TOOL = "reserve_charger", USE = "com.xagentconnect/mandate-use";
@@ -24,8 +26,13 @@ export async function startWorld({ provider: P = {}, site: S = {} } = {}) {
     if (req.method === "POST" && ["/mcp", "/agent/events"].includes(req.url)) { const chunks = []; for await (const c of req) chunks.push(c); const body = Buffer.concat(chunks); sent.push({ url: req.url, headers: req.headers, body: body.toString() }); req[Symbol.asyncIterator] = async function* () { yield body; }; }
     return next(req, res);
   };
-  const site = await startCharger({ port: at.site, now, providers: { [ISSUER]: `http://localhost:${at.provider}` }, onError: (e, where) => errors.push(`site, ${where}: ${e.message}`), wrap: seen, ...S }).catch(async e => { await provider.close(); throw e; });
-  const w = { provider, site, people, errors, sent, now, P: `${provider.browserOrigin}/connections`, S: site.browserOrigin, skip: ms => { clock += ms; }, close: async () => { await site.close(); await provider.close(); } };
+  const same = { store: createMemoryStore({ now }), keys: [newKey()] }, open = more => startCharger({ port: at.site, now, providers: { [ISSUER]: `http://localhost:${at.provider}` }, onError: (e, where) => errors.push(`site, ${where}: ${e.message}`), wrap: seen, ...same, ...S, ...more });
+  const site = await open().catch(async e => { await provider.close(); throw e; });
+  const w = { provider, site, people, errors, sent, now, P: `${provider.browserOrigin}/connections`, S: site.browserOrigin, skip: ms => { clock += ms; }, close: async () => { await w.site.close(); await provider.close(); } };
+  /** Days go by with both servers running: each does what its timer would do meanwhile, such as renewing its tokens. */
+  w.days = async n => { for (; n > 0; n--) { clock += DAY; await w.site.agents.tick(); await provider.provider.tick(); } };
+  /** The site stops and starts again, with what it kept and with what more changes. */
+  w.restart = async more => { await w.site.close(); w.site = await open(more); };
   w.until = async (what, fn) => { for (let n = 0; n < 400; n++) { const v = await fn(); if (v) return v; await new Promise(done => setTimeout(done, 25)); } throw new Error(`it did not happen: ${what}. ${errors.join("; ")}`); };
 
   /** A person at the provider, and at the site too if it is the holder of the account there. */
@@ -66,7 +73,7 @@ export async function startWorld({ provider: P = {}, site: S = {} } = {}) {
     return me;
   };
   w.state = async id => (await provider.provider.mandates.list("ana")).find(m => m.id === id);
-  w.listed = async (id, what = "mandates") => (await site.agents[what].list("ana")).find(m => m.id === id);
+  w.listed = async (id, what = "mandates") => (await w.site.agents[what].list("ana")).find(m => m.id === id);
 
   // --- the car: a device with the holder's client of the provider kit, which finds the provider by its real name -------------
   const send = async (url, init) => { const r = await fetch(url.replace(ISSUER, provider.browserOrigin), init); return { status: r.status, headers: r.headers, text: await r.text() }; };
@@ -86,13 +93,14 @@ export async function startWorld({ provider: P = {}, site: S = {} } = {}) {
   // --- somebody who took the provider's call key, or a provider that looks away. The site has to stand by itself -------------
   w.lastCall = () => { const c = sent.findLast(x => x.url === "/mcp" && x.headers["mcp-method"] === "tools/call"); return { headers: c.headers, body: JSON.parse(c.body), claims: JSON.parse(Buffer.from(c.headers.authorization.split(".")[1], "base64url")), typ: JSON.parse(Buffer.from(c.headers.authorization.slice(7).split(".")[0], "base64url")).typ, raw: c.body }; };
   /** Sends a call to the site with a fresh token of the provider's real key. call: as lastCall() answers. Answers what the site did, in a word. */
+  const mcp = async init => { const go = () => fetch(`${w.S}/mcp`, init); return go().catch(go); }; // once more: a site that started again left a dead connection behind
   w.straight = async (call, { typ = call.typ, claims = {} } = {}) => {
     const { body } = call, text = JSON.stringify(body), t = Math.floor(now() / 1000);
     const token = await signJwt(provider.keys.current(), typ, { ...call.claims, jti: random(18), iat: t, exp: t + 60, body_sha256: sha256(text), ...claims });
-    return w.answer(await fetch(`${w.S}/mcp`, { method: "POST", body: text, headers: { "content-type": "application/json", "mcp-protocol-version": call.headers["mcp-protocol-version"], "mcp-method": "tools/call", "mcp-name": body.params.name, authorization: `Bearer ${token}` } }));
+    return w.answer(await mcp({ method: "POST", body: text, headers: { "content-type": "application/json", "mcp-protocol-version": call.headers["mcp-protocol-version"], "mcp-method": "tools/call", "mcp-name": body.params.name, authorization: `Bearer ${token}` } }));
   };
   /** Exactly the request that the site got before, with its token. */
-  w.again = async call => w.answer(await fetch(`${w.S}/mcp`, { method: "POST", body: call.raw, headers: Object.fromEntries(Object.entries(call.headers).filter(([k]) => !["host", "connection", "content-length", "transfer-encoding"].includes(k))) }));
+  w.again = async call => w.answer(await mcp({ method: "POST", body: call.raw, headers: Object.fromEntries(Object.entries(call.headers).filter(([k]) => !["host", "connection", "content-length", "transfer-encoding"].includes(k))) }));
   w.answer = async r => { const text = await r.text(); if (r.status !== 200) return String(r.status); const x = JSON.parse(text).result, m = x._meta ?? {}; return m["com.xagentconnect/mandate-refused"] ?? m["com.xagentconnect/delegation-refused"] ?? (x.isError ? "error" : "runs"); };
   /** A use that this holder signed, as a call: what a provider that checks nothing would send. */
   w.around = (call, made) => ({ ...call, claims: { ...call.claims, approval_id: made.u.use_id }, body: { ...call.body, params: { ...call.body.params, name: made.u.tool, arguments: made.u.arguments, _meta: { ...call.body.params._meta, [USE]: { ...call.body.params._meta[USE], use: { statement: made.use, signature: made.signature } } } } } });
