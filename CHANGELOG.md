@@ -4,13 +4,20 @@
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
-### Provider kit: mandates and delegated approvers, drafts for version 0.3
+### Both kits: mandates and delegated approvers, drafts for version 0.3
 
-In the repository now, and in the npm package from its next release. Both are off unless you turn them on, and without them nothing changes.
+In the repository now, and in the npm packages from their next release. Both are off unless you turn them on, and without them nothing changes. Nobody outside has reviewed them.
 
 - **Mandates (0016).** An owner signs once which reviewed actions a machine or an agent may do at one site, within limits. The kit has the screens, the three addresses for holders, the checks of each use, the pauses, the ends and the record.
 - **Delegated approvers (0014).** Another person approves the listed actions of a connection with their own passkey.
 - **A client for the holder**, `xagentconnect-provider-kit/holder`, and the command `xac-holder`.
+- **The website kit's side of both.** It checks both signatures of each call by itself, counts by itself, and gives the account page a list with one control to end each one, or to refuse all: `experimental.mandates` and `experimental.delegates`.
+- **[examples/mandates](https://github.com/alanlapid/xagentconnect/tree/main/examples/mandates)** plays both kits against each other, with nothing imitated between them: a car that reserves its charger, everything that is refused, the ends at each side, and a family with one account. `node examples/mandates/run.mjs` tells it. It runs in `npm test`.
+- **A call whose connection ends while it is being checked gets `ended`** with a receipt. Before, the website kit answered it as an ordinary call, without the member that a provider reads.
+- **An end is never forgotten.** A site keeps the ends of up to 100 mandates that it never knew. The next one was dropped, so its late `mandate-created` could have been taken once there was room again. Now the site takes no new one until the last of them would have lapsed. The same for delegations.
+- **A site that never confirms an end no longer blocks the owner until the old date.** The next mandate waits one hour after that end at most, and the screen says so before signing.
+- **Every module of 0.2 works on a connection of 0.3**, as 0016, section 4 says. Four vectors of 0013 said the opposite and are corrected; four new ones say that none works under a version that nobody defined.
+- **What both kits already did, now in the text of 0016 and 0014:** the answer to a use while the mandate is `pending`, to another `aud` or size of signature and to a `use_id` with other bytes; a risk signal found at the last check; from when a month without use counts; which calls that arrive after an end get a receipt; an action that turns out to need the person at the site; a call without the nonce; and which characters count as invisible.
 
 ### Website kit 0.1.0-preview.4
 

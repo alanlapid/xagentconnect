@@ -1,6 +1,6 @@
 # Proposal 0014: delegated approvers
 
-**Status:** draft, not published. Not part of v0.1, and not one of the modules that [proposal 0013](0013-version-0.2.md) lists for version 0.2: it is meant for version 0.3, and **works only on a connection made under 0.3** (section 4). No kit implements it yet. It has had no independent security or cryptographic review, and no legal review.
+**Status:** draft, not published. Not part of v0.1, and not one of the modules that [proposal 0013](0013-version-0.2.md) lists for version 0.2: it is meant for version 0.3, and **works only on a connection made under 0.3** (section 4). Both starter kits implement it, off by default, by the same author. It has had no independent security or cryptographic review, and no legal review.
 
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.
 
@@ -152,7 +152,7 @@ Once it is signed, the provider sends `urn:agent-handle:event:delegation-created
 
 It records the delegation, lists it on the account page (8) and answers `202` with no body. The same bytes again get `202` and change nothing. It answers `400` as in 0009, 4 to whatever fails, the same for every reason, and `503` if it cannot tell now. The site SHOULD tell the account holder by a channel of its own: a dishonest provider would not.
 
-**The provider** repeats, gives up and orders its events as 0016, 6.4 says for a mandate: any other answer than `202`, or 24 hours without one, ends the delegation, and it sends no `delegation-created` while an end of another delegation of this connection waits for a valid answer.
+**The provider** repeats, gives up and orders its events as 0016, 6.4 says for a mandate: any other answer than `202`, or 24 hours without one, ends the delegation. An end of another delegation of this connection that waits for a valid answer goes first, and holds a `delegation-created` back for one hour after that end at most. The screen of 5.3 says which ends the site has not confirmed.
 
 ## 6. Asking and approving
 
@@ -203,7 +203,7 @@ The `tools/call` of v0.1, 8.3, with the owner's `sub` and these differences:
 }
 ```
 
-There is no other member in `delegated-approval`. `authenticatorData` and `clientDataJSON` have at most 1,024 bytes each, and each signature at most 80. A call carries **exactly one** kind of approval, and for such a call this one satisfies 0001, 7 in place of `approval-proof`.
+The provider MUST send the `nonce`, and a site MUST NOT refuse a call without it (0010, 5.2). There is no other member in `delegated-approval`. `authenticatorData` and `clientDataJSON` have at most 1,024 bytes each, and each signature at most 80. A call carries **exactly one** kind of approval, and for such a call this one satisfies 0001, 7 in place of `approval-proof`.
 
 **The approval** is the statement of 0001, 6.1, in canonical form and at most 32 KB, with `type` `urn:agent-handle:delegated-approval:1` and one more member, `delegation`: the `s256`.
 
@@ -255,9 +255,9 @@ In this order:
 | 14 | its own rules, holds and authorization for this account. **A delegation gives no right that the owner does not have.** A tool that the site has marked as moving money, changing access or deleting the account is refused, whatever the delegation says | as below |
 | 15 | in **one atomic step**: the connection is live and the delegation did not end; then create the record of v0.1, 8.3 | `ended` |
 
-No check is skipped because an earlier call passed it. A store that changes one record at a time does check 15 as 0016, 8.2 describes, without a unit.
+A connection that ends while its call is being checked gets `ended`, not `401`. No check is skipped because an earlier call passed it. A store that changes one record at a time does check 15 as 0016, 8.2 describes, without a unit.
 
-**Two kinds of refusal**, as in 0016, 8.2. `403` has a JSON-RPC error whose `data.reason` is `delegation`, code `40303`, the same for every check; it is not recorded. The others are a final result, recorded for this `approval_id`, with a receipt that says `not_done`:
+**Two kinds of refusal**, as in 0016, 8.2. `403` has a JSON-RPC error whose `data.reason` is `delegation`, code `40303`, the same for every check; it is not recorded. The others are a final result, recorded for this `approval_id`, with a receipt that says `not_done`. A call that finds the record that an end left (check 3) gets a receipt only if it passes checks 4 to 9:
 
 ```json
 { "resultType": "complete", "isError": true,
@@ -306,7 +306,7 @@ A delegation ends at `exp`; when the owner or the delegate ends it, in one step 
 - `approvals` has at most 50, newest first, each once. `notice_id` is the same in every repeat. The event MUST NOT say why the delegation ended.
 - The site checks it as 0003, 5 says, for a connection made under 0.3, and an `exp` at most 90 days and 30 s ahead. Anything else is `400`, as in 0009, 4.
 - In one atomic step it records the end, **also for an `s256` that it does not know**, and keeps it until `exp` plus 24 hours. That end wins over a `delegation-created` that arrives later. Then it does 0003, 6, step 2, for each `approval_id` of the list, and the same for any other call of this delegation that has not finished. An `approval_id` without a record gets one that answers `ended`.
-- The site keeps up to 100 ends for each connection of an `s256` that it never recorded; the ends of recorded ones always have room. When the 100 are taken it still answers, and from then on it takes no new delegation on that connection until one of them lapses.
+- The site keeps up to 100 ends for each connection of an `s256` that it never recorded; the ends of recorded ones always have room. When the 100 are taken it still answers, and takes no new delegation on that connection. An end that finds no room keeps new ones out until it would have lapsed, as 0016, 9.3 says for a mandate.
 
 **The answer** is `200` with `Content-Type: application/agent-delegation-ack+jwt`, never `202`. It is a JWT signed by the site as in 0003, 6, with that `typ` and these claims:
 
@@ -387,7 +387,7 @@ The [schemas](../drafts/v0.3/schemas) check the shape of each object, and no mor
 
 ## 12. Test vectors
 
-[`delegation-cases.json`](../drafts/v0.3/vectors/delegation-cases.json) has the cases marked **V**, with real signatures and no private key ([how to read it](../drafts/v0.3/README.md)). A small reader written from this text runs them in `npm test`. The others are about behaviour over time or between the two sides, and run nowhere yet. "Refused" means that nothing ran.
+[`delegation-cases.json`](../drafts/v0.3/vectors/delegation-cases.json) has the cases marked **V**, with real signatures and no private key ([how to read it](../drafts/v0.3/README.md)). A small reader written from this text runs them in `npm test`, and so does the code of each kit. The others are about behaviour over time or between the two sides: each kit has tests of its own for its side, and [`examples/mandates`](../examples/mandates/README.md) plays both kits against each other. "Refused" means that nothing ran.
 
 | # | | Case | Expected |
 |---|---|---|---|
@@ -414,6 +414,7 @@ The [schemas](../drafts/v0.3/schemas) check the shape of each object, and no mor
 | 21 | | A code wrong three times, after 24 hours, or of another acceptance; the right code after 20 minutes, signed within 300 s | void or refused; it is created |
 | 22 | | The process stops just after the call left | the owner's notice is there |
 | 23 | | A delegate with the owner's own account | cannot be created |
+| 24 | | More than 100 ends of delegations that the site never knew; a site that never confirms an end | as cases 34 and 35 of 0016 |
 
 ## 13. Open questions
 

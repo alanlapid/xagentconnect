@@ -265,9 +265,9 @@ export function createActions({ store, connections, trust, now, clientId, url, a
     const again = async () => {
       const r = (await store.get("approval", key))?.value; if (!r) return null;
       if (r.what !== null) return r.what !== what ? conflict() : r.result ? outcome(r.result) : busy();
-      // An end left this record, before the call came: the same answer, with a receipt if the call is a good one.
-      if (!r.result._meta?.[on.refused]) return outcome(r.result);
-      let c; try { c = check(); } catch { return outcome(r.result); } return outcome(nothing(r.result, c));
+      // An end left this record, before the call came: of the mandate or the delegation, or of the whole connection, which ended
+      // it too. The same answer for each, with a receipt if the call is a good one.
+      const left = r.result._meta?.[on.refused] ? r.result : of.refusal("ended"); let c; try { c = check(); } catch { return outcome(left); } return outcome(nothing(left, c));
     };
     const before = await again(); if (before) return before;
     let c; try { c = check(); } catch (e) { return no(e.message); } // 4 to 9

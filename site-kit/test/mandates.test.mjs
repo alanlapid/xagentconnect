@@ -187,6 +187,20 @@ test("an end that arrives first, or of one never seen: the use gets ended, and i
   const y = await w.mandate(); assert.equal((await w.send(w.sign(y))).answer, "403", "one that came only with the call"); assert.equal((await w.kit.mandates.list("ann")).length, 0);
 });
 
+test("the connection ends while a call of it is being checked: the call gets ended, and nothing runs (0016, 8.2)", async t => {
+  for (const at of ["turn", "approval"]) {
+    let w, on = false; const inner = store => ({ ...store, create: async (kind, ...more) => { if (on && kind === at) { on = false; w.down = true; await w.kit.disconnect("ann"); } return store.create(kind, ...more); } });
+    w = await site(t, { store: inner }); const x = await w.told(), u = w.sign(x); on = true; const r = await w.send(u); assert.equal(on, false); assert.equal(r.answer, "ended", at); assert.equal(w.runs.length, 0); assert.equal((await w.send(w.sign(x))).answer, "401", "check 1 of the next one");
+  }
+});
+
+test("a call without the random value of 0010 is not refused for it", async t => { const w = await site(t), x = await w.told(); assert.equal((await w.send(w.sign(x), { meta: { "com.xagentconnect/nonce": undefined } })).answer, "runs"); });
+
+test("an end that left the record of a call: a receipt only for one that passes checks 4 to 9", async t => {
+  const w = await site(t), x = await w.told(), good = w.sign(x), bad = w.sign(x, { by: newKey() }); await w.end(x, [good.id, bad.id]);
+  const a = await w.send(good), b = await w.send(bad); assert.deepEqual([a.answer, b.answer], ["ended", "ended"]); assert.equal(a.receipt.executed.status, "not_done"); assert.ok(!b.receipt); assert.equal(w.runs.length, 0);
+});
+
 test("made-up ends fill a hundred places and no more: they are still answered, nothing new is taken, and those on record end as ever (T14)", async t => {
   const w = await site(t), x = await w.told(), u = w.sign(x), last = w.sign(x); assert.equal((await w.send(u)).answer, "runs"); const fake = (i, exp = w.t + DAY) => ({ kind: x.kind, id: sha256(`made up ${i}`), m: { exp } });
   for (let i = 0; i < 101; i++) { assert.equal((await w.end(fake(i))).status, 200); if (i % 50 === 49) w.skip(61); } const inside = async () => Object.keys((await w.inner.get("mandates", w.gid)).value.strange).length; assert.equal(await inside(), 100);

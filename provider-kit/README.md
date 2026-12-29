@@ -217,7 +217,7 @@ Optional additions to the protocol, to try and to comment on. They can still cha
 
 **Two versions.** The kit announces `agent_profile_versions_supported: ["0.1"]`, and `["0.1", "0.2"]` once you turn on `playbook`, `bell`, `standing` or `starts`. With [`mandates` or `delegates`](#mandates-and-delegated-approvers-proposals-0016-and-0014-experimental) it announces `["0.1", "0.2", "0.3"]`: `0.3` is `0.2` plus those two, also a draft. The site takes the highest version it shares, and it holds for that connection until the person connects again. `0.2` is v0.1 plus optional modules, still a draft: [proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md) says which. The ID token of a connection of `0.2` names it, so that nobody on the way can change it. Turn the modules on here before sites do.
 
-- `playbook`, `bell` and [`standing`](#standing-replies-proposal-0002-experimental) relax a rule of v0.1, so they work only on connections made under `0.2`. Under `0.1` a message that carries a move is an ordinary message, with the ordinary answer: nothing is prepared, no switch can be turned on, and the bell does not ring.
+- `playbook`, `bell` and [`standing`](#standing-replies-proposal-0002-experimental) relax a rule of v0.1, so they work only on connections made under `0.2`, or under `0.3`, which has every rule of it. Under `0.1` a message that carries a move is an ordinary message, with the ordinary answer: nothing is prepared, no switch can be turned on, and the bell does not ring.
 - `approvalProofs`, `receipts`, `revocationNotices`, `checkTime` and `field` work under both. `messageProofs` checks under both, and refuses a message only under `0.2`. None of them announces `0.2`.
 - **People who connected before must connect that site again** to use the first three. The screens say so. If you turned `playbook` on with a release before this one, their switches stop working and what was waiting is cancelled.
 
@@ -463,7 +463,7 @@ createProvider({ ...,
 });
 ```
 
-- **Only what you reviewed can be delegated.** Nothing on your list means nothing to sign. Each member of `review` must be `false`: an action that spends money, sends personal data, cannot be undone, gives access or asks for confirmation stays out, and so does one where you are in doubt. If the site changes one character of the definition, its hash is another, and that mandate pauses.
+- **Only what you reviewed can be delegated.** Nothing on your list means nothing to sign. Each member of `review` must be `false`: an action that spends money, sends personal data, cannot be undone, gives access or asks for confirmation stays out, and so does one where you are in doubt. If the site changes one character of the definition, its hash is another, and that mandate **ends**, for good. Review the new definition, and the owner signs a new one.
 - **The screens** are under `/connections/mandates`: a code for the holder, the digits that the owner compares, the limits, the signature, what was done, and the ways to end it.
 - **The holder** uses `{issuer}/mandates/holders`, `/mandates/status` and `/mandates/uses`, which the kit serves. Limit how often one network address may call them, as for any public endpoint.
 - **For an agent that you run**, `provider.mandates.holder` has the same three requests, with the same checks, without the network. Its key must be out of reach of the model.
@@ -495,8 +495,10 @@ delegates: { review: async ({ clientId, host, tool, hash }) => "never" } // or "
 - **Say when an account is being recovered.** `auth.recovering(ownerId)` answers `true` or `false`. A recovery pauses the mandates of that person and ends their delegations. Without this function the kit cannot tell a recovery from a passkey that was only added, so any passkey that may not approve yet (`usableFrom` in the future) counts as one.
 - `onEvent` gets the types `mandate`, `delegation` and `delegated-call`, with identifiers and a `state`, and no text of the site.
 - **Keep `provider.start()` or `provider.tick()` running.** It tells the site when one is created or ended, repeats what was not confirmed, and ends what expired. A mandate cannot be used until the site confirmed that it was created.
-- An end that the site does not confirm still stops everything here at once. The page says that the site did not confirm it, and no new mandate of that connection works until it does or the old one expires.
+- An end that the site does not confirm still stops everything here at once. The page says that the site did not confirm it. The next mandate or delegation of that connection waits for the confirmation, but for one hour after that end at most, and the screen says so before the owner signs. A site that still counts three may refuse the next one: then the owner ends the old one at the site, or disconnects that site and connects it again.
 - Records stay for 30 days after the end date. If a case at an arbiter is still open then, download the record before.
+- **To see both run against a site**, read [`examples/mandates`](https://github.com/alanlapid/xagentconnect/tree/main/examples/mandates): a car, a family and the website kit.
+- **Nobody outside has reviewed these two proposals or this code.** Do not turn them on for real accounts yet.
 - **Not included:** payments, holders that are neither a machine nor an agent, and the options in the self-hosted program.
 
 ## What it decides for you
