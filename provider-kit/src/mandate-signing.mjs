@@ -119,5 +119,7 @@ export function createSigning({ store, now, issuer, verify, sites, connections, 
     const next = seconds() - said.iat <= LIFE && await mandates.change(s256, x => x.state === "paused" && same(x.signals, said.signals) ? { ...x, state: "active", signals: [], row: { refusals: 0, noEffect: 0 }, resumedAt: now(), resumes: [...(x.resumes ?? []).slice(-19), { statement, authenticatorData, clientDataJSON, signature }] } : undefined);
     if (!next) throw refuse(409, "Something new happened with it, so nothing was resumed. Look at it again.");
   }
-  return { connectionOf, offered, prepare, sign, stuck, prepareResume, resume };
+  /** Your own words for the actions of a mandate, by the name of the tool. */
+  const labelsOf = (clientId, m) => Object.fromEntries(m.actions.map(({ tool }) => [tool.name, entries.find(e => e.site === clientId && e.tool === tool.name && e.hash === definitionHash(tool))?.label]).filter(([, l]) => l));
+  return { labelsOf, connectionOf, offered, prepare, sign, stuck, prepareResume, resume };
 }

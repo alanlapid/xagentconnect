@@ -12,10 +12,13 @@ const USE = { pending: "Waiting for the site", answered: "The site answered", an
 const STATE = { pending: "Being told to the site", active: "On", paused: "Paused", ended: "Ended" };
 
 export function createMandatePages({ path, pages, respond, connections, csrf, mandates, holders, signing }) {
-  const { host, hidden, decision, args, when, receipt } = pages.parts, base = `${path}/mandates`, inert = (v, o) => esc(visible(v, o));
+  const { host, hidden, decision, args, when, receipt, pickOne, DAYS } = pages.parts, base = `${path}/mandates`, inert = (v, o) => esc(visible(v, o));
   const kindOf = k => k === "machine" ? "Machine" : "Agent", form = (at, fields, inner) => `<form method="post" action="${base}/${at}">${hidden(fields)}${inner}</form>`;
   const act = (label, tool, constraints, undo, siteHost, description) => `<section><h2>${label ? esc(label) : `<span translate="no">${inert(tool)}</span>`}</h2>${label ? `<p class="soft">The site calls it <span translate="no">${inert(tool)}</span></p>` : ""}${description ? `<p class="soft">In the words of ${esc(siteHost)}, not verified by anybody:</p><p>${inert(description)}</p>` : ""}
 ${Object.keys(constraints).length ? `<table>${Object.entries(constraints).map(([k, c]) => `<tr><th>${inert(k)}</th><td><pre translate="no">${inert(inWords(c))}</pre></td></tr>`).join("")}</table>` : "<p>It takes no values.</p>"}<p>It can be undone with <span translate="no">${inert(undo)}</span>, which you do yourself.</p></section>`;
+  /** A value as a person reads it. With its quotation marks only where it could be taken for something else, such as a number. */
+  const plain = x => { if (typeof x !== "string" || !x || x !== x.trim()) return JSON.stringify(x); try { JSON.parse(x); return JSON.stringify(x); } catch { return x; } };
+  const HOURS = [[1, "hour"], [6, "6 hours"], [12, "12 hours"], [24, "day"], [48, "2 days"], [168, "week"], [720, "30 days"]];
   const actionsOf = (m, siteHost, labels = {}) => m.actions.map(a => act(labels[a.tool.name], a.tool.name, a.arguments, undoOf(a.tool), siteHost, a.tool.description)).join("");
 
   async function index(owner) {
@@ -23,26 +26,29 @@ ${Object.keys(constraints).length ? `<table>${Object.entries(constraints).map(([
     for (const c of await connections.list(owner.id)) if (allows(c, "mandates") && c.act && c.proofKey && c.ref) able.push(c);
     return pages.layout("Machines and agents that act within limits", `<p>You sign once what a car, a device or an agent may do at one site, with which values, how often and until when. Then it does that without asking again. You answer for what it does, and you can end it here in one step.</p>
 ${list.length ? `<table>${list.map(r => `<tr><td><a href="${base}/${esc(r.id)}">${inert(r.name)}</a><br><small>${kindOf(r.kind)} at ${host(r.host)}, <span translate="no">${esc(r.id.slice(0, 8))}</span></small></td><td>${STATE[r.state]}${r.state === "active" || r.state === "paused" ? `<br><small>${r.uses} of ${r.limits.total} uses</small>` : ""}</td></tr>`).join("")}</table>` : '<p class="soft">None yet.</p>'}
-<h2>New</h2>${able.length ? form("new", { csrf: csrf(owner) }, `<p><label for="connection">Site</label><br><select id="connection" name="connection">${able.map(c => `<option value="${esc(c.id)}">${esc(c.host)} (${esc(c.handle)})</option>`).join("")}</select></p>
-<p><label for="kind">What is it</label><br><select id="kind" name="kind" required><option value="">Choose</option><option value="machine">A machine, such as a car or a sensor</option><option value="agent">An agent, which is software that decides</option></select></p>
-<p><label for="name">Your name for it. The site does not learn it</label><input id="name" name="name" maxlength="60" required autocomplete="off"></p><button class="main">Get a code for it</button>`) : '<p class="soft">None of your sites can take this now. A site that you connected before has to be connected again.</p>'}<p><a href="${path}/">Back to your agent</a></p>`);
+<h2>New</h2>${able.length ? form("new", { csrf: csrf(owner) }, `${able.length === 1 ? `<p>For ${host(able[0].host)}</p><input type="hidden" name="connection" value="${esc(able[0].id)}">` : `<p><label for="connection">Site</label><select id="connection" name="connection">${able.map(c => `<option value="${esc(c.id)}">${esc(c.host)} (${esc(c.handle)})</option>`).join("")}</select></p>`}
+<fieldset><legend>What is it?</legend><label class="pick"><input type="radio" name="kind" value="machine" required> A machine, such as a car</label><label class="pick"><input type="radio" name="kind" value="agent" required> An agent: software that decides</label></fieldset>
+<p><label for="name">Your name for it. The site does not see it</label><input id="name" name="name" maxlength="60" required autocomplete="off"></p><button class="main">Get a code for it</button>`) : '<p class="soft">None of your sites can take this now. A site that you connected before has to be connected again.</p>'}<p><a href="${path}/">Back to your agent</a></p>`);
   }
   async function begin(owner, f) {
     const id = String(f.get("connection") ?? ""), c = await signing.connectionOf(owner, id); if (!(await signing.offered(id, c)).length) throw refuse(409, `${c.host} offers nothing that can be delegated to a machine.`);
     const made = await holders.begin(owner.id, id, { kind: f.get("kind"), name: f.get("name") });
-    return pages.layout("Give this code to it", `<section><p>${host(c.host)}</p><p>Type this code in the machine or agent, within 10 minutes. It works once.</p><pre translate="no" style="font-size:1.6rem;letter-spacing:.15em">${esc(made.code)}</pre></section>
-<p>Then it shows six digits. <a href="${base}/${esc(made.id)}">Type them here</a>. If it shows an error in place of the digits, somebody else may have used the code: begin again.</p>`);
+    return pages.layout("Give this code to it", `<section><p>${host(c.host)}</p><p>Type this code in the machine or agent, within 10 minutes. It works once.</p><pre translate="no" class="code">${esc(made.code)}</pre></section>
+<p>Then it shows six digits. Read them <b>on ${inert(String(f.get("name")).trim())} itself</b>. If it shows an error in place of the digits, somebody else may have used the code: begin again.</p>${digits(made.id, owner)}<p><a href="${base}/${esc(made.id)}">Type them later</a></p>`);
   }
 
+  const digits = (id, owner) => form(`${esc(id)}/check`, { csrf: csrf(owner) }, '<p><label for="check">The six digits</label><input id="check" name="check" inputmode="numeric" autocomplete="off" maxlength="12" required></p><button class="main">Continue</button>');
+
   /** One field for each argument, never filled in: the owner chooses or enters every value (6.2). */
-  function fields(i, o) {
+  function fields(i, o, f) {
+    const had = n => esc(f?.get(n) ?? ""), ticked = (n, z) => f?.getAll(n).includes(String(z)) ? " checked" : "";
     const needed = new Set(o.tool.inputSchema.required ?? []);
     return Object.entries(o.entry.values).filter(([k]) => Object.hasOwn(o.tool.inputSchema.properties ?? {}, k)).map(([k, range], j) => {
       const [[kind, v]] = Object.entries(range), n = `v${i}.${j}`, title = `<b translate="no">${inert(k)}</b>${needed.has(k) ? "" : " (optional: leave it empty and it is never sent)"}`;
-      if (kind === "equals" || kind === "one_of") return `<fieldset><legend>${title}: it may use</legend>${(kind === "equals" ? [v] : v).map((x, z) => `<p><label><input type="checkbox" name="${n}" value="${z}"> <span translate="no">${inert(JSON.stringify(x))}</span></label></p>`).join("")}</fieldset>`;
-      if (kind === "integer_between") return `<fieldset><legend>${title}: a whole number, ${v[0]} to ${v[1]} at most</legend><p><label>From <input type="number" step="1" name="${n}.a" min="${v[0]}" max="${v[1]}"></label></p><p><label>To <input type="number" step="1" name="${n}.b" min="${v[0]}" max="${v[1]}"></label></p></fieldset>`;
-      if (kind === "text") return `<fieldset><legend>${title}: the values it may use, one on each line</legend><textarea name="${n}" aria-label="${inert(k)}"></textarea></fieldset>`;
-      return `<fieldset><legend>${title}: a time</legend><p><label>At most this many hours ahead (up to ${Math.floor(v / HOUR) || "less than one"}) <input type="number" name="${n}" min="0" step="any"></label></p></fieldset>`;
+      if (kind === "equals" || kind === "one_of") return `<fieldset><legend>${title}: it may use</legend>${(kind === "equals" ? [v] : v).map((x, z) => `<label class="pick"><input type="checkbox" name="${n}" value="${z}"${ticked(n, z)}> <span translate="no">${inert(plain(x))}</span></label>`).join("")}</fieldset>`;
+      if (kind === "integer_between") return `<fieldset><legend>${title}: from ${v[0]} to ${v[1]}</legend><p><label>At least <input type="number" inputmode="numeric" step="1" name="${n}.a" min="${v[0]}" max="${v[1]}" value="${had(`${n}.a`)}"></label></p><p><label>At most <input type="number" inputmode="numeric" step="1" name="${n}.b" min="${v[0]}" max="${v[1]}" value="${had(`${n}.b`)}"></label></p></fieldset>`;
+      if (kind === "text") return `<fieldset><legend>${title}: the values it may use, one on each line</legend><textarea name="${n}" aria-label="${inert(k)}">\n${had(n)}</textarea></fieldset>`;
+      return `<fieldset><legend>${title}: a time</legend><p><label>At most this many hours ahead (up to ${Math.floor(v / HOUR) || "less than one"}) <input type="number" inputmode="decimal" name="${n}" min="0" step="any" value="${had(n)}"></label></p></fieldset>`;
     }).join("");
   }
   function chosen(f, can) {
@@ -58,22 +64,25 @@ ${list.length ? `<table>${list.map(r => `<tr><td><a href="${base}/${esc(r.id)}">
         if (list.length) out[k] = list.length === 1 ? { equals: list[0] } : { one_of: list };
       });
       for (const [k, c] of Object.entries(out)) if (Object.values(c).flat().some(x => typeof x === "number" && !Number.isSafeInteger(x))) throw refuse(400, `Check the value of ${visible(k)}: a whole number is needed.`);
+      const lacks = (o.tool.inputSchema.required ?? []).find(k => Object.hasOwn(o.entry.values, k) && !Object.hasOwn(out, k)); if (lacks !== undefined) throw refuse(400, `Say what ${visible(lacks)} may be.`);
+      const upside = Object.entries(out).find(([, c]) => c.integer_between?.[0] > c.integer_between?.[1]); if (upside) throw refuse(400, `For ${visible(upside[0])}, the least is more than the most.`);
       return [{ tool: o.tool.name, arguments: out }];
     });
     const [max_uses, hours, total, days] = ["max_uses", "hours", "total", "days"].map(k => number(f.get(k)));
     if (![max_uses, hours, total, days].every(Number.isSafeInteger) || days < 1 || days * DAY > MANDATE_LIFE) throw refuse(400, "Check the limits: whole numbers are needed.");
+    if (total < max_uses) throw refuse(400, "The times in all cannot be fewer than the times in each period.");
     return { actions, limits: { max_uses, window_seconds: hours * HOUR, total }, days };
   }
-  async function draftPage(owner, id, said) {
+  async function draftPage(owner, id, said, f) {
     const d = await holders.draft(owner.id, id); if (!d || d.state === "void") return pages.layout("That registration is over", `<p>The code ran out, or the digits were wrong three times. Nothing was delegated.</p><p><a href="${base}">Begin again</a></p>`);
     const token = { csrf: csrf(owner) }, c = await signing.connectionOf(owner, d.connection);
     if (d.state === "waiting") return pages.layout("Waiting for it", `<section><p>${host(c.host)}</p><p>No machine or agent has used the code yet. It works until ${when(d.until)}.</p></section><p><a href="${base}/${esc(id)}">Look again</a></p><p><a href="${base}">Begin again with a new code</a></p>`);
     if (d.state === "check") return pages.layout("Which digits does it show?", `<section><p>${host(c.host)}</p><p>Something used the code. Read the six digits <b>on ${inert(d.name)} itself</b>, and type them here. If it shows none, it was not yours: do not go on.</p></section>${said ? `<p role="alert"><b>${said}</b></p>` : ""}
-${form(`${esc(id)}/check`, token, '<p><label for="check">The six digits</label><input id="check" name="check" inputmode="numeric" autocomplete="off" maxlength="12" required></p><button class="main">Continue</button>')}<p><a href="${base}">Do not go on</a></p>`);
-    const can = await signing.offered(d.connection, c), n = (name, label, min, max) => `<p><label for="${name}">${label} (${min} to ${max})</label><input id="${name}" name="${name}" type="number" min="${min}" max="${max}" required></p>`;
-    return pages.layout(`What may ${visible(d.name)} do?`, `<section><p>${host(c.host)}</p><p>${kindOf(d.kind)}: ${inert(d.name)}</p></section><p>Choose up to ${ACTIONS} actions, and every value that it may use. Nothing is filled in for you.</p>
-${form(`${esc(id)}/review`, token, `${can.map((o, i) => `<section><p><label><input type="checkbox" name="a${i}" value="1"> <b>${o.entry.label ? esc(o.entry.label) : `<span translate="no">${inert(o.tool.name)}</span>`}</b></label></p>${o.tool.description ? `<p class="soft">In the words of ${esc(c.host)}: ${inert(o.tool.description)}</p>` : ""}${fields(i, o)}</section>`).join("")}
-<h2>Limits, for all of them together</h2>${n("max_uses", "Times", 1, 100)}${n("hours", "In any number of hours", 1, 2400)}${n("total", "Times in all", 1, 1000)}${n("days", "Days it lasts", 1, 100)}<button class="main">Review it</button>`)}<p><a href="${base}">Do not go on</a></p>`);
+${digits(id, owner)}<p><a href="${base}">Do not go on</a></p>`);
+    const can = await signing.offered(d.connection, c), n = (name, label, min, max) => `<p><label for="${name}">${label} (${min} to ${max})</label><input id="${name}" name="${name}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${esc(f?.get(name) ?? "")}" required></p>`, alone = can.length === 1;
+    return pages.layout(`What may ${visible(d.name)} do?`, `<section><p>${host(c.host)}</p><p>${kindOf(d.kind)}: ${inert(d.name)}</p></section>${said ? `<p role="alert"><b>${esc(said)}</b></p>` : ""}<p>${alone ? "Choose every value that it may use." : `Choose up to ${ACTIONS} actions, and every value that it may use.`} Nothing is filled in for you.</p>
+${form(`${esc(id)}/review`, token, `${can.map((o, i) => `<section>${alone ? hidden({ [`a${i}`]: 1 }) : `<label class="pick"><input type="checkbox" name="a${i}" value="1"${f?.has(`a${i}`) ? " checked" : ""}>`} <b>${o.entry.label ? esc(o.entry.label) : `<span translate="no">${inert(o.tool.name)}</span>`}</b>${alone ? "" : "</label>"}${o.tool.description ? `<p class="soft">In the words of ${esc(c.host)}: ${inert(o.tool.description)}</p>` : ""}${fields(i, o, f)}</section>`).join("")}
+<h2>${alone ? "How often" : "How often, for all of them together"}</h2>${n("max_uses", "Times at most", 1, 100)}${pickOne("hours", "In any", HOURS, f?.get("hours"))}${n("total", "Times in all", 1, 1000)}${pickOne("days", "It lasts", DAYS(MANDATE_LIFE / DAY), f?.get("days"))}<button class="main">Review it</button>`)}<p><a href="${base}">Do not go on</a></p>`);
   }
   async function review(owner, id, f) {
     const d = await holders.draft(owner.id, id); if (d?.state !== "checked") throw refuse(409, "That registration is over. Begin again.");
@@ -90,18 +99,18 @@ ${decision({ action: `${base}/${esc(id)}/sign`, fields: { csrf: csrf(owner), man
       `<section><p role="status"><b>Paused. Nothing is sent.</b></p><ul>${r.signals.map(s => `<li>${SIGNALS[s]}</li>`).join("")}</ul>${why ? `<p>${esc(why)}</p>` : `<p><a href="${base}/${esc(s256)}/resume">Look at it and resume</a></p>`}</section>`;
     return pages.layout(visible(r.name), `<section><p>${host(r.host)}</p><p>${kindOf(r.kind)}, <span translate="no">${esc(s256.slice(0, 8))}</span>. The site shows the same eight characters.</p></section>${state}
 ${r.state === "ended" ? "" : `${form(`${esc(s256)}/end`, token, "<button>End it</button>")}${form(`${esc(s256)}/end`, { ...token, holder: "1" }, "<button>It was lost, sold or replaced</button>")}<p class="soft">It works at once. What was already done stays done.</p>`}
-${actionsOf(m, r.host)}<table><tr><th>How often</th><td>${esc(limitsInWords(r.limits))}</td></tr><tr><th>Used</th><td>${r.units.length}</td></tr><tr><th>Signed</th><td>${when(r.signedAt)}</td></tr><tr><th>Ends</th><td>${when(r.exp * 1000)}</td></tr></table>
+${actionsOf(m, r.host, signing.labelsOf(r.clientId, m))}<table><tr><th>How often</th><td>${esc(limitsInWords(r.limits))}</td></tr><tr><th>Used</th><td>${r.units.length}</td></tr><tr><th>Signed</th><td>${when(r.signedAt)}</td></tr><tr><th>Ends</th><td>${when(r.exp * 1000)}</td></tr></table>
 <h2>Uses</h2>${uses.length ? uses.map(u => `<section><p>${when(u.at)}: <b translate="no">${inert(u.tool)}</b></p>${args(u.args, () => true)}<p>${USE[u.state]}.</p>${u.answer?.text ? `<p class="soft">In the words of the site:</p><pre>\n${inert(u.answer.text, { lines: true })}</pre>` : ""}${u.receipt ? receipt(u.receipt, r.host, "it asked for") : ""}</section>`).join("") : '<p class="soft">None.</p>'}
 <p><a href="${base}/${esc(s256)}/record">Download the signed record</a></p><p><a href="${base}">Back</a></p>`);
   }
   async function resumePage(owner, s256) {
     const { r, options } = await signing.prepareResume(owner, s256);
     return pages.layout("Resume it?", `<section><p>${host(r.host)}</p><p>${kindOf(r.kind)}: <b>${inert(r.name)}</b></p></section><p><b>It was paused because:</b></p><ul>${r.signals.map(s => `<li>${SIGNALS[s]}</li>`).join("")}</ul>
-${actionsOf(mandates.statementOf(r), r.host)}<p>${esc(limitsInWords(r.limits))}. It has used ${r.units.length}. It ends ${when(r.exp * 1000)}.</p>${decision({ action: `${base}/${esc(s256)}/resume`, fields: { csrf: csrf(owner) }, options, yes: "Resume with passkey", no: "Leave it paused" })}`, true);
+${actionsOf(mandates.statementOf(r), r.host, signing.labelsOf(r.clientId, mandates.statementOf(r)))}<p>${esc(limitsInWords(r.limits))}. It has used ${r.units.length}. It ends ${when(r.exp * 1000)}.</p>${decision({ action: `${base}/${esc(s256)}/resume`, fields: { csrf: csrf(owner) }, options, yes: "Resume with passkey", no: "Leave it paused" })}`, true);
   }
 
   /** The routes under /connections/mandates. The caller has checked the origin of a POST and who is signed in. */
-  return async function route(owner, id, what, f) {
+  async function route(owner, id, what, f) {
     const to = at => respond.redirect(at ? `${base}/${encodeURIComponent(at)}` : base), signed = /^[\w-]{43}$/.test(id ?? "");
     if (!f) {
       if (!id && !what) return respond.page(await index(owner));
@@ -113,7 +122,10 @@ ${actionsOf(mandates.statementOf(r), r.host)}<p>${esc(limitsInWords(r.limits))}.
       if (id === "new" && !what) return respond.page(await begin(owner, f));
       if (id && !signed) {
         if (what === "check") { const said = await holders.check(owner.id, id, f.get("check")); return said === "wrong" ? respond.page(await draftPage(owner, id, "Those are not the digits. Read them again on the device itself.")) : to(id); }
-        if (what === "review") return respond.page(await review(owner, id, f));
+        if (what === "review") {
+          // What does not fit is said on the same page, with all that was typed: nobody has to begin again on a phone.
+          try { return respond.page(await review(owner, id, f)); } catch (e) { if (!e.expected || e.status !== 400) throw e; return respond.page(await draftPage(owner, id, e.message, f), 400); }
+        }
         if (what === "sign") return f.get("decision") === "approve" ? to(await signing.sign(owner, id, f.get("mandate"), f.get("assertion"))) : to(id);
       } else if (signed) {
         if (what === "end") { await mandates.end(owner.id, id, { holder: f.has("holder") }); return to(id); }
@@ -121,5 +133,8 @@ ${actionsOf(mandates.statementOf(r), r.host)}<p>${esc(limitsInWords(r.limits))}.
       }
     }
     throw refuse(404, "There is nothing at this address.");
-  };
+  }
+  /** What the owner's first page says: the ones that stopped and wait for them. */
+  const needs = async ownerId => (await mandates.list(ownerId)).filter(r => r.state === "paused").map(r => ({ at: `mandates/${r.id}`, say: `${r.name} is paused at ${r.host}` }));
+  return { route, needs };
 }
