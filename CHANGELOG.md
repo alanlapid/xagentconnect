@@ -14,7 +14,7 @@ Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0
 
 ### Organizations, a draft
 
-- [Proposal 0018](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0018-organizations.md): two organizations, each with its own operator, share documents under one matter, as an extension of A2A 1.0. A draft for comments with a [local example](https://github.com/alanlapid/xagentconnect/tree/main/examples/organizations). Not production-safe. Nobody outside has reviewed it. v0.1 does not change.
+- [Proposal 0018](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0018-organizations.md): two organizations, each with its own operator, share documents under one matter, as an extension of A2A 1.0. The reference takes passkey approvals, keeps its state across restarts and asks for a second person before another organization's file goes onward. A draft for comments with a [local example](https://github.com/alanlapid/xagentconnect/tree/main/examples/organizations). Not production-safe. Nobody outside has reviewed it. v0.1 does not change.
 
 ### A plugin for WooCommerce
 
