@@ -33,7 +33,8 @@ Both kits have it off. Each kit's guide says what it adds.
 - A statement that does not hold changes nothing. The connection is made as a new one, and `onError` gets one word under `change`.
 - No link fills the address box in: the person types the address, and the door of 0012 passes no query on, as without this module.
 - With `experimental.field` too, a statement that holds carries what the site held and counted against the old connection to the new one, as section 8 asks: the same cases with the same end, and nothing longer. The new provider gets the notice of each hold in force, signed for its own connection. Calls of the old connection count for the limit of a rule and never start a new hold. The old connection keeps all of it, so no statement takes a hold away from anybody.
-- **Not built:** a person who connects another agent without a statement starts with nothing held (0017, open question 1). And the provider kit does not know a hold that came along: one that counts calls (`rate`, `repeat`) it shows as against the site's rules, because it did not send those calls, and the site refuses the action all the same.
+- **Without a statement nothing follows:** a person who connects another agent with no statement, or whose new provider does not hand it on, starts with nothing held (0017, open question 1).
+- **Not built:** the provider kit does not know a hold that came along. One that counts calls (`rate`, `repeat`) it shows as against the site's rules, because it did not send those calls, and the site refuses the action all the same (0010, section 5 and open question 5). Taking such a hold to an arbiter from the new provider has not been tried.
 
 **Provider kit:** `createProvider({ ..., experimental: { providerChange: true } })`. The metadata says `agent_provider_change_supported: ["change-1"]`. Two pages, which your own pages link to:
 

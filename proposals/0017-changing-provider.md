@@ -1,6 +1,6 @@
 # Proposal 0017: changing provider
 
-**Status:** proposal for v0.3, a draft for comments. Unlike 0014 and 0016 it needs no connection of 0.3: it works on a connection of any version, and whether it becomes part of 0.3 is decided after the comments. Not part of v0.1 nor of 0.2, and it changes no text and no schema of either. Both starter kits have it, off by default (`experimental.providerChange`), by the same author. **The website kit carries holds, counts and cases to the new connection when it takes a statement (section 8, T16), with `experimental.field`. A person who connects another agent without a statement still sheds a hold (open question 1).** The project made one security review of the draft and of the kits, before the kit carried holds; it has had no independent security review and no legal review.
+**Status:** proposal for v0.3, a draft for comments. Unlike 0014 and 0016 it needs no connection of 0.3: it works on a connection of any version, and whether it becomes part of 0.3 is decided after the comments. Not part of v0.1 nor of 0.2. It changes no schema of either and nothing of v0.1; one sentence of proposal 0010, section 5, which the candidate of 0.2 copies, names it as an exception. Both starter kits have it, off by default (`experimental.providerChange`), by the same author. **The website kit carries holds, counts and cases to the new connection when it takes a statement (section 8, T16), with `experimental.field`. A person who connects another agent without a statement still sheds a hold (open question 1).** Decided on 29 December 2026: a hold follows the person who changes provider with a statement, and proposal 0010, section 5, now says so. The project made one security review of the draft and of the kits, and one of how the website kit carries holds; it has had no independent security review and no legal review.
 
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 12 January 2027. Comments: [issue 20](https://github.com/alanlapid/xagentconnect/issues/20).
 
@@ -200,11 +200,17 @@ A statement MUST NOT sign anybody in, find or choose an account, or be taken out
 
 A site MUST NOT give the new connection anything that needs the owner's approval because the old one had it. A site MUST apply to the new connection every hold and every count that was in force against the old one.
 
+**Holds, and proposal 0010.** Proposal 0010, section 5, says that a hold does not follow the person to another connection, with this one exception, written there since 29 December 2026: a site that takes a statement keeps the hold against the connection that takes the place of the old one. It is the same case, with the same start, rule and facts and an end that is never later, and the site signs its notice again for the new connection. Calls of the old connection count for the limit of a rule and never start a new hold: the new provider did not send them. The old connection keeps what it had, so no statement takes a hold away, and none moves one to another account.
+
+- **Without a statement nothing follows.** A person under a hold who connects another agent with no statement, or with one that does not hold, starts with nothing held. A new provider that does not hand the statement on has the same effect. This module does not close that (open question 1).
+- **A hold for too many calls at the new provider.** Under 0010, section 5.1, a provider compares a `rate` or `repeat` notice with the calls that it sent. The new provider sent none of them, so it tells the owner that the notice does not follow the site's rules and still offers the action. The site refuses the call until the hold ends. A hold that a person of the site's team decided is shown as any other.
+
 ## 9. Privacy
 
 - The list says where a person has accounts. The old provider gives it only to the person, the new provider keeps it only for the person, and neither shares it. A provider SHOULD say on the page what the file reveals.
 - The new provider learns, for each site with a statement, the `sub` that the site knew the old agent by. It MUST NOT use it for anything but handing the statement on.
 - A site learns that the person changed provider, from which and to which. It would see the same without this module.
+- The new provider learns of a hold that goes on (section 8): the case, the rule, the facts and the references of its pieces, as the site signed them for the old connection. For calls those are the ids that the old provider gave its approvals. It does not get the `sub` of the old connection from the site.
 - Making a list is the person's right to take their data along. A provider SHOULD offer it also when it does nothing else of this module.
 
 ## 10. Own domain and provider's domain
@@ -232,11 +238,10 @@ Schemas and vectors are in [`drafts/later/`](../drafts/later/README.md). The kit
 
 ## 12. Open questions
 
-1. **A hold that a person sheds by connecting another agent.** Section 8 asks a site to carry its holds to the new connection. A person can also connect an agent with no statement at all. Whether a site should hold an account, not only a connection, belongs to proposal 0010.
+1. **A hold that a person sheds by connecting another agent.** Section 8 has a site carry its holds to the new connection when it takes a statement. A person can also connect an agent with no statement at all, and then starts with nothing held. Whether a site should hold an account, not only a connection, belongs to proposal 0010.
 2. **A site where the agent is the only way in, and an old provider that is gone.** A key of the person that no provider holds could open the account. It is a larger change, and not proposed here.
 3. **Should the old provider be told?** Today it learns of the move from each site that ends its connection. A notice of proposal 0003 in the other direction is not defined.
 4. **Should a site wait before it takes a statement?** A delay with a notice to the person, as for a lost phone (v0.1, 8.2), would give time to object. It also makes every honest move slower.
 5. **A notice in place of the one of 0013, 6.** Section 7 leaves out "another agent has this address" when a statement holds. Whoever has a stolen file and the person's own domain (section 3.5) is then not announced by the site. Should the words "your agent moved from old.example" be a MUST, on a page of the site that the person cannot miss?
 6. **Several agents.** One list is for one agent. A person with several makes one for each.
 7. **The claim in the ID token or a member of the token response.** The claim is signed by the new provider, which says nothing about the statement. A plain member would do.
-8. **A hold that goes on, and proposal 0010.** Section 8 asks a site to keep a hold against the new connection. Proposal 0010, section 5, says that a hold MUST NOT follow the person to another connection, and a notice that counts calls names calls that the provider of the connection sent. Which of the two gives way when a statement holds, and how the new provider reads a hold that rests on calls it never sent, is not written. The website kit signs the same hold for the new connection, with the same case, start and end, and lets the calls of the old connection count for a limit and never for a new hold. The provider kit shows such a hold for too many calls as one against the site's rules.
