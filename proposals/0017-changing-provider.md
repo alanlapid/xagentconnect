@@ -1,6 +1,6 @@
 # Proposal 0017: changing provider
 
-**Status:** proposal for v0.3, a draft for comments. Not part of v0.1 nor of 0.2, and it changes no text and no schema of either. Both starter kits have it, off by default (`experimental.providerChange`), by the same author. **The kits do not carry a hold to the new connection (section 8, T16).** The project made one security review of the draft and of the kits; it has had no independent security review and no legal review.
+**Status:** proposal for v0.3, a draft for comments. Unlike 0014 and 0016 it needs no connection of 0.3: it works on a connection of any version, and whether it becomes part of 0.3 is decided after the comments. Not part of v0.1 nor of 0.2, and it changes no text and no schema of either. Both starter kits have it, off by default (`experimental.providerChange`), by the same author. **The kits do not carry a hold to the new connection (section 8, T16).** The project made one security review of the draft and of the kits; it has had no independent security review and no legal review.
 
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 12 January 2027.
 

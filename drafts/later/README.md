@@ -1,6 +1,6 @@
 # Drafts for a version after 0.2
 
-Schemas and vectors of proposals that are not in the closed list of 0.2. They are first drafts: they can change, they have no frozen address, and nothing of [v0.1](../../spec/xagentconnect-v0.1.md) or of [0.2](../v0.2/README.md) depends on them. The text of each proposal prevails.
+Schemas and vectors of proposals that are not in the closed list of 0.2. They are first drafts, open for comments: they can change, they have no frozen address, and nothing of [v0.1](../../spec/xagentconnect-v0.1.md) or of [0.2](../v0.2/README.md) depends on them. The text of each proposal prevails.
 
 | Proposal | What it adds | Turned on in the starter kits with |
 |---|---|---|
@@ -24,7 +24,7 @@ The keys were made for this file, and no private key is in it. `site-kit/test/ch
 
 ## In the starter kits (0017)
 
-Both kits have it off. It is not in their guides yet, because those are published with the website.
+Both kits have it off. Each kit's guide says what it adds.
 
 **Website kit:** `createSiteKit({ ..., experimental: { providerChange: true } })`.
 

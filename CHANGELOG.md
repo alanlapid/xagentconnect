@@ -9,7 +9,7 @@ The first edition, a draft open for comments. Its changes are dated below and in
 Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md), open for comments until 12 January 2027. From provider kit 0.1.0-preview.14 and website kit 0.1.0-preview.6, off unless you turn it on (`experimental.providerChange`).
 
 - A person who leaves a provider gets a list of their connected sites, and reconnects each one from the new provider. The account at each site stays. Each permission is given again.
-- A site that takes it can check that the person themselves moved their agent.
+- A site that takes it checks the old provider's signed statement that the person moved their agent.
 - Holds of a site do not follow to the new connection in the kits yet. Nobody outside has reviewed it.
 
 ### A plugin for WooCommerce
