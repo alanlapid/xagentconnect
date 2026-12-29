@@ -17,8 +17,13 @@ export async function startWorld({ provider: P = {}, site: S = {} } = {}) {
   let clock = 0; const now = () => Date.now() + clock, errors = [], at = { provider: await freePort(), site: await freePort() }, sent = [];
   const people = Object.fromEntries(["ana", "bo", "cleo"].map(id => { const key = passkey(); return [id, { key, handle: `${id}@provider.example`, passkeys: [{ id: key.id, publicKey: key.publicKey }] }]; }));
   const provider = await startProvider({ port: at.provider, people, now, sites: { [ORIGIN]: `http://localhost:${at.site}` }, onError: (e, where) => errors.push(`provider, ${where}: ${e.message}`), ...P });
-  // What travels between the two servers, as it was sent: for whoever wants to send it again.
-  const seen = next => async (req, res) => { w.fault?.(req, res); if (res.writableEnded || res.destroyed) return; if (req.method === "POST" && ["/mcp", "/agent/events"].includes(req.url)) { const chunks = []; for await (const c of req) chunks.push(c); const body = Buffer.concat(chunks); sent.push({ url: req.url, headers: req.headers, body: body.toString() }); req[Symbol.asyncIterator] = async function* () { yield body; }; } return next(req, res); };
+  // What travels between the two servers, as it was sent: for whoever wants to send it again. w.down: the site is out of reach.
+  const seen = next => async (req, res) => {
+    if (w.down) return void res.destroy();
+    if (w.lose?.(req)) { res.write = () => true; res.end = () => { res.destroy(); return res; }; } // it does its work, and nobody hears what came of it
+    if (req.method === "POST" && ["/mcp", "/agent/events"].includes(req.url)) { const chunks = []; for await (const c of req) chunks.push(c); const body = Buffer.concat(chunks); sent.push({ url: req.url, headers: req.headers, body: body.toString() }); req[Symbol.asyncIterator] = async function* () { yield body; }; }
+    return next(req, res);
+  };
   const site = await startCharger({ port: at.site, now, providers: { [ISSUER]: `http://localhost:${at.provider}` }, onError: (e, where) => errors.push(`site, ${where}: ${e.message}`), wrap: seen, ...S }).catch(async e => { await provider.close(); throw e; });
   const w = { provider, site, people, errors, sent, now, P: `${provider.browserOrigin}/connections`, S: site.browserOrigin, skip: ms => { clock += ms; }, close: async () => { await site.close(); await provider.close(); } };
   w.until = async (what, fn) => { for (let n = 0; n < 400; n++) { const v = await fn(); if (v) return v; await new Promise(done => setTimeout(done, 25)); } throw new Error(`it did not happen: ${what}. ${errors.join("; ")}`); };

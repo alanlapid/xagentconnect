@@ -36,13 +36,16 @@ export async function play({ log = console.log } = {}) {
     const good = await w.makeUse(car), thief = await w.makeUse(car, {}, { by: softwareKey() }), changed = { ...good, use: Buffer.from(Buffer.from(good.use, "base64url").toString().replace('"minutes":30', '"minutes":45')).toString("base64url") }; assert.notEqual(changed.use, good.use);
     for (const [x, made] of [[thief, thief], [changed, { ...changed, u: { ...good.u, arguments: { ...good.u.arguments, minutes: 45 } } }]]) { assert.equal((await nothing(id, () => w.sendUse(x))).error, "invalid_signature"); assert.equal(await nothing(id, () => w.straight(w.around(first, made))), "403"); }
     say("Signed with another key, or with 30 minutes made 45 after signing: the provider and the site refuse both.");
-    assert.equal((await w.drive(car)).state, "answered"); assert.equal(ran(), 2); const second = w.lastCall();
+    assert.equal((await w.drive(car)).state, "answered"); assert.equal(ran(), 2); const second = w.lastCall(), { use: sent, signature } = car.disk.v.last;
     say("The next day, one more is within the limits: it runs. Being refused had cost it nothing.");
     const third = await nothing(id, () => w.drive(car)); assert.deepEqual([third.state, third.error], ["refused", "limit"]); const more = await w.makeUse(car); assert.equal(await nothing(id, () => w.straight(w.around(second, more))), "limit");
     say(`Another one on the same day is over the count. The provider says no, and when one may be next: in ${round(third.retryAfter / 3600)} hours. The site keeps its own count, and says no by itself.`);
-    assert.equal(await nothing(id, () => w.again(second)), "401"); assert.equal(await nothing(id, () => w.straight(second)), "runs"); const last = { use: car.disk.v.last.use, signature: car.disk.v.last.signature };
-    assert.equal((await nothing(id, () => w.sendUse(last))).error, "limit");
+    assert.equal(await nothing(id, () => w.again(second)), "401"); assert.equal(await nothing(id, () => w.straight(second)), "runs"); const clean = await w.makeUse(car, { seq: 1 });
     say("The same call again, byte for byte: 401. With a new token of the provider: the site answers what it had answered before, and does nothing again.");
+    const copy = await nothing(id, () => w.sendUse(clean)); assert.equal(copy.error, "use_conflict"); assert.deepEqual((await w.state(id)).signals, ["sequence"]); assert.equal((await nothing(id, () => w.sendUse({ use: sent, signature }))).state, "answered"); await assert.rejects(w.drive(car), { code: "paused" });
+    say("The use that ran, sent to the provider again, gets its old answer. One with a number that was used before looks like a copied key: refused, and the mandate is paused.");
+    const look = await ana.go(`${w.P}/mandates/${id}/resume`); assert.match(look.text, /Somebody else may have a copy of its key/); await ana.sign(look, ana.siteKey); assert.equal((await w.state(id)).state, "active");
+    say("Only Ana's passkey resumes it, on a screen that says why it stopped.");
 
     part("Ana ends it at the site");
     w.skip(DAY); const account = await ana.go(`${w.S}/account`), ended = await ana.go(`${w.S}/agent/mandates`, { form: { id } }); assert.equal(account.status, 200); assert.match(ended.text, /It ended \(person\)/);
