@@ -37,7 +37,7 @@ It runs your program once for each case, with `{ "module", "kind", "given", "inp
 | standing | `decision` | at which step of section 7 is the message held? | `held_at`, `null` if the reply goes out, and `external_system_asked` |
 | standing | `event` | does the site take the notice that a permission ended (8.2)? | `accepted` |
 | revocation | `notice` | does the site take it, and which connection ends (0003, 5)? | `accepted`, `ends` |
-| revocation | `status` | what does the site answer for these actions (6)? `effect` is what became of each one, and `other_work` whether anything else of that connection still runs | `status`, `actions` |
+| revocation | `status` | what does the site answer for these actions (6)? `effect` is what became of each one (`no_record`: the call never arrived, and the site would have its record; `no_record_any_more`: there is none, and it may have been deleted), and `other_work` whether anything else of that connection still runs | `status`, `actions` |
 | revocation | `acknowledgement` | does the answer count for the notice of `sent` (7)? | `counts`, `ask_again`, and `status` if it counts |
 | playbook | `playbook` | is the document taken, and what may the owner turn on (0007, 4)? | `accepted`, `offered` |
 | playbook | `move` | what does the provider answer to this body (5)? `agent_act` says whether the connection has the scope `agent:act`, and `single_option`, where it matters, whether the provider lists `agent_playbook_single_option_supported` | `answer`: `received`, `-32602`, or `ordinary` for a message like any other |

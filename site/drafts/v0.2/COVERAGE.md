@@ -11,7 +11,7 @@ Made by `node drafts/v0.2/coverage.mjs` from the proposals, the vectors and `cov
 | [0013](#cases-0013) | 11 | 11 | 0 | 0 | 0 | 118 |
 | [0001](#cases-0001) | 9 | 9 | 0 | 0 | 0 |  |
 | [0002](#cases-0002) | 26 | 26 | 0 | 0 | 0 | 114 |
-| [0003](#cases-0003) | 9 | 9 | 0 | 0 | 0 | 61 |
+| [0003](#cases-0003) | 9 | 9 | 0 | 0 | 0 | 62 |
 | [0004](#cases-0004) | 11 | 11 | 0 | 0 | 0 | 14 |
 | [0005](#cases-0005) | 16 | 16 | 0 | 0 | 0 | 36 |
 | [0007](#cases-0007) | 31 | 31 | 0 | 0 | 0 | 115 |
@@ -97,7 +97,7 @@ The cases are those of [section 12 of the proposal](https://github.com/alanlapid
 
 ## 0003: revocation with acknowledgement
 
-The cases are those of [section 11 of the proposal](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revocation-acknowledgement.md). Vectors: [revocation-cases](vectors/revocation-cases.json), with 10 more that belong to a section and not to a case.
+The cases are those of [section 11 of the proposal](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revocation-acknowledgement.md). Vectors: [revocation-cases](vectors/revocation-cases.json), with 11 more that belong to a section and not to a case.
 
 | Case | Vectors | Tests |
 |---|---|---|
