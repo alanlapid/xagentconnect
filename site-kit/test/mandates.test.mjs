@@ -274,3 +274,21 @@ test("the evidence of the site: both statements, the receipts and the notice wit
   const y = await w.told(); assert.equal(await w.kit.mandates.erase("ann"), 1); assert.equal(await w.kit.mandates.file("ann", x.id), null); assert.ok(await w.kit.mandates.file("ann", y.id), "one in force stays"); assert.equal((await w.tell(x)).status, 400, "an end is not forgotten"); assert.equal((await w.kit.mandates.list("ann")).length, 1);
   assert.equal(answerOf(await w.send(w.sign(y))), "runs");
 });
+
+test("an end that arrives days late: what ran is said to have run, what never came is stopped, and what was erased is not known", async t => {
+  for (const make of ["told", "named"]) {
+    let mode = "ok"; const w = await site(t, { run: () => { if (mode === "refuse") throw new ActionRefused("Not today."); if (mode === "lost") throw new Error("the line fell"); } }), x = await w[make](make === "told" ? { uses: { max_uses: 9 } } : {}), call = () => make === "told" ? w.sign(x) : w.approve(x);
+    const ran = call(), not = call(), lost = call(); await w.send(ran); mode = "refuse"; await w.send(not); mode = "lost"; await w.send(lost); const said = async ids => { const r = claimsOf(await w.end(x, ids)); return [r.status, ...r.actions.map(a => a.status)]; };
+    w.skip(4 * DAY); assert.deepEqual(await said([ran.id, not.id, "never-came"]), ["received", "already_executed", "stopped", "stopped"], make);
+    assert.deepEqual(await said([ran.id, lost.id]), ["received", "already_executed", "received"], `${make}: nobody knows what became of the last`);
+    const [u] = await w.kit.unsettled(); await w.kit.settle(u.id, "It had not been reserved.", { isError: true }); assert.deepEqual(await said([ran.id, not.id, "never-came"]), ["already_executed", "already_executed", "stopped", "stopped"], make);
+    w.skip(60 * DAY); assert.deepEqual(await said([ran.id, not.id, "never-came"]), ["already_executed", "already_executed", "stopped", "stopped"], `${make}: also after its date, and the same as before`);
+    // The person has the evidence deleted: the site cannot tell any more, and says no more than that it has the notice.
+    assert.equal(await (make === "told" ? w.kit.mandates : w.kit.delegates).erase("ann"), 1); assert.deepEqual(await said([ran.id]), ["received", "received"], `${make}: erased`);
+  }
+});
+
+test("the log of a call could not be written when it settled: days later the site does not say that nothing ran", async t => {
+  let broken = false; const w = await site(t, { store: s => ({ ...s, replace: async (kind, ...a) => { if (broken && (kind === "mandate-call" || kind === "mandate")) throw new Error("the database went away"); return s.replace(kind, ...a); } }), run: () => { broken = true; } }), x = await w.told({ uses: { max_uses: 9 } }), u = w.sign(x);
+  await w.send(u); assert.equal(w.runs.length, 1); broken = false; w.skip(4 * DAY); const r = claimsOf(await w.end(x, [u.id])); assert.deepEqual([r.status, r.actions[0].status], ["received", "received"]);
+});

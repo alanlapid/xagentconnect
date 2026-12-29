@@ -136,8 +136,9 @@ export function createLedger({ clientId, key, now = Date.now, proofRequired = fa
   }
 
   /** What one approval comes to when its connection ends. ATOMIC with the end of the connection. */
-  function stop(c, approvalId) {
+  function stop(c, approvalId, since) {
     const id = recordOf(c.iss, c.sub, approvalId), r = records.get(id);
+    if (!r && !(since > now() - 2 * keep)) return "received"; // its record may have been deleted: the site cannot tell any more
     if (!r) { records.set(id, { approvalId, connection: c, at: now(), status: "not_done", result: stoppedResult }); return "stopped"; } // if the call still arrives, it finds this
     if (r.connection !== c) return "received"; // not of this connection: the site does not know
     if (r.status === "running" && !r.committed) r.stop = true;
@@ -162,7 +163,7 @@ export function createLedger({ clientId, key, now = Date.now, proofRequired = fa
     jtis.set(`${c.iss} ${p.jti}`, now() + 10 * 60_000);
     // ATOMIC: only the connection the notice names ends. A later one of the same person stays.
     c.endedAt ??= now(); if (live.get(pair(c.iss, c.sub)) === c) live.delete(pair(c.iss, c.sub));
-    const actions = asked.map(approval_id => ({ approval_id, status: stop(c, approval_id) }));
+    const actions = asked.map(approval_id => ({ approval_id, status: stop(c, approval_id, e.revoked_at * 1000 - 24 * 3600_000) }));
     for (const r of [...records.values()]) if (r.connection === c && !asked.includes(r.approvalId)) stop(c, r.approvalId);
     const unsettled = [...records.values()].some(r => r.connection === c && !r.stop && ["running", "unknown"].includes(r.status)), has = s => actions.some(a => a.status === s);
     const status = unsettled || has("received") ? "received" : has("already_executed") ? "already_executed" : "stopped";

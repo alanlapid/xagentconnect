@@ -151,6 +151,19 @@ test("the site was down for most of the day: an action that ran before the end i
   await w.end(); await sleep(30); w.skip(22 * HOUR); down = false; await w.provider.tick(); assert.equal((await w.final()).state, "already_executed"); assert.equal(w.ended.length, 1);
 });
 
+test("a notice that comes days after the end: what the site may have deleted is received, never stopped", async t => {
+  for (const event of [w => ({ revoked_at: Math.floor(w.now() / 1000) - 4 * 86400 }), () => ({ revoked_at: undefined })]) {
+    let id; const w = await both(t, { run: (args, c) => { id = c.approvalId; c.ran({ arguments: args, recipients: [] }); } }); await w.act(); assert.ok(id); w.skip(4 * DAY);
+    const r = await w.ring(await w.notice({ approvals: [id], ...event(w) })), { status, actions } = decodeJwt(r.text).claims; assert.deepEqual([status, actions], ["received", [{ approval_id: id, status: "received" }]]);
+    assert.equal(await w.shop.connection("me"), null, "it ended all the same"); await w.connect(); const late = decodeJwt((await w.ring(await w.notice({ approvals: [], ...event(w) }))).text).claims; assert.deepEqual([late.status, late.actions], ["stopped", []], "nothing asked, nothing running");
+  }
+});
+
+test("an action that ran and was left open by a failure is not said to have stopped once its record is gone", async t => {
+  let id; const w = await both(t, { run: (args, c) => { id = c.approvalId; c.ran({ arguments: args, recipients: [] }); } }), inner = w.siteStore.replace; let broken = true; w.siteStore.replace = async (kind, ...a) => { if (broken && kind === "grant" && id) throw new Error("the database went away"); return inner(kind, ...a); };
+  await w.act(); assert.ok(id); broken = false; w.skip(4 * DAY); const r = decodeJwt((await w.ring(await w.notice())).text).claims; assert.deepEqual([r.status, r.actions], ["received", []]); assert.deepEqual(w.ended.map(x => x.actions), [[{ approvalId: id, status: "received" }]]);
+});
+
 test("a site that ended the connection itself answers a notice about it, and forgets it after some days", async t => {
   const w = await both(t), one = await w.notice(), two = decodeJwt(await w.notice()).claims; await w.shop.disconnect("me"); assert.equal((await w.give(one))[0], 200); w.skip(3 * DAY);
   assert.deepEqual(await w.give(await signJwt(w.keys.current(), "secevent+jwt", { ...two, iat: Math.floor(w.now() / 1000) })), BAD);
@@ -213,11 +226,11 @@ test("the vectors of 0003 for a site", async () => {
     if (c.kind === "status") {
       seen++; const t = Math.floor(Date.now() / 1000), w = await setup(t), id = connectionId(provider.issuer, sub), { value } = await w.connections.get(id), effects = { taken: "done", waiting_for_confirmation: "waiting", prevented: "not_done" };
       const put = async (a, effect) => { const k = sha256(JSON.stringify([provider.issuer, sub, a])); await w.grants.enter(value, k, a); await w.store.create("approval", k, { what: "x", grant: value.grant, ...(effects[effect] ? { result: {}, effect: effects[effect] } : {}) }); };
-      for (const a of c.input.actions) if (a.effect !== "no_record") await put(a.approval_id, a.effect); if (c.input.other_work === "running") await put("other", "running");
-      const ack = decodeJwt(await w.endings.answer({ held: { id, value }, notice: { jti: "j", revocationId: "r", approvals: c.input.actions.map(a => a.approval_id) } })).claims; assert.deepEqual({ status: ack.status, actions: ack.actions }, c.expected, c.name);
+      for (const a of c.input.actions) if (!a.effect.startsWith("no_record")) await put(a.approval_id, a.effect); if (c.input.other_work === "running") await put("other", "running");
+      const ack = decodeJwt(await w.endings.answer({ held: { id, value }, notice: { jti: "j", revocationId: "r", revokedAt: t - (c.input.actions.some(a => a.effect === "no_record_any_more") ? 4 * 86400 : 0), approvals: c.input.actions.map(a => a.approval_id) } })).claims; assert.deepEqual({ status: ack.status, actions: ack.actions }, c.expected, c.name);
     }
   }
-  assert.equal(seen, 33);
+  assert.equal(seen, 34);
 });
 
 test("an end that overlaps a reconnect leaves the new connection linked", async () => {

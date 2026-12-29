@@ -1,7 +1,7 @@
 {
   "status": "candidate draft, not a version",
   "text": {
-    "xagentconnect-v0.2-candidate.md": "b1cc041450b67834efec5849fadb3ebe2f7ee6236484eee53b41cf56164805e5"
+    "xagentconnect-v0.2-candidate.md": "5ac707a979d4ee1d0b11a6283e387e6601287a680f8df7f8fab46389e56480b8"
   },
   "schemas": {
     "approval-proof.schema.json": "79f6ba6733eeb413f18300046aa2f66c8349adbe42a18c1764a9c57aa4707352",
@@ -38,7 +38,7 @@
     "message-proof-cases.json": "dfa18357dabd658acdfe811ee7a7b2b7b675f4b7c6c2da6b77f4456c4ba51f8b",
     "playbook-cases.json": "1d01ba351061bda6b30a2b84065431d17ba7775bcef1b0f2c753d2831992a137",
     "receipt-cases.json": "4949f04ecb245b3af33c25f5e3d9a7a59deef3ece68041d558518de151cb7ddc",
-    "revocation-cases.json": "0d785928421b7233356dd60a392a8e6008286922565797ad0177fbdced824052",
+    "revocation-cases.json": "751d064ca8979112aa22590a725f76fe8dba49f91ba89cfc63a63f0eeef4a480",
     "standing-cases.json": "89aafc3b00ef9f61afde29c667210b56e6562be7ad317748afc8b6fdbe44b839",
     "start-cases.json": "de694e4d3cb06cbdaad0c1a0274f2cc7293154e6e79a684ec067718ce81caa72",
     "version-cases.json": "0791644d45f5c1e8c3d735d9d0f97b90ca74642a7103e665b1acfcdf4dfddc92"

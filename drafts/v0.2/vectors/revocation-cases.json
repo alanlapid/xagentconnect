@@ -1379,6 +1379,30 @@
         "counts": false,
         "ask_again": true
       }
+    },
+    {
+      "id": "0003-62",
+      "of": "6",
+      "kind": "status",
+      "name": "a notice so late that the record may have been deleted",
+      "input": {
+        "actions": [
+          {
+            "approval_id": "apr_1",
+            "effect": "no_record_any_more"
+          }
+        ],
+        "other_work": "settled"
+      },
+      "expected": {
+        "status": "received",
+        "actions": [
+          {
+            "approval_id": "apr_1",
+            "status": "received"
+          }
+        ]
+      }
     }
   ]
 }

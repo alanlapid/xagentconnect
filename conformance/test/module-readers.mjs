@@ -66,7 +66,7 @@ const standing = {
 };
 
 // --- 0003: revocation with acknowledgement -----------------------------------------------------------------------
-const FINAL = { taken: "already_executed", prevented: "stopped", waiting_for_confirmation: "stopped", no_record: "stopped", running: "received", unknown: "received" };
+const FINAL = { taken: "already_executed", prevented: "stopped", waiting_for_confirmation: "stopped", no_record: "stopped", no_record_any_more: "received", running: "received", unknown: "received" };
 const revocation = {
   notice({ provider, site, connections }, { token, used_jti, now }) {
     const urn = "urn:agent-handle:event:connection-revoked", c = event(token, { aud: site.client_id, keys: provider.keys, now, used: used_jti, urn }), e = c?.events[urn];

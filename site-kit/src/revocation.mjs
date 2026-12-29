@@ -9,6 +9,8 @@ export const REVOKED = "urn:agent-handle:event:connection-revoked", ACK = "agent
 const HOUR = 3600_000, DAY = 24 * HOUR;
 /** How long an ended connection, and the outcome of its actions, can still be asked about: a notice repeats for a day, about actions of the day before its first. */
 export const KEEP = 50 * HOUR;
+/** Could a record that began at this time be gone by now? Then its absence does not say that nothing ran. An hour to spare. */
+const mayBeGone = (at, now) => !(at > now - KEEP + HOUR);
 /** How long the person has to confirm at the site what an agent asked for. */
 export const CONFIRM = 31 * DAY;
 const MOST = 500, TELL = 5000;
@@ -47,7 +49,7 @@ export function createGrants({ store, now }) {
       await change(idOf(v), fresh(v), g => {
         ended = !!g.ended; if (ended || g.open[key]) return;
         if (Object.keys(g.open).length >= MOST) throw unavailable("Too many actions of this connection are not settled.", 60);
-        g.open[key] = { id: approvalId }; return g;
+        g.open[key] = { id: approvalId, at: now() }; return g;
       });
       return !ended;
     },
@@ -64,7 +66,7 @@ export function createEndings({ store, connections, grants, now, clientId, signi
   function read(e) {
     if (e === null || typeof e !== "object" || Array.isArray(e) || !text(e.connection, 256) || !text(e.revocation_id, 256)) return null;
     const a = e.approvals;
-    return Array.isArray(a) && a.length <= 50 && a.every(x => text(x, Infinity)) && new Set(a).size === a.length ? { connection: e.connection, revocationId: e.revocation_id, approvals: a } : null;
+    return Array.isArray(a) && a.length <= 50 && a.every(x => text(x, Infinity)) && new Set(a).size === a.length ? { connection: e.connection, revocationId: e.revocation_id, revokedAt: e.revoked_at, approvals: a } : null;
   }
 
   /** The connection that this provider made for this person under this name, live or ended, or null. */
@@ -74,10 +76,11 @@ export function createEndings({ store, connections, grants, now, clientId, signi
     return value && { id, value };
   }
 
-  /** What one action comes to. Final, except "received". */
-  async function stop(key, grant) {
+  /** What one action comes to. Final, except "received". since: it did not begin before this, so a record that is not there and could be gone by now says nothing (0003, 6). */
+  async function stop(key, grant, since) {
     for (let n = 0; n < 20; n++) {
       const held = await store.get("approval", key), v = held?.value;
+      if (!held && mayBeGone(since, now())) return "received";
       // A call that is still on its way finds this, and does not run.
       if (!held) { if (await store.create("approval", key, { what: null, result: STOPPED, effect: "not_done", grant }, { expiresAt: now() + KEEP })) return "stopped"; continue; }
       if (v.grant !== grant || !v.result) return "received"; // of another connection, or still running, or nobody knows
@@ -115,7 +118,7 @@ export function createEndings({ store, connections, grants, now, clientId, signi
   async function left(v) {
     try {
       const id = idOf(v), g = v.ref ? await grants.end(v) : null; if (g?.told) return void await untell(id);
-      const actions = []; for (const [key, x] of Object.entries(g?.open ?? {})) actions.push({ approvalId: x.id, status: await stop(key, v.grant) });
+      const actions = []; for (const [key, x] of Object.entries(g?.open ?? {})) actions.push({ approvalId: x.id, status: await stop(key, v.grant, x.at) });
       const newer = await connections.ofAccount(v.account);
       await tell(id, { account: v.account, handle: v.handle, issuer: v.iss, sub: v.sub, by: "site", actions, ...(newer && newer.value.grant !== v.grant ? { reconnected: true } : {}) });
     } catch (e) { onError(e, "onEnded"); }
@@ -142,9 +145,10 @@ export function createEndings({ store, connections, grants, now, clientId, signi
     await connections.forget({ id, value: v }); // only if it is still that grant
     await connections.dropLent(id, g.grant); // also if an earlier attempt stopped half way
     await paid(id, g.grant); // the provider knows: nothing is left to ask it
+    const since = notice.revokedAt * 1000 - DAY; // the oldest action that it may ask about (section 5)
     const keyOf = a => sha256(JSON.stringify([v.iss, v.sub, a])), asked = new Set(notice.approvals.map(keyOf)), actions = [], others = [];
-    for (const a of notice.approvals) actions.push({ approval_id: a, status: await stop(keyOf(a), g.grant) });
-    for (const [key, x] of Object.entries(g.open)) if (!asked.has(key)) others.push({ approval_id: x.id, status: await stop(key, g.grant) });
+    for (const a of notice.approvals) actions.push({ approval_id: a, status: await stop(keyOf(a), g.grant, g.open[keyOf(a)]?.at ?? since) });
+    for (const [key, x] of Object.entries(g.open)) if (!asked.has(key)) others.push({ approval_id: x.id, status: await stop(key, g.grant, x.at) });
     const newer = await connections.ofAccount(g.account), done = g.told || await tell(gid, { account: g.account, handle: g.handle, issuer: v.iss, sub: v.sub,
       actions: [...actions, ...others].map(x => ({ approvalId: x.approval_id, status: x.status })), ...(newer ? { reconnected: true } : {}) });
     const has = (s, list = actions) => list.some(x => x.status === s);

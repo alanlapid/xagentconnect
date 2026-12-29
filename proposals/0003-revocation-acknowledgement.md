@@ -26,7 +26,7 @@ The provider's own revocation never waits for any of this.
 
 | State | For one action | For the connection |
 |---|---|---|
-| `received` | The site has the notice. It cannot say yet how this action ends | The site has the notice, and something is still running or unsettled |
+| `received` | The site has the notice. It cannot say how this action ends: not yet, or not any more, because its record may have been deleted | The site has the notice, and something is still running or unsettled |
 | `stopped` | It has not taken effect, and it will not | Nothing from this connection is running or will start, and none of the actions asked about had taken effect |
 | `already_executed` | It had taken effect before the site could stop it | Nothing is running or will start, and at least one of the actions asked about had taken effect |
 
@@ -89,6 +89,8 @@ In **one atomic step** the site:
 3. does the same for every other action of that connection that has not finished.
 
 The step that creates the record of a call (v0.1, 8.3) MUST check in the same transaction that the connection is live, and the step that makes an action take effect MUST check the mark. Work that the site handed to a queue, a scheduler or another service counts as part of the action. If the site cannot tell whether it stopped, the state is `received`, never `stopped`.
+
+**No record is an answer only while the site would still have one.** Step 2 takes an action without a record for one that never arrived. That holds if the site still has every record of an action that the notice may name: those that may have reached it since 24 hours before `revoked_at` (section 5). A notice can come later than that. If the record may have been deleted, the state of that action is `received`, never `stopped`, and the site stores nothing for it. A site that keeps the outcome elsewhere for longer answers from there.
 
 It answers `200` with `Content-Type: application/agent-revocation-ack+jwt`. The body is a JWT signed with one of the site's signing keys (v0.1, 5), with `typ` `agent-revocation-ack+jwt`:
 

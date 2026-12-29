@@ -14,6 +14,8 @@ import { KEEP } from "./revocation.mjs";
 import { refuse } from "./errors.mjs";
 
 const DAY = 86400_000, SHOWN = 30 * DAY, LIVE = 3, STRANGE = 100, CLOSED = 1000;
+/** What the log of a call says when nothing took effect: the refusals of 8.2 and 7.2, a hold, and an action that did nothing. */
+const NOTHING = new Set(["not_done", "held", "ended", "not_covered", "needs_person", "limit"]);
 const isText = (v, most) => typeof v === "string" && v !== "" && v.length <= most;
 const busy = () => new Error("the record of a mandate or a delegation is changing too often");
 class NotTaken extends Error {}
@@ -146,12 +148,22 @@ export function createStanding({ on, module, store, connections, grants, trust, 
   }
 
   // --- its end (section 9 of 0016, section 8 of 0014) -------------------------------------------------------
-  /** What one call of it comes to. Final, except "received". A call of somebody else, or of another one, is only looked at. */
-  async function stop(key, gid, id) {
+  /**
+   * What one call of it comes to. Final, except "received". A call of somebody else, or of another one, is only looked at.
+   * The record of an approval goes after some days, and the notice of an end can come later. What the site keeps of each call
+   * until 30 days after the end date says then what became of it. lost: that may be gone too, so that nothing found says nothing.
+   */
+  async function stop(key, gid, id, lost) {
     for (let n = 0; n < 20; n++) {
       const held = await store.get("approval", key), v = held?.value;
-      // A call that is still on its way finds this, and does not run.
-      if (!held) { if (await store.create("approval", key, { what: null, result: refusal("ended"), effect: "not_done", grant: null }, { expiresAt: now() + KEEP })) return "stopped"; continue; }
+      if (!held) {
+        const call = (await store.get(CALL, key))?.value; if (!call && lost) return "received";
+        if (call?.outcome === "done") return "already_executed"; if (NOTHING.has(call?.outcome)) return "stopped";
+        // It began, and there is no record of how it went on: just now, or so long ago that the record is gone.
+        if (call && call.at <= now() - KEEP) return "received";
+        // A call that is still on its way finds this, and does not run.
+        if (await store.create("approval", key, { what: null, result: refusal("ended"), effect: "not_done", grant: null }, { expiresAt: Math.max(now() + KEEP, call?.until ?? 0) })) return "stopped"; continue;
+      }
       if (!v.result) return "received";
       if (v.effect === "waiting") {
         if (v.by?.kind !== on.kind || v.by.gid !== gid || v.by.id !== id) return "received";
@@ -198,9 +210,11 @@ export function createStanding({ on, module, store, connections, grants, trust, 
   async function answer({ held: { value: v }, notice, token }) {
     // Of a connection that ended, all of them ended too: there is nothing to keep for later.
     const gid = v.ref ? grants.idOf(v) : null, { open } = await over(gid, notice.id, "provider", v.ended ? undefined : notice.exp), actions = [], asked = new Set(notice.approvals);
-    for (const a of notice.approvals) actions.push({ approval_id: a, status: await stop(keyOf(v.iss, v.sub, a), gid, notice.id) });
+    // Its evidence was erased, or went 30 days after its date: the site cannot say any more what ran, nor that nothing goes on.
+    const lost = !await one(gid, notice.id) && (!!(await list(gid)).items[notice.id] || notice.exp * 1000 + SHOWN <= now());
+    for (const a of notice.approvals) actions.push({ approval_id: a, status: await stop(keyOf(v.iss, v.sub, a), gid, notice.id, lost) });
     const others = open.filter(x => !asked.has(x.approval_id)), has = (s, l = actions) => l.some(x => x.status === s);
-    const status = has("received") || has("received", others) ? "received" : has("already_executed") ? "already_executed" : "stopped";
+    const status = lost || has("received") || has("received", others) ? "received" : has("already_executed") ? "already_executed" : "stopped";
     const ack = signJwt(signingKey, on.ack, { iss: clientId, aud: v.iss, sub: v.sub, iat: Math.floor(now() / 1000), jti: randomUUID(), connection: v.ref, [on.statement]: notice.id, notice_id: notice.noticeId, notice: notice.jti, status, actions });
     await changeOne(gid, notice.id, x => { x.notice = { event: token, answer: ack }; }); return ack;
   }

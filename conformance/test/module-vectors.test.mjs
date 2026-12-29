@@ -82,7 +82,7 @@ test("0003: the provider kit reads each acknowledgement, and the site reference 
       }
       if (other_work === "running") call("other", s => (s.commit(), never));
       const { signJwt } = await import("../lib/jwt.mjs"), key = { ...newKey(), kid: "p" }, { d, ...pub } = key, now = Math.floor(Date.now() / 1000);
-      const r = await ledger.notice(signJwt({ typ: "secevent+jwt", alg: "ES256", kid: "p" }, { iss: who.iss, aud: site.client_id, sub, iat: now, jti: "j", events: { "urn:agent-handle:event:connection-revoked": { connection: "c", revocation_id: "r", revoked_at: now, approvals: actions.map(a => a.approval_id) } } }, key), () => [pub]);
+      const r = await ledger.notice(signJwt({ typ: "secevent+jwt", alg: "ES256", kid: "p" }, { iss: who.iss, aud: site.client_id, sub, iat: now, jti: "j", events: { "urn:agent-handle:event:connection-revoked": { connection: "c", revocation_id: "r", revoked_at: actions.some(a => a.effect === "no_record_any_more") ? now - 4 * 86400 : now, approvals: actions.map(a => a.approval_id) } } }, key), () => [pub]);
       const ack = JSON.parse(Buffer.from(r.body.split(".")[1], "base64url")); return { status: ack.status, actions: ack.actions };
     },
   });
