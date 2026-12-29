@@ -6,6 +6,18 @@ What changed in the specification, the schemas and the tools.
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+## Website kit, not released yet: a hold goes along with a change of provider
+
+For proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md), section 8. Only with `experimental.providerChange` and `experimental.field` together. With either one off, nothing changes.
+
+- When your site takes the old provider's statement, what it held and counted against the old connection goes on against the new one: the same cases, with the same end and nothing longer. `field.of(account)` shows them, and a second person of your team can still confirm a longer hold.
+- The new provider gets the notice of each hold in force, signed for its own connection. Calls of the old connection count for the limit of a rule and never start a new hold.
+- The old connection keeps all of it. No statement moves a hold to another account or takes one away, and the tests try it.
+- **Proposal 0010, section 5, has one exception since 29 December 2026**, by a decision of the initiator and open to comment: a hold goes on against the new connection when a site takes the statement of a change of provider. Before, it said that no hold follows the person to another connection, and 0017 asked for the opposite. The candidate of 0.2 copies that section and says under "What is still open" that 0017 is not part of 0.2. No schema changes.
+- **Fixed: enough cases that were over could take a hold away.** A ledger names 60 cases, and the oldest went first, also one still in force. Now a hold in force is never left out for one that is over, with or without a change of provider.
+- **Without a statement nothing follows.** A person who connects another agent with no statement, or whose new provider does not hand it on, starts with nothing held (0017, open question 1).
+- The provider kit shows a hold for too many calls that came along as against the site's rules, because it did not send those calls; the site refuses the action all the same (0010, open question 5). Taking a hold that came along to an arbiter from the new provider has not been tried. Nobody outside has reviewed it.
+
 ## Provider kit: people, a draft for version 0.3
 
 Proposal [0015](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md), open for comments until 12 January 2027. **Not on npm yet:** it is in the repository, and in the provider kit from 0.1.0-preview.16. Off unless you turn on `experimental.people`, and without it nothing changes. Nobody outside has reviewed it.
