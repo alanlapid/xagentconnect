@@ -18,7 +18,11 @@ In the repository now, and in the npm packages from their next release. Both are
 - **A call whose connection ends while it is being checked gets `ended`** with a receipt. Before, the website kit answered it as an ordinary call, without the member that a provider reads.
 - **An end is never forgotten.** A site keeps the ends of up to 100 mandates that it never knew. The next one was dropped, so its late `mandate-created` could have been taken once there was room again. Now the site takes no new one until the last of them would have lapsed. The same for delegations.
 - **A site that never confirms an end no longer blocks the owner until the old date.** The next mandate waits one hour after that end at most, and the screen says so before signing.
-- **Every module of 0.2 works on a connection of 0.3**, as 0016, section 4 says. Four vectors of 0013 said the opposite and are corrected; four new ones say that none works under a version that nobody defined.
+- **Every module of 0.2 works on a connection of 0.3**, as 0016, section 4 says. Its vectors are in `drafts/v0.3`. Four vectors of 0013, on a version that the reader does not know, named 0.3 and name 0.4 now. What they expect is the same.
+- **A stranger cannot keep devices from being registered.** Wrong codes count against their own network. Before, a hundred of them, from anywhere, closed the registration to everybody.
+- **An end is told until the site answers**, or until the old end date. Before, the provider stopped after 24 hours, and a site that was out of reach for longer went on showing and counting what had ended. The same for delegations.
+- **The limits hold also against a holder that chooses its dates.** The provider counts by its own clock too. Before, dates at both ends of what is allowed put two windows into one, once. The site still counts by the dates, and 0016, 6.5 says what that leaves.
+- **What an owner tries while a site takes no new mandate does not make the wait longer**, and a mandate that the site refused takes no place among the unknown ends.
 - **What both kits already did, now in the text of 0016 and 0014:** the answer to a use while the mandate is `pending`, to another `aud` or size of signature and to a `use_id` with other bytes; a risk signal found at the last check; from when a month without use counts; which calls that arrive after an end get a receipt; an action that turns out to need the person at the site; a call without the nonce; and which characters count as invisible.
 
 ## Website kit 0.1.0-preview.4

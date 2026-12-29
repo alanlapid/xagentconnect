@@ -1114,7 +1114,7 @@ createProvider({ ...,
       review: { money: false, personalData: false, irreversible: false, access: false, confirmation: false },
       values: { station: { one_of: [&quot;north&quot;, &quot;south&quot;] }, minutes: { integer_between: [15, 60] } },
     }],
-    // wait: how long a use waits for its result, up to 25000 ms. perMinute: requests from one holder
+    // wait: how long a use waits for its result, up to 25000 ms. perMinute: uses and questions of all holders together, 600 unless you say so
   },
 });</code></pre>
 <ul>
@@ -1132,8 +1132,10 @@ that the owner compares, the limits, the signature, what was done, and
 the ways to end it.</li>
 <li><strong>The holder</strong> uses
 <code translate="no">{issuer}/mandates/holders</code>, <code translate="no">/mandates/status</code>
-and <code translate="no">/mandates/uses</code>, which the kit serves. Limit how often
-one network address may call them, as for any public endpoint.</li>
+and <code translate="no">/mandates/uses</code>, which the kit serves. The kit limits
+them by network address, so pass it <code translate="no">ip</code> or
+<code translate="no">clientIp</code>, as above. Wrong codes count against their own
+network and never keep out a device with a good one.</li>
 <li><strong>For an agent that you run</strong>,
 <code translate="no">provider.mandates.holder</code> has the same three requests, with
 the same checks, without the network. Its key must be out of reach of
@@ -1190,12 +1192,13 @@ one is created or ended, repeats what was not confirmed, and ends what
 expired. A mandate cannot be used until the site confirmed that it was
 created.</li>
 <li>An end that the site does not confirm still stops everything here at
-once. The page says that the site did not confirm it. The next mandate
-or delegation of that connection waits for the confirmation, but for one
-hour after that end at most, and the screen says so before the owner
-signs. A site that still counts three may refuse the next one: then the
-owner ends the old one at the site, or disconnects that site and
-connects it again.</li>
+once. It goes on telling the site until the old end date, for a day at
+least, and after a day the page says that the site did not confirm it.
+The next mandate or delegation of that connection waits for the
+confirmation, but for one hour after that end at most, and the screen
+says so before the owner signs. A site that still counts three may
+refuse the next one: then the owner ends the old one at the site, or
+disconnects that site and connects it again.</li>
 <li>Records stay for 30 days after the end date. If a case at an arbiter
 is still open then, download the record before.</li>
 <li><strong>To see both run against a site</strong>, read <a

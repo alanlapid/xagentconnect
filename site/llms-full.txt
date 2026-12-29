@@ -1717,14 +1717,14 @@ createProvider({ ...,
       review: { money: false, personalData: false, irreversible: false, access: false, confirmation: false },
       values: { station: { one_of: ["north", "south"] }, minutes: { integer_between: [15, 60] } },
     }],
-    // wait: how long a use waits for its result, up to 25000 ms. perMinute: requests from one holder
+    // wait: how long a use waits for its result, up to 25000 ms. perMinute: uses and questions of all holders together, 600 unless you say so
   },
 });
 ```
 
 - **Only what you reviewed can be delegated.** Nothing on your list means nothing to sign. Each member of `review` must be `false`: an action that spends money, sends personal data, cannot be undone, gives access or asks for confirmation stays out, and so does one where you are in doubt. If the site changes one character of the definition, its hash is another, and that mandate **ends**, for good. Review the new definition, and the owner signs a new one.
 - **The screens** are under `/connections/mandates`: a code for the holder, the digits that the owner compares, the limits, the signature, what was done, and the ways to end it.
-- **The holder** uses `{issuer}/mandates/holders`, `/mandates/status` and `/mandates/uses`, which the kit serves. Limit how often one network address may call them, as for any public endpoint.
+- **The holder** uses `{issuer}/mandates/holders`, `/mandates/status` and `/mandates/uses`, which the kit serves. The kit limits them by network address, so pass it `ip` or `clientIp`, as above. Wrong codes count against their own network and never keep out a device with a good one.
 - **For an agent that you run**, `provider.mandates.holder` has the same three requests, with the same checks, without the network. Its key must be out of reach of the model.
 - `provider.mandates.list`, `.end` and `.record` are for your screens. No call creates or resumes a mandate: that takes the passkey.
 
@@ -1754,7 +1754,7 @@ delegates: { review: async ({ clientId, host, tool, hash }) => "never" } // or "
 - **Say when an account is being recovered.** `auth.recovering(ownerId)` answers `true` or `false`. A recovery pauses the mandates of that person and ends their delegations. Without this function the kit cannot tell a recovery from a passkey that was only added, so any passkey that may not approve yet (`usableFrom` in the future) counts as one.
 - `onEvent` gets the types `mandate`, `delegation` and `delegated-call`, with identifiers and a `state`, and no text of the site.
 - **Keep `provider.start()` or `provider.tick()` running.** It tells the site when one is created or ended, repeats what was not confirmed, and ends what expired. A mandate cannot be used until the site confirmed that it was created.
-- An end that the site does not confirm still stops everything here at once. The page says that the site did not confirm it. The next mandate or delegation of that connection waits for the confirmation, but for one hour after that end at most, and the screen says so before the owner signs. A site that still counts three may refuse the next one: then the owner ends the old one at the site, or disconnects that site and connects it again.
+- An end that the site does not confirm still stops everything here at once. It goes on telling the site until the old end date, for a day at least, and after a day the page says that the site did not confirm it. The next mandate or delegation of that connection waits for the confirmation, but for one hour after that end at most, and the screen says so before the owner signs. A site that still counts three may refuse the next one: then the owner ends the old one at the site, or disconnects that site and connects it again.
 - Records stay for 30 days after the end date. If a case at an arbiter is still open then, download the record before.
 - **To see both run against a site**, read [`examples/mandates`](https://github.com/alanlapid/xagentconnect/tree/main/examples/mandates): a car, a family and the website kit.
 - **Nobody outside has reviewed these two proposals or this code.** Do not turn them on for real accounts yet.
@@ -6809,7 +6809,11 @@ In the repository now, and in the npm packages from their next release. Both are
 - **A call whose connection ends while it is being checked gets `ended`** with a receipt. Before, the website kit answered it as an ordinary call, without the member that a provider reads.
 - **An end is never forgotten.** A site keeps the ends of up to 100 mandates that it never knew. The next one was dropped, so its late `mandate-created` could have been taken once there was room again. Now the site takes no new one until the last of them would have lapsed. The same for delegations.
 - **A site that never confirms an end no longer blocks the owner until the old date.** The next mandate waits one hour after that end at most, and the screen says so before signing.
-- **Every module of 0.2 works on a connection of 0.3**, as 0016, section 4 says. Four vectors of 0013 said the opposite and are corrected; four new ones say that none works under a version that nobody defined.
+- **Every module of 0.2 works on a connection of 0.3**, as 0016, section 4 says. Its vectors are in `drafts/v0.3`. Four vectors of 0013, on a version that the reader does not know, named 0.3 and name 0.4 now. What they expect is the same.
+- **A stranger cannot keep devices from being registered.** Wrong codes count against their own network. Before, a hundred of them, from anywhere, closed the registration to everybody.
+- **An end is told until the site answers**, or until the old end date. Before, the provider stopped after 24 hours, and a site that was out of reach for longer went on showing and counting what had ended. The same for delegations.
+- **The limits hold also against a holder that chooses its dates.** The provider counts by its own clock too. Before, dates at both ends of what is allowed put two windows into one, once. The site still counts by the dates, and 0016, 6.5 says what that leaves.
+- **What an owner tries while a site takes no new mandate does not make the wait longer**, and a mandate that the site refused takes no place among the unknown ends.
 - **What both kits already did, now in the text of 0016 and 0014:** the answer to a use while the mandate is `pending`, to another `aud` or size of signature and to a `use_id` with other bytes; a risk signal found at the last check; from when a month without use counts; which calls that arrive after an end get a receipt; an action that turns out to need the person at the site; a call without the nonce; and which characters count as invisible.
 
 ## Website kit 0.1.0-preview.4
