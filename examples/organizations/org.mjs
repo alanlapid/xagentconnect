@@ -73,6 +73,7 @@ export function createOrganization({ id, name, resolve, passkeys, accepts = () =
   need(!store || (signingKey?.d && signingKey.kid), "signing_key_required");
   const key = keyPair(signingKey);
   const saved = store?.load() ?? {};
+  need(!saved.kid || saved.kid === key.jwk.kid, "wrong_signing_key"); // peers pinned the other one
   const members = new Map(saved.members), walls = new Map(saved.walls?.map(([m, list]) => [m, new Set(list)])), seen = new Map(saved.seen);
   /** What came in from others and who read it: the sequence rules need it. */
   const history = saved.history ?? [];
@@ -83,7 +84,7 @@ export function createOrganization({ id, name, resolve, passkeys, accepts = () =
   /** Called before anything leaves and after anything changes. */
   function commit() {
     store?.save({
-      members: [...members], walls: [...walls].map(([m, set]) => [m, [...set]]), seen: [...seen], history,
+      kid: key.jwk.kid, members: [...members], walls: [...walls].map(([m, set]) => [m, [...set]]), seen: [...seen], history,
       matters: [...matters.values()].map(m => ({ ...m, team: [...m.team], approvals: [...m.approvals], inbox: [...m.inbox],
         pending: [...m.pending], outbox: [...m.outbox].map(([k, { bytes, ...d }]) => [k, store ? d : { ...d, bytes }]) })),
     });
@@ -350,11 +351,12 @@ export function createOrganization({ id, name, resolve, passkeys, accepts = () =
     seen.set(replayKey, { until: c.exp + SKEW });
     const d = m.outbox.get(docId);
     need(d && d.approved && m.state === "open" && !d.ended && now() < d.until && now() < m.terms.until && d.fetches < MAX_FETCHES, "not_available");
+    // Read first: a file that cannot be read costs no download and leaves no "fetched" in the log.
+    const bytes = d.bytes ?? store.bytes(docId);
     d.fetches += 1;
     log(m, "document_fetched_by_peer", { document: docId, sha256: d.sha256 });
     commit();
-    // Read when asked for: a file that went missing fails its own download, not the whole organization.
-    return { bytes: d.bytes ?? store.bytes(docId) };
+    return { bytes };
   }
 
   const server = createServer(async (req, res) => {
@@ -489,8 +491,9 @@ export function createOrganization({ id, name, resolve, passkeys, accepts = () =
       // What happened before decides how much this takes: see `sequence`.
       const why = sequence(m, memberId, d);
       if (why) {
-        const mine = new Set(members.get(memberId).passkeys.map(p => p.id));
-        need(second && second.memberId !== memberId && !members.get(second.memberId)?.passkeys.some(p => mine.has(p.id)), "second_approval_needed", why);
+        // One device is one person, under whatever name it was registered.
+        const mine = new Set(members.get(memberId).passkeys.flatMap(p => [p.id, canonical(p.publicKey)]));
+        need(second && second.memberId !== memberId && !members.get(second.memberId)?.passkeys.some(p => mine.has(p.id) || mine.has(canonical(p.publicKey))), "second_approval_needed", why);
         approved(m, second.memberId, "share", { ...statement, second_to: memberId }, second.assertion);
         d.second = second.memberId;
         log(m, "second_approval", { why, member: second.memberId });
