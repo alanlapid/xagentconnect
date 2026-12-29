@@ -1386,9 +1386,9 @@ out.</li>
 it, and which site got what and when, without the values. That list
 lasts <code translate="no">recordDays</code>. <code translate="no">eraseOwner</code> deletes all of
 it, and whatever still waits for an answer.</li>
-<li><strong>Your code and your agent cannot read or give a
-value.</strong> There is no call for it. <code translate="no">exportOwner</code>
-includes what is kept, because it is for the person.</li>
+<li><strong>No call gives a value to a site or to an agent.</strong>
+Only <code translate="no">exportOwner</code> has what is kept, because it is for the
+person: never pass it to an agent.</li>
 <li><strong>Never</strong> passwords, one-time codes, payment data or
 identity documents. The kit refuses the names that the proposal lists
 and requests that say it in plain words, and it does not let out a value

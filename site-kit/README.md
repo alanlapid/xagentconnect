@@ -584,7 +584,7 @@ The kit sends them there, and your page brings them back to `/agent/connect`. Th
 - **Signing in with an agent**: it connects an agent to an account that is signed in already.
 - **More than one agent for each account**: a new one replaces the one before.
 - **Proposals for v0.2**, except 0001, 0003, 0004, 0007, 0009, 0010, 0011 and 0012 if you turn them on.
-- **Proposals for v0.3**, except 0008, 0014 and 0016 if you turn them on.
+- **Proposals for v0.3**, except 0008, 0014, 0016, 0017 and 0019 if you turn them on.
 - **Event streams**: it answers every call as JSON.
 - **Very many connections**: `start()` renews 200 an hour, about 33,000 in the 7 days between two renewals. With more, call `agents.tick(limit)` yourself.
 - **Look-ups are limited per process** (10 a minute for each account), not across instances.

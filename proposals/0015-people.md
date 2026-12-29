@@ -368,7 +368,7 @@ All but 15 have vectors; 15 needs a running provider.
 
 ## 18. Build plan
 
-The smallest pieces, in this order. **(a) The provider kit**, as `people` in `experimental`, off by default:
+The smallest pieces, in this order. The screens of step 5 and the checker of step 7 are not built yet. **(a) The provider kit**, as `people` in `experimental`, off by default:
 
 1. `people-find.mjs`: section 4 with `safeFetch`, and serving `people.json`, the metadata member and the card. *Done when* the vectors of kinds `find` and `fetches` pass.
 2. `people-token.mjs`: sign and check (6.1), with the key ring and `jti` store that exist. *Done when* those of kinds `request` and `answer` pass.

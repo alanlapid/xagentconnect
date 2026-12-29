@@ -31,7 +31,7 @@ Not on npm yet: from 0.1.0-preview.16.
 
 ## Provider kit: the screens of 0.3 on a phone, and several processes
 
-From its next release, 0.1.0-preview.15.
+Not on npm yet: from 0.1.0-preview.15.
 
 - **The screens of mandates and delegations** were walked through in a real browser. Fewer presses, larger codes and controls, and a form that does not fit keeps what was typed. The first page says what waits for the person.
 - **Fixed, with several processes on one store.** The same use sent twice at once could be answered `busy` although it had been taken, so a device could do it again. A process that stopped right after a mandate or a delegation was signed could leave one that no site was told of. When the copy of a site was old, some requests failed with "keys could not be read".
@@ -57,11 +57,11 @@ Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0
 - **The checker looks at [0016](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md) and [0014](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md)**, at a side that says it has them. For a site it signs mandates and delegations itself, with one fault each and without. For a provider, `--connect --profile-version 0.3 --mandates` goes through a whole mandate, with you as the owner. Of delegated approvers at a provider it reads only the metadata: the rest needs a second person. [What it covers](https://xagentconnect.com/developers/conformance#mandates-and-delegated-approvers-03).
 - **[A guide to turn on mandates](https://xagentconnect.com/developers/mandates)**: a site, a provider and a device in three short files, which work with the kits that are on npm.
 - The local demo provider makes connections of 0.2 or 0.3 with `--profile-version`, to test a site. The development server of the provider kit takes mandates with `MANDATES=on`, and its self-hosted program passes on `mandates` and `delegates` when it is used as code.
-- The new checker is in the repository and the kit download now, and in the provider kit from its next release, 0.1.0-preview.15.
+- The new checker is in the repository and the kit download now, and in the provider kit from 0.1.0-preview.15, which is not on npm yet.
 
 ## Both kits: small teams, a draft on top of delegated approvers
 
-[Proposal 0019](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md): one account that several people look after. A draft, open for comments until 12 January 2027. Both kits have it, off by default, from their next release: provider kit 0.1.0-preview.15 and website kit 0.1.0-preview.7. Nobody outside has reviewed it.
+[Proposal 0019](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md): one account that several people look after. A draft, not open for comments yet. Both kits have it, off by default, from provider kit 0.1.0-preview.15 and website kit 0.1.0-preview.7, not on npm yet. Nobody outside has reviewed it.
 
 - **A team is a set of delegations of 0014**, with one new name on the wire: a site says in `agent_delegates_max` how many it takes, from 4 to 20. Without it, three. In the website kit it is `maxDelegates`.
 - **With `delegates.team: true` the provider kit** asks a second person for the actions that the owner marked, takes a person out of everything in one step, also what was half signed, and lists who did what. The second person is a rule of the provider: the site cannot check it, and the screens say so. Their yes ends with the delegation under which it was given, also if the same person gets another one, and also if that happens while the first person is signing.

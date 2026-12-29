@@ -556,7 +556,7 @@ From `0.1.0-preview.16`. Off unless you pass `experimental: { data: true }`. It 
 - **It works on connections of any version.** The kit announces `authorization_details_types_supported: ["agent_data_request"]` and `pushed_authorization_request_endpoint`, which is `/par`. Serve that path too. Pass `ip` or `clientIp`, because nobody is signed in there and the limits count by network.
 - **The screens** come with the consent. What the person kept stands there already, and they are asked only for what is missing. Required items start on and optional ones off. Any of them can be left out.
 - **Nothing is kept unless they say so**, item by item. `/connections/data` shows what is kept, with a way to delete it, and which site got what and when, without the values. That list lasts `recordDays`. `eraseOwner` deletes all of it, and whatever still waits for an answer.
-- **Your code and your agent cannot read or give a value.** There is no call for it. `exportOwner` includes what is kept, because it is for the person.
+- **No call gives a value to a site or to an agent.** Only `exportOwner` has what is kept, because it is for the person: never pass it to an agent.
 - **Never** passwords, one-time codes, payment data or identity documents. The kit refuses the names that the proposal lists and requests that say it in plain words, and it does not let out a value that looks like a card number. It cannot recognise everything: the person reads every item.
 - With [`signUp`](#accounts-created-while-connecting), the person fills in the items before the passkey that creates the account.
 
