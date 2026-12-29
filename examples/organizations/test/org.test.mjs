@@ -391,3 +391,15 @@ test("a store needs the operator's key, and a passkey that cannot be read is ref
   const w = await setup(t), device = authenticator("firm.example");
   assert.throws(() => w.firm.addMember("x", { role: "partner", passkeys: [{ ...device.passkey, usableFrom: NaN }] }));
 });
+
+test("a store refuses another key, even under the same name, and one passkey under two names is one person", async t => {
+  const { mkdtempSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const directory = mkdtempSync(`${tmpdir()}/org-`);
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const secret = keyPair().secret, device = authenticator("firm.example");
+  const start = signingKey => createOrganization({ id: "firm.example", name: "F", resolve: async () => {}, store: fileStore(directory), signingKey });
+  start(secret).addMember("ana", { role: "partner", passkeys: [device.passkey] });
+  start(secret);
+  assert.throws(() => start({ ...keyPair().secret, kid: secret.kid }), code("wrong_signing_key"));
+});

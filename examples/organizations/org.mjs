@@ -73,7 +73,8 @@ export function createOrganization({ id, name, resolve, passkeys, accepts = () =
   need(!store || (signingKey?.d && signingKey.kid), "signing_key_required");
   const key = keyPair(signingKey);
   const saved = store?.load() ?? {};
-  need(!saved.kid || saved.kid === key.jwk.kid, "wrong_signing_key"); // peers pinned the other one
+  const fingerprint = sha256(canonical(key.jwk));
+  need(!saved.key || saved.key === fingerprint, "wrong_signing_key"); // peers pinned the other one
   const members = new Map(saved.members), walls = new Map(saved.walls?.map(([m, list]) => [m, new Set(list)])), seen = new Map(saved.seen);
   /** What came in from others and who read it: the sequence rules need it. */
   const history = saved.history ?? [];
@@ -84,7 +85,7 @@ export function createOrganization({ id, name, resolve, passkeys, accepts = () =
   /** Called before anything leaves and after anything changes. */
   function commit() {
     store?.save({
-      kid: key.jwk.kid, members: [...members], walls: [...walls].map(([m, set]) => [m, [...set]]), seen: [...seen], history,
+      key: fingerprint, members: [...members], walls: [...walls].map(([m, set]) => [m, [...set]]), seen: [...seen], history,
       matters: [...matters.values()].map(m => ({ ...m, team: [...m.team], approvals: [...m.approvals], inbox: [...m.inbox],
         pending: [...m.pending], outbox: [...m.outbox].map(([k, { bytes, ...d }]) => [k, store ? d : { ...d, bytes }]) })),
     });
