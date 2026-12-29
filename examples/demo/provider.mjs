@@ -83,7 +83,9 @@ export function draftArguments(tools, instruction) {
 
 const appearsIn = (value, text) => new RegExp(`(?<![\\w-])${String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`, "u").test(text);
 
-export function createProvider({ transport, setupToken = rand(), now = () => Date.now(), onConnection, retryBase = 1000 } = {}) {
+export function createProvider({ transport, setupToken = rand(), now = () => Date.now(), onConnection, retryBase = 1000, profileVersion = "0.1" } = {}) {
+  // Above 0.1 it only makes connections of that version, for testing a site (run.mjs --profile-version). It has none of the modules.
+  const versions = ["0.1", "0.2", "0.3"].slice(0, ["0.1", "0.2", "0.3"].indexOf(profileVersion) + 1);
   let signing = newKey();
   let published = [signing.publicJwk];
   const endorsements = [];
@@ -219,7 +221,7 @@ export function createProvider({ transport, setupToken = rand(), now = () => Dat
     accessTokens.set(access, { grant, until: now() + 3600_000 });
     refreshTokens.set(refresh, { grant, used: 0 });
     return { access_token: access, token_type: "Bearer", expires_in: 3600, refresh_token: refresh, scope: grant.scopes.join(" "),
-      id_token: jws(signing, "JWT", { iss: ISSUER, sub: grant.sub, aud: grant.clientId, iat: t, exp: t + 600, agent_handle: handle, ...(nonce ? { nonce, ...approvalKey(grant) } : {}) }) };
+      id_token: jws(signing, "JWT", { iss: ISSUER, sub: grant.sub, aud: grant.clientId, iat: t, exp: t + 600, agent_handle: handle, ...(grant.version === "0.1" ? {} : { agent_profile_version: grant.version }), ...(nonce ? { nonce, ...approvalKey(grant), ...(grant.version === "0.1" ? {} : { agent_connection: grant.ref }) } : {}) }) };
   }
 
   // --- MCP client (8.1, 8.3) --------------------------------------------------------------------
@@ -320,14 +322,14 @@ export function createProvider({ transport, setupToken = rand(), now = () => Dat
     if (!m.redirect_uris.includes(redirectUri)) throw fail(400, "redirect_uri is not registered for this site."); // never redirect to it
     const back = (to, params) => redirect(to, transport.browserUrl(`${redirectUri}?${new URLSearchParams({ ...params, iss: ISSUER, ...(q.get("state") ? { state: q.get("state") } : {}) })}`));
     if ([...new Set(q.keys())].some(k => q.getAll(k).length > 1) || q.get("response_type") !== "code" || q.get("code_challenge_method") !== "S256" ||
-        !["0.1"].includes(q.get("agent_profile_version")) || q.get("code_challenge")?.length !== 43 || !q.get("state") || !q.get("nonce")) return back(res, { error: "invalid_request" });
+        !versions.includes(q.get("agent_profile_version")) || q.get("code_challenge")?.length !== 43 || !q.get("state") || !q.get("nonce")) return back(res, { error: "invalid_request" });
     // The grant belongs to the signed-in account, never to the hint (6.3).
     if (q.get("login_hint") !== handle || q.get("resource") !== inbox) return back(res, { error: "access_denied" });
     const asked = (q.get("scope") ?? "").split(" ");
     if (!asked.includes("openid") || !asked.includes("agent:inbox")) return back(res, { error: "invalid_scope" });
     const keyed = m.token_endpoint_auth_methods_supported.includes("private_key_jwt");
     const scopes = ["openid", "agent:inbox", ...(asked.includes("agent:act") && keyed && m.agent_actions_mcp_url ? ["agent:act"] : [])];
-    const tx = { id: rand(), session: s.id, clientId, redirectUri, scopes, state: q.get("state"), nonce: q.get("nonce"), pkce: q.get("code_challenge"),
+    const tx = { version: q.get("agent_profile_version"), id: rand(), session: s.id, clientId, redirectUri, scopes, state: q.get("state"), nonce: q.get("nonce"), pkce: q.get("code_challenge"),
       mcpUrl: scopes.includes("agent:act") ? m.agent_actions_mcp_url : undefined, proofKey: scopes.includes("agent:act") ? proofKeyFor(clientId, m) : undefined, back };
     transactions.set(tx.id, tx);
     const host = new URL(clientId).host, labels = host.split(".");
@@ -413,7 +415,7 @@ export function createProvider({ transport, setupToken = rand(), now = () => Dat
     }
     grant.active = true;
     if (grant.mcpUrl) scheduleTools(grant);
-    onConnection?.({ iss: ISSUER, sub: grant.sub, privateJwk: { ...signing.privateKey.export({ format: "jwk" }), kid: signing.kid },
+    onConnection?.({ iss: ISSUER, sub: grant.sub, ...(grant.version === "0.1" ? {} : { connection: grant.ref }), privateJwk: { ...signing.privateKey.export({ format: "jwk" }), kid: signing.kid },
       approvalKey: grant.proofKey && { rp_id: grant.proofKey.rp_id, origin: grant.proofKey.origin, credential_id: grant.proofKey.credential_id, privateJwk: grant.proofKey.key.privateKey.export({ format: "jwk" }) } });
   }
 
@@ -464,7 +466,7 @@ export function createProvider({ transport, setupToken = rand(), now = () => Dat
     client_id_metadata_document_supported: true, authorization_response_iss_parameter_supported: true,
     token_endpoint_auth_methods_supported: ["private_key_jwt", "none"], token_endpoint_auth_signing_alg_values_supported: ["ES256"],
     // RS256 is listed because OpenID Connect Discovery requires it. Clients must register ES256 here (spec 5), so it is never used.
-    id_token_signing_alg_values_supported: ["ES256", "RS256"], agent_profile_versions_supported: ["0.1"],
+    id_token_signing_alg_values_supported: ["ES256", "RS256"], agent_profile_versions_supported: versions,
     ...(onConnection ? { agent_approval_proofs_supported: ["webauthn-1"] } : {}),
     ...(endorsements.length ? { agent_key_endorsements: endorsements } : {}) });
 
@@ -531,7 +533,7 @@ export function createProvider({ transport, setupToken = rand(), now = () => Dat
       if (form.get("decision") !== "approve") return tx.back(res, { error: "access_denied" });
       verifyAssertion(form.get("assertion"), "grant", [tx.id, tx.clientId, handle, tx.scopes]);
       const host = new URL(tx.clientId).host;
-      const grant = { id: randomUUID(), clientId: tx.clientId, host, scopes: tx.scopes, mcpUrl: tx.mcpUrl, proofKey: tx.proofKey, thread: randomUUID(), active: false, revoked: false,
+      const grant = { id: randomUUID(), version: tx.version, ref: rand(), clientId: tx.clientId, host, scopes: tx.scopes, mcpUrl: tx.mcpUrl, proofKey: tx.proofKey, thread: randomUUID(), active: false, revoked: false,
         sub: createHmac("sha256", pairwiseSecret).update(`${localName} ${host}`).digest("base64url") };
       grants.set(grant.id, grant);
       const code = rand(32);

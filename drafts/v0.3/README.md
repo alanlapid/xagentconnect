@@ -1,6 +1,6 @@
 # Drafts for version 0.3
 
-What goes with proposals that need a connection of 0.3. Drafts: the text of each proposal prevails, and nothing here has a frozen address. Both starter kits implement them, and [examples/mandates](../../examples/mandates/README.md) plays one against the other. Version 0.2 and its files are in [drafts/v0.2](../v0.2/README.md).
+What goes with proposals that need a connection of 0.3. Drafts: the text of each proposal prevails, and nothing here has a frozen address. Both starter kits implement them, and [examples/mandates](../../examples/mandates/README.md) plays one against the other. To try mandates yourself, follow the [guide](../../docs/mandates-guide.md). Version 0.2 and its files are in [drafts/v0.2](../v0.2/README.md).
 
 | Proposal | Schemas | Vectors |
 |---|---|---|

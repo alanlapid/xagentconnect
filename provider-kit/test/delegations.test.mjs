@@ -56,7 +56,7 @@ test("the whole way: ask, accept, code, signature, a call, its receipt, and what
 
 test("one's own account, a handle that nobody has, and a connection of 0.2 (cases 16, 23) [1]", async () => {
   const w = setup(); await w.connect(); await w.tick(1000); assert.equal((await w.ask({ handle: "ana@agents.test" })).status, 400);
-  const nobody = await w.ask({ handle: "nobody@agents.test" }), somebody = await w.ask(), [x, y] = await Promise.all([nobody, somebody].map(r => w.go(w.at(r)))), clean = p => p.html.replace(/nobody|bo/g, "").replace(/[\w-]{24}/g, ""); assert.equal(clean(x), clean(y)); // it does not say who has a handle
+  const nobody = await w.ask({ handle: "nobody@agents.test" }), somebody = await w.ask(), [x, y] = await Promise.all([nobody, somebody].map(r => w.go(w.at(r)))), clean = p => p.html.replace(/[\w-]{24}/g, "").replace(/nobody|bo/g, ""); assert.equal(clean(x), clean(y)); // it does not say who has a handle
   assert.equal((await w.ask({ tools: ["pay_bill"] })).status, 400); assert.equal((await w.ask({ tools: ["reserve_charger"] })).status, 400); assert.equal((await w.ask({ tools: [] })).status, 400); // money, and what nobody classified
   const old = setup(); await old.connect({ version: "0.2" }); await old.tick(1000); assert.equal((await old.ask()).status, 409); const lacks = setup({ accepts: { agent_delegates: undefined } }); await lacks.connect(); await lacks.tick(1000); assert.equal((await lacks.ask()).status, 409); assert.equal(lacks.site.events.length, 0);
 });

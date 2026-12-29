@@ -21,6 +21,7 @@ It starts a provider and a site that lends chargers, each on a port of this mach
 | `provider.mjs` | The provider, on the [starter kit](../../provider-kit/): the record of the reviewed action, and who may let whom do what |
 | `world.mjs` | The people with their browsers, the car with the kit's `createHolder`, and somebody who took a key and signs what they like |
 | `run.mjs` | The story |
+| `start/` | A site, a provider and a device as short as they can be, for you to run and change: the files of [the guide](../../docs/mandates-guide.md) |
 | `test/flow.test.mjs` | The story again in `npm test`, and what goes wrong between two servers: a site out of reach, a lost answer, an end that meets an action, a changed tool, two accounts, and a stop after each write of a use |
 
 **What it does not show.** The keys are made in this process, and the passkeys are played by code: no real car, browser or secure element is here. Time is moved by hand. Both sides come from the same project and run on one machine with a store in memory. Nobody outside has reviewed the two proposals. **Not production-safe**: signing in is a link, and the site has two accounts.

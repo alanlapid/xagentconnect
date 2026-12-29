@@ -17,7 +17,9 @@ const USAGE = `xAgentConnect v0.1 partial conformance check
 
 --connect          makes a real connection: it starts a small website on this machine and prints a link. A person
                    approves with a passkey, answers one message and approves one action. A provider needs it for a pass.
---profile-version V  the version the connection of --connect is made with: 0.1 (the default) or 0.2, the draft.
+--profile-version V  the version the connection of --connect is made with: 0.1 (the default), or 0.2 or 0.3, the drafts.
+--mandates         with --connect and --profile-version 0.3: also a whole mandate (proposal 0016). The checker is the site
+                   and the device. Your provider needs a record of the action check_reserve first: see README.md.
 --retired-handle H  an address of your provider whose account was deleted: it must not have an agent again (proposal 0013).
 --listen PORT      the port of that website (4180). The provider knows it as https://site.test, sent to this machine.
 --public <origin>  its https origin instead, if your proxy or tunnel leads to that port. For a provider on the internet.
@@ -25,7 +27,8 @@ const USAGE = `xAgentConnect v0.1 partial conformance check
 --report <file>    also writes the JSON report to a file.
 --map https://host=http://localhost:PORT    sends the requests for an https origin to a server of yours. Local testing only.
 --connection file  describes a TEST connection. For a site: {"iss","sub","privateJwk"}, a key that your test deployment
-                   trusts, and "approvalKey" if the site asks for the owner's proof (0001). For a provider:
+                   trusts, "approvalKey" if the site asks for the owner's proof (0001), and "connection", the agent_connection of
+                   the ID token, if it takes mandates or delegations (0016, 0014). For a provider:
                    {"inbox","accessToken"}; it sends a real message, and tests less than --connect.
                    "npm run demo -- --save conn.json" writes it when the connection is made.
 XAC_ACCESS_TOKEN   with --inbox, the same for a provider without a file. The token goes only to that inbox URL.
@@ -38,7 +41,7 @@ The forms "provider <handle>" and "site <client_id URL>" also work; there, 0 mea
 export async function main(argv, { say = line => console.error(line), hooks } = {}) {
   const options = { map: {}, token: process.env.XAC_ACCESS_TOKEN, maxTime: 90_000 }, startedAt = Date.now();
   const short = ["provider", "site"].includes(argv[0]) && argv[1] !== undefined;
-  let kind = short ? argv[0] : undefined, target = short ? argv[1] : undefined, asJson = false, connect = false, profileVersion, port = 4180, file, at, made;
+  let kind = short ? argv[0] : undefined, target = short ? argv[1] : undefined, asJson = false, connect = false, mandates = false, profileVersion, port = 4180, file, at, made;
   const args = short ? argv.slice(2) : argv;
   try {
     for (let i = 0; i < args.length; i++) {
@@ -46,7 +49,8 @@ export async function main(argv, { say = line => console.error(line), hooks } = 
       if (name === "--help" || name === "-h") { console.log(USAGE); return 0; }
       if (name === "--json") asJson = true;
       else if (name === "--connect") connect = true;
-      else if (name === "--profile-version") { profileVersion = value(); if (!["0.1", "0.2"].includes(profileVersion)) throw new Error("--profile-version is 0.1 or 0.2"); }
+      else if (name === "--profile-version") { profileVersion = value(); if (!["0.1", "0.2", "0.3"].includes(profileVersion)) throw new Error("--profile-version is 0.1, 0.2 or 0.3"); }
+      else if (name === "--mandates") mandates = true;
       else if (name === "--report") file = value();
       else if (name === "--provider" && !short) { kind = "provider"; options.provider = issuerOf(value()); }
       else if (name === "--handle" && !short) target = value();
@@ -65,11 +69,12 @@ export async function main(argv, { say = line => console.error(line), hooks } = 
     if (kind === "site") new URL(target); else if (target !== undefined) normalizeHandle(target);
     if (options.retired && kind !== "provider") throw new Error("--retired-handle is for a provider");
     if (profileVersion && !connect) throw new Error("--profile-version needs --connect");
+    if (mandates && profileVersion !== "0.3") throw new Error("--mandates needs --connect and --profile-version 0.3");
     if (connect) {
       if (!options.provider || !target) throw new Error("--connect needs --provider and --handle");
       if (!at && !options.map[options.provider]) throw new Error("a provider on the internet cannot reach this machine. Pass --public with an https origin that leads to the port of --listen, or --map for a provider on this machine");
       options.maxTime = undefined; // a person takes part
-      options.connect = { site: at?.origin ?? "https://site.test", browser: at?.origin ?? `http://localhost:${port}`, port, say, profileVersion: profileVersion ?? "0.1", ...hooks,
+      options.connect = { site: at?.origin ?? "https://site.test", browser: at?.origin ?? `http://localhost:${port}`, port, say, profileVersion: profileVersion ?? "0.1", mandates, ...hooks,
         browserOf: url => { const u = new URL(url), to = options.map[u.origin]; return to ? to + u.pathname + u.search : url; } };
     }
     made = await (kind === "provider" ? runProvider : runSite)(target, options);

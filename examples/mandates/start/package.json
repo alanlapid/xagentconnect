@@ -1,0 +1,6 @@
+{
+  "name": "mandates-start",
+  "private": true,
+  "type": "module",
+  "dependencies": { "xagentconnect-provider-kit": "preview", "xagentconnect-site-kit": "preview" }
+}

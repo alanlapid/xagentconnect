@@ -240,6 +240,10 @@ List the steps only I can do. Never ask me for a password or a secret in chat.""
     platform = platform.replace("(../provider-kit/standalone/README.md", "(/developers/self-hosted").replace("(../spec/xagentconnect-v0.1.md#", "(/developers/specification#").replace("(../GOVERNANCE.md)", "(/governance)")
     platform = platform.replace("](../", "](https://github.com/alanlapid/xagentconnect/blob/main/").replace("(https://xagentconnect.com/", "(/")
     PLATFORM = intro("Multi-agent platforms.", "Keep your models, your orchestrator and your permissions. Give them a front door, with the person in charge.") + prose(pandoc(platform))
+    # the same for the guide to mandates, whose links lead to these pages or to the repository
+    mandates = re.sub(r"^# .*\n", "", read("docs/mandates-guide.md"), count=1).replace("(../conformance/README.md", "(/developers/conformance").replace("(../provider-kit/README.md", "(/developers/provider-kit")
+    mandates = mandates.replace("](../", "](https://github.com/alanlapid/xagentconnect/blob/main/").replace("(https://xagentconnect.com/", "(/")
+    MANDATES = intro("Mandates.", "A person signs once what a machine may do at your site, within limits. A draft for version 0.3, to try on your machine.") + prose(pandoc(mandates))
     SELF_HOSTED = kit_guide("provider-kit/standalone/README.md", "Your own provider.", "A handle on your own domain, beside the agent you already run.")
 
     FAQ = (intro("Questions.", "Short answers. The specification is the reference.")
@@ -276,7 +280,7 @@ List the steps only I can do. Never ask me for a password or a secret in chat.""
 
     nav = [
         ("Start", [("", "Overview"), ("quickstart", "Integrate with your agent"), ("agents", "Which agents can connect"), ("how-it-works", "How it works")]),
-        ("Guides", [("button", "Connect Agent button"), ("website", "Website side"), ("provider", "Provider side"), ("provider-kit", "Provider starter kit"), ("self-hosted", "Your own provider"), ("multi-agent", "Multi-agent platforms"), ("connect-with-twoyoo", "Link twoyoo"), ("people", "What people see")]),
+        ("Guides", [("button", "Connect Agent button"), ("website", "Website side"), ("provider", "Provider side"), ("provider-kit", "Provider starter kit"), ("self-hosted", "Your own provider"), ("multi-agent", "Multi-agent platforms"), ("mandates", "Mandates (0.3 draft)"), ("connect-with-twoyoo", "Link twoyoo"), ("people", "What people see")]),
         ("Reference", [("specification", "Specification v0.1"), ("schemas", "Schemas"), ("examples", "Examples"), ("mcp", "Setup server (MCP)")]),
         ("Verify", [("security", "Security"), ("conformance", "Conformance"), ("kit", "Kit and checker")]),
         ("More", [("downloads", "Downloads"), ("faq", "FAQ"), ("changelog", "Changelog")]),
@@ -330,6 +334,7 @@ List the steps only I can do. Never ask me for a password or a secret in chat.""
         "provider-kit": ("Provider starter kit", "Give the people who use your agent a handle: reusable code for the provider side of xAgentConnect, with secure defaults, tests and a guide.", PROVIDER_KIT),
         "self-hosted": ("Your own provider", "Run an xAgentConnect provider for yourself, on your own domain, beside the agent you already have: what it needs and how to start it.", SELF_HOSTED),
         "multi-agent": ("Multi-agent platforms", "Connect a multi-agent platform to xAgentConnect: where your orchestrator, permissions and models plug in, how several agents share a connection, and long waits.", PLATFORM),
+        "mandates": ("Mandates", "Turn on mandates, a draft for xAgentConnect 0.3: a site, a provider and a device on your machine, in three short files, and how to check yours.", MANDATES),
         "connect-with-twoyoo": ("Link twoyoo", "Tutorial for one provider’s integration: the token exchange and a first message, on localhost.", b.TUTORIAL),
         "people": ("What people see", "What people see when a website connects to their AI agent: what they approve, what a site learns, how to leave and how to try it.", b.PEOPLE),
         "specification": ("Specification v0.1", "The full text of the xAgentConnect v0.1 specification: handles, discovery, authorization, messages, approved actions, security and conformance.", spec),

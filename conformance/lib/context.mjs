@@ -44,7 +44,16 @@ const WITHOUT_ACTIONS = ["Everything about actions (8): the document this run re
 export const RETIRED = "a deleted address is answered as one that never was";
 const WITHOUT_RETIRED = ["That an address whose account was deleted is never given out again (0013, section 6). It needs --retired-handle with one that you deleted"];
 const withoutRetired = (kind, results) => kind === "provider" && !results.some(r => r.id === resultId("0013", RETIRED) && r.status !== "SKIP");
-export const notChecked = (kind, missing, results = []) => [...(kind === "provider" && missing.includes("connection") ? WITHOUT_CONNECTION : []), ...(withoutActions(kind, results) ? WITHOUT_ACTIONS : []), ...(withoutRetired(kind, results) ? WITHOUT_RETIRED : []), ...NOT_CHECKED[kind]];
+/** The drafts for 0.3 are named only for a side that says that it has them. */
+const withoutMandates = (kind, results) => kind === "provider" && results.some(r => r.id === "0016/agent-mandates-supported-is-a-list-with-mandate-1") && !results.some(r => r.id === resultId("0016", MANDATE_RAN));
+export const MANDATE_RAN = "a device with a good code and a new key is registered with 201";
+const WITHOUT_MANDATES = ["A mandate from the code to its end (0016): only the metadata and what the open addresses say to a stranger were looked at. It needs --connect --profile-version 0.3 --mandates"];
+const DRAFTS_03 = {
+  provider: { "0016/": "Mandates (0016): what the screens show, the code and digits tried many times, a compromised holder, each risk signal, resuming, ends that a site never confirms, a site that changes an action, clocks and limits over days", "0014/": "Delegated approvers (0014): everything but the metadata. They need a second person at your provider" },
+  site: { "0016/": "Mandates (0016): the page that lists each one with a control to end it, and refusing all; the end by the date, by the total or with the connection; a window over days; two uses at once; more than 100 ends of unknown mandates; that an effect stops when the mandate ends meanwhile", "0014/": "Delegated approvers (0014): the page that lists each one with a control to end it, and refusing all; the end by the date or with the connection; that nobody is told that the owner approved" },
+};
+const drafts03 = (kind, results) => Object.entries(DRAFTS_03[kind]).filter(([s]) => results.some(r => r.id.startsWith(s))).map(([, text]) => text);
+export const notChecked = (kind, missing, results = []) => [...(withoutMandates(kind, results) ? WITHOUT_MANDATES : []), ...drafts03(kind, results), ...(kind === "provider" && missing.includes("connection") ? WITHOUT_CONNECTION : []), ...(withoutActions(kind, results) ? WITHOUT_ACTIONS : []), ...(withoutRetired(kind, results) ? WITHOUT_RETIRED : []), ...NOT_CHECKED[kind]];
 
 const NETWORK = new Set(["timeout", "not_public", "EREFUSED", "ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "EHOSTUNREACH", "ENETUNREACH"]);
 /** 429 at the inbox (7.1, 7.4): how often a request is repeated, and the longest waits, one by one and in the whole run. */
