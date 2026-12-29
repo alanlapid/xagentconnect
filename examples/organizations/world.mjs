@@ -1,5 +1,6 @@
 // A law firm and its client on two local operators.
-import { createOrganization, keyPair, approve } from "./org.mjs";
+import { createOrganization } from "./org.mjs";
+import { authenticator } from "./authenticator.mjs";
 
 export async function world(options = {}) {
   const book = new Map();
@@ -12,13 +13,18 @@ export async function world(options = {}) {
     return { url: card.supportedInterfaces[0].url, keys: params.jwks.keys };
   };
   const start = async (id, name) => {
-    const org = createOrganization({ id, name, resolve, ...options });
+    const passkeys = { rpId: id, origin: `https://${id}` };
+    const org = createOrganization({ id, name, resolve, passkeys, ...options, ...options[id] });
     await new Promise(done => org.server.listen(0, "127.0.0.1", done));
     book.set(id, `http://127.0.0.1:${org.server.address().port}`);
     return org;
   };
   const firm = await start("firm.example", "Firm"), client = await start("client.example", "Client");
-  const person = (org, id, role) => { const key = keyPair(); org.addMember(id, { role, jwk: key.jwk }); return { id, sign: statement => approve(key, statement) }; };
+  const person = (org, id, role) => {
+    const device = authenticator(org.id);
+    org.addMember(id, { role, passkeys: [device.passkey] });
+    return { id, sign: device.approve };
+  };
   const people = {
     partner: person(firm, "ana", "partner"), paralegal: person(firm, "pablo", "paralegal"),
     counsel: person(client, "carla", "counsel"), analyst: person(client, "alex", "analyst"),

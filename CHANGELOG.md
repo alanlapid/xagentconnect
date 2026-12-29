@@ -17,7 +17,7 @@ From its next release, 0.1.0-preview.15.
 
 ### Both kits: changing provider, a draft for version 0.3
 
-Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md), open for comments until 12 January 2027. From provider kit 0.1.0-preview.14 and website kit 0.1.0-preview.6, off unless you turn it on (`experimental.providerChange`).
+Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md), open for comments until 12 January 2027. In the repository now; on npm from provider kit 0.1.0-preview.14 and website kit 0.1.0-preview.6, neither published there yet. Off unless you turn it on (`experimental.providerChange`).
 
 - A person who leaves a provider gets a list of their connected sites, and reconnects each one from the new provider. The account at each site stays. Each permission is given again.
 - A site that takes it checks the old provider's signed statement that the person moved their agent.
@@ -25,7 +25,7 @@ Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0
 
 ### Organizations, a draft
 
-- [Proposal 0018](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0018-organizations.md): two organizations, each with its own operator, share documents under one matter, as an extension of A2A 1.0. A draft for comments with a [local example](https://github.com/alanlapid/xagentconnect/tree/main/examples/organizations). Not production-safe. Nobody outside has reviewed it. v0.1 does not change.
+- [Proposal 0018](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0018-organizations.md): two organizations, each with its own operator, share documents under one matter, as an extension of A2A 1.0. The reference takes passkey approvals, can keep its state across restarts and asks for a second person before another organization's file goes onward. A draft for comments with a [local example](https://github.com/alanlapid/xagentconnect/tree/main/examples/organizations). Not production-safe. Nobody outside has reviewed it. v0.1 does not change.
 
 ### Checker 0.15.0: mandates and delegated approvers, and a guide
 
@@ -36,7 +36,7 @@ Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0
 
 ### Both kits: small teams, a draft on top of delegated approvers
 
-[Proposal 0019](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md): one account that several people look after. A draft, not open for comments yet. Both kits have it, off by default, from their next release: provider kit 0.1.0-preview.15 and website kit 0.1.0-preview.7. Nobody outside has reviewed it.
+[Proposal 0019](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md): one account that several people look after. A draft, open for comments until 12 January 2027. Both kits have it, off by default, from their next release: provider kit 0.1.0-preview.15 and website kit 0.1.0-preview.7. Nobody outside has reviewed it.
 
 - **A team is a set of delegations of 0014**, with one new name on the wire: a site says in `agent_delegates_max` how many it takes, from 4 to 20. Without it, three. In the website kit it is `maxDelegates`.
 - **With `delegates.team: true` the provider kit** asks a second person for the actions that the owner marked, takes a person out of everything in one step, also what was half signed, and lists who did what. The second person is a rule of the provider: the site cannot check it, and the screens say so. Their yes ends with the delegation under which it was given, also if the same person gets another one, and also if that happens while the first person is signing.
@@ -48,6 +48,8 @@ Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0
 - [Connect Agent for WooCommerce](https://github.com/alanlapid/connect-agent-woocommerce) is the website side of v0.1 for a WooCommerce shop, without writing code. A preview, in a repository of its own.
 
 ### Website kit 0.1.0-preview.6
+
+Not on npm yet: the newest there is 0.1.0-preview.5.
 
 - **It serves Connect Agent button v0.2.0**, the one published on xagentconnect.com. It still served v0.1.0. A test now compares it with the newest released button.
 - The link for people without JavaScript, in the guide and the example shop, has `translate="no"`, as the button itself has: a browser that translates the page leaves **Connect Agent** as it is. If you copied that link, add it to yours.

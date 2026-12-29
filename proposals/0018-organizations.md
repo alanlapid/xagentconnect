@@ -26,7 +26,7 @@ It does not move money, does not define how an operator knows its staff, and giv
 |---|---|
 | Identity | The agent card at the organization's domain lists the extension with `organization` and `jwks`. The other side **pins the keys** when the matter is proposed. |
 | Operator | Whoever runs the organization's agents: the organization itself or a vendor. It signs every request and receipt with the organization's key (ES256 JWT: `iss`, `aud`, `iat`, `exp` at most 300 s later, `jti`). |
-| Person | Signs the exact statement they see (in production, the passkey of [0001](0001-verifiable-owner-approval.md)). The other side learns the **role**, not the name. It trusts the sender's operator for that role: it cannot check it. |
+| Person | Signs the exact statement they see with a passkey, with user verification. The challenge is the base64url SHA-256 of `xac-org-approval-v1`, a zero byte and the statement in canonical JSON. The other side learns the **role**, not the name. It trusts the sender's operator for that role: it cannot check it. |
 | Matter | Opaque identifier, two organizations, an end date at most 366 days away. Each side keeps its own team and its own roles. |
 | Ethical wall | A person walled from an organization can neither approve nor read in any matter with it. Walls and teams never leave the operator. |
 | Document | Name, media type, size, SHA-256 and end date. The approval covers all of them and is used once. |
@@ -35,6 +35,7 @@ It does not move money, does not define how an operator knows its staff, and giv
 | Chain | `approval.via` lists who handed the authority on, at most 4 entries. A person who signs has none. |
 | Text | Names and roles carry no control, direction or invisible characters. |
 | End | One step, no signature, by anybody on the matter who is not behind a wall. The owner stops serving even if the other side cannot be told. |
+| Sequence | A file that came from another organization, or a sender who read another organization's files in the last day, takes a second person. It sees exact files and single people, not a file that was changed or passed by hand to a colleague. |
 | Log | Each entry holds the hash of the one before. The export is signed at its head. Each accepted share returns a signed receipt. |
 
 ## 4. Messages
@@ -50,15 +51,16 @@ It does not move money, does not define how an operator knows its staff, and giv
 - A share refused by the receiver stops being served.
 - File names with invisible characters are refused, including some ordinary emoji.
 - Inside one operator, the lists of offered files and the log export of the reference take no member: a real operator must apply team and wall to them.
+- The passkey signs a digest: the operator's page decides what the person reads before signing. The reference has no such page.
 - A log shows what its own side recorded. Two logs that differ show a disagreement, not who is right.
 - The first resolution of a domain is trusted (DNS and TLS). Key rotation inside an open matter is not defined: open a new matter.
 
 ## 6. Open
 
-- Rules on a sequence of actions (after reading a client file, sending outside needs approval).
+- Richer rules on a sequence of actions than the one of section 3.
 - A warning and suspension when the other side's card changes. Today the pinned keys simply keep being required.
 - Quotas across organizations, and freeing the files of ended matters.
 - A limit on card fetches caused by unsigned proposals.
-- Binding the approval to 0001 (passkey) and standing limits for an agent without a person (0016).
+- Showing the person the statement on a trusted approval page, and standing limits for an agent without a person (0016).
 - Key rotation, automatic redelivery (today a person starts it), very large files in parts, and freeing old matters.
 - Signed agent cards of A2A, and its security schemes on the endpoint.
