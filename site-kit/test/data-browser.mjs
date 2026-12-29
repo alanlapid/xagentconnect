@@ -1,0 +1,34 @@
+// The data for one task (proposal 0008) in real Chrome with a virtual passkey: somebody without an agent creates one and gives
+// two things, and the next time approves on one screen. Not part of npm test, because it needs Playwright:
+//   PLAYWRIGHT=$(npm root -g)/playwright/index.mjs node site-kit/test/data-browser.mjs [folder for pictures]
+import assert from "node:assert/strict";
+import http from "node:http";
+import { createMemoryStore, createSiteKit } from "../src/index.mjs";
+import { newKey, random } from "../src/jose.mjs";
+import * as kit from "../../provider-kit/src/index.mjs";
+import { newKey as providerKey } from "../../provider-kit/src/keys.mjs";
+
+const { chromium } = await import(process.env.PLAYWRIGHT ?? "playwright"), shots = process.argv[2], ISSUER = "https://provider.test", SITE = "https://shop.test", accounts = [], got = []; let P, S;
+const listen = async handler => { const s = http.createServer(handler); await new Promise(done => s.listen(0, "127.0.0.1", done)); return s; }, provider = await listen((q, a) => P.node(q, a)), shop = await listen((q, a) => S.node(q, a, () => a.writeHead(200, { "content-type": "text/html" }).end(q.url === "/" ? '<h1>Shop</h1><script src="/agent/connect-agent.js"></script><connect-agent action="/agent/connect"><input type="hidden" name="data" value="order"><data value="https://provider.test">Agents</data></connect-agent>' : `<h1>${q.url}</h1>`)));
+const at = `http://provider.localhost:${provider.address().port}`, siteAt = `http://localhost:${shop.address().port}`, agents = () => accounts.map(a => a.agent);
+P = kit.createProvider({ issuer: ISSUER, name: "Your provider", store: kit.createMemoryStore(), keys: kit.createKeyRing({ keys: [providerKey()], endorsements: [] }), pairwiseSecret: "test only ".repeat(5), development: true, registrableDomain: h => h.split(".").slice(-2).join("."), local: { browserOrigin: at, origins: { [SITE]: siteAt } }, experimental: { data: true },
+  signUp: { at: "@provider.test", create: async ({ handle, passkey }) => { const id = `u${accounts.length + 1}`, session = random(); accounts.push({ id, session, passkey, agent: { id: `agent-${id}`, ownerId: id, handle, discoverable: true } }); return { ownerId: id, session, setCookie: `session=${session}; Path=/; HttpOnly; SameSite=Lax` }; } },
+  agents: { byHandle: async h => agents().find(a => a.handle === h) ?? null, byId: async id => agents().find(a => a.id === id) ?? null, ofOwner: async o => agents().filter(a => a.ownerId === o) },
+  auth: { owner: async r => { const a = accounts.find(a => (r.headers.get("cookie") ?? "").includes(`session=${a.session}`)); return a ? { id: a.id, session: a.session } : null; }, signInUrl: () => "/login", passkeys: async id => accounts.filter(a => a.id === id).map(a => a.passkey) } });
+S = createSiteKit({ origin: SITE, name: "Shop", keys: { keys: [newKey()] }, store: createMemoryStore(), development: true, local: { browserOrigin: siteAt, origins: { [ISSUER]: at } }, account: () => "me", providers: [{ name: "Agents", issuer: ISSUER }], experimental: { data: true }, policyUri: `${SITE}/privacy`, onData: x => { got.push(x); },
+  dataRequests: { order: { task: "Send your order", form: "/form", after: "/pay", items: [{ name: "name", type: "text", label: "Name", purpose: "To put on the parcel" }, { name: "bday", type: "date", label: "Your date", purpose: "To check your age", less: { label: "I am 18 or older", type: "boolean" } }, { name: "tel", type: "tel", label: "Phone", purpose: "For the courier to call", required: false }] } } });
+await S.tick();
+const chrome = await chromium.launch({ args: ["--disable-background-networking", "--disable-component-update", "--disable-sync", "--no-first-run"], ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }) });
+try {
+  const page = await (await chrome.newContext({ viewport: { width: 390, height: 844 } })).newPage(), errors = [], urls = []; page.on("pageerror", e => errors.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/favicon|404/.test(m.text())) errors.push(m.text()); }); page.on("request", r => urls.push(r.url()));
+  const s = await page.context().newCDPSession(page); await s.send("WebAuthn.enable"); await s.send("WebAuthn.addVirtualAuthenticator", { options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+  const press = name => page.getByRole("button", { name, exact: true }).first().click(), see = text => page.getByText(text).first().waitFor({ timeout: 10_000 }); let n = 0; const picture = async name => { if (shots) await page.screenshot({ path: `${shots}/${++n}-${name}.png`, fullPage: true }); };
+  await page.goto(siteAt); await press("Connect Agent"); await page.getByRole("button", { name: /^Agents/ }).click();
+  await see("Choose your handle"); await page.getByLabel("Choose your handle").fill("nora"); await press("Continue"); await see("What do you want to give this site?"); await picture("fill");
+  await page.locator("#v0").fill("Nora Vidal"); await page.locator("[name=k0]").check(); await page.locator("[name=f1][value=less]").check(); await page.locator("#l1").selectOption("true"); await press("Continue");
+  await see("It will get exactly this, once"); await picture("review-new"); await press("Create it and connect"); await page.waitForURL(`${siteAt}/pay`); assert.deepEqual(JSON.parse(JSON.stringify(got[0].data)), { name: { form: "full", value: "Nora Vidal" }, bday: { form: "less", value: true } });
+  await page.goto(siteAt); await press("Connect Agent"); await page.getByLabel("Your agent’s address").fill("nora@provider.test"); await press("Continue"); await see("What do you want to give this site?"); assert.equal(await page.locator("#v0").inputValue(), "Nora Vidal"); await page.locator("#v1").fill("1990-01-31"); await page.locator("[name=k1]").check(); await press("Continue"); await see("1990-01-31"); await press("Connect with passkey"); await page.waitForURL(`${siteAt}/pay`);
+  // All of it is kept now: one screen, one approval.
+  await page.goto(siteAt); await press("Connect Agent"); await page.getByLabel("Your agent’s address").fill("nora@provider.test"); await press("Continue"); await see("It will get exactly this, once"); await picture("review-kept"); await press("Connect with passkey"); await page.waitForURL(`${siteAt}/pay`); assert.equal(got.length, 3); assert.equal(got[2].data.bday.value, "1990-01-31");
+  await page.goto(`${at}/connections/data`); await see("Kept here"); await picture("mine"); assert.deepEqual(errors, []); assert.ok(!urls.some(u => /Nora|Vidal|1990/.test(u)), "no value in an address"); console.log("In Chrome: passed");
+} finally { await chrome.close(); for (const x of [provider, shop]) { x.closeAllConnections(); x.close(); } }

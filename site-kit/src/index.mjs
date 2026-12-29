@@ -25,6 +25,7 @@ import { appealRoutes } from "./appeals.mjs";
 import { retiredProblems, RETIRED_PATH, retiredDocument } from "./retired.mjs";
 import { versionsFor } from "./versions.mjs";
 import { CHANGE, createChange } from "./change.mjs";
+import { dataProblems, dataPolicy, givenTo, requestOf } from "./data.mjs";
 import { SiteKitError, refuse, unavailable } from "./errors.mjs";
 
 export { ActionNeedsPerson, ActionRefused } from "./actions.mjs";
@@ -39,8 +40,8 @@ const SECURITY = { "cache-control": "no-store", "x-content-type-options": "nosni
 const BUTTON = readFileSync(new URL("../assets/connect-agent.js", import.meta.url), "utf8");
 const LOOPBACK = /^(127\.0\.0\.1|([a-z0-9-]+\.)*localhost)$/;
 const HOUR = 3600_000;
-/** Drafts for v0.2, and the last two for v0.3, that are on or off; approvalProofs and messageProofs have values of their own. */
-const SWITCHES = ["playbook", "bell", "door", "receipts", "field", "revocationNotices", "mandates", "delegates", "providerChange"];
+/** Drafts for v0.2, and the last three for v0.3, that are on or off; approvalProofs and messageProofs have values of their own. */
+const SWITCHES = ["playbook", "bell", "door", "receipts", "field", "revocationNotices", "mandates", "delegates", "providerChange", "data"];
 
 /** Text for HTML. Control, bidirectional and invisible characters are written out, so that a text hides nothing. */
 export const inert = v => String(v).replace(/(?![ \n])[\p{C}\p{Z}\p{Default_Ignorable_Code_Point}]/gu, c => `\\u{${c.codePointAt(0).toString(16)}}`)
@@ -88,6 +89,7 @@ function problems(o) {
   if (o.experimental?.approvalProofs && Array.isArray(o.actions)) for (const a of o.actions) need(Buffer.byteLength(JSON.stringify([a?.title, a?.description, a?.inputSchema]) ?? "") <= 20 * 1024, `approvalProofs: ${a?.name}: title, description and inputSchema are too long to be signed (20 KB at most)`);
   need(o.experimental?.playbook === true ? o.playbook !== undefined && o.actions?.length > 0 : o.playbook === undefined, "playbook: it goes with experimental.playbook: true, and it needs actions");
   list.push(...retiredProblems(o.retiredKeys, keys), ...fieldProblems(o));
+  list.push(...dataProblems(o, isPath));
   need(o.connectPage === undefined || (o.experimental?.door === true && isPath(o.connectPage) && o.connectPage !== "/agent/connect" && !o.connectPage.startsWith("/.well-known/")), "connectPage: with experimental.door: true, the path of your own page with the button, not one of the kit");
   if (o.playbook !== undefined) {
     const p = playbookProblem({ ...o.playbook, client_id: "" }, ""); need(!p, `playbook: ${p}`);
@@ -116,6 +118,7 @@ function problems(o) {
  *   field                    hold, confirm, lift, appeals, answer, file, of, erase: your rules (proposal 0010). Only with experimental.field
  *   mandates, delegates      list, end, refuseAll, allow, refusesAll, file, erase: what the owner signed for a machine, an agent or another
  *                            person (proposals 0016 and 0014). Only with experimental.mandates or experimental.delegates
+ *   (onData gets what a person gave for one task, proposal 0008. Only with experimental.data. The kit does not keep it)
  *   confirm(account, approvalId)   the person confirmed at your site what an agent asked for: may it still be done?
  *   unsettled, settle        actions whose outcome nobody recorded
  *   tick(), start()          keeps idle connections alive, repeats the ends that no provider confirmed, and looks which of your `providers` can make an agent
@@ -128,11 +131,11 @@ export function createSiteKit(options) {
   const proofs = options.experimental?.approvalProofs || undefined;
   const messageProofs = options.experimental?.messageProofs || undefined;
   const receipts = !!options.experimental?.receipts, versions = versionsFor(options.experimental), retired = options.retiredKeys ?? [];
-  const bell = !!options.experimental?.bell, notices = !!options.experimental?.revocationNotices, ons = [...(options.experimental?.mandates ? [MANDATE] : []), ...(options.experimental?.delegates ? [DELEGATION] : [])],
+  const asks = options.experimental?.data ? options.dataRequests : {}, bell = !!options.experimental?.bell, notices = !!options.experimental?.revocationNotices, ons = [...(options.experimental?.mandates ? [MANDATE] : []), ...(options.experimental?.delegates ? [DELEGATION] : [])],
     accepted = [...(bell ? [TASK_UPDATED] : []), ...(notices ? [REVOKED] : []), ...ons.flatMap(on => [on.created, on.ended])], BIG = ons.length ? 128 * 1024 : 0; // the largest objects of both have to fit (0016, section 4)
   const clientId = `${origin}/.well-known/agent-client/client.json`, redirectUri = `${origin}/agent/callback`, mcpUrl = origin + mcpPath, eventsUrl = `${origin}/agent/events`, pageOrigin = local?.browserOrigin ?? origin;
   const metadata = { client_id: clientId, client_name: name, redirect_uris: [redirectUri], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"],
-    token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}), ...(playbook ? { agent_playbook_url: `${origin}/.well-known/agent-client/playbook.json` } : {}), ...(proofs ? { agent_approval_proof: proofs } : {}), ...(receipts ? { agent_execution_receipts: ["execution-1"] } : {}), ...(messageProofs === "promise" ? { agent_message_proofs: [MESSAGE_1] } : {}), ...(options.field ? { agent_rules_url: origin + RULES_PATH } : {}), ...(retired.length ? { agent_retired_keys_url: origin + RETIRED_PATH } : {}), ...(ons.includes(MANDATE) ? { agent_mandates: ["mandate-1"] } : {}), ...(ons.includes(DELEGATION) ? { agent_delegates: ["delegation-1"], ...(options.maxDelegates ? { agent_delegates_max: options.maxDelegates } : {}) } : {}), ...(accepted.length ? { agent_events_url: eventsUrl, agent_events_accepted: accepted } : {}), ...(options.experimental?.providerChange ? { agent_provider_change: [CHANGE] } : {}) };
+    token_endpoint_auth_methods_supported: ["private_key_jwt"], id_token_signed_response_alg: "ES256", jwks_uri: `${origin}/agent/jwks.json`, ...(actions.length ? { agent_actions_mcp_url: mcpUrl } : {}), ...(playbook ? { agent_playbook_url: `${origin}/.well-known/agent-client/playbook.json` } : {}), ...(proofs ? { agent_approval_proof: proofs } : {}), ...(receipts ? { agent_execution_receipts: ["execution-1"] } : {}), ...(messageProofs === "promise" ? { agent_message_proofs: [MESSAGE_1] } : {}), ...(options.field ? { agent_rules_url: origin + RULES_PATH } : {}), ...(retired.length ? { agent_retired_keys_url: origin + RETIRED_PATH } : {}), ...(ons.includes(MANDATE) ? { agent_mandates: ["mandate-1"] } : {}), ...dataPolicy(options), ...(ons.includes(DELEGATION) ? { agent_delegates: ["delegation-1"], ...(options.maxDelegates ? { agent_delegates_max: options.maxDelegates } : {}) } : {}), ...(accepted.length ? { agent_events_url: eventsUrl, agent_events_accepted: accepted } : {}), ...(options.experimental?.providerChange ? { agent_provider_change: [CHANGE] } : {}) };
   const jwks = { keys: keys.map(publicPart) };
   // An action that some provider would leave out without a word (proposal 0013, section 9). It is offered all the same: to others it is good.
   for (const { name: action, problem } of commonToolProblems(actions.map(({ name, title, description, inputSchema }) => ({ name, title, description, inputSchema })))) onError(new Error(`${problem}. Some providers will not offer ${action === undefined ? "some of your actions" : "this action"}: use only the common set of proposal 0013, section 9`), action === undefined ? "actions" : `action ${action}`);
@@ -225,17 +228,26 @@ export function createSiteKit(options) {
     return { revoked: !held || await oauth.end(held, endings && { before: endings.leaving, after: endings.left }) };
   }
 
+  /** Gives what came to your code, once, and says where the person goes: to your own form if something required is missing. */
+  async function handOver({ account, handle }, { name: wanted, transaction, given }) {
+    const ask = asks[wanted]; if (!ask) return after; // you took it away meanwhile
+    let taken = true; try { await options.onData({ account, handle, request: wanted, transaction, data: givenTo(given) }); } catch (e) { taken = false; onError(e, "onData"); }
+    return taken && ask.items.every(d => d.required === false || given.has(d.name)) ? ask.after ?? after : ask.form;
+  }
+
   const ROUTES = {
     "GET /.well-known/agent-client/client.json": (req, res) => json(res, 200, metadata),
     "GET /agent/jwks.json": (req, res) => json(res, 200, jwks),
     "GET /agent/connect-agent.js": (req, res) => reply(res, 200, BUTTON, "text/javascript; charset=utf-8", { "cache-control": "public, max-age=3600" }),
     // The page behind the link for browsers without scripts (Appendix A).
-    "GET /agent/connect": async (req, res) => {
+    "GET /agent/connect": async (req, res, query) => {
       if (options.connectPage) return redirect(res, options.connectPage);
       if (!await anybody(req)) return options.signIn ? redirect(res, options.signIn) : askToSignIn(req, res);
       const list = (await providers()).map(p => `<p><button name="provider" value="${inert(p.issuer)}">${inert(p.name)}</button> <small>${inert(new URL(p.issuer).host)}</small></p>`).join("");
-      html(res, 200, "Connect your agent", '<form method="post" action="/agent/connect"><p><label>Your agent’s address <input name="handle" translate="no" required maxlength="320" placeholder="@name.provider.example" autocapitalize="none" autocomplete="off" spellcheck="false"></label></p>' + (door ? '<button translate="no">Connect Agent' : "<button>Continue") + '</button></form><p>An agent at any provider that speaks <span translate="no">xAgentConnect</span> works. Your provider asks you to approve the connection, on its own page.</p>' +
-        (list ? `<h2>No agent yet?</h2><p>Get one at a provider you choose. You can also use any other provider.</p><form method="post" action="/agent/connect">${list}</form>` : ""));
+      // The data for one task (proposal 0008): the same page, with your own form as the other way.
+      const asked = Object.hasOwn(asks, query.get("data") ?? "") ? query.get("data") : undefined, hidden = asked === undefined ? "" : `<input type="hidden" name="data" value="${inert(asked)}">`;
+      html(res, 200, "Connect your agent", (asked === undefined ? "" : `<p>${inert(asks[asked].task)}: your agent’s provider shows you what ${inert(name)} asks for, and you decide there what to give. Or <a href="${asks[asked].form}">fill in the form here</a>, without an agent.</p>`) + `<form method="post" action="/agent/connect">${hidden}<p>` + '<label>Your agent’s address <input name="handle" translate="no" required maxlength="320" placeholder="@name.provider.example" autocapitalize="none" autocomplete="off" spellcheck="false"></label></p>' + (door ? '<button translate="no">Connect Agent' : "<button>Continue") + '</button></form><p>An agent at any provider that speaks <span translate="no">xAgentConnect</span> works. Your provider asks you to approve the connection, on its own page.</p>' +
+        (list ? `<h2>No agent yet?</h2><p>Get one at a provider you choose. You can also use any other provider.</p><form method="post" action="/agent/connect">${hidden}${list}</form>` : ""));
     },
     "POST /agent/connect": async (req, res) => {
       const f = await form(req), who = await (options.signIn ? anybody : signedIn)(req);
@@ -244,15 +256,19 @@ export function createSiteKit(options) {
       const chosen = f.get("provider");
       // only one of your own list: the browser does not get to name an address for this server to call
       if (chosen !== null && !offered.some(p => p.issuer === chosen)) throw refuse("unknown_provider", "That provider is not offered here. Type your agent’s address instead.");
-      const { url, secret } = await oauth.start(f.get("handle") ?? "", who, { create: chosen ?? undefined });
+      // The browser names one of your requests, and never what is in it.
+      const wanted = options.experimental?.data ? f.get("data") : null;
+      if (wanted !== null && !Object.hasOwn(asks, wanted)) throw refuse("unknown_data", "That is not something this site asks for.");
+      const ask = wanted === null ? undefined : { name: wanted, request: requestOf(asks[wanted]), transaction: await options.transaction?.(req) ?? null };
+      const { url, secret } = await oauth.start(f.get("handle") ?? "", who, { create: chosen ?? undefined, ask });
       redirect(res, browserUrl(url), setCookie(secret, 900));
     },
     "GET /agent/callback": async (req, res, query) => {
       const secret = secretOf(req), who = await account(req) ?? null;
-      const value = await oauth.finish(query, secret, who);
+      const { asked, ...value } = await oauth.finish(query, secret, who), to = asked ? await handOver(value, asked) : after;
       if (onConnected) try { await onConnected({ account: value.account, handle: value.handle, issuer: value.iss, sub: value.sub, ...(value.addressChanged ? { addressChanged: true } : {}), ...(value.changedFrom ? { changedFrom: value.changedFrom } : {}), ...(proofs ? { approvalProof: !!value.approvalKey, approvalKeyChanged: value.keyChanged } : {}) }); } catch (e) { onError(e, "onConnected"); }
-      if (value.addressChanged) return html(res, 200, "Another agent has this address now", `<p>You connected <b translate="no">${inert(value.handle)}</b> here before, and another agent was behind it. ${inert(name)} treats the one you connected now as new: nothing of the one before passed to it.</p><p>If you did not change your agent or your provider yourself, somebody else may have the address now. Disconnect it.</p><form method="post" action="/agent/disconnect"><button>Disconnect</button></form><p><a href="${after}">Continue</a></p>`, setCookie("", 0));
-      redirect(res, after, setCookie("", 0));
+      if (value.addressChanged) return html(res, 200, "Another agent has this address now", `<p>You connected <b translate="no">${inert(value.handle)}</b> here before, and another agent was behind it. ${inert(name)} treats the one you connected now as new: nothing of the one before passed to it.</p><p>If you did not change your agent or your provider yourself, somebody else may have the address now. Disconnect it.</p><form method="post" action="/agent/disconnect"><button>Disconnect</button></form><p><a href="${to}">Continue</a></p>`, setCookie("", 0));
+      redirect(res, to, setCookie("", 0));
     },
     "POST /agent/disconnect": async (req, res) => { await form(req); const who = await signedIn(req), held = await connections.ofAccount(who), { revoked } = await disconnect(who);
       if (revoked || !held) return redirect(res, after);

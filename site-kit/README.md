@@ -465,6 +465,38 @@ createSiteKit({ ..., experimental: { delegates: true, approvalProofs: "required"
 
 A connection has three delegates at most. For a team, `maxDelegates: 12` takes more, from 4 to 20, and publishes the number as `agent_delegates_max` (proposal 0019, a draft, not open for comments yet). Lowering it ends nobody. Your page lists each one without a name, by its first 8 characters: the account holder finds the name at their provider.
 
+### The data for one task (proposal 0008, a draft for v0.3)
+
+Off unless you pass `experimental: { data: true }`. It is a [proposal](../proposals/0008-data-for-one-task.md) and can still change. When somebody connects to buy or book something, you can ask for the few things that it needs. Their provider shows each one with its purpose, and they decide there. What they give arrives in the token response, not through the browser.
+
+```js
+const agents = createSiteKit({ ..., experimental: { data: true },
+  policyUri: "https://shop.example/privacy",       // your privacy notice. The provider shows it
+  transaction: req => cartOf(req),                 // optional: what they are doing, to get it back in onData
+  dataRequests: { order: {
+    task: "Send your order",
+    items: [
+      { name: "name", type: "text", label: "Name", purpose: "To put on the parcel" },
+      { name: "postal-code", type: "text", label: "Postcode", purpose: "To deliver it" },
+      { name: "tel", type: "tel", label: "Phone", purpose: "For the courier to call", required: false },
+    ],
+    form: "/checkout/address",                     // your own form for the same thing
+    after: "/checkout/pay" } },
+  onData: async ({ account, transaction, request, data }) => {
+    if (data.name) await orders.setName(transaction, account, data.name.value);
+  } });
+```
+
+```html
+<connect-agent action="/agent/connect"><input type="hidden" name="data" value="order"></connect-agent>
+<a href="/checkout/address">Fill in the form</a>
+```
+
+- **Your form stays**, as easy to find as the button. The kit does not start without `form`. The person lands there if something required is missing, if their provider does not know this, or if `onData` throws, and at `after` otherwise. `onData` runs in each of these cases, also with an empty `data`.
+- **Ask for what the task needs and nothing else.** Mark the rest `required: false`, and make nothing depend on it. Use the [autofill token](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#autofill) of a thing as its `name`. Passwords, cards and one-time codes cannot be asked for.
+- **`data` has `{ form, value }` for each thing that was given.** `form` is `less` when they chose the coarser form that you offered with `less: { label, type }`. Treat every value as typed by a stranger: check that `transaction` belongs to `account`, and escape it.
+- **The kit keeps no value.** You get it once. Use it only for that task, never put it in a URL or a log, and keep it as your privacy notice says.
+
 ### The list on the account page
 
 Your account page has to show each mandate and each delegation, also one that was never used and for 30 days after its end, with a way to end it in one step. `agents.mandates` and `agents.delegates` have the same functions:
@@ -513,6 +545,7 @@ For delegations the address is `/agent/delegates`. [The guide](https://xagentcon
 | `onEnded` | what your code does when a connection ended, at the provider or with your own Disconnect button, with `experimental.revocationNotices` ([above](#know-at-once-when-the-person-ends-the-connection-proposal-0003-a-draft)) |
 | `onMandate`, `onDelegation` | what your code does when a mandate or a delegation is recorded or ends, with `experimental.mandates` or `experimental.delegates` ([above](#mandates-an-action-nobody-approves-one-by-one-proposal-0016-a-draft-for-v03)) |
 | `maxDelegates` | how many delegates one connection may have, 4 to 20, with `experimental.delegates`. Three if you do not say |
+| `policyUri`, `dataRequests`, `onData`, `transaction` | what you ask for one task and what your code does with it, with `experimental.data` ([above](#the-data-for-one-task-proposal-0008-a-draft-for-v03)) |
 | `field` | your rules, with `experimental.field` ([above](#rules-in-the-open-proposal-0010-a-draft)) |
 | `experimental`, `playbook` | `{ playbook: true }` with your playbook adds `inform`, `ask`, `propose`, `withdraw`, `lent` and `forget`. Off by default |
 | `fetch` | a replacement for `safeFetch`, if your server reaches the internet through a proxy. **It must keep the same rules**: https only, public addresses only, no redirects, limits |
@@ -551,7 +584,7 @@ The kit sends them there, and your page brings them back to `/agent/connect`. Th
 - **Signing in with an agent**: it connects an agent to an account that is signed in already.
 - **More than one agent for each account**: a new one replaces the one before.
 - **Proposals for v0.2**, except 0001, 0003, 0004, 0007, 0009, 0010, 0011 and 0012 if you turn them on.
-- **Proposals for v0.3**, except 0014 and 0016 if you turn them on.
+- **Proposals for v0.3**, except 0008, 0014 and 0016 if you turn them on.
 - **Event streams**: it answers every call as JSON.
 - **Very many connections**: `start()` renews 200 an hour, about 33,000 in the 7 days between two renewals. With more, call `agents.tick(limit)` yourself.
 - **Look-ups are limited per process** (10 a minute for each account), not across instances.

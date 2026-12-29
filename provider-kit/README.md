@@ -543,6 +543,19 @@ await provider.people.approve(agentId, approval, { verified: needs_passkey && aw
 
 Settings beside those two, all optional: `refused(issuer)`, `known(domain)` for domains that are not new to you, `knocksPerDay(agent)` for new accounts, and `limits` (the names are in `src/people.mjs` and `src/people-contacts.mjs`). To use it without the rest of the kit: `import { createPeople } from "xagentconnect-provider-kit/people"`. It takes the same `store`, `keys` and `agents`, and answers `fetch(request)` for its three addresses and `metadata` for your provider metadata.
 
+## The data for one task (proposal 0008, experimental)
+
+Off unless you pass `experimental: { data: true }`. It is a [proposal](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md) and can still change. A site asks for the few things that a task needs, such as a name and an address. The person sees each one with what it is for and its exact value, and approves them once, with the connection. The site gets them in the token response, from server to server.
+
+- **It works on connections of any version.** The kit announces `authorization_details_types_supported: ["agent_data_request"]` and `pushed_authorization_request_endpoint`, which is `/par`. Serve that path too. Pass `ip` or `clientIp`, because nobody is signed in there and the limits count by network.
+- **The screens** come with the consent. What the person kept stands there already, and they are asked only for what is missing. Required items start on and optional ones off. Any of them can be left out.
+- **Nothing is kept unless they say so**, item by item. `/connections/data` shows what is kept, with a way to delete it, and which site got what and when, without the values. That list lasts `recordDays`. `eraseOwner` deletes all of it, and whatever still waits for an answer.
+- **Your code and your agent cannot read or give a value.** There is no call for it. `exportOwner` includes what is kept, because it is for the person.
+- **Never** passwords, one-time codes, payment data or identity documents. The kit refuses the names that the proposal lists and requests that say it in plain words, and it does not let out a value that looks like a card number. It cannot recognise everything: the person reads every item.
+- With [`signUp`](#accounts-created-while-connecting), the person fills in the items before the passkey that creates the account.
+
+[What was considered, and what stays](https://github.com/alanlapid/xagentconnect/blob/main/provider-kit/DATA-THREATS.md). Nobody outside has reviewed it: do not turn it on for real accounts yet.
+
 ## What it decides for you
 
 - **Every grant, every reply and every action needs the passkey**, bound to exactly what the screen shows. The specification lets a provider ask for less in some cases, after a review of its own. The kit starts strict.

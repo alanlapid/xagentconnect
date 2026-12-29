@@ -57,6 +57,9 @@ function eventAddress(client, m, kind) {
  */
 export const ownAddress = (client, v) => { try { const u = new URL(v); return typeof v === "string" && v === u.href && !/[?#]/.test(v) && u.origin === client.origin && !u.username && !u.password ? u.href : undefined; } catch { /* not an address */ } };
 
+/** The https address of a privacy notice (RFC 7591), on any host, written the way it is read, or undefined. */
+const policyOf = v => { try { const u = new URL(v); return typeof v === "string" && v.length <= 500 && v === u.href && u.protocol === "https:" && !u.username && !u.password ? v : undefined; } catch { /* not an address */ } };
+
 /**
  * Has this site all that a module of 0.3 asks of it (0016, 4; 0014, 4)? Then the address where it is told. The end of a
  * connection has to go to the same address: the older one of 0003 does not count here.
@@ -78,6 +81,7 @@ export function createSites({ store, fetch, now, limit, onError, issuer, registr
       messageProofs: keyed && [].concat(held.metadata.agent_message_proofs ?? []).includes(MESSAGE_1), // proposal 0011
       rulesUrl: ownAddress(u, held.metadata.agent_rules_url), // proposal 0010
       playbookUrl: keyed ? ownAddress(u, held.metadata.agent_playbook_url) : undefined, // proposal 0007
+      policyUrl: keyed ? policyOf(held.metadata.policy_uri) : undefined, // proposal 0008
       revocationUrl: keyed ? eventAddress(u, held.metadata, EVENT.ended) : undefined, // its answer is signed
       bellUrl: eventAddress(u, held.metadata, EVENT.task), // proposal 0009
       // Version 0.3: where the site is told of a mandate or of a delegation, or undefined if it lacks anything that they need.
@@ -150,14 +154,15 @@ export function createSites({ store, fetch, now, limit, onError, issuer, registr
 
   /**
    * Who calls the token or revocation endpoint (6.1). `known` says whether the code or token in the request is real:
-   * without that, a stranger could make this server fetch any address.
+   * without that, a stranger could make this server fetch any address. by: at the endpoint of RFC 9126 nothing is known yet,
+   * so the look counts for the network that asks.
    */
-  async function authenticate(form, known) {
+  async function authenticate(form, known, by) {
     const assertion = form.get("client_assertion"), no = why => refuse(assertion ? 401 : 400, why, "invalid_client"); let t;
     const clientId = form.get("client_id"); // required, also beside an assertion (6.1)
     if (typeof clientId !== "string" || !allowedClientId(clientId)) throw no("client_id is missing or not allowed");
     if (assertion !== null) { try { t = decodeJwt(assertion); } catch { throw no("the assertion cannot be read"); } }
-    const s = await site(clientId, { mayFetch: known });
+    const s = await site(clientId, { mayFetch: known, by });
     if (!s.keyed) { if (assertion !== null) throw no("this client uses the method none"); return { ...s, method: "none" }; }
     if (!t || form.get("client_assertion_type") !== "urn:ietf:params:oauth:client-assertion-type:jwt-bearer") throw no("a client assertion is required");
     const { claims: c, header: h } = t, seconds = now() / 1000;
@@ -168,5 +173,6 @@ export function createSites({ store, fetch, now, limit, onError, issuer, registr
     return { ...s, method: "private_key_jwt" };
   }
 
-  return { site, keys, authenticate, domainOf };
+  const isHeld = async clientId => !!await store.get("site", recordId(clientId));
+  return { site, keys, authenticate, domainOf, isHeld };
 }

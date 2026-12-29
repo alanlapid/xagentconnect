@@ -38,6 +38,9 @@ import { MANDATE_1 } from "./mandate-rules.mjs";
 import { createDelegations, delegateProblems, delegationRecords } from "./delegations.mjs";
 import { createDelegationPages } from "./delegation-pages.mjs";
 import { DELEGATION_1 } from "./delegation-rules.mjs";
+import { createData } from "./data.mjs";
+import { createDataPages } from "./data-pages.mjs";
+import { DATA } from "./data-rules.mjs";
 import { createOwnKeys } from "./own-keys.mjs";
 import { recoveringOf } from "./recovery.mjs";
 import { challengeFor } from "./signed.mjs";
@@ -54,8 +57,8 @@ export { definitionHash } from "./mandate-signing.mjs";
 export { createPeople } from "./people.mjs";
 
 const SECURITY = { "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "same-origin" };
-/** Drafts for v0.2, all off unless you ask for them: proposals 0001, 0004 and 0003, the check time of 0006, 0007 (playbook), 0009 (bell), 0010 (field) and 0011 (messageProofs), and for v0.3: 0015 (people). */
-const EXPERIMENTS = ["approvalProofs", "receipts", "revocationNotices", "checkTime", "playbook", "bell", "field", "messageProofs", "providerChange", "people"];
+/** Drafts for v0.2, all off unless you ask for them: proposals 0001, 0004 and 0003, the check time of 0006, 0007 (playbook), 0009 (bell), 0010 (field) and 0011 (messageProofs), and for v0.3: 0017 (providerChange), 0015 (people) and 0008 (data). */
+const EXPERIMENTS = ["approvalProofs", "receipts", "revocationNotices", "checkTime", "playbook", "bell", "field", "messageProofs", "providerChange", "people", "data"];
 /** Where a provider with experimental.field lists the keys that it signed with before. */
 const RETIRED_PATH = "/.well-known/agent-retired-keys.json";
 const isFunction = v => typeof v === "function";
@@ -242,8 +245,10 @@ export function createProvider(options) {
   const sites = createSites({ store, fetch: fetcher, now, limit, onError, issuer, registrableDomain, blocked: options.blocked ?? (() => false) });
   const versions = versionsFor({ ...experimental, standing: !!options.standing, starts: !!options.starts, mandates: !!options.mandates, delegates: !!options.delegates }), subjects = createSubjects({ store, subjectKey: derive("sub"), connections });
   const addresses = createAddresses({ store, now, key: derive("addresses"), domains, agents: options.agents, proven: options.domainProven, enforced: (versions.includes("0.2") || !!options.signUp || !!experimental.people) && !options.reuseAddresses, onError });
+  // The data for one task (proposal 0008). What it hands out goes through the consent screen: nothing of it is among the calls below.
+  const data = experimental.data ? createData({ store, now, path, key: derive("data"), respond, recordDays: options.recordDays, pages: createDataPages({ path, pages }) }) : undefined;
   const signUp = options.signUp && { ...options.signUp, hosts: [host, ...domains], secure: pageOrigin.startsWith("https:") };
-  const base = { path, signUp, addresses, store, issuer, name, now, keys, sites, connections, agents, auth, pages, respond, limit, limitVisitor, limits, inboxUrl, resourceMetadata, inboxOnly, local: map, verify, emit, csrf, onError, draft,
+  const base = { path, data, signUp, addresses, store, issuer, name, now, keys, sites, connections, agents, auth, pages, respond, limit, limitVisitor, limits, inboxUrl, resourceMetadata, inboxOnly, local: map, verify, emit, csrf, onError, draft,
     subjects, versions, fetch: fetcher, experimental, replyDays: 14, keepDays: options.keepDays ?? 30, allowTool: options.allowTool ?? (() => true) };
   // Standing permissions (proposal 0002) exist only when they are asked for. Without them nothing below changes.
   const bell = experimental.bell ? createBell(base) : undefined;
@@ -287,7 +292,7 @@ export function createProvider(options) {
     id_token_signing_alg_values_supported: ["ES256", "RS256"], agent_profile_versions_supported: versions, ...(standing ? { agent_standing_replies_supported: true } : {}),
     ...(keys.endorsements().length ? { agent_key_endorsements: keys.endorsements() } : {}),
     // Drafts for v0.2: optional members, which a v0.1 site ignores (2.1).
-    ...(experimental.approvalProofs ? { agent_approval_proofs_supported: ["webauthn-1"] } : {}), ...(experimental.receipts ? { agent_execution_receipts_supported: ["execution-1"] } : {}), ...(experimental.revocationNotices ? { agent_revocation_notices_supported: true } : {}), ...(delegations ? { agent_delegates_supported: [DELEGATION_1] } : {}), ...(mandates ? { agent_mandates_supported: [MANDATE_1], agent_mandate_endpoint: `${issuer}/mandates` } : {}), ...(moves ? { agent_playbook_versions_supported: [PLAYBOOK], [SINGLE]: true } : {}), ...(bell ? { agent_bell_supported: true } : {}), ...(change ? { [CHANGE_SUPPORTED]: [CHANGE] } : {}),
+    ...(experimental.approvalProofs ? { agent_approval_proofs_supported: ["webauthn-1"] } : {}), ...(experimental.receipts ? { agent_execution_receipts_supported: ["execution-1"] } : {}), ...(experimental.revocationNotices ? { agent_revocation_notices_supported: true } : {}), ...(delegations ? { agent_delegates_supported: [DELEGATION_1] } : {}), ...(mandates ? { agent_mandates_supported: [MANDATE_1], agent_mandate_endpoint: `${issuer}/mandates` } : {}), ...(moves ? { agent_playbook_versions_supported: [PLAYBOOK], [SINGLE]: true } : {}), ...(data ? { authorization_details_types_supported: [DATA], pushed_authorization_request_endpoint: `${issuer}/par` } : {}), ...(bell ? { agent_bell_supported: true } : {}), ...(change ? { [CHANGE_SUPPORTED]: [CHANGE] } : {}),
     ...(experimental.messageProofs ? { agent_message_proofs_supported: [MESSAGE_1] } : {}), ...(field && options.contact ? { agent_contact: options.contact } : {}), ...(field ? { agent_decisions_url: `${issuer}/decisions` } : {}), ...(field && retired().length ? { agent_retired_keys_url: `${issuer}${RETIRED_PATH}` } : {}), ...(people?.metadata ?? {}) });
   /** The keys that this provider signed with before (0004, section 6.1, for the provider's side). A key ring of your own may leave it out. */
   const retired = () => keys.retired?.() ?? [];
@@ -336,6 +341,7 @@ export function createProvider(options) {
       return await field.deliver((await respond.body(request, MAX_NOTICE)).trim()) ? respond.empty(202) : respond.json({ error: "invalid_request" }, 400);
     }
     const holder = mandates && /^\/mandates\/(holders|status|uses)$/.exec(p); if (holder) return holders.route(request, holder[1], ip);
+    if (p === "/par" && data) return post ? oauth.push(request, ip) : wrongMethod("POST");
     if (p === "/token") return post ? oauth.token(request, ip) : wrongMethod("POST");
     if (p === "/revoke") return post ? oauth.revoke(request, ip) : wrongMethod("POST");
     if (p === "/authorize") return get || post ? oauth.authorize(request, url) : wrongMethod("GET, POST");
@@ -348,12 +354,18 @@ export function createProvider(options) {
     // Somebody without an account (6.6): no session, but the same rule about where the form comes from.
     if (post && signUp && p === `${path}/sign-up`) return oauth.signUp.start(request, new URLSearchParams(await respond.form(request)), ip);
     if (post && signUp && p === `${path}/sign-up/create`) return oauth.signUp.create(request, new URLSearchParams(await respond.form(request)), ip);
+    if (post && signUp && data && p === `${path}/sign-up/data`) return oauth.signUp.dataStep(request, new URLSearchParams(await respond.form(request)));
     const owner = await auth.owner(request);
     if (!owner) return get ? respond.redirect(await auth.signInUrl(p + url.search)) : respond.empty(401);
     if (typeof owner.id !== "string" || typeof owner.session !== "string") throw new Error("auth.owner must answer { id, session }");
     const [, kind, id, what] = p.slice(path.length).split("/"), form = post ? new URLSearchParams(await respond.form(request)) : null;
     const own = () => { if (form.get("csrf") !== csrf(owner)) throw refuse(403, "That page was too old. Open it again."); };
-    if (get && !kind) return respond.page(pages.home({ agents: await agents.ofOwner(owner.id), connections: await connections.list(owner.id), messages: await inbox.list(owner.id), proposals: inboxOnly ? [] : await actions.list(owner.id), ended: experimental.revocationNotices ? await revocations.list(owner.id) : undefined, csrf: csrf(owner), standing: !!standing, asks: moves ? await asks.list(owner.id) : undefined, holds: !!field, starts: !!starts, mandates: !!mandates, delegates: !!delegations, needs: [...await mandatePages?.needs(owner.id) ?? [], ...await delegationPages?.needs(owner.id) ?? []], closes: await closing.at() }));
+    if (get && !kind) return respond.page(pages.home({ agents: await agents.ofOwner(owner.id), connections: await connections.list(owner.id), messages: await inbox.list(owner.id), proposals: inboxOnly ? [] : await actions.list(owner.id), ended: experimental.revocationNotices ? await revocations.list(owner.id) : undefined, csrf: csrf(owner), standing: !!standing, asks: moves ? await asks.list(owner.id) : undefined, holds: !!field, starts: !!starts, mandates: !!mandates, delegates: !!delegations, details: !!data, needs: [...await mandatePages?.needs(owner.id) ?? [], ...await delegationPages?.needs(owner.id) ?? []], closes: await closing.at() }));
+    if (kind === "data" && data) {
+      if (get && !id) return data.page(owner, csrf(owner));
+      if (post && id && what === "delete") { own(); await data.forget(owner.id, id); return respond.redirect(`${path}/data`); }
+    }
+    if (kind === "consent" && id === "data" && !what && post && data) return oauth.dataStep(owner, form);
     if (kind === "export" && !id) return get ? closing.page(owner) : closing.download(owner, form, respond.redirect(`${path}/`));
     if (post && kind === "consent" && !id) return oauth.consent(owner, form);
     if (post && kind === "consent" && id === "passkey" && !what) return oauth.sitePasskey(owner, form);
@@ -490,7 +502,7 @@ export function createProvider(options) {
       if (people) for (const a of await options.agents.ofOwner(ownerId)) await people.close(a.id);
       for (const h of new Set([...(await options.agents.ofOwner(ownerId)).map(a => a.handle).filter(isHandle), ...(await store.list("connection", ownerId, 10_000)).map(r => r.value.handle)])) await addresses.claim(ownerId, h);
       await connections.endAll(ownerId, "owner"); for (const m of made) await m.erase(ownerId);
-      for (const kind of ["holder-draft", "task", "proposal", "suggestion", "site-proposal", "ask", "site-no", "tools", "connection", "event", "revocation", "standing", "standing-record", "standing-job", "bell", "hold", "case", "instruction", "api-key", "same", "sent", "hold-used", "starts", "start-key", "start-request", "start-log", "arrival"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) {
+      for (const kind of ["request", "code", "holder-draft", "task", "proposal", "suggestion", "site-proposal", "ask", "site-no", "tools", "connection", "event", "revocation", "standing", "standing-record", "standing-job", "bell", "hold", "case", "instruction", "api-key", "same", "sent", "hold-used", "starts", "start-key", "start-request", "start-log", "arrival", "datum", "data-given"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) {
         // A mark without a name stays, so that whoever gets this agent id later is not taken for this person (6.4).
         if (kind === "connection") {
           await subjects.keep(r.value.agentId, r.value.clientId, ownerId);

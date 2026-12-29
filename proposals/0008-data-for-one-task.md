@@ -1,6 +1,6 @@
 # Proposal 0008: the data for one task
 
-**Status:** proposal for v0.2, open for comments. Optional, and not part of v0.1. Nothing here changes v0.1. It has no implementation yet.
+**Status:** proposal for v0.2, open for comments. Optional, and not part of v0.1. Nothing here changes v0.1. Both starter kits have it to try, off by default. Schemas and vectors are in [drafts/v0.3](../drafts/v0.3/README.md).
 
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 10 January 2027.
 

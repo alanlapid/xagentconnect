@@ -1,0 +1,3644 @@
+{
+ "about": "Proposal 0008: sections 4 and 6. What a request may be, what a value of each type may be, and what a site takes from an answer. A draft: the proposal text prevails. The form of the file is in ../README.md, and conformance/test/data-vectors.test.mjs runs it.",
+ "module": "0008",
+ "given": {},
+ "cases": [
+  {
+   "id": "0008-r1",
+   "kind": "request",
+   "name": "the example of section 4",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "street-address",
+        "type": "text",
+        "label": "Street and number",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "postal-code",
+        "type": "text",
+        "label": "Postcode",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "address-level2",
+        "type": "text",
+        "label": "City",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "tel",
+        "type": "tel",
+        "label": "Phone",
+        "purpose": "For the courier to call",
+        "required": false
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": true
+   }
+  },
+  {
+   "id": "0008-r2",
+   "kind": "request",
+   "name": "not a list",
+   "input": {
+    "authorization_details": {
+     "type": "agent_data_request",
+     "version": "1",
+     "task": "Send your order",
+     "items": [
+      {
+       "name": "name",
+       "type": "text",
+       "label": "Name",
+       "purpose": "To put on the parcel"
+      },
+      {
+       "name": "street-address",
+       "type": "text",
+       "label": "Street and number",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "postal-code",
+       "type": "text",
+       "label": "Postcode",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "address-level2",
+       "type": "text",
+       "label": "City",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "tel",
+       "type": "tel",
+       "label": "Phone",
+       "purpose": "For the courier to call",
+       "required": false
+      }
+     ]
+    }
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r3",
+   "kind": "request",
+   "name": "an empty list",
+   "input": {
+    "authorization_details": []
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r4",
+   "kind": "request",
+   "name": "the same type twice",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "street-address",
+        "type": "text",
+        "label": "Street and number",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "postal-code",
+        "type": "text",
+        "label": "Postcode",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "address-level2",
+        "type": "text",
+        "label": "City",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "tel",
+        "type": "tel",
+        "label": "Phone",
+        "purpose": "For the courier to call",
+        "required": false
+       }
+      ]
+     },
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "street-address",
+        "type": "text",
+        "label": "Street and number",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "postal-code",
+        "type": "text",
+        "label": "Postcode",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "address-level2",
+        "type": "text",
+        "label": "City",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "tel",
+        "type": "tel",
+        "label": "Phone",
+        "purpose": "For the courier to call",
+        "required": false
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r5",
+   "kind": "request",
+   "name": "another type beside it",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "street-address",
+        "type": "text",
+        "label": "Street and number",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "postal-code",
+        "type": "text",
+        "label": "Postcode",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "address-level2",
+        "type": "text",
+        "label": "City",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "tel",
+        "type": "tel",
+        "label": "Phone",
+        "purpose": "For the courier to call",
+        "required": false
+       }
+      ]
+     },
+     {
+      "type": "payment_initiation"
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r6",
+   "kind": "request",
+   "name": "another version",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "2",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "street-address",
+        "type": "text",
+        "label": "Street and number",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "postal-code",
+        "type": "text",
+        "label": "Postcode",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "address-level2",
+        "type": "text",
+        "label": "City",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "tel",
+        "type": "tel",
+        "label": "Phone",
+        "purpose": "For the courier to call",
+        "required": false
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r7",
+   "kind": "request",
+   "name": "the version as a number",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": 1,
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "street-address",
+        "type": "text",
+        "label": "Street and number",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "postal-code",
+        "type": "text",
+        "label": "Postcode",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "address-level2",
+        "type": "text",
+        "label": "City",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "tel",
+        "type": "tel",
+        "label": "Phone",
+        "purpose": "For the courier to call",
+        "required": false
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r8",
+   "kind": "request",
+   "name": "no task",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "street-address",
+        "type": "text",
+        "label": "Street and number",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "postal-code",
+        "type": "text",
+        "label": "Postcode",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "address-level2",
+        "type": "text",
+        "label": "City",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "tel",
+        "type": "tel",
+        "label": "Phone",
+        "purpose": "For the courier to call",
+        "required": false
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r9",
+   "kind": "request",
+   "name": "a task of 80 characters",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "street-address",
+        "type": "text",
+        "label": "Street and number",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "postal-code",
+        "type": "text",
+        "label": "Postcode",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "address-level2",
+        "type": "text",
+        "label": "City",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "tel",
+        "type": "tel",
+        "label": "Phone",
+        "purpose": "For the courier to call",
+        "required": false
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": true
+   }
+  },
+  {
+   "id": "0008-r10",
+   "kind": "request",
+   "name": "a task of 81 characters",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "street-address",
+        "type": "text",
+        "label": "Street and number",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "postal-code",
+        "type": "text",
+        "label": "Postcode",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "address-level2",
+        "type": "text",
+        "label": "City",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "tel",
+        "type": "tel",
+        "label": "Phone",
+        "purpose": "For the courier to call",
+        "required": false
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r11",
+   "kind": "request",
+   "name": "80 characters outside the basic plane",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6\ud83d\udce6",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "street-address",
+        "type": "text",
+        "label": "Street and number",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "postal-code",
+        "type": "text",
+        "label": "Postcode",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "address-level2",
+        "type": "text",
+        "label": "City",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "tel",
+        "type": "tel",
+        "label": "Phone",
+        "purpose": "For the courier to call",
+        "required": false
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": true
+   }
+  },
+  {
+   "id": "0008-r12",
+   "kind": "request",
+   "name": "a task of spaces",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "   ",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "street-address",
+        "type": "text",
+        "label": "Street and number",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "postal-code",
+        "type": "text",
+        "label": "Postcode",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "address-level2",
+        "type": "text",
+        "label": "City",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "tel",
+        "type": "tel",
+        "label": "Phone",
+        "purpose": "For the courier to call",
+        "required": false
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r13",
+   "kind": "request",
+   "name": "a task of two lines",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send\nit",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "street-address",
+        "type": "text",
+        "label": "Street and number",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "postal-code",
+        "type": "text",
+        "label": "Postcode",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "address-level2",
+        "type": "text",
+        "label": "City",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "tel",
+        "type": "tel",
+        "label": "Phone",
+        "purpose": "For the courier to call",
+        "required": false
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r14",
+   "kind": "request",
+   "name": "a member that nobody knows",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "street-address",
+        "type": "text",
+        "label": "Street and number",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "postal-code",
+        "type": "text",
+        "label": "Postcode",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "address-level2",
+        "type": "text",
+        "label": "City",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "tel",
+        "type": "tel",
+        "label": "Phone",
+        "purpose": "For the courier to call",
+        "required": false
+       }
+      ],
+      "urgent": true
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r15",
+   "kind": "request",
+   "name": "a member that nobody knows in an item",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel",
+        "default": "Ana"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r16",
+   "kind": "request",
+   "name": "no items",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": []
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r17",
+   "kind": "request",
+   "name": "ten items",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "x0",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "x1",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "x2",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "x3",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "x4",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "x5",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "x6",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "x7",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "x8",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "x9",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": true
+   }
+  },
+  {
+   "id": "0008-r18",
+   "kind": "request",
+   "name": "eleven items",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "x0",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "x1",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "x2",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "x3",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "x4",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "x5",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "x6",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "x7",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "x8",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "x9",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "x10",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r19",
+   "kind": "request",
+   "name": "one name twice",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Again",
+        "purpose": "To put on the parcel"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r20",
+   "kind": "request",
+   "name": "a name in capitals",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "Name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r21",
+   "kind": "request",
+   "name": "a name of 41 characters",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r22",
+   "kind": "request",
+   "name": "a name that JavaScript gives a meaning",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "__proto__",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": true
+   }
+  },
+  {
+   "id": "0008-r23",
+   "kind": "request",
+   "name": "no purpose",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r24",
+   "kind": "request",
+   "name": "a purpose of 200 characters",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": true
+   }
+  },
+  {
+   "id": "0008-r25",
+   "kind": "request",
+   "name": "a purpose of 201 characters",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r26",
+   "kind": "request",
+   "name": "a label of 81 characters",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "lllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
+        "purpose": "To put on the parcel"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r27",
+   "kind": "request",
+   "name": "a label that changes the direction of the text",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name \u202egnirts",
+        "purpose": "To put on the parcel"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r28",
+   "kind": "request",
+   "name": "a label with an invisible character",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Na\u200bme",
+        "purpose": "To put on the parcel"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r29",
+   "kind": "request",
+   "name": "a purpose with a control character",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To\u0007 send"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r30",
+   "kind": "request",
+   "name": "an unknown type",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "name",
+        "type": "file",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r31",
+   "kind": "request",
+   "name": "required as a text",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel",
+        "required": "false"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r32",
+   "kind": "request",
+   "name": "the refused name current-password",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "current-password",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r33",
+   "kind": "request",
+   "name": "the refused name new-password",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "new-password",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r34",
+   "kind": "request",
+   "name": "the refused name one-time-code",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "one-time-code",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r35",
+   "kind": "request",
+   "name": "the refused name webauthn",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "webauthn",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r36",
+   "kind": "request",
+   "name": "the refused name cc-number",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "cc-number",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r37",
+   "kind": "request",
+   "name": "the refused name cc-csc",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "cc-csc",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r38",
+   "kind": "request",
+   "name": "the refused name cc-anything",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "cc-anything",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r39",
+   "kind": "request",
+   "name": "the refused name transaction-amount",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "transaction-amount",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r40",
+   "kind": "request",
+   "name": "one refused name among good ones refuses everything",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       },
+       {
+        "name": "street-address",
+        "type": "text",
+        "label": "Street and number",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "postal-code",
+        "type": "text",
+        "label": "Postcode",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "address-level2",
+        "type": "text",
+        "label": "City",
+        "purpose": "To deliver it"
+       },
+       {
+        "name": "tel",
+        "type": "tel",
+        "label": "Phone",
+        "purpose": "For the courier to call",
+        "required": false
+       },
+       {
+        "name": "cc-exp",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r41",
+   "kind": "request",
+   "name": "a text with a length",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel",
+        "max_length": 200
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": true
+   }
+  },
+  {
+   "id": "0008-r42",
+   "kind": "request",
+   "name": "a text that is too long",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "purpose": "To put on the parcel",
+        "max_length": 201
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r43",
+   "kind": "request",
+   "name": "a length for a type that has none",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "email",
+        "type": "email",
+        "label": "Name",
+        "purpose": "To put on the parcel",
+        "max_length": 20
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r44",
+   "kind": "request",
+   "name": "a choice",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "size",
+        "type": "choice",
+        "label": "Name",
+        "purpose": "To put on the parcel",
+        "choices": [
+         "S",
+         "M"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": true
+   }
+  },
+  {
+   "id": "0008-r45",
+   "kind": "request",
+   "name": "a choice of one",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "size",
+        "type": "choice",
+        "label": "Name",
+        "purpose": "To put on the parcel",
+        "choices": [
+         "S"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r46",
+   "kind": "request",
+   "name": "a choice of thirteen",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "size",
+        "type": "choice",
+        "label": "Name",
+        "purpose": "To put on the parcel",
+        "choices": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5",
+         "6",
+         "7",
+         "8",
+         "9",
+         "10",
+         "11",
+         "12"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r47",
+   "kind": "request",
+   "name": "a choice with one text twice",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "size",
+        "type": "choice",
+        "label": "Name",
+        "purpose": "To put on the parcel",
+        "choices": [
+         "S",
+         "S"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r48",
+   "kind": "request",
+   "name": "a choice without its texts",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "size",
+        "type": "choice",
+        "label": "Name",
+        "purpose": "To put on the parcel"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r49",
+   "kind": "request",
+   "name": "a choice of 61 characters",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "size",
+        "type": "choice",
+        "label": "Name",
+        "purpose": "To put on the parcel",
+        "choices": [
+         "S",
+         "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r50",
+   "kind": "request",
+   "name": "an integer with limits",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "guests",
+        "type": "integer",
+        "label": "Name",
+        "purpose": "To put on the parcel",
+        "minimum": 1,
+        "maximum": 8
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": true
+   }
+  },
+  {
+   "id": "0008-r51",
+   "kind": "request",
+   "name": "an integer whose limits leave nothing",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "guests",
+        "type": "integer",
+        "label": "Name",
+        "purpose": "To put on the parcel",
+        "minimum": 8,
+        "maximum": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r52",
+   "kind": "request",
+   "name": "a limit that is no integer",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "guests",
+        "type": "integer",
+        "label": "Name",
+        "purpose": "To put on the parcel",
+        "minimum": 1.5
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r53",
+   "kind": "request",
+   "name": "a coarser form",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "bday",
+        "type": "date",
+        "label": "Date of birth",
+        "purpose": "To check your age",
+        "less": {
+         "label": "I am 18 or older",
+         "type": "boolean"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": true
+   }
+  },
+  {
+   "id": "0008-r54",
+   "kind": "request",
+   "name": "a coarser form without a label",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "bday",
+        "type": "date",
+        "label": "Name",
+        "purpose": "To put on the parcel",
+        "less": {
+         "type": "boolean"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r55",
+   "kind": "request",
+   "name": "a coarser form with a purpose of its own",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "bday",
+        "type": "date",
+        "label": "Name",
+        "purpose": "To put on the parcel",
+        "less": {
+         "label": "Year",
+         "type": "integer",
+         "purpose": "More"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-r56",
+   "kind": "request",
+   "name": "a coarser form inside another",
+   "input": {
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "task": "Send your order",
+      "items": [
+       {
+        "name": "bday",
+        "type": "date",
+        "label": "Name",
+        "purpose": "To put on the parcel",
+        "less": {
+         "label": "Year",
+         "type": "integer",
+         "less": {
+          "label": "x",
+          "type": "boolean"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v1",
+   "kind": "value",
+   "name": "a text",
+   "input": {
+    "datum": {
+     "type": "text"
+    },
+    "value": "12 Calle Mayor, 3\u00ba"
+   },
+   "expected": {
+    "accepted": true
+   }
+  },
+  {
+   "id": "0008-v2",
+   "kind": "value",
+   "name": "200 characters",
+   "input": {
+    "datum": {
+     "type": "text"
+    },
+    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expected": {
+    "accepted": true
+   }
+  },
+  {
+   "id": "0008-v3",
+   "kind": "value",
+   "name": "201 characters",
+   "input": {
+    "datum": {
+     "type": "text"
+    },
+    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v4",
+   "kind": "value",
+   "name": "longer than the item allows",
+   "input": {
+    "datum": {
+     "type": "text",
+     "max_length": 5
+    },
+    "value": "123456"
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v5",
+   "kind": "value",
+   "name": "an empty text",
+   "input": {
+    "datum": {
+     "type": "text"
+    },
+    "value": ""
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v6",
+   "kind": "value",
+   "name": "two lines",
+   "input": {
+    "datum": {
+     "type": "text"
+    },
+    "value": "a\nb"
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v7",
+   "kind": "value",
+   "name": "a text with a change of direction",
+   "input": {
+    "datum": {
+     "type": "text"
+    },
+    "value": "a\u202eb"
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v8",
+   "kind": "value",
+   "name": "a number for a text",
+   "input": {
+    "datum": {
+     "type": "text"
+    },
+    "value": 28013
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v9",
+   "kind": "value",
+   "name": "an integer",
+   "input": {
+    "datum": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 8
+    },
+    "value": 8
+   },
+   "expected": {
+    "accepted": true
+   }
+  },
+  {
+   "id": "0008-v10",
+   "kind": "value",
+   "name": "above the maximum",
+   "input": {
+    "datum": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 8
+    },
+    "value": 9
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v11",
+   "kind": "value",
+   "name": "a fraction",
+   "input": {
+    "datum": {
+     "type": "integer"
+    },
+    "value": 1.5
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v12",
+   "kind": "value",
+   "name": "an integer as a text",
+   "input": {
+    "datum": {
+     "type": "integer"
+    },
+    "value": "2"
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v13",
+   "kind": "value",
+   "name": "an integer that not everybody reads alike",
+   "input": {
+    "datum": {
+     "type": "integer"
+    },
+    "value": 9007199254740993
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v14",
+   "kind": "value",
+   "name": "a date",
+   "input": {
+    "datum": {
+     "type": "date"
+    },
+    "value": "2028-02-29"
+   },
+   "expected": {
+    "accepted": true
+   }
+  },
+  {
+   "id": "0008-v15",
+   "kind": "value",
+   "name": "a day that does not exist",
+   "input": {
+    "datum": {
+     "type": "date"
+    },
+    "value": "2027-02-29"
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v16",
+   "kind": "value",
+   "name": "a date with a time",
+   "input": {
+    "datum": {
+     "type": "date"
+    },
+    "value": "2027-01-31T10:00"
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v17",
+   "kind": "value",
+   "name": "a time",
+   "input": {
+    "datum": {
+     "type": "time"
+    },
+    "value": "20:30"
+   },
+   "expected": {
+    "accepted": true
+   }
+  },
+  {
+   "id": "0008-v18",
+   "kind": "value",
+   "name": "24 hours",
+   "input": {
+    "datum": {
+     "type": "time"
+    },
+    "value": "24:00"
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v19",
+   "kind": "value",
+   "name": "a time without its zero",
+   "input": {
+    "datum": {
+     "type": "time"
+    },
+    "value": "8:30"
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v20",
+   "kind": "value",
+   "name": "a choice",
+   "input": {
+    "datum": {
+     "type": "choice",
+     "choices": [
+      "S",
+      "M"
+     ]
+    },
+    "value": "M"
+   },
+   "expected": {
+    "accepted": true
+   }
+  },
+  {
+   "id": "0008-v21",
+   "kind": "value",
+   "name": "a choice that was not offered",
+   "input": {
+    "datum": {
+     "type": "choice",
+     "choices": [
+      "S",
+      "M"
+     ]
+    },
+    "value": "L"
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v22",
+   "kind": "value",
+   "name": "yes",
+   "input": {
+    "datum": {
+     "type": "boolean"
+    },
+    "value": true
+   },
+   "expected": {
+    "accepted": true
+   }
+  },
+  {
+   "id": "0008-v23",
+   "kind": "value",
+   "name": "yes as a text",
+   "input": {
+    "datum": {
+     "type": "boolean"
+    },
+    "value": "true"
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v24",
+   "kind": "value",
+   "name": "an email",
+   "input": {
+    "datum": {
+     "type": "email"
+    },
+    "value": "alex@mail.example"
+   },
+   "expected": {
+    "accepted": true
+   }
+  },
+  {
+   "id": "0008-v25",
+   "kind": "value",
+   "name": "two addresses",
+   "input": {
+    "datum": {
+     "type": "email"
+    },
+    "value": "a@mail.example,b@mail.example"
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v26",
+   "kind": "value",
+   "name": "a name and an address",
+   "input": {
+    "datum": {
+     "type": "email"
+    },
+    "value": "Alex <a@mail.example>"
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v27",
+   "kind": "value",
+   "name": "no at sign",
+   "input": {
+    "datum": {
+     "type": "email"
+    },
+    "value": "mail.example"
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v28",
+   "kind": "value",
+   "name": "an email of 201 characters",
+   "input": {
+    "datum": {
+     "type": "email"
+    },
+    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@mail.example"
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v29",
+   "kind": "value",
+   "name": "a telephone",
+   "input": {
+    "datum": {
+     "type": "tel"
+    },
+    "value": "+34 600 000 000"
+   },
+   "expected": {
+    "accepted": true
+   }
+  },
+  {
+   "id": "0008-v30",
+   "kind": "value",
+   "name": "a telephone with letters",
+   "input": {
+    "datum": {
+     "type": "tel"
+    },
+    "value": "600 ext 2"
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v31",
+   "kind": "value",
+   "name": "41 characters",
+   "input": {
+    "datum": {
+     "type": "tel"
+    },
+    "value": "11111111111111111111111111111111111111111"
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-v32",
+   "kind": "value",
+   "name": "no digit",
+   "input": {
+    "datum": {
+     "type": "tel"
+    },
+    "value": "+ -"
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-a1",
+   "kind": "answer",
+   "name": "the example of section 6",
+   "input": {
+    "request": {
+     "type": "agent_data_request",
+     "version": "1",
+     "task": "Send your order",
+     "items": [
+      {
+       "name": "name",
+       "type": "text",
+       "label": "Name",
+       "purpose": "To put on the parcel"
+      },
+      {
+       "name": "street-address",
+       "type": "text",
+       "label": "Street and number",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "postal-code",
+       "type": "text",
+       "label": "Postcode",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "address-level2",
+       "type": "text",
+       "label": "City",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "tel",
+       "type": "tel",
+       "label": "Phone",
+       "purpose": "For the courier to call",
+       "required": false
+      },
+      {
+       "name": "bday",
+       "type": "date",
+       "label": "Date of birth",
+       "purpose": "To check your age",
+       "less": {
+        "label": "I am 18 or older",
+        "type": "boolean"
+       }
+      }
+     ]
+    },
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "data": {
+       "name": {
+        "form": "full",
+        "value": "Alex Rivera"
+       },
+       "street-address": {
+        "form": "full",
+        "value": "12 Calle Mayor"
+       },
+       "postal-code": {
+        "form": "full",
+        "value": "28013"
+       },
+       "address-level2": {
+        "form": "full",
+        "value": "Madrid"
+       }
+      }
+     }
+    ]
+   },
+   "expected": {
+    "accepted": true
+   }
+  },
+  {
+   "id": "0008-a2",
+   "kind": "answer",
+   "name": "nothing was given",
+   "input": {
+    "request": {
+     "type": "agent_data_request",
+     "version": "1",
+     "task": "Send your order",
+     "items": [
+      {
+       "name": "name",
+       "type": "text",
+       "label": "Name",
+       "purpose": "To put on the parcel"
+      },
+      {
+       "name": "street-address",
+       "type": "text",
+       "label": "Street and number",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "postal-code",
+       "type": "text",
+       "label": "Postcode",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "address-level2",
+       "type": "text",
+       "label": "City",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "tel",
+       "type": "tel",
+       "label": "Phone",
+       "purpose": "For the courier to call",
+       "required": false
+      },
+      {
+       "name": "bday",
+       "type": "date",
+       "label": "Date of birth",
+       "purpose": "To check your age",
+       "less": {
+        "label": "I am 18 or older",
+        "type": "boolean"
+       }
+      }
+     ]
+    },
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "data": {}
+     }
+    ]
+   },
+   "expected": {
+    "accepted": true
+   }
+  },
+  {
+   "id": "0008-a3",
+   "kind": "answer",
+   "name": "a coarser form",
+   "input": {
+    "request": {
+     "type": "agent_data_request",
+     "version": "1",
+     "task": "Send your order",
+     "items": [
+      {
+       "name": "name",
+       "type": "text",
+       "label": "Name",
+       "purpose": "To put on the parcel"
+      },
+      {
+       "name": "street-address",
+       "type": "text",
+       "label": "Street and number",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "postal-code",
+       "type": "text",
+       "label": "Postcode",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "address-level2",
+       "type": "text",
+       "label": "City",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "tel",
+       "type": "tel",
+       "label": "Phone",
+       "purpose": "For the courier to call",
+       "required": false
+      },
+      {
+       "name": "bday",
+       "type": "date",
+       "label": "Date of birth",
+       "purpose": "To check your age",
+       "less": {
+        "label": "I am 18 or older",
+        "type": "boolean"
+       }
+      }
+     ]
+    },
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "data": {
+       "name": {
+        "form": "full",
+        "value": "Alex Rivera"
+       },
+       "street-address": {
+        "form": "full",
+        "value": "12 Calle Mayor"
+       },
+       "postal-code": {
+        "form": "full",
+        "value": "28013"
+       },
+       "address-level2": {
+        "form": "full",
+        "value": "Madrid"
+       },
+       "bday": {
+        "form": "less",
+        "value": true
+       }
+      }
+     }
+    ]
+   },
+   "expected": {
+    "accepted": true
+   }
+  },
+  {
+   "id": "0008-a4",
+   "kind": "answer",
+   "name": "the full value under the coarser form",
+   "input": {
+    "request": {
+     "type": "agent_data_request",
+     "version": "1",
+     "task": "Send your order",
+     "items": [
+      {
+       "name": "name",
+       "type": "text",
+       "label": "Name",
+       "purpose": "To put on the parcel"
+      },
+      {
+       "name": "street-address",
+       "type": "text",
+       "label": "Street and number",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "postal-code",
+       "type": "text",
+       "label": "Postcode",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "address-level2",
+       "type": "text",
+       "label": "City",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "tel",
+       "type": "tel",
+       "label": "Phone",
+       "purpose": "For the courier to call",
+       "required": false
+      },
+      {
+       "name": "bday",
+       "type": "date",
+       "label": "Date of birth",
+       "purpose": "To check your age",
+       "less": {
+        "label": "I am 18 or older",
+        "type": "boolean"
+       }
+      }
+     ]
+    },
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "data": {
+       "bday": {
+        "form": "less",
+        "value": "1990-01-31"
+       }
+      }
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-a5",
+   "kind": "answer",
+   "name": "the coarser value under the full form",
+   "input": {
+    "request": {
+     "type": "agent_data_request",
+     "version": "1",
+     "task": "Send your order",
+     "items": [
+      {
+       "name": "name",
+       "type": "text",
+       "label": "Name",
+       "purpose": "To put on the parcel"
+      },
+      {
+       "name": "street-address",
+       "type": "text",
+       "label": "Street and number",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "postal-code",
+       "type": "text",
+       "label": "Postcode",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "address-level2",
+       "type": "text",
+       "label": "City",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "tel",
+       "type": "tel",
+       "label": "Phone",
+       "purpose": "For the courier to call",
+       "required": false
+      },
+      {
+       "name": "bday",
+       "type": "date",
+       "label": "Date of birth",
+       "purpose": "To check your age",
+       "less": {
+        "label": "I am 18 or older",
+        "type": "boolean"
+       }
+      }
+     ]
+    },
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "data": {
+       "bday": {
+        "form": "full",
+        "value": true
+       }
+      }
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-a6",
+   "kind": "answer",
+   "name": "a coarser form that was not offered",
+   "input": {
+    "request": {
+     "type": "agent_data_request",
+     "version": "1",
+     "task": "Send your order",
+     "items": [
+      {
+       "name": "name",
+       "type": "text",
+       "label": "Name",
+       "purpose": "To put on the parcel"
+      },
+      {
+       "name": "street-address",
+       "type": "text",
+       "label": "Street and number",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "postal-code",
+       "type": "text",
+       "label": "Postcode",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "address-level2",
+       "type": "text",
+       "label": "City",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "tel",
+       "type": "tel",
+       "label": "Phone",
+       "purpose": "For the courier to call",
+       "required": false
+      },
+      {
+       "name": "bday",
+       "type": "date",
+       "label": "Date of birth",
+       "purpose": "To check your age",
+       "less": {
+        "label": "I am 18 or older",
+        "type": "boolean"
+       }
+      }
+     ]
+    },
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "data": {
+       "name": {
+        "form": "less",
+        "value": "Alex"
+       }
+      }
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-a7",
+   "kind": "answer",
+   "name": "a name that was not asked for",
+   "input": {
+    "request": {
+     "type": "agent_data_request",
+     "version": "1",
+     "task": "Send your order",
+     "items": [
+      {
+       "name": "name",
+       "type": "text",
+       "label": "Name",
+       "purpose": "To put on the parcel"
+      },
+      {
+       "name": "street-address",
+       "type": "text",
+       "label": "Street and number",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "postal-code",
+       "type": "text",
+       "label": "Postcode",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "address-level2",
+       "type": "text",
+       "label": "City",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "tel",
+       "type": "tel",
+       "label": "Phone",
+       "purpose": "For the courier to call",
+       "required": false
+      },
+      {
+       "name": "bday",
+       "type": "date",
+       "label": "Date of birth",
+       "purpose": "To check your age",
+       "less": {
+        "label": "I am 18 or older",
+        "type": "boolean"
+       }
+      }
+     ]
+    },
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "data": {
+       "name": {
+        "form": "full",
+        "value": "Alex Rivera"
+       },
+       "street-address": {
+        "form": "full",
+        "value": "12 Calle Mayor"
+       },
+       "postal-code": {
+        "form": "full",
+        "value": "28013"
+       },
+       "address-level2": {
+        "form": "full",
+        "value": "Madrid"
+       },
+       "email": {
+        "form": "full",
+        "value": "a@mail.example"
+       }
+      }
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-a8",
+   "kind": "answer",
+   "name": "a name that every object has",
+   "input": {
+    "request": {
+     "type": "agent_data_request",
+     "version": "1",
+     "task": "Send your order",
+     "items": [
+      {
+       "name": "name",
+       "type": "text",
+       "label": "Name",
+       "purpose": "To put on the parcel"
+      },
+      {
+       "name": "street-address",
+       "type": "text",
+       "label": "Street and number",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "postal-code",
+       "type": "text",
+       "label": "Postcode",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "address-level2",
+       "type": "text",
+       "label": "City",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "tel",
+       "type": "tel",
+       "label": "Phone",
+       "purpose": "For the courier to call",
+       "required": false
+      },
+      {
+       "name": "bday",
+       "type": "date",
+       "label": "Date of birth",
+       "purpose": "To check your age",
+       "less": {
+        "label": "I am 18 or older",
+        "type": "boolean"
+       }
+      }
+     ]
+    },
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "data": {
+       "constructor": {
+        "form": "full",
+        "value": "x"
+       }
+      }
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-a9",
+   "kind": "answer",
+   "name": "a value of another type",
+   "input": {
+    "request": {
+     "type": "agent_data_request",
+     "version": "1",
+     "task": "Send your order",
+     "items": [
+      {
+       "name": "name",
+       "type": "text",
+       "label": "Name",
+       "purpose": "To put on the parcel"
+      },
+      {
+       "name": "street-address",
+       "type": "text",
+       "label": "Street and number",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "postal-code",
+       "type": "text",
+       "label": "Postcode",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "address-level2",
+       "type": "text",
+       "label": "City",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "tel",
+       "type": "tel",
+       "label": "Phone",
+       "purpose": "For the courier to call",
+       "required": false
+      },
+      {
+       "name": "bday",
+       "type": "date",
+       "label": "Date of birth",
+       "purpose": "To check your age",
+       "less": {
+        "label": "I am 18 or older",
+        "type": "boolean"
+       }
+      }
+     ]
+    },
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "data": {
+       "postal-code": {
+        "form": "full",
+        "value": 28013
+       }
+      }
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-a10",
+   "kind": "answer",
+   "name": "no form",
+   "input": {
+    "request": {
+     "type": "agent_data_request",
+     "version": "1",
+     "task": "Send your order",
+     "items": [
+      {
+       "name": "name",
+       "type": "text",
+       "label": "Name",
+       "purpose": "To put on the parcel"
+      },
+      {
+       "name": "street-address",
+       "type": "text",
+       "label": "Street and number",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "postal-code",
+       "type": "text",
+       "label": "Postcode",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "address-level2",
+       "type": "text",
+       "label": "City",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "tel",
+       "type": "tel",
+       "label": "Phone",
+       "purpose": "For the courier to call",
+       "required": false
+      },
+      {
+       "name": "bday",
+       "type": "date",
+       "label": "Date of birth",
+       "purpose": "To check your age",
+       "less": {
+        "label": "I am 18 or older",
+        "type": "boolean"
+       }
+      }
+     ]
+    },
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "data": {
+       "name": {
+        "value": "Alex"
+       }
+      }
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-a11",
+   "kind": "answer",
+   "name": "another form",
+   "input": {
+    "request": {
+     "type": "agent_data_request",
+     "version": "1",
+     "task": "Send your order",
+     "items": [
+      {
+       "name": "name",
+       "type": "text",
+       "label": "Name",
+       "purpose": "To put on the parcel"
+      },
+      {
+       "name": "street-address",
+       "type": "text",
+       "label": "Street and number",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "postal-code",
+       "type": "text",
+       "label": "Postcode",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "address-level2",
+       "type": "text",
+       "label": "City",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "tel",
+       "type": "tel",
+       "label": "Phone",
+       "purpose": "For the courier to call",
+       "required": false
+      },
+      {
+       "name": "bday",
+       "type": "date",
+       "label": "Date of birth",
+       "purpose": "To check your age",
+       "less": {
+        "label": "I am 18 or older",
+        "type": "boolean"
+       }
+      }
+     ]
+    },
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "data": {
+       "name": {
+        "form": "exact",
+        "value": "Alex"
+       }
+      }
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-a12",
+   "kind": "answer",
+   "name": "one member more",
+   "input": {
+    "request": {
+     "type": "agent_data_request",
+     "version": "1",
+     "task": "Send your order",
+     "items": [
+      {
+       "name": "name",
+       "type": "text",
+       "label": "Name",
+       "purpose": "To put on the parcel"
+      },
+      {
+       "name": "street-address",
+       "type": "text",
+       "label": "Street and number",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "postal-code",
+       "type": "text",
+       "label": "Postcode",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "address-level2",
+       "type": "text",
+       "label": "City",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "tel",
+       "type": "tel",
+       "label": "Phone",
+       "purpose": "For the courier to call",
+       "required": false
+      },
+      {
+       "name": "bday",
+       "type": "date",
+       "label": "Date of birth",
+       "purpose": "To check your age",
+       "less": {
+        "label": "I am 18 or older",
+        "type": "boolean"
+       }
+      }
+     ]
+    },
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "data": {
+       "name": {
+        "form": "full",
+        "value": "Alex",
+        "verified": true
+       }
+      }
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-a13",
+   "kind": "answer",
+   "name": "no list",
+   "input": {
+    "request": {
+     "type": "agent_data_request",
+     "version": "1",
+     "task": "Send your order",
+     "items": [
+      {
+       "name": "name",
+       "type": "text",
+       "label": "Name",
+       "purpose": "To put on the parcel"
+      },
+      {
+       "name": "street-address",
+       "type": "text",
+       "label": "Street and number",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "postal-code",
+       "type": "text",
+       "label": "Postcode",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "address-level2",
+       "type": "text",
+       "label": "City",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "tel",
+       "type": "tel",
+       "label": "Phone",
+       "purpose": "For the courier to call",
+       "required": false
+      },
+      {
+       "name": "bday",
+       "type": "date",
+       "label": "Date of birth",
+       "purpose": "To check your age",
+       "less": {
+        "label": "I am 18 or older",
+        "type": "boolean"
+       }
+      }
+     ]
+    },
+    "authorization_details": {
+     "type": "agent_data_request",
+     "version": "1",
+     "data": {
+      "name": {
+       "form": "full",
+       "value": "Alex Rivera"
+      },
+      "street-address": {
+       "form": "full",
+       "value": "12 Calle Mayor"
+      },
+      "postal-code": {
+       "form": "full",
+       "value": "28013"
+      },
+      "address-level2": {
+       "form": "full",
+       "value": "Madrid"
+      }
+     }
+    }
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-a14",
+   "kind": "answer",
+   "name": "two of them",
+   "input": {
+    "request": {
+     "type": "agent_data_request",
+     "version": "1",
+     "task": "Send your order",
+     "items": [
+      {
+       "name": "name",
+       "type": "text",
+       "label": "Name",
+       "purpose": "To put on the parcel"
+      },
+      {
+       "name": "street-address",
+       "type": "text",
+       "label": "Street and number",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "postal-code",
+       "type": "text",
+       "label": "Postcode",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "address-level2",
+       "type": "text",
+       "label": "City",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "tel",
+       "type": "tel",
+       "label": "Phone",
+       "purpose": "For the courier to call",
+       "required": false
+      },
+      {
+       "name": "bday",
+       "type": "date",
+       "label": "Date of birth",
+       "purpose": "To check your age",
+       "less": {
+        "label": "I am 18 or older",
+        "type": "boolean"
+       }
+      }
+     ]
+    },
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "data": {}
+     },
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "data": {}
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-a15",
+   "kind": "answer",
+   "name": "another version",
+   "input": {
+    "request": {
+     "type": "agent_data_request",
+     "version": "1",
+     "task": "Send your order",
+     "items": [
+      {
+       "name": "name",
+       "type": "text",
+       "label": "Name",
+       "purpose": "To put on the parcel"
+      },
+      {
+       "name": "street-address",
+       "type": "text",
+       "label": "Street and number",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "postal-code",
+       "type": "text",
+       "label": "Postcode",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "address-level2",
+       "type": "text",
+       "label": "City",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "tel",
+       "type": "tel",
+       "label": "Phone",
+       "purpose": "For the courier to call",
+       "required": false
+      },
+      {
+       "name": "bday",
+       "type": "date",
+       "label": "Date of birth",
+       "purpose": "To check your age",
+       "less": {
+        "label": "I am 18 or older",
+        "type": "boolean"
+       }
+      }
+     ]
+    },
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "2",
+      "data": {}
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-a16",
+   "kind": "answer",
+   "name": "no data",
+   "input": {
+    "request": {
+     "type": "agent_data_request",
+     "version": "1",
+     "task": "Send your order",
+     "items": [
+      {
+       "name": "name",
+       "type": "text",
+       "label": "Name",
+       "purpose": "To put on the parcel"
+      },
+      {
+       "name": "street-address",
+       "type": "text",
+       "label": "Street and number",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "postal-code",
+       "type": "text",
+       "label": "Postcode",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "address-level2",
+       "type": "text",
+       "label": "City",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "tel",
+       "type": "tel",
+       "label": "Phone",
+       "purpose": "For the courier to call",
+       "required": false
+      },
+      {
+       "name": "bday",
+       "type": "date",
+       "label": "Date of birth",
+       "purpose": "To check your age",
+       "less": {
+        "label": "I am 18 or older",
+        "type": "boolean"
+       }
+      }
+     ]
+    },
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1"
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  },
+  {
+   "id": "0008-a17",
+   "kind": "answer",
+   "name": "data as a list",
+   "input": {
+    "request": {
+     "type": "agent_data_request",
+     "version": "1",
+     "task": "Send your order",
+     "items": [
+      {
+       "name": "name",
+       "type": "text",
+       "label": "Name",
+       "purpose": "To put on the parcel"
+      },
+      {
+       "name": "street-address",
+       "type": "text",
+       "label": "Street and number",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "postal-code",
+       "type": "text",
+       "label": "Postcode",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "address-level2",
+       "type": "text",
+       "label": "City",
+       "purpose": "To deliver it"
+      },
+      {
+       "name": "tel",
+       "type": "tel",
+       "label": "Phone",
+       "purpose": "For the courier to call",
+       "required": false
+      },
+      {
+       "name": "bday",
+       "type": "date",
+       "label": "Date of birth",
+       "purpose": "To check your age",
+       "less": {
+        "label": "I am 18 or older",
+        "type": "boolean"
+       }
+      }
+     ]
+    },
+    "authorization_details": [
+     {
+      "type": "agent_data_request",
+      "version": "1",
+      "data": []
+     }
+    ]
+   },
+   "expected": {
+    "accepted": false
+   }
+  }
+ ]
+}

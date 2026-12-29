@@ -12,6 +12,14 @@ Proposal [0015](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0
 - **The provider kit has it to try**, without screens: finding a provider, the signed requests, the inbox, contacts, moves, blocks, reports and repeats. It agrees with every vector, and two kits with their own domains and stores were run against each other.
 - **It was tried on one machine against a second implementation of the same project**, and the text now says more exactly what that test left open.
 
+### Both kits: the data for one task, a draft
+
+[Proposal 0008](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md), open for comments until 10 January 2027. Off unless you turn on `experimental.data`, and without it nothing changes. Nobody outside has reviewed it.
+
+- **A site asks for the few things that a task needs.** The person sees each one with its purpose and its exact value, leaves out what they want, and approves once with their passkey. The values go from server to server.
+- **The site keeps its own form.** The website kit does not start without its path, and sends the person there when something is missing.
+- **Schemas and 105 vectors** in `drafts/v0.3`, and [what was considered](https://github.com/alanlapid/xagentconnect/blob/main/provider-kit/DATA-THREATS.md), row by row, with its tests.
+
 ### Provider kit: the screens of 0.3 on a phone, and several processes
 
 From its next release, 0.1.0-preview.15.

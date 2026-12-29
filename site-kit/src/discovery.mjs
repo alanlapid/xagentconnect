@@ -2,6 +2,7 @@
 import { normalizeHandle } from "./handle.mjs";
 import { refuse } from "./errors.mjs";
 import { highestCommon } from "./versions.mjs";
+import { DATA } from "./data-rules.mjs";
 
 const OPENID = "http://openid.net/specs/connect/1.0/issuer", OWN = "urn:agent-handle:rel:issuer", CARD = "urn:agent-handle:rel:agent-card";
 
@@ -71,7 +72,8 @@ export function createDiscovery({ fetch, versions }) {
         !has(meta.token_endpoint_auth_methods_supported, "private_key_jwt") || !has(meta.token_endpoint_auth_signing_alg_values_supported, "ES256") || !has(meta.id_token_signing_alg_values_supported, "ES256"))
       throw unfit("its metadata lacks something that is required");
     return { version, offersActions: has(meta.scopes_supported, "agent:act"), offersProofs: has(meta.agent_approval_proofs_supported, "webauthn-1"),
-      endpoints: { authorization: meta.authorization_endpoint, token: meta.token_endpoint, revocation: meta.revocation_endpoint, jwks: meta.jwks_uri } };
+      offersData: has(meta.authorization_details_types_supported, DATA) && isHttps(meta.pushed_authorization_request_endpoint), // proposal 0008, section 3
+      endpoints: { authorization: meta.authorization_endpoint, token: meta.token_endpoint, revocation: meta.revocation_endpoint, jwks: meta.jwks_uri, ...(isHttps(meta.pushed_authorization_request_endpoint) ? { push: meta.pushed_authorization_request_endpoint } : {}) } };
   }
 
   /** A provider that the site offers to a person without a handle (6.6): it must list "create". */

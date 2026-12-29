@@ -6,6 +6,7 @@ import { approvalKeyOf } from "./proof.mjs";
 import { connectionId } from "./connections.mjs";
 import { referenceOf } from "./revocation.mjs";
 import { CLAIM as CHANGE_CLAIM } from "./change.mjs";
+import { readAnswer } from "./data-rules.mjs";
 
 const MINUTE = 60_000, DAY = 24 * 60 * MINUTE;
 /** The provider does not say how long a refresh token lives. After this without a use, none is taken to be good (8.3 suspends a connection after 30 days). */
@@ -76,16 +77,25 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
   }
 
   /** Discovery and the request. Answers where to send the browser, and the secret that goes in its cookie.
-      `create`: the issuer of a provider the person chose, to make a new agent there (6.6). */
-  async function start(typed, account, { create } = {}) {
+      `create`: the issuer of a provider the person chose, to make a new agent there (6.6).
+      `ask`: the data for one task (proposal 0008), { name, request, transaction }. A provider that does not know it is not asked. */
+  async function start(typed, account, { create, ask } = {}) {
     const d = create ? { ...await discovery.signUp(create), create: true } : await discovery.discover(typed), secret = random(), tx = { ...d, account, state: random(), nonce: random(), verifier: random() };
     // A site that requires proofs asks no actions of a provider that cannot give them (0001, section 4).
     tx.scopes = ["openid", "agent:inbox", ...(wantsActions && d.offersActions && (proofs !== "required" || d.offersProofs) ? ["agent:act"] : [])];
+    if (ask) tx.ask = { ...ask, sent: !!d.offersData };
     await store.create("signin", sha256(secret), tx, { expiresAt: now() + 15 * MINUTE });
-    const url = new URL(d.endpoints.authorization);
-    for (const [k, v] of Object.entries({ response_type: "code", client_id: clientId, redirect_uri: redirectUri, scope: tx.scopes.join(" "), ...(create ? { prompt: "create" } : { resource: d.inbox, login_hint: d.handle }), agent_profile_version: d.version,
-      state: tx.state, nonce: tx.nonce, code_challenge: createHash("sha256").update(tx.verifier).digest("base64url"), code_challenge_method: "S256" })) url.searchParams.set(k, v);
+    const url = new URL(d.endpoints.authorization), params = { response_type: "code", client_id: clientId, redirect_uri: redirectUri, scope: tx.scopes.join(" "), ...(create ? { prompt: "create" } : { resource: d.inbox, login_hint: d.handle }), agent_profile_version: d.version,
+      state: tx.state, nonce: tx.nonce, code_challenge: createHash("sha256").update(tx.verifier).digest("base64url"), code_challenge_method: "S256" };
+    for (const [k, v] of Object.entries(tx.ask?.sent ? { client_id: clientId, request_uri: await push(d, { ...params, authorization_details: JSON.stringify([ask.request]) }) } : params)) url.searchParams.set(k, v);
     return { url: url.href, secret };
+  }
+  /** The request goes from this server to the provider (RFC 9126), so that nothing in the browser adds or changes an item. */
+  async function push(d, params) {
+    const no = cause => refuse("provider_error", "The provider did not take the request. Try again, or do it here without an agent.", { status: 502, cause });
+    let r; try { r = await post(d.endpoints.push, d.issuer, params); } catch (e) { throw no(e); }
+    if (r.status !== 201 || !text(r.json?.request_uri) || r.json.request_uri.length > 1000) throw no(new Error(`the pushed request was answered ${r.status}`));
+    return r.json.request_uri;
   }
 
   /** The answer of a code exchange, checked in full. Answers the claims and the provider's signing keys. */
@@ -188,7 +198,11 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
         if (held) await store.replace("proofkey", id, held.version, { thumbprint: mark });
       }
     }
-    return { ...value, keyChanged };
+    // Only now, with every check passed and the connection made (0008, section 7). Not kept here: it goes to your code once.
+    // One thing that was not asked for, or that does not fit, and none of it counts.
+    const given = tx.ask?.sent ? readAnswer(tx.ask.request, t.authorization_details) : new Map();
+    if (!given) onError(new Error("the provider's answer holds something that was not asked for, or that does not fit: none of it was taken"), "data");
+    return { ...value, keyChanged, ...(tx.ask ? { asked: { name: tx.ask.name, transaction: tx.ask.transaction, given: given ?? new Map() } } : {}) };
   }
 
   // --- refresh: one at a time for each connection, also between instances (6.4) ------------------------

@@ -1,17 +1,20 @@
 # Drafts for version 0.3
 
-What goes with the proposals for 0.3. Two of them, 0014 and 0016, need a connection of 0.3: both starter kits implement them, and [examples/mandates](../../examples/mandates/README.md) plays one against the other. 0015 is between providers and needs no connection to a site: the provider kit has it as `experimental.people`, off by default and without screens. To try mandates yourself, follow the [guide](../../docs/mandates-guide.md). Drafts: the text of each proposal prevails, and nothing here has a frozen address. Version 0.2 and its files are in [drafts/v0.2](../v0.2/README.md).
+What goes with the proposals for 0.3. Two of them, 0014 and 0016, need a connection of 0.3. 0008 works on a connection of any version, and is known by what each side announces. 0015 is between providers and needs no connection to a site. Drafts: the text of each proposal prevails, and nothing here has a frozen address. Both starter kits implement 0008, 0014, 0016 and 0019, and the provider kit has 0015 as `experimental.people`, without screens; all of them are off by default. [examples/mandates](../../examples/mandates/README.md) plays one kit against the other for 0014 and 0016, and [data.test.mjs](../../site-kit/test/data.test.mjs) for 0008. To try mandates yourself, follow the [guide](../../docs/mandates-guide.md). Version 0.2 and its files are in [drafts/v0.2](../v0.2/README.md).
 
 | Proposal | Schemas | Vectors |
 |---|---|---|
+| [0008](../../proposals/0008-data-for-one-task.md), the data for one task | `schemas/data-*` | `vectors/data-cases.json` |
 | [0014](../../proposals/0014-delegated-approvers.md), delegated approvers | `schemas/delegat*` | `vectors/delegation-cases.json` |
 | [0019](../../proposals/0019-teams.md), small teams: not open for comments yet, and it changes one number of 0014 | `schemas/team-client-members` | `vectors/team-cases.json` |
 | [0015](../../proposals/0015-people.md), people | `schemas/people-*`, `schemas/contacts-export` | `vectors/people-cases.json`, explained in [`vectors/`](vectors/README.md) |
-| [0016](../../proposals/0016-mandates.md), mandates | the others in `schemas/` | `vectors/mandate-cases.json`, `vectors/version-cases.json` |
+| [0016](../../proposals/0016-mandates.md), mandates | `schemas/mandate*`, `schemas/provider-members`, and the others that are not named above | `vectors/mandate-cases.json`, `vectors/version-cases.json` |
 
 ## The vectors
 
 `version-cases.json` says which module works on a connection of which version, for an implementation that speaks 0.3 (0016, 4). In it, `kind` is `module`, and `works` is the answer. The cases of 0.2 for an unknown version are in [v0.2](../v0.2/vectors/README.md).
+
+`data-cases.json` has three kinds, and `accepted` is the answer to each. `request`: may a site ask for this (0008, 4)? `authorization_details` is what it pushed, already parsed. `value`: is this a value of that item (0008, 4)? `answer`: does the site that sent `request` take this from the token response (0008, 6 and 7)? It takes all of it or nothing.
 
 The files of 0014, 0016 and 0019 have one form: plain inputs and expected results. The keys were made for these files, and no private key is in them. `given` holds for every case. `of` is the number of the case in the list of the proposal (section 14 of 0016, section 12 of 0014 and of 0019). Times are in seconds.
 
