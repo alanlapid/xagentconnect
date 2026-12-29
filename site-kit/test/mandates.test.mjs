@@ -292,3 +292,16 @@ test("the log of a call could not be written when it settled: days later the sit
   let broken = false; const w = await site(t, { store: s => ({ ...s, replace: async (kind, ...a) => { if (broken && (kind === "mandate-call" || kind === "mandate")) throw new Error("the database went away"); return s.replace(kind, ...a); } }), run: () => { broken = true; } }), x = await w.told({ uses: { max_uses: 9 } }), u = w.sign(x);
   await w.send(u); assert.equal(w.runs.length, 1); broken = false; w.skip(4 * DAY); const r = claimsOf(await w.end(x, [u.id])); assert.deepEqual([r.status, r.actions[0].status], ["received", "received"]);
 });
+
+test("an erasure that stops half way never makes a late notice say that nothing ran", async t => {
+  for (const kind of ["told", "named"]) {
+    let broken = false;
+    const w = await site03({ store: s => ({ ...s, take: async (k, id) => { if (broken && (k === "mandate" || k === "delegation")) throw new Error("the process stopped"); return s.take(k, id); } }) });
+    t.after(() => w.close());
+    const x = await w[kind](), u = kind === "told" ? w.sign(x) : w.approve(x), page = kind === "told" ? w.kit.mandates : w.kit.delegates;
+    await w.send(u); await page.end("ann", x.id); w.skip(4 * DAY);
+    broken = true; await assert.rejects(page.erase("ann")); broken = false;
+    const r = claimsOf(await w.end(x, [u.id]));
+    assert.equal(r.actions[0].status, "received", kind); assert.equal(r.status, "received", kind);
+  }
+});

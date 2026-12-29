@@ -158,6 +158,8 @@ export function createStanding({ on, module, store, connections, grants, trust, 
       const held = await store.get("approval", key), v = held?.value;
       if (!held) {
         const call = (await store.get(CALL, key))?.value; if (!call && lost) return "received";
+        // Named by what was signed, and its own record is gone: an erasure that stopped half way. Nothing found says nothing.
+        if (!call && (await one(gid, id))?.calls.some(c => c.key === key)) return "received";
         if (call?.outcome === "done") return "already_executed"; if (NOTHING.has(call?.outcome)) return "stopped";
         // It began, and there is no record of how it went on: just now, or so long ago that the record is gone.
         if (call && call.at <= now() - KEEP) return "received";
