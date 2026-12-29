@@ -460,7 +460,9 @@ export function createProvider(options) {
      * who approves: tools answers the actions of that delegation and nothing else, which is all that a model that reads for them
      * may get, and propose takes what they typed, word for word. Asking, accepting, signing and approving take a passkey on the kit's pages.
      */
-    ...(delegations ? { delegations: { list: delegations.list, asks: delegations.asks, end: delegations.end, calls: delegations.calls, record: (...a) => delegations.record(...a), tools: delegations.tools, propose: delegations.propose } } : {}),
+    ...(delegations ? { delegations: { list: delegations.list, asks: delegations.asks, end: delegations.end, calls: delegations.calls, record: (...a) => delegations.record(...a), tools: delegations.tools, propose: delegations.propose,
+      // Only with delegates.team (proposal 0019). remove(who, id): one step, by either of the two people, that ends everything between them.
+      ...(delegations.team ? { people: delegations.people, remove: delegations.remove, log: delegations.log, toAgree: delegations.toAgree } : {}) } } : {}),
     /** Only with experimental.providerChange (proposal 0017). A list that a person brought from another provider: take(ownerId, text), waiting(ownerId), forget(ownerId). Making one takes the owner's passkey on the kit's pages. */
     ...(change ? { change: { take: change.take, waiting: change.waiting, forget: change.forget } } : {}),
     /** Who had each address first. An address of yours is given out once (proposal 0013, section 6). */

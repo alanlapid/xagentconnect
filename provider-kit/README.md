@@ -494,6 +494,15 @@ delegates: { review: async ({ clientId, host, tool, hash }) => "never" } // or "
 - The owner asks at `/connections/delegations`. The other person, with an account of yours, accepts with their own passkey, and makes a separate one for that connection. Then the owner signs. Each call shows the other person the exact action, and they approve it with that passkey.
 - `provider.delegations.tools(who, id)` and `.propose(who, id, { tool, args, instruction })` are for the screens of the one who approves. A model that reads for them may get what `tools` answers and nothing else. `.list`, `.asks`, `.calls`, `.record` and `.end` are for the screens of both. No call approves.
 
+**A small team** (proposal 0019, a draft, not open for comments yet): `delegates: { review, team: true }`. Without it, nothing here exists.
+
+- **More than three people on a connection**, up to what the site says in `agent_delegates_max`. Without that number it stays at three.
+- **A second person.** The owner marks the actions that need one. The owner, or somebody else who may approve the same action there, says yes with a passkey before the one who prepared the call can approve it. **Your service keeps this rule. The site cannot check it.**
+- **One step takes a person out of everything** at every site: `/connections/delegations/team`, or `provider.delegations.remove(who, id)`, with any delegation or ask between the two. The other person can leave in the same way.
+- **Who did what**: `provider.delegations.log(ownerId)`, `.people(ownerId)`, and `.toAgree(who)` for what waits for a second person. `onEvent` gets `delegated-call` with the states `second_wanted` and `agreed` too.
+- **When the holder of a business's account leaves**, call `provider.connections.endAll(ownerId)` before anybody else gets the account. What they signed ends, and the next one signs anew.
+- [`examples/teams`](https://github.com/alanlapid/xagentconnect/tree/main/examples/teams) plays it against the website kit.
+
 ### For both
 
 - **Say when an account is being recovered.** `auth.recovering(ownerId)` answers `true` or `false`. A recovery pauses the mandates of that person and ends their delegations. Without this function the kit cannot tell a recovery from a passkey that was only added, so any passkey that may not approve yet (`usableFrom` in the future) counts as one.

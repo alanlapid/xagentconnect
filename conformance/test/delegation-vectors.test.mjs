@@ -1,4 +1,4 @@
-// The vectors and schemas of proposal 0014. The reader here follows the text of sections 5.1, 5.4 and 7.2. It exists to check the
+// The vectors and schemas of proposal 0014, and those of 0019, which adds one number to it. The reader here follows the text of sections 5.1, 5.4 and 7.2. It exists to check the
 // vectors, not to be used: it keeps nothing and runs nothing.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -17,14 +17,17 @@ function delegationOf(raw) {
 const ofThis = (d, { provider, site, connection }) => d.iss === provider.issuer && d.aud === site.client_id && d.sub === connection.sub && d.connection === connection.connection &&
   d.delegate.cnf.rp_id === connection.approval_key.rp_id && d.delegate.cnf.origin === connection.approval_key.origin;
 
+/** 0019, section 4. */
+const mostOf = client => fits("team-client-members", { agent_delegates: ["delegation-1"], ...client }) ? client.agent_delegates_max : 3;
+
 // --- section 5.4: what the site answers to delegation-created ---
-function recorded(given, { event, connection_version: version, state, served_tools: tools = given.site.tools, now }) {
+function recorded(given, { event, connection_version: version, state, served_tools: tools = given.site.tools, now, ...client }) {
   const { site, provider, connection } = given; if (version !== "0.3" || !fits("delegation-created", { header: { typ: "secevent+jwt", alg: "ES256", kid: "p-1" }, claims: { iss: provider.issuer, aud: site.client_id, sub: connection.sub, iat: now, jti: "j", events: { [CREATED]: event } } })) return "400";
   const raw = bytes(event.delegation.statement), d = delegationOf(raw); if (!d || d.iat > now + 30 || d.exp <= now) return "400"; // 1
   if (event.connection !== connection.connection || !passkeySigned(event.delegation, raw, connection.approval_key, PREFIX.delegation) || !ofThis(d, given)) return "400"; // 2
   if (state.ended) return "400"; if (state.known) return "202";
   if ([connection.approval_key.jwk, ...site.keys, ...provider.keys].map(thumbprint).concat(state.other_keys).includes(thumbprint(d.delegate.cnf.jwk))) return "400"; // 3
-  return !d.actions.every(a => tools.some(t => same(t, a.tool))) || state.refuses_all || state.others >= 3 || !state.room ? "400" : "202"; // 4 to 6
+  return !d.actions.every(a => tools.some(t => same(t, a.tool))) || state.refuses_all || state.others >= mostOf(client) || !state.room ? "400" : "202"; // 4 to 6
 }
 
 // --- section 7.2, checks 1 to 15: the answer, and the check that gave it ---
@@ -54,6 +57,13 @@ test("0014: each case, and every answer is seen", () => {
   }
   assert.deepEqual([...new Set(vectors.cases.map(c => c.expected.answer).filter(Boolean))].sort(), ["202", "400", "401", "403", "503", "approval_conflict", "ended", "not_covered", "runs", "stored"]);
   assert.equal(new Set(vectors.cases.map(c => c.id)).size, vectors.cases.length);
+});
+
+test("0019: each case, the schema, and the text names the same cases", () => {
+  const team = JSON.parse(read("drafts/v0.3/vectors/team-cases.json")), text = read("proposals/0019-teams.md");
+  for (const c of team.cases) assert.deepEqual(c.kind === "most" ? { most: mostOf(c.input) } : c.kind === "created" ? { answer: recorded(team.given, c.input) } : (([answer, check]) => ({ answer, check }))(decide(team.given, c.input)), c.expected, `${c.id}: ${c.name}`);
+  assert.deepEqual([...new Set(team.cases.map(c => c.of))], [...text.matchAll(/^\| (\d+) \| V \|/gm)].map(m => Number(m[1]))); assert.equal(new Set(team.cases.map(c => c.id)).size, team.cases.length); JSON.stringify(team, (k, v) => { assert.ok(k !== "d", "a private key"); return v; });
+  assert.deepEqual(examples(text).map(b => validate(all["team-client-members"], b)), [[]]); assert.match(text, /^## 4\. /m);
 });
 
 test("0014: a case fails for its own reason, and not for a fault of the vector", () => {

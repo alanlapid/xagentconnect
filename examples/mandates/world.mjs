@@ -15,9 +15,10 @@ const b64 = v => Buffer.from(v).toString("base64url");
 const hidden = html => Object.fromEntries([...html.matchAll(/<input type="hidden" name="([^"]*)" value="([^"]*)"/g)].map(m => [m[1], unescape(m[2])]));
 const ok = (page, what) => { if (page.status !== 200) throw new Error(`${what}: ${page.status} ${page.text.replace(/<[^>]+>/g, " ").trim().slice(0, 300)}`); return page; };
 
-export async function startWorld({ provider: P = {}, site: S = {} } = {}) {
+/** ids: who has an account at the provider. The first ones are those of this example; examples/teams has more. */
+export async function startWorld({ provider: P = {}, site: S = {}, ids = ["ana", "bo", "cleo"] } = {}) {
   let clock = 0; const now = () => Date.now() + clock, errors = [], at = { provider: await freePort(), site: await freePort() }, sent = [];
-  const people = Object.fromEntries(["ana", "bo", "cleo"].map(id => { const key = passkey(); return [id, { key, handle: `${id}@provider.example`, passkeys: [{ id: key.id, publicKey: key.publicKey }] }]; }));
+  const people = Object.fromEntries(ids.map(id => { const key = passkey(); return [id, { key, handle: `${id}@provider.example`, passkeys: [{ id: key.id, publicKey: key.publicKey }] }]; }));
   const provider = await startProvider({ port: at.provider, people, now, sites: { [ORIGIN]: `http://localhost:${at.site}` }, onError: (e, where) => errors.push(`provider, ${where}: ${e.message}`), ...P });
   // What travels between the two servers, as it was sent: for whoever wants to send it again. w.down: the site is out of reach.
   const seen = next => async (req, res) => {
@@ -59,10 +60,10 @@ export async function startWorld({ provider: P = {}, site: S = {} } = {}) {
       return { id: signed.url.split("/").pop(), review, page: signed };
     };
     /** Asks another person, takes the code that they say, and signs. */
-    me.delegate = async (other, tools, { sensitive = [], days = 60, key = passkey() } = {}) => {
+    me.delegate = async (other, tools, { sensitive = [], second = [], days = 60, key = passkey() } = {}) => {
       const asked = ok(await me.post(await me.go(`${w.P}/delegations`), "delegations/ask", { connection: me.connection.id, handle: people[other.id].handle, tool: tools }), "asking"), ask = asked.url.split("/").pop();
       const accept = ok(await other.sign(await other.go(`${w.P}/delegations/${ask}`)), "accepting"), made = ok(await other.make(accept, key), "the passkey"), code = />\s*([A-Z2-9]{8})<\/pre>/.exec(made.text)[1];
-      const review = ok(await me.post(await me.go(`${w.P}/delegations/${ask}`), `delegations/${ask}/review`, { code, days, sensitive }), "the code"), signed = ok(await me.sign(review, me.siteKey), "the signature"), id = signed.url.split("/").pop(); (other.keys ??= {})[id] = key;
+      const review = ok(await me.post(await me.go(`${w.P}/delegations/${ask}`), `delegations/${ask}/review`, { code, days, sensitive, second }), "the code"), signed = ok(await me.sign(review, me.siteKey), "the signature"), id = signed.url.split("/").pop(); (other.keys ??= {})[id] = key;
       return { id, page: signed, key };
     };
     /** What a delegate asks for in their own words, and approves with the passkey of that delegation. */

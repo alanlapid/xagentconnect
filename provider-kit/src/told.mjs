@@ -32,7 +32,8 @@ export function createTelling({ noun, urlOf, created, ended, ack, store, now, is
     }
     throw new Error(`the ${noun}s of this connection are changing too often`);
   }
-  const reserve = (r, s256) => lineOf(r, live => live.length < AT_ONCE ? [...live, { s256, at: now() }] : null);
+  /** most: other than three only for delegations, at a site that takes more (0019, 4). */
+  const reserve = (r, s256, most = AT_ONCE) => lineOf(r, live => live.length < most ? [...live, { s256, at: now() }] : null);
   const free = (r, s256) => lineOf(r, live => live.filter(x => x.s256 !== s256));
 
   // --- the event ------------------------------------------------------------------------------------------------------------

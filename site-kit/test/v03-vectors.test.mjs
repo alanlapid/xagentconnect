@@ -20,7 +20,7 @@ async function siteOf(on, given, input) {
   const { state, now } = input, tools = asActions(input.served_tools ?? given.site.tools), { connection } = given, mandates = on === MANDATE;
   if (mandates && !tools.some(t => t.mandate)) tools.push(OTHER);
   const { type, rp_id, origin, credential_id, jwk } = connection.approval_key, key = { type, rp_id, origin, credential_id, jwk: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y } };
-  const w = await site03({ mandates, delegates: !mandates, tools, exits: input.exit_tools ?? given.site.exit_tools ?? [tools.at(-1).name], origin: new URL(given.site.client_id).origin, provider: given.provider.keys, retired: given.site.keys, start: now, connection: { sub: connection.sub, ref: connection.connection, approvalKey: key, version: input.connection_version } });
+  const w = await site03({ mandates, delegates: !mandates, tools, exits: input.exit_tools ?? given.site.exit_tools ?? [tools.at(-1).name], origin: new URL(given.site.client_id).origin, provider: given.provider.keys, retired: given.site.keys, start: now, connection: { sub: connection.sub, ref: connection.connection, approvalKey: key, version: input.connection_version }, ...(input.agent_delegates_max ? { more: { maxDelegates: input.agent_delegates_max } } : {}) });
   const statement = input.event?.[on.statement]?.statement ?? input.call.params._meta[on.member]?.[on.statement]?.statement ?? "", id = sha256(raw(statement)), gid = w.gid, one = sha256(JSON.stringify([gid, id])), items = {}, strange = {};
   // The date is asked of the mandate itself only where it can be read. Here it is far, so that nothing of the store ends first.
   const exp = now + 90 * 86400; if (state.known) items[id] = { exp, at: 1, ...(state.ended ? { ended: now * 1000, by: "provider" } : {}) }; else if (state.ended) strange[id] = exp * 1000;
@@ -83,4 +83,17 @@ test("which module works on a connection of which version", () => {
   const NAME = { "0007": "playbook", "0009": "bell", "0014": "delegates", "0016": "mandates" }; let n = 0; // 0002 and 0005 are of the provider, and the others relax no rule
   for (const { id, name, input: { module, version }, expected } of read("version").cases) if (NAME[module]) { n++; assert.equal(allows({ version: version ?? undefined }, NAME[module]), expected.works, `${id}: ${name}`); }
   assert.ok(n >= 12);
+});
+
+test("a team (0019): how many one connection may have, and two people with different permissions, each vector", async () => {
+  const { given, cases } = read("team");
+  for (const c of cases.filter(c => c.kind !== "most")) {
+    const w = await siteOf(DELEGATION, given, c.input), say = `${c.id}: ${c.name}`; try {
+      if (c.kind === "created") { assert.equal(String((await w.event(DELEGATION.created, c.input.event)).status), c.expected.answer, `${say}: ${w.errors}`); continue; }
+      const { call } = c.input, r = await w.rpc("tools/call", call.params, { typ: call.typ, claims: { approval_id: call.approval_id, act: call.act } }); assert.equal(r.answer, c.expected.answer, `${say}: ${w.errors}`); assert.equal(w.runs.length, r.answer === "runs" ? 1 : 0, say);
+    } finally { w.close(); }
+  }
+  // What this site publishes is what it counts. A number that says nothing to a provider is refused at the start.
+  for (const c of cases.filter(c => c.kind === "most" && c.input.agent_delegates_max !== undefined)) { const n = c.input.agent_delegates_max, start = () => site03({ more: { maxDelegates: n } }); if (c.expected.most !== n || n === 3) { await assert.rejects(start(), /maxDelegates/, c.id); continue; } const w = await start(); try { const m = await (await fetch(`${w.at}/.well-known/agent-client/client.json`)).json(); assert.equal(m.agent_delegates_max, n); assert.deepEqual(m.agent_delegates, ["delegation-1"]); } finally { w.close(); } }
+  await assert.rejects(site03({ delegates: false, more: { maxDelegates: 12 } }), /maxDelegates/); const w = await site03(); try { assert.equal("agent_delegates_max" in await (await fetch(`${w.at}/.well-known/agent-client/client.json`)).json(), false); } finally { w.close(); }
 });

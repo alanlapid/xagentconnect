@@ -8,6 +8,8 @@ import { address, bytesOf, exact, isId, isNonce, isPublicJwk, isS256, isSummary,
 export const DELEGATION_1 = "delegation-1", APPROVAL_MEMBER = "com.xagentconnect/delegated-approval", REFUSED = "com.xagentconnect/delegation-refused";
 /** 90 days, 15 minutes, 30 s of skew. */
 export const DELEGATION_LIFE = 7_776_000, APPROVAL_LIFE = 900, SKEW = 30, AT_ONCE = 3, ACTIONS = 10, MAX_STATEMENT = 32 * 1024;
+/** How many a connection may have at a site that says this in agent_delegates_max (0019, 4). What is not a whole number from 4 to 20 counts as absent: three. */
+export const mostOf = v => Number.isInteger(v) && v >= 4 && v <= 20 ? v : AT_ONCE;
 const isDefinition = t => isObject(t) && isTool(t.name) && isObject(t.inputSchema);
 
 /** The delegation in these bytes, or null (5.1). localOrigin: the one http origin to let through, for tests on one machine. */
