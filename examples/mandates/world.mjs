@@ -44,7 +44,7 @@ export async function startWorld({ provider: P = {}, site: S = {} } = {}) {
     me.post = async (page, path, fields = {}) => { const f = new URLSearchParams(hidden(page.text)); for (const [k, v] of Object.entries(fields)) { f.delete(k); for (const x of [v].flat()) f.append(k, x); } return me.go(`${w.P}/${path}`, { form: f }); };
     /** From the account at the site to a connection of 0.3, with a passkey that is made for this site alone. */
     me.connect = async () => {
-      await me.go(`${w.S}/account`); const consent = ok(await me.go(`${w.S}/agent/connect`, { form: { handle: people[id].handle } }), "the consent"), next = ok(await me.sign(consent), "connecting"); me.siteKey ??= passkey();
+      await me.go(`${w.S}/account?as=${id}`); const consent = ok(await me.go(`${w.S}/agent/connect`, { form: { handle: people[id].handle } }), "the consent"), next = ok(await me.sign(consent), "connecting"); me.siteKey ??= passkey();
       const back = ok(next.text.includes("data-site-passkey") ? await me.make(next, me.siteKey) : next, "the way back to the site");
       me.connection = await w.until("the connection, with its actions", async () => { const [c] = await provider.provider.connections.list(id); return c && (await provider.provider.actions.tools(id, c.id)).length ? c : null; }); return back;
     };
@@ -72,8 +72,8 @@ export async function startWorld({ provider: P = {}, site: S = {} } = {}) {
     };
     return me;
   };
-  w.state = async id => (await provider.provider.mandates.list("ana")).find(m => m.id === id);
-  w.listed = async (id, what = "mandates") => (await w.site.agents[what].list("ana")).find(m => m.id === id);
+  w.state = async (id, who = "ana") => (await provider.provider.mandates.list(who)).find(m => m.id === id);
+  w.listed = async (id, what = "mandates", who = "ana") => (await w.site.agents[what].list(who)).find(m => m.id === id);
 
   // --- the car: a device with the holder's client of the provider kit, which finds the provider by its real name -------------
   const send = async (url, init) => { const r = await fetch(url.replace(ISSUER, provider.browserOrigin), init); return { status: r.status, headers: r.headers, text: await r.text() }; };

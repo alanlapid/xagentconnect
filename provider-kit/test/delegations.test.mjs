@@ -140,6 +140,11 @@ test("no answer: the same call again, never after its 15 minutes; a receipt that
   }
 });
 
+test("an end that the site did not confirm is told until the old end date, as for a mandate (8)", async () => {
+  const { w, id } = await ready(); w.site.down = true; await w.provider.delegations.end("a", id); for (let n = 0; n < 5; n++) { await w.tick(DAY); await calm(w); } assert.equal(told(w, "delegation-ended").length, 0); w.site.down = false; await w.tick(6 * HOUR); await calm(w); assert.equal(told(w, "delegation-ended").length, 1);
+  await w.tick(DAY); await calm(w); assert.equal(told(w, "delegation-ended").length, 1); assert.match((await w.is(id)).say, /The site says/);
+});
+
 test("three at most, and the site is told in order; a person who goes ends theirs on both sides [24]", async () => {
   const { w, id } = await ready(), more = async () => { w.people.delegate = w.delegate = passkey(); return w.delegation(); }; await more(); const last = await more(); await assert.rejects(more(), /three already/);
   w.site.ended = () => ({ status: 503, headers: new Headers(), text: "" }); await w.provider.delegations.end("a", id); const next = await more(); assert.equal((await w.is(next.id)).state, "pending"); await assert.rejects(w.want(next.id), /not taken/); w.site.ended = undefined; for (let i = 0; i < 20; i++) await w.tick(15_000); assert.equal((await w.is(next.id)).state, "active");

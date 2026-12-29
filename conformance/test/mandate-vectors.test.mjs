@@ -101,7 +101,7 @@ test("0016: what is of the largest size fits the bodies that a site has to take"
 });
 
 test("0016: the text and the files name the same cases, and no private key is in them", () => {
-  const text = read("proposals/0016-mandates.md"), marked = [...text.matchAll(/^\| (\d+) \| V \|/gm)].map(m => Number(m[1])); assert.deepEqual([...new Set(vectors.cases.map(c => c.of))].sort((a, b) => a - b), marked);
+  const text = read("proposals/0016-mandates.md"), marked = [...text.matchAll(/^\| (\d+) \| V \|/gm)].map(m => Number(m[1])); assert.deepEqual([...new Set([...vectors.cases, ...JSON.parse(read("drafts/v0.3/vectors/version-cases.json")).cases].map(c => c.of))].sort((a, b) => a - b), marked);
   JSON.stringify(vectors, (k, v) => { assert.ok(k !== "d", "a private key"); return v; });
   for (const [name, s] of Object.entries(schemas)) { const n = /section ([\d.]+)\./.exec(s.$comment)[1]; assert.match(text, new RegExp(`^#+ ${n.replace(".", "\\.")}\\.? `, "m"), name); }
 });
@@ -118,4 +118,10 @@ test("0016: the examples of the text have the shape of the schemas", () => {
   assert.deepEqual(validate(schemas["mandate-created"], { header: { typ: "secevent+jwt", alg: "ES256", kid: "p-1" }, claims: { iss: "https://provider.example", aud: m.aud, sub: m.sub, iat: 1, jti: "j", events: created } }), []);
   const events = told("mandate-ended"), event = events["urn:agent-handle:event:mandate-ended"]; event.mandate = H; assert.deepEqual(validate(schemas["mandate-ended"], { header: { typ: "secevent+jwt", alg: "ES256", kid: "p-1" }, claims: { iss: "https://provider.example", aud: m.aud, sub: m.sub, iat: 1, jti: "j", events } }), []);
   assert.deepEqual(validate(schemas["mandate-ack"], { header: { typ: "agent-mandate-ack+jwt", alg: "ES256", kid: "s-1" }, claims: { ...find("notice"), mandate: H } }), []); assert.deepEqual(validate(schemas["receipt-approved"], { ...find("approved").approved, statement_sha256: H, use_sha256: H, key_sha256: H }), []);
+});
+
+test("which module works on a connection of which version, for one that speaks 0.3 (section 4)", () => {
+  const { cases } = JSON.parse(read("drafts/v0.3/vectors/version-cases.json")), SINCE = { "0002": ["0.2", "0.3"], "0005": ["0.2", "0.3"], "0007": ["0.2", "0.3"], "0009": ["0.2", "0.3"], "0014": ["0.3"], "0016": ["0.3"] }; // the others relax no rule
+  for (const { id, name, input: { module, version }, expected } of cases) assert.equal(!SINCE[module] || SINCE[module].includes(version), expected.works, `${id}: ${name}`);
+  assert.ok(cases.length >= 19 && new Set(cases.map(c => c.id)).size === cases.length);
 });

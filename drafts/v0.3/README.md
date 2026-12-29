@@ -5,11 +5,13 @@ What goes with proposals that need a connection of 0.3. Drafts: the text of each
 | Proposal | Schemas | Vectors |
 |---|---|---|
 | [0014](../../proposals/0014-delegated-approvers.md), delegated approvers | `schemas/delegat*` | `vectors/delegation-cases.json` |
-| [0016](../../proposals/0016-mandates.md), mandates | the others in `schemas/` | `vectors/mandate-cases.json` |
+| [0016](../../proposals/0016-mandates.md), mandates | the others in `schemas/` | `vectors/mandate-cases.json`, `vectors/version-cases.json` |
 
 ## The vectors
 
-Both files have one form: plain inputs and expected results. The keys were made for these files, and no private key is in them. `given` holds for every case. `of` is the number of the case in the list of the proposal (section 14 of 0016, section 12 of 0014). Times are in seconds.
+`version-cases.json` says which module works on a connection of which version, for an implementation that speaks 0.3 (0016, 4). In it, `kind` is `module`, and `works` is the answer. The cases of 0.2 for an unknown version are in [v0.2](../v0.2/vectors/README.md).
+
+The other two files have one form: plain inputs and expected results. The keys were made for these files, and no private key is in them. `given` holds for every case. `of` is the number of the case in the list of the proposal (section 14 of 0016, section 12 of 0014). Times are in seconds.
 
 | `kind` | The question | `expected` |
 |---|---|---|

@@ -231,23 +231,26 @@ Once the owner has signed, the provider sends `urn:agent-handle:event:mandate-cr
 3. the key of the holder is one of its own (6.1);
 4. each `tool` equals the definition served now, and each `undo` is served and is in the `exit_tools` in force;
 5. this `s256` has not ended here (9.2, 9.3), **however often it is sent again**, and the person has not refused all mandates (9.2);
-6. there are fewer than 3 others on this connection that have not ended, and room to keep an end for it (9.3).
+6. there are fewer than 3 others on this connection that have not ended, and room among the ends (9.3).
 
 It records the mandate, lists it on the person's page (9.2) and answers `202` with no body. The same bytes again get `202` and change nothing. It answers `400` as in 0009, 4 to whatever fails, the same for every reason, and `503` if it cannot tell now. The site SHOULD tell the person by a channel of its own that a mandate was made: a dishonest provider would not.
 
 **The provider** repeats after no answer, `429` or `5xx` at the pace of 0003, 7. Any other answer than `202`, or 24 hours without one, ends the mandate, and the owner is told that the site did not take it.
 
-**Ends first.** While an end of another mandate of this connection waits for a valid answer (9.3), the provider sends that end first, again if it had stopped asking, and holds the `mandate-created` back, so that the site counts right. **It holds it back for one hour after that end at most.** Then it sends it, whatever the site said about the end, and goes on asking about the end as 9.3 says. A site that never confirms an end must not leave its owner without a new mandate until the old one's `exp`; and nothing is lost, because the provider sends no more uses of the old one. Before the owner signs a new one, the screen says which ends the site has not confirmed. If the site still counts three, it answers `400` and the new one does not begin. The owner then ends the old one at the site (9.2), or ends the connection and connects again.
+**Ends first.** While an end of another mandate of this connection waits for a valid answer (9.3), the provider sends that end first, at once and not when its next turn comes, and holds the `mandate-created` back, so that the site counts right. **It holds it back for one hour after that end at most.** Then it sends it, whatever the site said about the end, and goes on asking about the end as 9.3 says. A site that never confirms an end must not leave its owner without a new mandate until the old one's `exp`; and nothing is lost, because the provider sends no more uses of the old one. Before the owner signs a new one, the screen says which ends the site has not confirmed. If the site still counts three, it answers `400` and the new one does not begin. The owner then ends the old one at the site (9.2), or ends the connection and connects again.
 
 ### 6.5 Counting
 
-**Both sides count by the `iat` of the uses**, which the holder signed, and not by their own clocks. So they reach the same answer, however long a call was on its way.
+**Both sides count by the `iat` of the uses**, which the holder signed. So they reach the same answer, however long a call was on its way. **The provider also counts by its own clock**, because the holder chooses the `iat`.
 
 - A new use with `iat` = *i* fits the window if fewer than `max_uses` units have an `iat` *u* with |*i* − *u*| < `window_seconds`. Exactly 86,400 s later is outside.
+- **At the provider it also has to fit by the provider's clock**: fewer than `max_uses` units were taken there in the last `window_seconds`. The moment of a unit is that of step 11 of 8.1, when this `use_id` got it. It never moves, and a repeat of a use that has its unit is never counted again. So a lost answer causes no `limit`. If either count has no room, the answer is `limit`, with a `Retry-After` that is enough for both.
 - It fits the total if fewer than `total` units are taken.
 - A unit is taken in the atomic step of section 8, on each side. It comes back only if a receipt says `not_done` (section 10), or if the provider knows that no request with that use left. `unknown` and an undone booking keep it.
 
-`iat` is checked against each side's clock, so a holder can move a use by 15 minutes and 30 seconds at most, and gains no use by it over time. If each side counted by the moment at which a use reached it, a repeat after a lost answer would be `limit` at one side and not at the other, with nobody at fault. **Every other time limit is measured with each side's own clock**, never with a time that the other wrote.
+`iat` is checked against each side's clock, so a holder can move it by 15 minutes and 30 seconds at most. By the `iat` alone, one group of uses signed with the oldest date and the next with the newest would fit in two windows and take 15 minutes and 30 seconds less than one. The provider's own count stops that. The site does not count by its clock: a call that reached it late would be `limit` there and not at the provider, with nobody at fault.
+
+**What remains.** If the provider is compromised, or does not count, the site counts by the `iat` alone. Whoever also has the holder's key, as such a provider does for an agent that it runs, can then do up to twice `max_uses` within a window, once: the group after that has to wait. The total holds. And a use that the provider took in time can reach the site later, up to its own `exp`, if the site was out of reach. **Every other time limit is measured with each side's own clock**, never with a time that the other wrote.
 
 ## 7. The holder and the provider
 
@@ -279,7 +282,7 @@ The holder is registered **before** the owner signs, because the mandate names i
    { "holder_id": "h_5Rk2...", "check": "493027" }
    ```
 
-   Every failure gets `400` with `{"error":"invalid_registration"}`, the same for every reason. The provider MUST limit wrong codes over all callers together, so that guessing one that waits is hopeless.
+   Every failure gets `400` with `{"error":"invalid_registration"}`, the same for every reason. The provider MUST limit wrong codes for each network. **Nothing that anybody sends without a code that waits may keep out a registration with one**: no lock for everybody, and no limit that a stranger can use up for the owners. So the provider looks at the code first, and limits by itself how often one code is tried. There are 30^8 codes, each good for 10 minutes and one key. Even whoever guesses one gets no mandate: step 4 stops them.
 4. The device shows `check`, six digits that the provider chose at random **after** the key arrived. **The owner reads it there and types it at the provider, which does not show it.** So a device that took the code first gets nowhere: the owner's own device shows an error and no digits. After three wrong entries or 10 minutes the registration is void.
 5. The provider builds the mandate with `holder_id` as `holder.id`, and the owner signs it (6.2).
 
@@ -365,7 +368,7 @@ In this order. The first that fails gives the answer of 7.3:
 5. a new `use_id` with a `seq` higher than `last_seq`, or the same bytes as the last use that it noted. The bytes of an earlier noted use get `use_conflict` too, but are no signal. **From here on the provider has noted this use**, whatever comes next: its `seq`, and the hash of its bytes until its `exp` plus 30 s;
 6. no other use of this mandate is `pending`;
 7. the tool, every constraint, and the `inputSchema`;
-8. the limits;
+8. the limits, by the `iat` and by its own clock (6.5);
 9. no hold (0010), and the site still has all of section 4, or `held`; no risk signal (8.3). **A signal that is found here pauses the mandate**, and the answer is `paused`;
 10. the fetch of `tools/list` that v0.1, 8.1 asks for: every `tool` of the mandate is there and equal, compared as parsed JSON with its `_meta`, and each `undo` is there and in the `exit_tools` in force. If one changed or is gone from a list or a rules file that was read in full, the mandate ends. **It ends at the first difference, in this fetch or in any other**, and does not come back if the site puts the old definition back;
 11. in **one atomic step**: the state, `pending` and the limits again; then it takes a unit and records the use as `pending`. The same step writes the use in the owner's record, so that a crash cannot hide it.
@@ -530,7 +533,7 @@ If a `mandate-created` may have reached the site, the provider sends an event to
     "mandate": "s256",
     "exp": 1806530400,
     "notice_id": "mn_81f0...",
-    "approvals": ["the use_ids that may have reached the site in the last 24 hours"]
+    "approvals": ["the use_ids that may have reached the site in the 24 hours before the end"]
   }
 }
 ```
@@ -539,7 +542,7 @@ If a `mandate-created` may have reached the site, the provider sends an event to
 - The site checks it as 0003, 5 says, for a connection made under 0.3, and an `exp` at most 100 days and 30 s ahead. Anything else is `400`, as in 0009, 4.
 - In one atomic step it records the end, **also for an `s256` that it does not know**, and keeps it until `exp` plus 24 hours. **That end wins** over a `mandate-created` that arrives later. Then it does 0003, 6, step 2, for each `approval_id` of the list, and the same for any other use of this mandate that has not finished. **Only the mandate ends**: the connection and every other call of it are untouched.
 - A `use_id` without a record gets one that answers `ended`, so that a use still on its way finds it.
-- **Made-up ends must not fill the site's store.** It keeps up to 100 ends for each connection of an `s256` that it never recorded; the ends of recorded ones always have room. When the 100 are taken it still answers, and takes no new mandate on that connection (6.4, point 6). **An end that finds no room is not forgotten in silence:** the site keeps the latest moment until which it would have had to keep such an end, and takes no new mandate on that connection before it, also when some of the 100 have lapsed. It cannot tell any more whether a new one is one of those that ended. The mandates on record go on, and a new connection starts with room.
+- **Made-up ends must not fill the site's store.** It keeps up to 100 ends for each connection of an `s256` that it never saw; the ends of recorded ones always have room. **So do those of one that this site refused**: when it answers `400` to a `mandate-created` whose assertion and members hold (6.4, point 2), it notes that `s256` until its `exp` plus 24 hours, up to 100 for each connection beside the others. Only the owner's passkey makes one. When the 100 are taken it still answers, and takes no new mandate on that connection (6.4, point 6). **An end that finds no room is not forgotten in silence:** the site keeps the latest moment until which it would have had to keep such an end, and takes no new mandate on that connection before it, also when some of the 100 have lapsed. It cannot tell any more whether a new one is one of those that ended. The mandates on record go on, and a new connection starts with room. **The wait is not renewed** by what the owner tries meanwhile, however often it is sent, nor by the ends of those tries: they are ends of ones that this site refused. They still win: such a mandate is never taken later.
 
 **The answer** is `200` with `Content-Type: application/agent-mandate-ack+jwt`, never `202`. It is a JWT signed by the site as in 0003, 6, with that `typ` and these claims:
 
@@ -559,7 +562,9 @@ If a `mandate-created` may have reached the site, the provider sends an event to
 }
 ```
 
-`status` and `actions` have the values, the meaning and the rules of 0003, 3 and 6, read for the mandate in place of the connection. The provider checks the answer, repeats and stops as in 0003, 7, and tells the owner in the same words: "the site says".
+`status` and `actions` have the values, the meaning and the rules of 0003, 3 and 6, read for the mandate in place of the connection. The provider checks the answer and tells the owner in the words of 0003, 7: "the site says".
+
+**It repeats until the site answers.** Without a valid answer it goes on until the `exp` of the mandate, and for 24 hours at least: at the pace of 0003, 7 on the first day, and then at least once a day. A site that was out of reach would otherwise show as on, and count, what ended. After 24 hours the owner is told that the site did not confirm it, and until when it is asked. After an answer with the status `received` it repeats for 24 hours more. Then, and after any other valid answer, it stops. If the connection ends, 0003 tells the site.
 
 **The two ends do not mix.** `mandate-ended` never ends a connection. `connection-revoked` ends the connection **and** every mandate and delegation (0014) of it, without a notice for each.
 
@@ -607,10 +612,10 @@ A site MUST NOT describe a use as approved or signed "by the user". "Done by a m
 | Mandate, use or notice used at another site or connection, or as another object | **Yes** | `aud`, `connection`, `s256`, own prefixes, types and `typ` |
 | A use taken for a call that the owner approved | **Yes** | Own `typ`; `approval_conflict` across types |
 | Repeats, parallel uses, or an end racing a use | **Yes** | One atomic step on each side. A use that committed first counts as executed |
-| Holder with a false clock | **Limited** | 15 minutes and 30 seconds at most (6.5) |
+| Holder with a false clock | **Yes**, at an honest provider | It also counts by its own clock (6.5). At the site alone, up to twice `max_uses` in one window, once |
 | A mandate that the person never saw at the site | **Mostly** | The site takes no use of one that it was not told of, and lists it at once. The person has to look, or be told |
 | A site that steers an agent into spending the mandate | **Limited** | No use begins with text of the site (7.1). What an agent reads elsewhere is not covered |
-| A stranger at the provider's addresses | **Yes** | One answer without a good signature, and nothing changes |
+| A stranger at the provider's addresses | **Yes** | One answer without a good signature, and nothing changes. Wrong codes keep nobody from registering a device (7.1). A flood from many networks can still slow the provider down |
 | Mandate too broad, signed in haste, or many small ones that add up | **Limited** | One site, three actions, 100 days, whole text on screen, no renewal, three at a time |
 | Sub-delegation | **Yes** in the format, **no** outside it | A use must be signed by the key named. Nobody can stop a holder from obeying someone else |
 | Site ignores limits or an end, or lies in a receipt | **No** | It signs what it says, which can be held against it |
@@ -672,6 +677,12 @@ For later proposals: a person as holder, which is delegation with the approval o
 | 35 | | A site never confirms an end, and the owner signs another mandate | the screen says so; the new one is told one hour after that end; `400` if the site still counts three |
 | 36 | | A use sent while the mandate is `pending` | `paused` |
 | 37 | | The action finds while it runs that a person has to confirm at the site | `needs_person`, `not_done`, the unit back on both sides; paused |
+| 38 | V | Each module of 0.2, mandates and delegated approvers, on a connection of 0.1, 0.2, 0.3, 0.4 and of a version that nobody wrote down, for an implementation that speaks 0.3 ([`version-cases.json`](../drafts/v0.3/vectors/version-cases.json)) | those of 0.2 work on 0.3; these two only on 0.3 |
+| 39 | | 1,000 registrations with codes that nobody was given, from one network and from many; then an owner's device with a good code | `400`, or `429` for that network; `201` |
+| 40 | | The site is out of reach for five days after an end, and nobody signs another mandate | it is told when it is back, and shows the end |
+| 41 | | `max_uses` uses with an `iat` 890 s ago, and as many 30 s ahead, one window less 920 s later | the second group is `limit` at the provider until a window has passed by its clock |
+| 42 | | While the 100 ends of case 34 last, the owner signs others, and each is refused, repeated and ended | `400`; the wait is no longer than before; none of them is taken later |
+| 43 | | Two accounts of one site: the use, the mandate or the end of one, for the connection of the other | nothing runs; `403`, `400`; the other's mandate stands |
 
 ## 15. Open questions
 

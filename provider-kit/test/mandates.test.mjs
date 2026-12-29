@@ -81,7 +81,21 @@ test("registration: one key for a code, a key of its own, three tries for the di
   const late = await w.code(); w.skip(10 * MINUTE + 1000); await is(register(w, late.code));
   const slow = await w.code(), key = softwareKey(), r = await register(w, slow.code, key), st = () => jwt(key, { typ: "agent-holder-status+jwt" }, { iss: r.json.holder_id, aud: ISSUER, iat: sec(w), exp: sec(w) + 60, jti: random() }).then(b => post(w, "status", b));
   assert.deepEqual((await st()).json, { state: "pending" }); w.skip(10 * MINUTE + 1000); assert.equal((await st()).status, 401); assert.ok((await w.go(`/connections/mandates/${slow.id}`)).html.includes("is over"));
-  for (let n = 0; n < 101; n++) await register(w, "ZZZZZZZZ"); assert.equal((await register(w, "ZZZZZZZZ")).status, 429); // counted over everybody
+  });
+
+test("codes that nobody was given stop their own network, and never the owner of a code that waits", async () => {
+  const w = v03(); await w.connect(); await w.tick(1000); const from = async (ip, code, key = softwareKey()) => (await w.provider.fetch(new Request(`${ISSUER}/mandates/holders`, { method: "POST", headers: { "content-type": "application/jwt" }, body: typeof code === "string" ? await jwt(key, { typ: "agent-holder-key+jwt", jwk: key.jwk }, { aud: ISSUER, iat: sec(w), jti: random(), code }) : "junk" }), { ip })).status;
+  const before = await w.code(); for (let n = 0; n < 100; n++) assert.equal(await from("203.0.113.5", n % 2 ? "ZZZZZZZZ" : undefined), 400); assert.equal(await from("203.0.113.5", "ZZZZZZZZ"), 429); assert.equal(await from("203.0.113.6", "ZZZZZZZZ"), 400);
+  for (let n = 0; n < 700; n++) await from(`198.51.${n % 100}.7`, n % 5 ? undefined : "ZZZZZZZZ"); // from many networks, more than all callers together may send elsewhere
+  assert.equal(await from("192.0.2.9", before.code), 201); assert.equal(await from("203.0.113.5", (await w.code()).code), 201, "also from the network of whoever sends them");
+  assert.ok((await w.mandate({ choice: FREE })).id); assert.equal((await post(w, "uses", "{}")).status, 400, "and the devices that are there go on");
+  // Whoever has a code cannot try it without end, and that holds up nobody else.
+  const { code } = await w.code(), bad = softwareKey(); let last; for (let n = 0; n < 21; n++) last = await register(w, code, bad, {}, { jwk: softwareKey().jwk }); assert.equal(last.status, 429); assert.equal(await from("192.0.2.9", (await w.code()).code), 201);
+});
+
+test("one network cannot use up what all callers together may send", async () => {
+  const { w, h } = await ready(FREE); let last; for (let n = 0; n < 700; n++) last = await w.provider.fetch(new Request(`${ISSUER}/mandates/uses`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }), { ip: "203.0.113.5" }); assert.equal(last.status, 429);
+  assert.equal((await h.use()).json.state, "answered");
 });
 const SHOP_OTHER = "https://other.example";
 
@@ -155,6 +169,16 @@ test("dates, count and limits: who refuses, and what stays noted [10, 21]", asyn
   const r = await w.state(id); assert.deepEqual([r.state, r.why], ["ended", "total"]); await calm(w); assert.equal(told(w, "mandate-ended").length, 0); assert.equal((await h.send(first.input)).json.state, "answered"); // the site counts too, so it knows
 });
 
+test("the holder cannot put two windows into one with the iat: this side counts by its own clock too, and a repeat never counts again (6.5)", async () => {
+  const { w, id, h } = await ready({ max_uses: "2", hours: "1", total: "9" }); w.skip(20 * MINUTE); const start = w.now(), early = () => ({ iat: sec(w) - 890, exp: sec(w) + 10 }), ahead = () => ({ iat: sec(w) + 30, exp: sec(w) + 330 });
+  const one = await h.use(early()); assert.equal(one.json.state, "answered"); assert.equal((await h.use(early())).json.state, "answered"); w.skip(3600_000 - 920_000); // by the iat alone there is room now
+  const no = await h.use(ahead()), after = Number(no.headers.get("retry-after")); assert.deepEqual([no.status, no.json.error], [429, "limit"]); assert.ok(after > 850 && after <= 921, String(after)); assert.equal(w.site.runs.length, 2);
+  for (let n = 0; n < 5; n++) assert.equal((await h.send(one.input)).json.state, "answered"); assert.equal((await w.state(id)).uses, 2); assert.equal((await w.state(id)).state, "active");
+  w.skip(after * 1000); assert.ok(w.now() - start >= HOUR); assert.equal((await h.use()).json.state, "answered"); assert.equal((await h.use()).json.state, "answered"); assert.equal((await h.use()).json.error, "limit"); assert.equal(w.site.runs.length, 4);
+  // An answer that was lost, and the same use again and again: one unit, and the next one has its place.
+  const p = await ready({ max_uses: "2", hours: "1", total: "9" }); let lost = 0; p.w.site.mute = () => lost++ < 2; const x = await p.h.use(); for (let n = 0; n < 12; n++) { await p.w.tick(20_000); await calm(p.w); await p.h.send(x.input); } p.w.site.mute = undefined; assert.equal((await p.h.send(x.input)).json.state, "answered"); assert.equal((await p.h.use()).json.state, "answered"); assert.equal((await p.w.state(p.id)).uses, 2);
+});
+
 test("a copied key: another use with a number that is not higher pauses, a repeat never does [21]", async () => {
   for (const how of ["seq", "bytes"]) {
     const { w, id, h } = await ready(FREE), one = await h.use({ seq: 5 }), again = how === "seq" ? { seq: 5 } : { seq: 6, use_id: one.u.use_id };
@@ -175,6 +199,19 @@ test("the process stops after the use was taken: it runs once, and the owner's r
   w.store.create = async (kind, ...rest) => { if (broken && kind === "mandate-use") { broken = false; throw new Error("stopped"); } return create(kind, ...rest); };
   const m = await h.make(); const r = await h.send(m.input); assert.ok([200, 503].includes(r.status)); w.restart(); assert.equal((await w.store.get("mandate", id)).value.units.length, 1);
   assert.equal((await h.send(m.input)).status, 200); await w.tick(2 * MINUTE); await w.tick(2 * MINUTE); assert.equal((await h.send(m.input)).json.state, "answered"); assert.equal(w.site.runs.length, 1); assert.equal((await w.state(id)).uses, 1);
+});
+
+test("a stop after each write of a use, and a new process: at most one unit, one execution, and nothing over the limits [12]", async () => {
+  for (let stop = 1; stop < 60; stop++) {
+    let writes = 0, on = false, dead = false; const { w, id, h } = await ready({ total: "9" }), inner = w.store, dies = Object.fromEntries(Object.entries(inner).map(([k, f]) => [k, typeof f !== "function" ? f : async (...a) => { if (dead) throw new Error("the process is gone"); const out = await f.apply(inner, a); if (on && ["create", "replace", "take"].includes(k) && ++writes === stop) dead = true; return out; }]));
+    w.restart({ store: dies }); const m = await h.make(); on = true; const r = await h.send(m.input).catch(() => null), done = !dead; on = false; w.restart(); // with the store as it is
+    if (done) { assert.equal(r.json.state, "answered"); assert.ok(stop > 5); return; }
+    let state; for (let n = 0; n < 12 && !["answered", "unknown"].includes(state); n++) { state = (await h.send(m.input)).json.state; await w.tick(MINUTE); }
+    assert.equal(state, "answered", `write ${stop}`); assert.equal(w.site.runs.length, 1, `write ${stop}`); assert.equal((await w.state(id)).uses, 1, `write ${stop}`); assert.equal((await w.state(id)).state, "active");
+    for (let n = 0; n < 4; n++) await w.tick(MINUTE); // the turn of whoever stopped is over
+    assert.equal((await h.use()).json.error, "limit", `write ${stop}`); assert.equal((await w.provider.mandates.record("a", id)).uses.length, 1); assert.equal(w.site.runs.length, 1);
+  }
+  assert.fail("it never got to the end");
 });
 
 test("no answer: the same call again until the use ends, then unknown and a pause", async () => {
@@ -272,6 +309,15 @@ test("one step ends it, whatever is out of reach: nothing more is sent, and the 
   assert.equal((await w.provider.connections.list("a")).length, 1); // the connection stays
   const file = await w.provider.mandates.record("a", id); assert.ok(file.ended.notice.acknowledgement && file.ended.notice.event);
   for (const bad of [() => ({ status: 202, headers: new Headers(), text: "" }), async () => ({ status: 200, headers: new Headers({ "content-type": "application/agent-mandate-ack+jwt" }), text: "a.b.c" })]) { const x = await ready(); x.w.site.ended = bad; await x.w.end(x.id); await calm(x.w); assert.match((await x.w.state(x.id)).say, /being told/); await x.w.tick(MINUTE); await calm(x.w); const ids = told(x.w, "mandate-ended").map(e => e.event.notice_id); assert.ok(ids.length > 1 && new Set(ids).size === 1); await x.w.tick(25 * HOUR); await calm(x.w); await x.w.tick(HOUR); assert.match((await x.w.state(x.id)).say, /did not confirm/); }
+});
+
+test("an end that the site did not confirm is told until the old end date, with no new mandate and no hurry (6.4, 9.3)", async () => {
+  const { w, id, h } = await ready({ ...FREE, days: "30" }); await h.use(); w.site.down = true; await w.end(id); for (let n = 0; n < 5; n++) { await w.tick(DAY); await calm(w); } const s = await w.state(id); assert.match(s.say, /did not confirm.*asked again until/);
+  assert.equal(w.events.filter(e => e.mandateId === id && e.site === "unconfirmed").length, 1); w.restart(); w.site.down = false; await w.tick(6 * HOUR); await calm(w); const [e] = told(w, "mandate-ended"); assert.equal(e.event.approvals.length, 1); assert.match((await w.state(id)).say, /The site says/); assert.doesNotMatch((await w.state(id)).say, /asked again/);
+  await w.tick(DAY); await calm(w); assert.equal(told(w, "mandate-ended").length, 1, "and once it answered, no more");
+  // One that never answers: not more than every six hours after the first day, and nothing after its date.
+  const never = await ready({ ...FREE, days: "10" }); never.w.site.ended = () => ({ status: 503, headers: new Headers(), text: "" }); await never.w.end(never.id); for (let n = 0; n < 24; n++) await never.w.tick(HOUR); await calm(never.w); const first = told(never.w, "mandate-ended").length; for (let n = 0; n < 48; n++) await never.w.tick(HOUR); const later = told(never.w, "mandate-ended").length - first; assert.ok(later >= 7 && later <= 9, String(later));
+  await never.w.tick(8 * DAY); await calm(never.w); const last = told(never.w, "mandate-ended").length; for (let n = 0; n < 5; n++) await never.w.tick(DAY); assert.equal(told(never.w, "mandate-ended").length, last); assert.match((await never.w.state(never.id)).say, /did not confirm/);
 });
 
 test("an end while the site is answering: the use is unknown, no repeat leaves, and what came is kept for the owner [13]", async () => {

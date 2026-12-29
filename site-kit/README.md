@@ -446,7 +446,7 @@ const agents = createSiteKit({ ..., field: rules,
 - `run` gets `mandate: { id, holder }` and `approval: "mandate-1"`. Never write that the person approved that action: they signed the mandate, and something else asked for this.
 - **Ask `stillConnected()` just before the effect.** It is also `false` once the mandate ended.
 - The kit counts a use before `run` starts, one at a time, also with several processes on the same store. It gives it back only when nothing was done and a receipt says so.
-- **An end always wins.** The kit also keeps the end of a mandate that it was never told of, up to 100 for each connection. If more arrive, it takes no new mandate on that connection until the last of them would have lapsed. Those on record go on. A person who connects again starts without that.
+- **An end always wins.** The kit also keeps the end of a mandate that it never saw, up to 100 for each connection. If more arrive, it takes no new mandate on that connection until the last of them would have lapsed. Those on record go on, and new ones that the owner tries meanwhile do not make that longer. A person who connects again starts without that.
 
 ### Delegated approvers: another person approves (proposal 0014, a draft for v0.3)
 

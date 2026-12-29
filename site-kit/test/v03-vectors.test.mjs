@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { sha256, thumbprint } from "../src/jose.mjs";
 import { MANDATE } from "../src/mandate.mjs";
 import { DELEGATION } from "../src/delegation.mjs";
+import { allows } from "../src/versions.mjs";
 import { site03 } from "./v03-world.mjs";
 
 const read = name => JSON.parse(readFileSync(new URL(`../../drafts/v0.3/vectors/${name}-cases.json`, import.meta.url), "utf8"));
@@ -77,3 +78,9 @@ async function refusedAtTheStart(on, given, { id, input, expected }) {
   const tools = input.served_tools ?? given.site.tools, statement = (input.event ?? input.call.params._meta[on.member]).mandate.statement; assert.equal(on.servedAs(on.read(raw(statement)), tools, input.exit_tools ?? given.site.exit_tools), false, id);
   await assert.rejects(site03({ delegates: false, tools: asActions(tools), exits: input.exit_tools ?? given.site.exit_tools, connect: false }), /undoes it/, id);
 }
+
+test("which module works on a connection of which version", () => {
+  const NAME = { "0007": "playbook", "0009": "bell", "0014": "delegates", "0016": "mandates" }; let n = 0; // 0002 and 0005 are of the provider, and the others relax no rule
+  for (const { id, name, input: { module, version }, expected } of read("version").cases) if (NAME[module]) { n++; assert.equal(allows({ version: version ?? undefined }, NAME[module]), expected.works, `${id}: ${name}`); }
+  assert.ok(n >= 12);
+});

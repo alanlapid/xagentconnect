@@ -48,6 +48,15 @@ export function createMandates({ store, now, issuer, keys, sites, connections, f
     }
     throw new Error("the use is changing too often");
   }
+  /**
+   * Is there room for one more (6.5)? By the iat of the uses, as the site counts, and also by this clock, from the moment at which
+   * each one was taken. The holder writes the iat, and could otherwise put two windows into one. A repeat takes no second unit, so
+   * it is never counted again. Answers undefined, or { why, after }.
+   */
+  function crowded({ units, limits }, iat) {
+    const signed = units.map(x => x.iat), taken = units.map(x => (x.at ?? 0) / 1000), t = now() / 1000, why = room(signed, iat, limits) ?? room(taken, t, limits);
+    return why ? { why, after: Math.max(freeAfter(signed, t, limits), freeAfter(taken, t, limits)) } : undefined;
+  }
   const usesOf = async s256 => (await store.list("mandate-use", s256, 1000)).map(x => x.value).sort((a, b) => b.at - a.at);
   /** The uses that may have reached the site since then, newest first (9.3). */
   const sentSince = async (s256, since) => (await usesOf(s256)).filter(u => u.attempts > 0 && u.at >= since);
@@ -176,7 +185,7 @@ export function createMandates({ store, now, issuer, keys, sites, connections, f
     if (verdict) return conflict(verdict === "sequence"); if (!r || r.state === "ended") return refused(410, "ended"); if (r.state !== "active") return refused(403, "paused");
     if (r.pending) return refused(429, "busy", 2);
     if (!covers(m, u)) { await uncovered(s256, u.use_id); return refused(403, "not_covered"); }
-    const full = room(r.units.map(x => x.iat), u.iat, r.limits); if (full) return full === "total" ? refused(410, "ended") : refused(429, "limit", freeAfter(r.units.map(x => x.iat), t, r.limits));
+    const full = crowded(r, u.iat); if (full) return full.why === "total" ? refused(410, "ended") : refused(429, "limit", full.after);
     const c = await connections.usable(r.connection, r.grantId); if (!c) return refused(410, "ended");
     // What the owner's passkey signed is what counts, not what a record says now.
     if (!passkeySigned("mandate", r.member, bytesOf(r.member.statement), c.proofKey)) throw new Error("the record of a mandate does not hold");
@@ -192,8 +201,8 @@ export function createMandates({ store, now, issuer, keys, sites, connections, f
     await add("use", s256, now() + LEAD, u.use_id); let no;
     const taken = await change(s256, x => {
       no = x.state === "ended" ? refused(410, "ended") : x.state !== "active" ? refused(403, "paused") : seconds() >= u.exp ? refused(400, "not_valid_now") : x.pending ? refused(429, "busy", 2) : u.seq <= (x.tookSeq ?? 0) ? refused(409, "use_conflict") : undefined;
-      const over = !no && room(x.units.map(v => v.iat), u.iat, x.limits); if (over) no = refused(429, "limit", freeAfter(x.units.map(v => v.iat), t, x.limits));
-      return no ? undefined : { ...x, units: [...x.units, { id: u.use_id, iat: u.iat }], tookSeq: u.seq, lastUseAt: now(), pending: { id: u.use_id, hash, member: { statement: input.use, signature: input.signature }, tool: u.tool, args: u.arguments, iat: u.iat, exp: u.exp, seq: u.seq, at: now() } };
+      const over = !no && crowded(x, u.iat); if (over) no = refused(429, "limit", over.after);
+      return no ? undefined : { ...x, units: [...x.units, { id: u.use_id, iat: u.iat, at: now() }], tookSeq: u.seq, lastUseAt: now(), pending: { id: u.use_id, hash, member: { statement: input.use, signature: input.signature }, tool: u.tool, args: u.arguments, iat: u.iat, exp: u.exp, seq: u.seq, at: now() } };
     });
     if (!taken) { const again = (await store.get("mandate-use", uses(s256, u.use_id)))?.value; return again?.hash === hash ? { status: 200, body: { use_id: u.use_id, state: again.state } } : no ?? refused(410, "ended"); }
     justRead.set(`${s256}:${u.use_id}`, now());

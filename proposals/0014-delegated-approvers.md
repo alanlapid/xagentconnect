@@ -298,7 +298,7 @@ A delegation ends at `exp`; when the owner or the delegate ends it, in one step 
     "delegation": "s256",
     "exp": 1806530400,
     "notice_id": "dn_81f0...",
-    "approvals": ["the approval_ids of delegated calls that may have reached the site in the last 24 hours"]
+    "approvals": ["the approval_ids of delegated calls that may have reached the site in the 24 hours before the end"]
   }
 }
 ```
@@ -306,7 +306,7 @@ A delegation ends at `exp`; when the owner or the delegate ends it, in one step 
 - `approvals` has at most 50, newest first, each once. `notice_id` is the same in every repeat. The event MUST NOT say why the delegation ended.
 - The site checks it as 0003, 5 says, for a connection made under 0.3, and an `exp` at most 90 days and 30 s ahead. Anything else is `400`, as in 0009, 4.
 - In one atomic step it records the end, **also for an `s256` that it does not know**, and keeps it until `exp` plus 24 hours. That end wins over a `delegation-created` that arrives later. Then it does 0003, 6, step 2, for each `approval_id` of the list, and the same for any other call of this delegation that has not finished. An `approval_id` without a record gets one that answers `ended`.
-- The site keeps up to 100 ends for each connection of an `s256` that it never recorded; the ends of recorded ones always have room. When the 100 are taken it still answers, and takes no new delegation on that connection. An end that finds no room keeps new ones out until it would have lapsed, as 0016, 9.3 says for a mandate.
+- The site keeps up to 100 ends for each connection of an `s256` that it never saw; the ends of recorded ones always have room, and so do those of one that it refused, as 0016, 9.3 says. When the 100 are taken it still answers, and takes no new delegation on that connection. An end that finds no room keeps new ones out until it would have lapsed, as 0016, 9.3 says for a mandate. What the owner tries meanwhile does not renew that wait.
 
 **The answer** is `200` with `Content-Type: application/agent-delegation-ack+jwt`, never `202`. It is a JWT signed by the site as in 0003, 6, with that `typ` and these claims:
 
@@ -326,9 +326,9 @@ A delegation ends at `exp`; when the owner or the delegate ends it, in one step 
 }
 ```
 
-`status` and `actions` have the values, the meaning and the rules of 0003, 3 and 6, read for the delegation in place of the connection. The provider checks the answer, repeats and stops as in 0003, 7, and tells the owner in the same words: "the site says".
+`status` and `actions` have the values, the meaning and the rules of 0003, 3 and 6, read for the delegation in place of the connection. The provider checks the answer, and tells the owner in the words of 0003, 7: "the site says". It repeats and stops as 0016, 9.3 says for a mandate: **without a valid answer, until the `exp` of the delegation**, and for 24 hours at least.
 
-**A limit.** Recovery, a removed credential or a given-up handle are known only to the provider. If its notice is lost, the site accepts the delegation until `exp`, though an honest provider sends no more calls.
+**A limit.** Recovery, a removed credential or a given-up handle are known only to the provider. If its notice never arrives, the site accepts the delegation until `exp`, though an honest provider sends no more calls.
 
 A call that committed before the end counts as executed. Ending does not undo it.
 
@@ -414,7 +414,7 @@ The [schemas](../drafts/v0.3/schemas) check the shape of each object, and no mor
 | 21 | | A code wrong three times, after 24 hours, or of another acceptance; the right code after 20 minutes, signed within 300 s | void or refused; it is created |
 | 22 | | The process stops just after the call left | the owner's notice is there |
 | 23 | | A delegate with the owner's own account | cannot be created |
-| 24 | | More than 100 ends of delegations that the site never knew; a site that never confirms an end | as cases 34 and 35 of 0016 |
+| 24 | | More than 100 ends of delegations that the site never knew; a site that never confirms an end | as cases 34, 35, 40 and 42 of 0016 |
 
 ## 13. Open questions
 

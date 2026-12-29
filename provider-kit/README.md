@@ -458,14 +458,14 @@ createProvider({ ...,
       review: { money: false, personalData: false, irreversible: false, access: false, confirmation: false },
       values: { station: { one_of: ["north", "south"] }, minutes: { integer_between: [15, 60] } },
     }],
-    // wait: how long a use waits for its result, up to 25000 ms. perMinute: requests from one holder
+    // wait: how long a use waits for its result, up to 25000 ms. perMinute: uses and questions of all holders together, 600 unless you say so
   },
 });
 ```
 
 - **Only what you reviewed can be delegated.** Nothing on your list means nothing to sign. Each member of `review` must be `false`: an action that spends money, sends personal data, cannot be undone, gives access or asks for confirmation stays out, and so does one where you are in doubt. If the site changes one character of the definition, its hash is another, and that mandate **ends**, for good. Review the new definition, and the owner signs a new one.
 - **The screens** are under `/connections/mandates`: a code for the holder, the digits that the owner compares, the limits, the signature, what was done, and the ways to end it.
-- **The holder** uses `{issuer}/mandates/holders`, `/mandates/status` and `/mandates/uses`, which the kit serves. Limit how often one network address may call them, as for any public endpoint.
+- **The holder** uses `{issuer}/mandates/holders`, `/mandates/status` and `/mandates/uses`, which the kit serves. The kit limits them by network address, so pass it `ip` or `clientIp`, as above. Wrong codes count against their own network and never keep out a device with a good one.
 - **For an agent that you run**, `provider.mandates.holder` has the same three requests, with the same checks, without the network. Its key must be out of reach of the model.
 - `provider.mandates.list`, `.end` and `.record` are for your screens. No call creates or resumes a mandate: that takes the passkey.
 
@@ -495,7 +495,7 @@ delegates: { review: async ({ clientId, host, tool, hash }) => "never" } // or "
 - **Say when an account is being recovered.** `auth.recovering(ownerId)` answers `true` or `false`. A recovery pauses the mandates of that person and ends their delegations. Without this function the kit cannot tell a recovery from a passkey that was only added, so any passkey that may not approve yet (`usableFrom` in the future) counts as one.
 - `onEvent` gets the types `mandate`, `delegation` and `delegated-call`, with identifiers and a `state`, and no text of the site.
 - **Keep `provider.start()` or `provider.tick()` running.** It tells the site when one is created or ended, repeats what was not confirmed, and ends what expired. A mandate cannot be used until the site confirmed that it was created.
-- An end that the site does not confirm still stops everything here at once. The page says that the site did not confirm it. The next mandate or delegation of that connection waits for the confirmation, but for one hour after that end at most, and the screen says so before the owner signs. A site that still counts three may refuse the next one: then the owner ends the old one at the site, or disconnects that site and connects it again.
+- An end that the site does not confirm still stops everything here at once. It goes on telling the site until the old end date, for a day at least, and after a day the page says that the site did not confirm it. The next mandate or delegation of that connection waits for the confirmation, but for one hour after that end at most, and the screen says so before the owner signs. A site that still counts three may refuse the next one: then the owner ends the old one at the site, or disconnects that site and connects it again.
 - Records stay for 30 days after the end date. If a case at an arbiter is still open then, download the record before.
 - **To see both run against a site**, read [`examples/mandates`](https://github.com/alanlapid/xagentconnect/tree/main/examples/mandates): a car, a family and the website kit.
 - **Nobody outside has reviewed these two proposals or this code.** Do not turn them on for real accounts yet.

@@ -33,18 +33,15 @@ export function createHolders({ store, now, issuer, connections, limit, limitVis
   const draft = async (ownerId, id) => { const d = (await store.get("holder-draft", id))?.value; return d?.ownerId === ownerId && (d.state === "checked" ? now() < d.until + DRAFT : now() < d.until) ? d : null; };
 
   /** The device sends its key, signed with it (7.1, 2 and 3). text: the JWT. */
-  async function register(text) {
-    if (await store.get("holder-lock", "all")) return no(429, "slow_down", 60);
+  async function register(text, wrong = async () => VOID()) {
     const t = readJws(text, ["typ", "alg", "jwk"], ["aud", "iat", "jti", "code"]);
-    if (!t || t.header.typ !== "agent-holder-key+jwt" || !isPublicJwk(t.header.jwk) || !holderSigned(t.input, t.signature, t.header.jwk)) return VOID();
-    const { aud, iat, jti, code } = t.claims;
-    if (aud !== issuer || !Number.isInteger(iat) || Math.abs(iat - seconds()) > FRESH || typeof jti !== "string" || !jti || typeof code !== "string") return VOID();
-    const id = sha256(code), waits = (await store.get("holder-code", id))?.value, d = waits && (await store.get("holder-draft", waits.draft))?.value;
-    if (!d || d.state !== "waiting" || now() >= d.until) {
-      // Counted over all callers together, so that nobody finds one that waits by trying many.
-      if (!await limit("holder-wrong", 100, CODE)) await store.create("holder-lock", "all", {}, { expiresAt: now() + MINUTE });
-      return VOID();
-    }
+    // The code first. Wrong ones count against their own network, and nothing that anybody sends keeps out a code that waits.
+    const code = t?.claims.code, id = sha256(typeof code === "string" ? code : ""), waits = (await store.get("holder-code", id))?.value, d = waits && (await store.get("holder-draft", waits.draft))?.value;
+    if (!d || d.state !== "waiting" || now() >= d.until) return wrong();
+    if (!await limit(`holder-code:${id}`, 20, CODE)) return no(429, "slow_down", 60); // only somebody who has the code gets here
+    if (t.header.typ !== "agent-holder-key+jwt" || !isPublicJwk(t.header.jwk) || !holderSigned(t.input, t.signature, t.header.jwk)) return VOID();
+    const { aud, iat, jti } = t.claims;
+    if (aud !== issuer || !Number.isInteger(iat) || Math.abs(iat - seconds()) > FRESH || typeof jti !== "string" || !jti) return VOID();
     const c = await connections.usable(d.connection, d.grantId); if (!c) return VOID();
     try { if (!await ownKeys.claim(c, t.header.jwk)) return VOID(); } catch (e) { if (!e.expected) onError(e, "holder"); return no(503, "temporarily_unavailable", 30); }
     if (!await store.take("holder-code", id)) return VOID(); // somebody else was first
@@ -87,13 +84,14 @@ export function createHolders({ store, now, issuer, connections, limit, limitVis
   /** The addresses below agent_mandate_endpoint. what: "holders", "status" or "uses". */
   async function route(request, what, ip) {
     if (request.method !== "POST") return respond.json({ error: "invalid_request" }, 405, { allow: "POST" });
-    // Before anything is looked at: all callers together, and then each network.
-    if (!await limit("holders", perMinute) || !await limitVisitor("holder", ip, 120)) return answer(no(429, "slow_down", 60));
+    // Before anything is looked at: each network, and then what is left of all callers together, so that one network cannot use up
+    // the room of everybody. Not for a registration: its owner is waiting beside the device, and register() looks at the code first.
+    if (what !== "holders" && (!await limitVisitor("holder", ip, 120) || !await limit("holders", perMinute))) return answer(no(429, "slow_down", 60));
     const bad = what === "holders" ? VOID() : what === "status" ? UNKNOWN() : no(400, "invalid_request"), type = what === "uses" ? "application/json" : "application/jwt";
     try {
       if (!isMedia(request.headers.get("content-type"), type)) return answer(bad);
       let text; try { text = await respond.body(request, what === "uses" ? MAX_USE : MAX_JWT); } catch (e) { if (e.expected) return answer(bad); throw e; }
-      if (what === "holders") return answer(await register(text.trim())); if (what === "status") return answer(await status(text.trim()));
+      if (what === "holders") return answer(await register(text.trim(), async () => await limitVisitor("holder-wrong", ip, 100, CODE) ? VOID() : no(429, "slow_down", 60))); if (what === "status") return answer(await status(text.trim()));
       let input; try { input = parseIJson(text, 4); } catch { return answer(bad); }
       return answer(await mandates.use(input));
     } catch (e) { onError(e, "holder"); return answer(no(503, "temporarily_unavailable", 30)); }

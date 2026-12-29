@@ -9,7 +9,7 @@ import { isMedia } from "./signed.mjs";
 const SECOND = 1000, HOUR = 3600 * SECOND, DAY = 24 * HOUR, MINUTE = 60 * SECOND, MAX_ACK = 64 * 1024;
 /** How many that did not end one connection may have. */
 const AT_ONCE = 3;
-const pace = (n, after = 0) => Math.max(after, Math.min(2 ** n * SECOND, HOUR));
+const pace = (n, after = 0, most = HOUR) => Math.max(after, Math.min(2 ** n * SECOND, most));
 const retryAfter = r => { const v = r?.headers.get("retry-after") ?? ""; return /^\d{1,6}$/.test(v) ? Math.min(Number(v) * SECOND, DAY) : 0; };
 
 /**
@@ -54,7 +54,7 @@ export function createTelling({ noun, urlOf, created, ended, ack, store, now, is
     const r = await record.read(s256); if (r?.state !== "pending") return;
     if (!await usable(r)) return void await record.end(s256, "connection");
     if (now() >= r.signedAt + DAY) return void await record.end(s256, "not_taken");
-    for (const { id, value } of await unconfirmed(r, s256)) { await askAgain(id, value); await run(`end:${id}`); }
+    for (const { id } of await unconfirmed(r, s256)) { await add("end", id, now()); await run(`end:${id}`); } // now, and not when its turn comes
     const until = await holdsUp(r, s256); if (until) return { at: Math.min(now() + pace(attempt), r.signedAt + DAY, until), attempt: attempt + 1 };
     let answer, wait = 0;
     try {
@@ -70,12 +70,11 @@ export function createTelling({ noun, urlOf, created, ended, ack, store, now, is
     return { at: Math.min(now() + pace(attempt, wait), r.signedAt + DAY), attempt: attempt + 1 };
   }
 
-  /** The end, once more. The site may have been out of reach for longer than we ask by ourselves. */
-  async function askAgain(s256, r) {
-    if (now() < r.notice.until) return;
-    await record.change(s256, x => x.notice && !x.notice.ack && now() >= x.notice.until ? { ...x, notice: { ...x.notice, until: now() + DAY } } : undefined);
-    await add("end", s256, now());
-  }
+  /**
+   * The end, until the site answers. While it does not, it shows as on what ended here, and counts it. So it is asked until the
+   * old end date, when it ends there too, and for a day at least: every hour at most on the first day, and then every six.
+   * After that day the owner reads that the site did not confirm. An answer that something still runs is followed for a day.
+   */
   async function tellEnded({ s256, attempt = 1 }) {
     const r = await record.read(s256); if (r?.state !== "ended" || !r.notice || r.notice.over) return;
     if (!await usable(r)) { await record.change(s256, x => ({ ...x, notice: { ...x.notice, over: true } })); return; } // the end of the connection tells it (0003)
@@ -87,10 +86,12 @@ export function createTelling({ noun, urlOf, created, ended, ack, store, now, is
       const jws = answer.text.trim(), kid = decodeJwt(jws).header.kid, siteKeys = await sites.keys(s, kid);
       got = { ack: jws, event: jwt, siteKey: publicPart(siteKeys.find(k => k.kid === kid)), ...readAck(jws, siteKeys, { clientId: r.clientId, issuer, sub: r.sub, connection: r.ref, notice: jti, asked, typ: ack, about: { [noun]: s256, notice_id: r.notice.id } }, now()) };
     } catch (e) { if (!e.expected) onError(e, noun); }
-    const over = (last && !got) || (got && got.status !== "received"), state = got?.status ?? (last && r.notice.state === "telling" ? "unconfirmed" : r.notice.state);
-    await record.change(s256, x => ({ ...x, notice: { ...x.notice, ...(got ? { ack: got.ack, event: got.event, siteKey: got.siteKey, actions: got.actions } : {}), state, ...(over ? { over: true } : {}) } }));
-    if (over) { await emit({ type: noun, ownerId: r.ownerId, connectionId: r.connection, [`${noun}Id`]: s256, state: "ended", site: state }); return; }
-    return { at: Math.min(now() + pace(attempt, wait), r.notice.until), attempt: attempt + 1 };
+    const quiet = !got && r.notice.state === "telling" && (last || now() >= r.endedAt + DAY), over = (last && !got) || (got && got.status !== "received"), state = got?.status ?? (quiet ? "unconfirmed" : r.notice.state);
+    const until = got && !r.notice.ack ? now() + DAY : r.notice.until;
+    let first = false; // two that ask at once, after a lease ran out: one of them says so, and neither takes back an answer that the other got
+    await record.change(s256, x => { if (!got && x.notice.ack && !r.notice.ack) return undefined; first = x.notice.state === "telling"; return { ...x, notice: { ...x.notice, ...(got ? { ack: got.ack, event: got.event, siteKey: got.siteKey, actions: got.actions } : {}), state, until, ...(over ? { over: true } : {}) } }; });
+    if ((quiet && first) || (over && state !== "unconfirmed")) await emit({ type: noun, ownerId: r.ownerId, connectionId: r.connection, [`${noun}Id`]: s256, state: "ended", site: state });
+    return over ? undefined : { at: Math.min(now() + pace(attempt, wait, now() < r.endedAt + DAY ? HOUR : 6 * HOUR), until), attempt: attempt + 1 };
   }
 
   let add = async () => {};
@@ -99,9 +100,9 @@ export function createTelling({ noun, urlOf, created, ended, ack, store, now, is
     /** The queue of the module does this work too. add(what, s256, at): one piece for each. */
     through: fn => { add = fn; },
     /** What the record of an end says about the site. told: it may have it. knows: it knows of this end already. */
-    noticeOf: (r, knows) => r.told && !knows ? { id: `${noun === "mandate" ? "mn" : "dn"}_${random(18)}`, state: "telling", until: now() + DAY } : undefined,
+    noticeOf: (r, knows) => r.told && !knows ? { id: `${noun === "mandate" ? "mn" : "dn"}_${random(18)}`, state: "telling", until: Math.max(r.exp * 1000, now() + DAY) } : undefined,
     /** For the screen where the next one is signed: the ones that ended here while the site has not said so. */
     unconfirmedText: async r => { const l = (await unconfirmed(r)).map(({ id }) => id.slice(0, 8)); return l.length ? `The site has not said that it ended ${l.join(", ")}. Nothing more of that is sent, and the site may still show it as on: look there. This one starts once the site says so, or an hour after that end.` : ""; },
-    say: r => r.notice ? SAY[r.notice.state] : "",
+    say: r => r.notice ? `${SAY[r.notice.state]}${["telling", "unconfirmed"].includes(r.notice.state) && !r.notice.over ? `. It is asked again until ${new Date(r.notice.until).toISOString().slice(0, 16).replace("T", " ")} UTC` : ""}` : "",
   };
 }

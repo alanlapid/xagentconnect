@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { ActionNeedsPerson, ActionRefused, createSiteKit } from "../src/index.mjs";
 import { decodeJwt, newKey, publicPart, sha256, signJwt } from "../src/jose.mjs";
 import { REVOKED } from "../src/revocation.mjs";
+import { MANDATE } from "../src/mandate.mjs";
 import { validate } from "../../conformance/lib/validate.mjs";
 import { answerOf, b64, claimsOf, DAY, holderSigns, HOUR, ISSUER, nonce, PREFIX, site03, TOOLS } from "./v03-world.mjs";
 import { signJwt as ring } from "../../provider-kit/src/jose.mjs";
@@ -212,6 +213,14 @@ test("an end that found no room is not forgotten: nothing new is taken until it 
   for (let i = 0; i < 100; i++) { assert.equal((await w.end(fake(i))).status, 200); if (i % 50 === 49) w.skip(61); } assert.equal((await w.end(late)).status, 200);
   w.skip(2 * DAY + 60); assert.equal((await w.tell(late)).status, 400, "it ended before it came"); assert.equal((await w.tell(await w.mandate())).status, 400, "nobody knows any more which ones ended"); assert.equal((await w.send(w.sign(x))).answer, "runs", "what was on record goes on");
   w.skip(until + DAY + 61 - w.t); assert.equal((await w.tell(late)).status, 400); assert.equal((await w.tell(await w.mandate())).status, 202);
+});
+
+test("what the owner tries while there is no room neither takes a place nor makes the wait longer, and its end still wins", async t => {
+  const w = await site(t), lapse = w.t + 2 * DAY, inside = async () => (await w.inner.get("mandates", w.gid)).value; for (let i = 0; i < 101; i++) { assert.equal((await w.end({ kind: MANDATE, id: sha256(`made up ${i}`), m: { exp: w.t + DAY } })).status, 200); if (i % 50 === 49) w.skip(61); } const { full } = await inside();
+  const tried = []; for (let i = 0; i < 4; i++) { const x = await w.mandate(); assert.ok(x.m.exp > lapse + DAY); for (let n = 0; n < 3; n++) assert.equal((await w.tell(x)).status, 400); for (let n = 0; n < 2; n++) assert.equal((await w.end(x)).status, 200); tried.push(x); } assert.equal((await inside()).full, full);
+  w.skip(lapse + 180 - w.t); assert.equal((await w.tell(await w.mandate())).status, 202, "the wait is over when the made-up ones lapse"); for (const x of tried) { assert.equal((await w.tell(x)).status, 400, "it ended"); assert.equal((await w.send(w.sign(x))).answer, "ended"); }
+  // One that the person refused takes no place among the strangers either. A made-up one does.
+  const p = await site(t); await p.kit.mandates.refuseAll("ann"); for (let i = 0; i < 3; i++) { const x = await p.mandate(); assert.equal((await p.tell(x)).status, 400); assert.equal((await p.end(x)).status, 200); } const forged = await p.mandate({ by: newKey() }); assert.equal((await p.tell(forged)).status, 400); await p.end(forged); assert.equal(Object.keys((await p.inner.get("mandates", p.gid)).value.strange).length, 1);
 });
 
 test("a definition that changes and changes back: it ended at the first difference, for good (T15)", async t => {

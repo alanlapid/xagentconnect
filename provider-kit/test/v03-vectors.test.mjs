@@ -81,3 +81,9 @@ test("each signed object passes where it is expected, and nowhere else [4]", asy
   const use = { type: SIGNED.use.type, mandate: s256("m"), aud: "https://a.test", use_id: "u".repeat(22), seq: 1, tool: "t", arguments: {}, iat: 1, exp: 2 }; assert.ok(useOf(encode(use))); for (const k of kinds.filter(k => k !== "use")) assert.equal(useOf(encode({ ...use, type: SIGNED[k].type })), null);
   assert.throws(() => challengeFor("anything", raw)); assert.equal(readJws("a.b.c", ["alg"], []), null); assert.equal(resumeOf("m", ["b", "a", "b"], 1, "n").signals.join(), "a,b");
 });
+
+test("which module works on a connection of which version", () => {
+  const NAME = { "0002": "standing", "0005": "starts", "0007": "playbook", "0009": "bell", "0014": "delegates", "0016": "mandates" }; let n = 0; // the others relax no rule, and this kit does not ask for them
+  for (const { id, name, input: { module, version }, expected } of load("version").cases) if (NAME[module]) { n++; assert.equal(allows({ version: version ?? undefined }, NAME[module]), expected.works, `${id}: ${name}`); } else assert.equal(expected.works, true, id);
+  assert.ok(n >= 14);
+});

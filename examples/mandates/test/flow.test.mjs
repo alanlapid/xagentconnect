@@ -7,7 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHolder, fileState } from "../../../provider-kit/src/holder.mjs";
 import { newKey } from "../../../site-kit/src/jose.mjs";
-import { ActionNeedsPerson } from "../../../site-kit/src/index.mjs";
+import { ActionNeedsPerson, createMemoryStore } from "../../../site-kit/src/index.mjs";
+import { random, signJwt } from "../../../provider-kit/src/jose.mjs";
 import { definitionHash } from "../../../provider-kit/src/index.mjs";
 import { ACTIONS, served } from "../charger.mjs";
 import { REVIEWED } from "../provider.mjs";
@@ -133,4 +134,47 @@ test("a tool with a description of 4,000 characters, close to the most that ever
   await world({ site: { actions }, provider: { mandates: { tools: [{ ...REVIEWED, hash: definitionHash(served(long)) }] } } }, async (w, ana, car) => {
     const { id } = await ana.mandate(car); assert.equal((await w.drive(car)).state, "answered"); assert.ok(w.lastCall().raw.length > 10_000); assert.deepEqual(await units(w, id), [1, 1]); assert.equal((await file(w, id)).uses[0].receipt.checked, "valid");
   });
+});
+
+test("a site that was out of reach for days: it hears of the end when it is back, with nobody signing anything", () => world({}, async (w, ana, car) => {
+  const { id } = await ana.mandate(car); w.down = true; await ana.post(await ana.go(`${w.P}/mandates/${id}`), `mandates/${id}/end`); for (let n = 0; n < 5; n++) { w.skip(6 * HOUR); await w.provider.provider.tick(); } assert.match((await w.state(id)).say, /did not confirm/);
+  w.down = false; assert.equal((await w.listed(id)).ended, null); await w.days(1); await w.until("the site hears of it", async () => (await w.listed(id)).ended?.by === "provider"); await w.until("and says so", async () => /The site says/.test((await w.state(id)).say));
+}));
+
+test("dates that a holder chooses do not put two windows into one", () => world({}, async (w, ana, car) => {
+  const { id } = await ana.mandate(car, { max_uses: 1, hours: 1 }), at = d => { const t = Math.floor(w.now() / 1000); return { iat: t + d, exp: t + d + 900, arguments: { station: "MAD-014", minutes: 30, start: w.start(1) } }; }; w.skip(20 * MINUTE);
+  assert.equal((await w.sendUse(await w.makeUse(car, at(-890)))).state, "answered"); w.skip(HOUR - 920_000); const r = await w.sendUse(await w.makeUse(car, at(30))); assert.equal(r.error, "limit"); assert.equal(ran(w), 1);
+  w.skip(r.after * 1000); assert.equal((await w.drive(car)).state, "answered"); assert.deepEqual(await units(w, id), [2, 2]);
+}));
+
+test("two accounts at one site: each sees, uses and ends only its own", () => world({}, async (w, ana, car) => {
+  const bo = await w.person("bo"), van = w.car(); await bo.connect(); assert.match((await bo.go(`${w.S}/account`)).text, /bo@provider\.example/); assert.match((await ana.go(`${w.S}/account`)).text, /ana@provider\.example/);
+  const a = await ana.mandate(car, { max_uses: 3 }), b = await bo.mandate(van, { max_uses: 3 }), of = who => [...w.site.reservations.values()].filter(r => r.account === who).length, live = async (id, who) => [(await w.state(id, who))?.state, (await w.listed(id, "mandates", who))?.ended];
+  assert.deepEqual([await w.listed(a.id, "mandates", "bo"), await w.listed(b.id)], [undefined, undefined]); assert.deepEqual([await w.state(a.id, "bo"), await w.state(b.id)], [undefined, undefined]);
+  assert.equal((await w.drive(car)).state, "answered"); const hers = w.lastCall(); assert.deepEqual([of("ana"), of("bo")], [1, 0]); assert.equal((await w.drive(van)).state, "answered"); const his = w.lastCall(); assert.deepEqual([of("ana"), of("bo")], [1, 1]); assert.notEqual(hers.claims.sub, his.claims.sub);
+  // A good use of one, under the call token of the other; and a mandate of one, told for the connection of the other.
+  const next = w.around(hers, await w.makeUse(car)); assert.equal(await w.straight(next, { claims: { sub: his.claims.sub } }), "403"); assert.equal(await w.straight({ ...next, claims: { ...his.claims, approval_id: next.claims.approval_id } }), "403"); assert.deepEqual([of("ana"), of("bo")], [1, 1]);
+  const sent = events(w, "mandate-created"), mine = sent.find(e => e.sub === hers.claims.sub), other = sent.find(e => e.sub === his.claims.sub), key = "urn:agent-handle:event:mandate-ended", end = async (claims, ref, id) => (await fetch(`${w.S}/agent/events`, { method: "POST", headers: { "content-type": "application/secevent+jwt" }, body: await signJwt(w.provider.keys.current(), "secevent+jwt", { iss: claims.iss, aud: claims.aud, sub: claims.sub, iat: Math.floor(w.now() / 1000), jti: random(18), events: { [key]: { connection: ref, mandate: id, exp: Math.floor(w.now() / 1000) + 3600, notice_id: `mn_${random(18)}`, approvals: [] } } }) })).status;
+  const ref = e => Object.values(e.events)[0].connection; assert.equal(await end(other, ref(mine), a.id), 400); assert.equal(await end(other, ref(other), a.id), 200, "for him it is one that nobody knows"); assert.deepEqual(await live(a.id, "ana"), ["active", null]);
+  // By the pages of each side, and by the functions behind them.
+  assert.equal((await bo.go(`${w.S}/agent/mandates`, { form: { id: a.id } })).status, 404); assert.equal((await bo.go(`${w.P}/mandates/${a.id}`)).status, 404); assert.equal(await w.provider.provider.mandates.end("bo", a.id), false); assert.equal(await w.site.agents.mandates.file("bo", a.id), null); assert.deepEqual(await live(a.id, "ana"), ["active", null]);
+  await bo.go(`${w.S}/agent/mandates`, { form: { all: "refuse" } }); assert.equal((await live(b.id, "bo"))[1].by, "person"); assert.deepEqual(await live(a.id, "ana"), ["active", null]); assert.equal((await w.drive(car)).state, "answered"); assert.deepEqual([of("ana"), of("bo")], [2, 1]);
+  await w.site.agents.disconnect("bo"); assert.equal(await w.site.agents.connection("bo"), null); assert.equal((await w.drive(car)).state, "answered"); assert.deepEqual([of("ana"), of("bo")], [3, 1]); assert.deepEqual(await units(w, a.id), [3, 3]);
+}));
+
+test("the site stops after each write of a use, and starts again: at most one execution, one unit on each side, and nothing over the limits", { timeout: 300_000 }, async () => {
+  for (let stop = 1; stop < 40; stop++) {
+    const inner = createMemoryStore({ now: () => world_.now() }); let world_ = { now: Date.now }, writes = 0, on = false, dead = false, done = false;
+    const dies = { ...Object.fromEntries(Object.entries(inner).map(([k, f]) => [k, typeof f !== "function" ? f : async (...a) => { if (dead) throw new Error("the process is gone"); const out = await f(...a); if (on && ["create", "replace", "take"].includes(k) && ++writes === stop) dead = true; return out; }])) };
+    await world({ site: { store: dies } }, async (w, ana, car) => {
+      world_ = w; const { id } = await ana.mandate(car, { max_uses: 1 }), before = w.site.reservations; on = true; const said = await w.drive(car, {}, "today"); on = false; done = !dead; const all = () => before.size + (w.site.reservations === before ? 0 : w.site.reservations.size);
+      if (done) { assert.equal(said.state, "answered"); return; }
+      await w.restart({ store: inner }); const r = await w.until("a last word", async () => { w.skip(20_000); const x = await car.resume({ patience: 0 }); return x.state === "pending" ? null : x; });
+      // Once the record of the call exists nobody can tell whether it ran: then it is not done again, and the owner is asked.
+      assert.ok(["answered", "unknown"].includes(r.state), `write ${stop}: ${r.state}`); assert.ok(all() <= 1, `write ${stop}`); if (r.state === "answered") assert.equal(all(), 1); assert.deepEqual(await units(w, id), [1, 1], `write ${stop}`); assert.equal((await w.state(id)).state, r.state === "unknown" ? "paused" : "active");
+      assert.ok(["limit", "paused"].includes((await w.sendUse(await w.makeUse(car))).error)); assert.ok(all() <= 1);
+    });
+    if (done) return assert.ok(stop > 5);
+  }
+  assert.fail("it never got to the end");
 });

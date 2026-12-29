@@ -67,7 +67,7 @@ export function covers(m, u) {
   return !!a && Object.keys(u.arguments).length === names.length && names.every(k => Object.hasOwn(u.arguments, k) && within(a.arguments[k], u.arguments[k], { iat: u.iat, exp: m.exp })) && !problemWith(a.tool.inputSchema, u.arguments);
 }
 
-/** Both sides count by the iat of the uses (6.5). units: the iat of each one that is taken. */
+/** Both sides count by the iat of the uses, and the provider also by its own clock (6.5). units: the time of each one that is taken, in seconds. */
 export const room = (units, iat, { max_uses, window_seconds, total }) => units.length >= total ? "total" : units.filter(u => Math.abs(iat - u) < window_seconds).length >= max_uses ? "window" : null;
 /** In how many seconds from t a use signed then fits the window. */
 export const freeAfter = (units, t, { max_uses, window_seconds }) => { const u = [...units].sort((a, b) => b - a)[max_uses - 1]; return u === undefined ? 1 : Math.max(1, u + window_seconds - t); };
