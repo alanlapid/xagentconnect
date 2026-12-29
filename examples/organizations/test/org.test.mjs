@@ -9,7 +9,8 @@ import { canonical } from "../../../provider-kit/src/i-json.mjs";
 const soon = (s = 3600) => Math.floor(Date.now() / 1000) + s;
 const code = c => e => e.code === c;
 const setup = async (t, options) => { const w = await world(options); t.after(w.close); return w; };
-const prepare = (w, matter, extra = {}) => w.firm.prepare(matter, { name: "a.pdf", mediaType: "application/pdf", bytes: Buffer.from("hello"), until: soon(), ...extra });
+// A file ends well before its matter, so that a second passing between the two never puts it after.
+const prepare = (w, matter, extra = {}) => w.firm.prepare(matter, { name: "a.pdf", mediaType: "application/pdf", bytes: Buffer.from("hello"), until: soon(1800), ...extra });
 async function shared(w) {
   const matter = await openMatter(w), p = prepare(w, matter);
   await w.firm.share(matter, "ana", p.statement, w.partner.sign(p.statement));
