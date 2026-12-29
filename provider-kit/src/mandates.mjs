@@ -324,7 +324,7 @@ export function createMandates({ store, now, issuer, keys, sites, connections, f
   const mine = async (ownerId, s256) => { const r = await read(s256); return r?.ownerId === ownerId ? current(s256) : null; };
   const shown = (s256, r) => ({ id: s256, connectionId: r.connection, host: r.host, name: r.name, kind: r.kind, state: r.state, signals: r.signals, why: r.why, say: r.state === "ended" ? `Ended: ${REASONS[r.why]}.${r.notice ? ` ${telling.say(r)}.` : ""}` : undefined, uses: r.units.length, limits: r.limits, signedAt: r.signedAt, expiresAt: r.exp * 1000, endedAt: r.endedAt });
   return {
-    use, current, mine, read, change, make, pause, justChanged, compare, usesOf, statementOf, shown,
+    use, current, mine, read, change, make, pause, justChanged, compare, usesOf, unconfirmedText: telling.unconfirmedText, statementOf, shown,
     /** Every one of this person, newest first: identifiers, dates, closed values, and the name that the owner gave. */
     list: async ownerId => { const out = []; for (const { id, value } of await store.list("mandate", ownerId, 10_000)) out.push(shown(id, value.state === "ended" ? value : await current(id) ?? value)); return out.sort((a, b) => b.signedAt - a.signedAt); },
     /** One step of the owner, from any signed-in session (9.1). holder: it was lost, sold or replaced. */

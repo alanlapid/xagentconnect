@@ -199,7 +199,7 @@ const version = {
   announce: (_, { modules_on }) => ({ versions: modules_on.some(m => NEEDS.includes(m)) ? ["0.1", "0.2"] : ["0.1"] }),
   common: (_, { provider, site }) => ({ version: Array.isArray(provider) ? provider.filter(v => site.includes(v)).sort(later).at(-1) ?? null : null }),
   id_token: (_, { asked, claims }) => { const same = (claims.agent_profile_version ?? "0.1") === asked; return { connects: same, version: same ? asked : null, revoke_tokens: !same }; },
-  module: (_, { module, version }) => ({ works: !NEEDS.includes(module) || version === "0.2" }),
+  module: (_, { module, version }) => ({ works: !NEEDS.includes(module) || ["0.2", "0.3"].includes(version) }),
   address({ provider_domains }, { history, asks }) {
     const one = a => { const [name, domain] = a.split("@"); return domain && provider_domains.includes(domain) ? `${name}.${domain}` : a; }, own = provider_domains.some(d => one(asks.address).endsWith(`.${d}`));
     const mine = history.filter(e => one(e.address) === one(asks.address)); return { given: !mine.some(e => e.event === "given") || (!own && mine.some(e => e.event === "control_proved" && e.holder === asks.holder)) };

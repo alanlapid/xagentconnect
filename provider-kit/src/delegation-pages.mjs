@@ -51,8 +51,9 @@ ${form(`${base}/${esc(id)}/review`, token, `<p><label for="code">The code that $
   }
   async function review(owner, id, f) {
     const p = await delegations.prepare(owner, id, f.get("code"), { days: Number(f.get("days")), sensitive: f.getAll("sensitive") }); if (p.said === "wrong") return askPage(owner, id, "That is not the code. After three wrong ones they have to accept again."); if (p.said !== "right") return askPage(owner, id);
+    const before = await delegations.unconfirmedText({ ownerId: owner.id, connection: p.a.connection, grantId: p.connection.grantId });
     return pages.layout("Sign this delegation?", `<section><p>Site: ${host(p.connection.host)}</p><p>Person: ${person(p.a.toHandle)}</p></section><p><b>This person will be able to do these things without asking you.</b></p>${p.d.actions.map(x => tool(x.tool, p.connection.host, x.sensitive_allowed ? "<p><b>Also when it is sensitive.</b></p>" : "")).join("")}
-<table><tr><th>Ends</th><td>${when(p.d.exp * 1000)}</td></tr></table><ul><li>They see the result of what they approve, and it may hold your data.</li><li>The site will be told that another person can approve. It does not learn who.</li><li>You are told of each one. You can end it here or at the site at any time. That undoes nothing already done.</li></ul>
+<table><tr><th>Ends</th><td>${when(p.d.exp * 1000)}</td></tr></table><ul><li>They see the result of what they approve, and it may hold your data.</li><li>The site will be told that another person can approve. It does not learn who.</li><li>You are told of each one. You can end it here or at the site at any time. That undoes nothing already done.</li>${before ? `<li>${esc(before)}</li>` : ""}</ul>
 ${decision({ action: `${base}/${esc(id)}/sign`, fields: { csrf: csrf(owner), delegation: p.s256 }, options: p.options, yes: "Sign with passkey", no: "Do not sign" })}<p class="soft">This page works for five minutes.</p>`, true);
   }
 

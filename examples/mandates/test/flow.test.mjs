@@ -32,6 +32,13 @@ test("a site that is out of reach: nothing is used before it took the mandate, a
   w.down = false; w.skip(HOUR); await w.until("the site hears of it", async () => (await w.listed(id)).ended?.by === "provider"); await w.until("and says so", async () => /The site says/.test((await w.state(id)).say)); assert.ok(w.site.told.some(x => x.event === "ended" && x.id === id));
 }));
 
+test("a site that never says that a mandate ended: the next one waits an hour at most, and the owner is told why before signing", () => world({}, async (w, ana, car) => {
+  const { id } = await ana.mandate(car); w.lose = (req, text) => req.url === "/agent/events" && Buffer.from(text.split(".")[1], "base64url").includes("mandate-ended"); await ana.post(await ana.go(`${w.P}/mandates/${id}`), `mandates/${id}/end`);
+  const other = w.car(), next = await ana.mandate(other); assert.ok(next.review.text.includes(`has not said that it ended ${id.slice(0, 8)}`)); assert.equal((await w.state(next.id)).state, "pending"); await assert.rejects(w.drive(other), { code: "pending" }); assert.equal(events(w, "mandate-created").length, 1);
+  w.skip(50 * MINUTE); await new Promise(done => setTimeout(done, 400)); assert.equal((await w.state(next.id)).state, "pending"); w.skip(11 * MINUTE); await w.until("the next one starts", async () => (await w.state(next.id)).state === "active"); assert.equal((await w.drive(other)).state, "answered"); assert.equal(ran(w), 1);
+  assert.equal((await w.sendUse(await w.makeUse(car, {}, { mandate: id }))).error, "ended"); assert.equal(ran(w), 1);
+}));
+
 test("a lost answer: the same use is asked for again, runs once and costs one unit", () => world({}, async (w, ana, car) => {
   const { id } = await ana.mandate(car, { max_uses: 3 }); let lost = 0; w.lose = req => req.headers["mcp-method"] === "tools/call" && lost++ < 2;
   const first = await w.drive(car, {}, "today"); assert.ok(["pending", "answered"].includes(first.state)); await w.until("an answer", async () => { w.skip(2000); return (await car.resume({ patience: 0 })).state === "answered"; });

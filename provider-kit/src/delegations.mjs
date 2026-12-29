@@ -279,7 +279,7 @@ export function createDelegations({ store, now, issuer, keys, sites, connections
   /** The delegation, for one of its two people. */
   const mine = async (who, s256) => { const r = await read(s256); return r && (r.ownerId === who || r.to === who) ? current(s256) : null; };
   return {
-    ACCEPT, connectionOf, offered, ask, askOf, accept, makeKey, drop, prepare, sign, mine, shown, statementOf, tools, propose, get, approval, approve, refuse: refuseIt, compare, kindOf,
+    ACCEPT, connectionOf, offered, ask, askOf, accept, makeKey, drop, prepare, sign, mine, shown, statementOf, unconfirmedText: telling.unconfirmedText, tools, propose, get, approval, approve, refuse: refuseIt, compare, kindOf,
     /** What is asked of this person or by them, and the delegations of both kinds. */
     async list(who) {
       const own = (await store.list("delegation", who, 10_000)).map(r => r.id), of = await store.list("delegate-of", who, 1000), out = [];

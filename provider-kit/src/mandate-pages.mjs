@@ -77,10 +77,10 @@ ${form(`${esc(id)}/review`, token, `${can.map((o, i) => `<section><p><label><inp
   }
   async function review(owner, id, f) {
     const d = await holders.draft(owner.id, id); if (d?.state !== "checked") throw refuse(409, "That registration is over. Begin again.");
-    const c = await signing.connectionOf(owner, d.connection), p = await signing.prepare(owner, id, chosen(f, await signing.offered(d.connection, c))), labels = Object.fromEntries(p.offered.filter(o => o.entry.label).map(o => [o.tool.name, o.entry.label]));
+    const c = await signing.connectionOf(owner, d.connection), p = await signing.prepare(owner, id, chosen(f, await signing.offered(d.connection, c))), labels = Object.fromEntries(p.offered.filter(o => o.entry.label).map(o => [o.tool.name, o.entry.label])), before = await mandates.unconfirmedText({ ownerId: owner.id, connection: d.connection, grantId: c.grantId });
     return pages.layout("Sign this mandate?", `<section><p>Site: ${host(c.host)}</p><p>${kindOf(d.kind)}: <b>${inert(d.name)}</b></p></section><p><b>It will do these things without asking you again.</b> You answer for what it does.</p>${actionsOf(p.m, c.host, labels)}
 <table><tr><th>How often</th><td>${esc(limitsInWords(p.m.limits))}</td></tr><tr><th>Ends</th><td>${when(p.m.exp * 1000)}</td></tr></table>
-<ul><li>The site learns that ${d.kind === "machine" ? "a machine" : "an agent"} may do this, with these limits. It does not learn your name for it.</li><li>Whoever has the key inside it can use it. If it is lost, sold or lent, end this.</li><li>You can end it here or at the site at any time. That undoes nothing already done.</li></ul>
+<ul><li>The site learns that ${d.kind === "machine" ? "a machine" : "an agent"} may do this, with these limits. It does not learn your name for it.</li><li>Whoever has the key inside it can use it. If it is lost, sold or lent, end this.</li><li>You can end it here or at the site at any time. That undoes nothing already done.</li>${before ? `<li>${esc(before)}</li>` : ""}</ul>
 ${decision({ action: `${base}/${esc(id)}/sign`, fields: { csrf: csrf(owner), mandate: p.s256 }, options: p.options, yes: "Sign with passkey", no: "Do not sign" })}<p class="soft">This page works for five minutes.</p>`, true);
   }
 

@@ -193,6 +193,13 @@ test("made-up ends fill a hundred places and no more: they are still answered, n
   const y = await w.mandate(); assert.equal((await w.tell(y)).status, 400); assert.equal((await w.end(x)).status, 200); assert.equal((await w.send(last)).answer, "ended"); assert.equal((await w.kit.mandates.list("ann"))[0].ended.by, "provider"); w.skip(2 * DAY); assert.equal((await w.tell(y)).status, 202, "until they lapse");
 });
 
+test("an end that found no room is not forgotten: nothing new is taken until it would have lapsed, also when there is room again", async t => {
+  const w = await site(t), x = await w.told(), late = await w.mandate({ change: { exp: w.t + 20 * DAY } }), until = late.m.exp, fake = i => ({ kind: x.kind, id: sha256(`made up ${i}`), m: { exp: w.t + DAY } });
+  for (let i = 0; i < 100; i++) { assert.equal((await w.end(fake(i))).status, 200); if (i % 50 === 49) w.skip(61); } assert.equal((await w.end(late)).status, 200);
+  w.skip(2 * DAY + 60); assert.equal((await w.tell(late)).status, 400, "it ended before it came"); assert.equal((await w.tell(await w.mandate())).status, 400, "nobody knows any more which ones ended"); assert.equal((await w.send(w.sign(x))).answer, "runs", "what was on record goes on");
+  w.skip(until + DAY + 61 - w.t); assert.equal((await w.tell(late)).status, 400); assert.equal((await w.tell(await w.mandate())).status, 202);
+});
+
 test("a definition that changes and changes back: it ended at the first difference, for good (T15)", async t => {
   const w = await site(t), x = await w.told({ uses: { max_uses: 9 } }), other = TOOLS(); other[0].description += " Now with parking."; const next = await w.serve(createSiteKit({ ...w.options, actions: other.map(a => ({ ...a, run: () => "Never." })) }));
   assert.equal((await w.send(w.sign(x))).answer, "runs"); assert.equal((await w.send(w.sign(x), { at: next })).answer, "ended"); assert.equal((await w.send(w.sign(x))).answer, "ended"); assert.equal((await w.tell(x)).status, 400); assert.equal((await w.kit.mandates.list("ann"))[0].ended.by, "changed"); assert.equal(w.runs.length, 1);

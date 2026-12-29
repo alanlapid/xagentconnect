@@ -41,19 +41,21 @@ export function createTelling({ noun, urlOf, created, ended, ack, store, now, is
     const jti = random(18), jwt = await signJwt(keys.current(), "secevent+jwt", { iss: issuer, aud: r.clientId, sub: r.sub, iat: Math.floor(now() / 1000), jti, events: { [event]: { connection: r.ref, ...body } } });
     return { s, jti, jwt, r: await fetch(url, { method: "POST", body: jwt, timeout: 10 * SECOND, limit: MAX_ACK, headers: { "content-type": "application/secevent+jwt", accept } }) };
   }
-  /** An end of another one of this connection that the site did not confirm yet. Only an answer that holds counts. */
-  const waiting = async (r, s256) => (await record.list(r.ownerId)).filter(({ id, value: x }) => id !== s256 && x.connection === r.connection && x.grantId === r.grantId && x.state === "ended" && x.notice && !x.notice.ack && x.exp * 1000 > now());
+  /** The ends of others of this connection that the site did not confirm yet. Only an answer that holds counts. */
+  const unconfirmed = async (r, s256) => (await record.list(r.ownerId)).filter(({ id, value: x }) => id !== s256 && x.connection === r.connection && x.grantId === r.grantId && x.state === "ended" && x.notice && !x.notice.ack && x.exp * 1000 > now());
+  /**
+   * An end holds up a new one for an hour at most (0016, 6.4). It is there so that the site counts right. A site that never
+   * answers must not leave the owner without a way on, and nothing more of the old one is sent anyway. The end is asked for as before.
+   */
+  const holdsUp = async (r, s256) => { const until = Math.max(0, ...(await unconfirmed(r, s256)).map(({ value: x }) => x.endedAt + HOUR)); return until > now() ? until : 0; };
 
   /** One attempt to tell the site of a new one. Answers when to come back. */
   async function tellCreated({ s256, attempt = 1 }, run) {
     const r = await record.read(s256); if (r?.state !== "pending") return;
     if (!await usable(r)) return void await record.end(s256, "connection");
     if (now() >= r.signedAt + DAY) return void await record.end(s256, "not_taken");
-    const before = await waiting(r, s256);
-    if (before.length) {
-      for (const { id, value } of before) { await askAgain(id, value); await run(`end:${id}`); }
-      if ((await waiting(r, s256)).length) return { at: Math.min(now() + pace(attempt), r.signedAt + DAY), attempt: attempt + 1 };
-    }
+    for (const { id, value } of await unconfirmed(r, s256)) { await askAgain(id, value); await run(`end:${id}`); }
+    const until = await holdsUp(r, s256); if (until) return { at: Math.min(now() + pace(attempt), r.signedAt + DAY, until), attempt: attempt + 1 };
     let answer, wait = 0;
     try {
       // Written first: from here on the site may have it, so it hears of the end too.
@@ -98,6 +100,8 @@ export function createTelling({ noun, urlOf, created, ended, ack, store, now, is
     through: fn => { add = fn; },
     /** What the record of an end says about the site. told: it may have it. knows: it knows of this end already. */
     noticeOf: (r, knows) => r.told && !knows ? { id: `${noun === "mandate" ? "mn" : "dn"}_${random(18)}`, state: "telling", until: now() + DAY } : undefined,
+    /** For the screen where the next one is signed: the ones that ended here while the site has not said so. */
+    unconfirmedText: async r => { const l = (await unconfirmed(r)).map(({ id }) => id.slice(0, 8)); return l.length ? `The site has not said that it ended ${l.join(", ")}. Nothing more of that is sent, and the site may still show it as on: look there. This one starts once the site says so, or an hour after that end.` : ""; },
     say: r => r.notice ? SAY[r.notice.state] : "",
   };
 }

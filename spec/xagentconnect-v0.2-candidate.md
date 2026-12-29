@@ -974,6 +974,7 @@ The number exists for one reason: some modules allow what v0.1 forbids. A side t
 - **Each module is agreed by its own members**, on both sides: what the proposal says about the client metadata and the provider metadata. The version says that a module *may* work. The members say that it *does*. Both are needed, with one exception: the rule of 0011 on a repeated `messageId` holds for every message on 0.2.
 - A module that relaxes a rule MUST NOT work on a connection of 0.1, or of a version that the implementation does not know. An implementation asks "may this module work under this version?" for each module, and not "is this the newest version?".
 - A module that relaxes no rule works under 0.1 and 0.2 alike.
+- **A later version that has the rules of 0.2 says so in its own text.** 0.3 does (0016, section 4): for an implementation that speaks 0.3, each module above works on a connection of 0.3 as on one of 0.2. For one that does not, 0.3 is a version that it does not know, and it never agrees on it.
 
 ### 0013.3 Announcing it
 

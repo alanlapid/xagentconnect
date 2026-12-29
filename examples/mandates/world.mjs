@@ -22,8 +22,8 @@ export async function startWorld({ provider: P = {}, site: S = {} } = {}) {
   // What travels between the two servers, as it was sent: for whoever wants to send it again. w.down: the site is out of reach.
   const seen = next => async (req, res) => {
     if (w.down) return void res.destroy();
-    if (w.lose?.(req)) { res.write = () => true; res.end = () => { res.destroy(); return res; }; } // it does its work, and nobody hears what came of it
-    if (req.method === "POST" && ["/mcp", "/agent/events"].includes(req.url)) { const chunks = []; for await (const c of req) chunks.push(c); const body = Buffer.concat(chunks); sent.push({ url: req.url, headers: req.headers, body: body.toString() }); req[Symbol.asyncIterator] = async function* () { yield body; }; }
+    let text = ""; if (req.method === "POST" && ["/mcp", "/agent/events"].includes(req.url)) { const chunks = []; for await (const c of req) chunks.push(c); const body = Buffer.concat(chunks); text = body.toString(); sent.push({ url: req.url, headers: req.headers, body: text }); req[Symbol.asyncIterator] = async function* () { yield body; }; }
+    if (w.lose?.(req, text)) { res.write = () => true; res.end = () => { res.destroy(); return res; }; } // it does its work, and nobody hears what came of it
     return next(req, res);
   };
   const same = { store: createMemoryStore({ now }), keys: [newKey()] }, open = more => startCharger({ port: at.site, now, providers: { [ISSUER]: `http://localhost:${at.provider}` }, onError: (e, where) => errors.push(`site, ${where}: ${e.message}`), wrap: seen, ...same, ...S, ...more });

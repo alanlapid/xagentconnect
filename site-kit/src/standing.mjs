@@ -28,8 +28,8 @@ export function createStanding({ on, module, store, connections, grants, trust, 
   const refusal = why => ({ content: [{ type: "text", text: "Nothing was done." }], isError: true, _meta: { [on.refused]: why } });
 
   // --- the two records ------------------------------------------------------------------------------------
-  /** Without what lapsed: an item 30 days after its date, and the end of a stranger a day after it. */
-  const tidy = v => { for (const [k, x] of Object.entries(v.items)) if (x.exp * 1000 + SHOWN <= now()) delete v.items[k]; for (const [k, until] of Object.entries(v.strange)) if (until <= now()) delete v.strange[k]; return v; };
+  /** Without what lapsed: an item 30 days after its date, and the end of a stranger a day after it. full: until when an end that found no room would have been kept. */
+  const tidy = v => { for (const [k, x] of Object.entries(v.items)) if (x.exp * 1000 + SHOWN <= now()) delete v.items[k]; for (const [k, until] of Object.entries(v.strange)) if (until <= now()) delete v.strange[k]; if (v.full <= now()) delete v.full; return v; };
   const list = async gid => tidy(structuredClone((await store.get(LIST, gid))?.value ?? { items: {}, strange: {} }));
   const one = async (gid, id) => (await store.get(ONE, idOf(gid, id)))?.value ?? null;
   /** fn changes a copy of the list of a connection, and answers false to leave it. It is kept as long as the connection, and after it for as long as something in it counts. */
@@ -72,7 +72,7 @@ export function createStanding({ on, module, store, connections, grants, trust, 
       take(on.servedAs(m, tools(), await exits()) && on.admits(m), "4: a tool is not the one that this site serves");
       const spent = new Set(); for (const [k, x] of Object.entries(held.items)) if (!x.ended && (await one(gid, k))?.spent) spent.add(k);
       const room = v => { take(!v.closed && !v.items[id]?.ended && !v.strange[id], "5: it ended here"); if (v.items[id]) return false;
-        take(!v.refuses, "5: the person refuses all"); take(Object.entries(v.items).filter(([k, x]) => !x.ended && !spent.has(k) && x.exp * 1000 > now()).length < LIVE, "6: there are three already"); take(Object.keys(v.strange).length < STRANGE, "6: no room for its end"); };
+        take(!v.refuses, "5: the person refuses all"); take(Object.entries(v.items).filter(([k, x]) => !x.ended && !spent.has(k) && x.exp * 1000 > now()).length < LIVE, "6: there are three already"); take(!v.full && Object.keys(v.strange).length < STRANGE, "6: no room for its end, or an end found none"); };
       room(structuredClone(held));
       if (!await store.create("signer", key, mine, kept(m.exp))) take((await store.get("signer", key))?.value.of === mine.of, "3: the key is that of another mandate or delegation");
       // The list first: from here on the person sees it. Then its own record, without which no call of it runs.
@@ -156,8 +156,11 @@ export function createStanding({ on, module, store, connections, grants, trust, 
     let news = false, item;
     await changeList(gid, v => {
       item = v.items[id]; if (item) { if (item.ended) return false; news = true; item.ended = now(); item.by = by; return; }
-      // One that the site never recorded. Up to 100 of them, so that made-up ends do not fill the store.
-      const until = (exp ?? 0) * 1000 + DAY; if (exp === undefined || v.strange[id] || until <= now() || Object.keys(v.strange).length >= STRANGE) return false; v.strange[id] = until;
+      // One that the site never recorded. Up to 100 of them, so that made-up ends do not fill the store. Which ones came after
+      // that is not known any more, so nothing new is taken until the last of them would have lapsed: it might be one of those.
+      const until = (exp ?? 0) * 1000 + DAY; if (exp === undefined || v.strange[id] || until <= now()) return false;
+      if (Object.keys(v.strange).length < STRANGE) { v.strange[id] = until; return; }
+      if (until <= (v.full ?? 0)) return false; v.full = until;
     });
     // Again if an earlier attempt stopped between the two records.
     const v = item && await changeOne(gid, id, v => { if (v.ended) return false; v.ended = item.ended; v.by = item.by; }), open = [];

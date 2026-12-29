@@ -474,7 +474,7 @@
         "version": "0.3"
       },
       "expected": {
-        "works": false
+        "works": true
       }
     },
     {
@@ -578,7 +578,7 @@
         "version": "0.3"
       },
       "expected": {
-        "works": false
+        "works": true
       }
     },
     {
@@ -630,7 +630,7 @@
         "version": "0.3"
       },
       "expected": {
-        "works": false
+        "works": true
       }
     },
     {
@@ -682,7 +682,7 @@
         "version": "0.3"
       },
       "expected": {
-        "works": false
+        "works": true
       }
     },
     {
@@ -4399,6 +4399,58 @@
       },
       "expected": {
         "accepted": true
+      }
+    },
+    {
+      "id": "0013-119",
+      "of": 5,
+      "kind": "module",
+      "name": "0002 on a connection of a version that nobody defined",
+      "input": {
+        "module": "0002",
+        "version": "0.4"
+      },
+      "expected": {
+        "works": false
+      }
+    },
+    {
+      "id": "0013-120",
+      "of": 5,
+      "kind": "module",
+      "name": "0005 on a connection of a version that nobody defined",
+      "input": {
+        "module": "0005",
+        "version": "0.4"
+      },
+      "expected": {
+        "works": false
+      }
+    },
+    {
+      "id": "0013-121",
+      "of": 5,
+      "kind": "module",
+      "name": "0007 on a connection of a version that nobody defined",
+      "input": {
+        "module": "0007",
+        "version": "0.4"
+      },
+      "expected": {
+        "works": false
+      }
+    },
+    {
+      "id": "0013-122",
+      "of": 5,
+      "kind": "module",
+      "name": "0009 on a connection of a version that nobody defined",
+      "input": {
+        "module": "0009",
+        "version": "0.4"
+      },
+      "expected": {
+        "works": false
       }
     }
   ]
