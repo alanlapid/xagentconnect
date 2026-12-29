@@ -54,6 +54,11 @@ export function createClosing({ store, now, issuer, name, keys, agents, connecti
     const { mandates, delegations } = later(), m = await all("mandate"), d = await all("delegation"), received = (await delegations?.list(ownerId), await kept.delegations.received(ownerId)); // the list first: it writes down what ended by itself
     return { ...(mandates || m.length ? { mandates: await Promise.all(m.map(r => (mandates ?? kept.mandates).record(ownerId, r.id))) } : {}), ...(delegations || d.length || received.length ? { delegations: { given: await Promise.all(d.map(r => kept.delegations.record(ownerId, r.id))), received } } : {}) };
   }
+  const exportedDetails = async ownerId => { const d = await kept.details.exported(ownerId); return data || d.kept.length || d.given.length ? { details: d } : {}; };
+  async function exportedPeople(ownerId) {
+    const ids = []; for (const a of await agents.ofOwner(ownerId)) if (kept.peopleOn || await kept.people.has(a.id)) ids.push(a.id);
+    return kept.peopleOn || ids.length ? { people: await Promise.all(ids.map(kept.people.export)) } : {};
+  }
 
   /**
    * Everything the kit holds about a person, in one object. Member by member from a closed list: no token, no code, no
@@ -78,7 +83,9 @@ export function createClosing({ store, now, issuer, name, keys, agents, connecti
       instructions: (await all("instruction")).map(({ id, value: i }) => ({ id, connection: i.connectionId, at: iso(i.at), text: i.text ?? null, state: i.state, action: i.proposalId ?? null })),
       agents_that_may_ask: starts ? { agents: await starts.list(ownerId), log: await starts.records(ownerId, MOST) } : null,
       ...await signedOnce(ownerId, all),
-      ...(data ? { details: await data.exported(ownerId) } : {}),
+      // Also what a module that is off now wrote before.
+      ...await exportedDetails(ownerId), ...await exportedPeople(ownerId),
+      ...((await all("arrival")).map(({ value: a }) => ({ list_from_before: { provider: a.from, for: a.to, at: iso(a.at), sites: a.entries.map(e => e.clientId) } }))[0] ?? {}),
       ...(cut.length ? { not_complete: cut } : {}),
     };
   }

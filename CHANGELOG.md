@@ -20,6 +20,11 @@ Proposal [0015](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0
 - **The site keeps its own form.** The website kit does not start without its path, and sends the person there when something is missing.
 - **Schemas and 105 vectors** in `drafts/v0.3`, and [what was considered](https://github.com/alanlapid/xagentconnect/blob/main/provider-kit/DATA-THREATS.md), row by row, with its tests.
 
+### Provider kit: taking everything along, and deleting everything
+
+- **`eraseOwner` also deletes what the two drafts above wrote before you turned them off**, and the export has it.
+- The export has the list of sites that a person brought from another provider (0017).
+
 ### Provider kit: the screens of 0.3 on a phone, and several processes
 
 From its next release, 0.1.0-preview.15.

@@ -26,6 +26,36 @@ export const peopleProblems = o => [
   ...(["refused", "known", "knocksPerDay"].every(k => o?.[k] === undefined || typeof o[k] === "function") ? [] : ["people: refused(issuer), known(domain) and knocksPerDay(agent) are functions"])];
 
 /**
+ * What the module keeps about one person, read and deleted without the module: createProvider needs both also after
+ * somebody turned it off. id: the agent.
+ */
+export function peopleRecords(store) {
+  const rowsOf = (id, contact, limit) => store.list("people-message", `${id}\n${contact}`, limit);
+  const book = async id => (await store.get("people-book", id))?.value;
+  const all = async (kind, group) => { for (let rows; (rows = await store.list(kind, group, 200)).length;) for (const r of rows) await store.take(kind, r.id); };
+  return {
+    has: async id => !!await book(id),
+    /** With the texts of others: for that person, never for an agent. */
+    async export(id) {
+      const b = (await book(id))?.book, waiting = (map, who) => Object.values(b?.[map] ?? {}).map(k => ({ ...who(k), reason: k.reason, at: k.at, state: k.state }));
+      return { address: b?.address ?? null, blocked: b?.blocked ?? [], blocked_hosts: b?.blockedHosts ?? [], knocks_sent: waiting("asked", k => ({ address: k.to, issuer: k.issuer })), knocks_received: waiting("knocks", k => ({ address: k.from, issuer: k.iss })),
+        contacts: b ? await Promise.all(Object.values(b.contacts).map(async c => ({ address: c.address, issuer: c.issuer, state: c.state, since: c.since, messages: (await rowsOf(id, c.id, 100_000)).map(r => r.value) }))) : [] };
+    },
+    drafts: id => all("people-draft", id),
+    /** All of it at once, for a module that is off: nothing is served then, so nobody can be told. The peers get no answer about this person any more. address: that of the agent now. */
+    async erase(id, address) {
+      const v = await book(id);
+      for (let rows; (rows = await store.list("people-thread", id, 200)).length;) for (const t of rows) { await all("people-message", `${id}\n${t.value.contact}`); await store.take("people-thread", t.id); }
+      await all("people-draft", id); await all("people-out", id);
+      for (const contact of Object.keys(v?.book.contacts ?? {})) await store.take("people-check", sha256(`${id}\n${contact}`));
+      for (const issuer of v?.bound ?? []) await store.take("people-bound", sha256(`${issuer}\n${id}`));
+      for (const a of new Set([v?.book.address, address].filter(isHandle).map(a => canonical(a)))) { await all("people-in", a); if ((await store.get("people-address", a))?.value.id === id) await store.take("people-address", a); }
+      await store.take("people-book", id);
+    },
+  };
+}
+
+/**
  * o: { issuer, name, store, keys, agents: { byHandle, byId }, registrableDomain, domains, onEvent, onReport,
  *      refused, known, knocksPerDay, limits, fetch, now, onError, waitUntil }. store, keys and agents are those of createProvider.
  */
@@ -35,6 +65,7 @@ export function createPeople(o) {
   // Whatever a peer writes can be kept, also in a store that refuses some characters.
   const s = o.store, store = { ...Object.fromEntries(["get", "take", "list", "due", "count"].map(k => [k, (...a) => s[k](...a)])), create: (k, id, v, x) => s.create(k, id, storable(v), x), replace: (k, id, n, v, x) => s.replace(k, id, n, storable(v), x) };
   const domains = new Set((o.domains ?? [new URL(issuer).hostname]).map(d => d.toLowerCase())), limits = { ...LIMITS, ...o.limits }, requests = { ...REQUESTS, ...o.limits };
+  const records = peopleRecords(store);
   const seconds = () => Math.floor(now() / 1000), domainOf = iss => { const h = new URL(iss).hostname; return registrableDomain(h) ?? h; };
   const card = createCard({ issuer, name, keys, now }), fetches = createFetches({ store, now, registrableDomain, limits: requests });
   const isOurs = host => domains.has(host) || domains.has(host.slice(host.indexOf(".") + 1));
@@ -242,7 +273,7 @@ export function createPeople(o) {
   }
 
   // --- what the person does -----------------------------------------------------------------------------------------
-  const draft = async (id, v, show) => { const approval = random(); await store.create("people-draft", sha256(approval), { id, ...v }, { expiresAt: now() + 10 * MINUTE * SECOND }); return { approval, needs_passkey: !!v.passkey, show }; };
+  const draft = async (id, v, show) => { const approval = random(); await store.create("people-draft", sha256(approval), { id, ...v }, { group: id, expiresAt: now() + 10 * MINUTE * SECOND }); return { approval, needs_passkey: !!v.passkey, show }; };
   const contactOf = async (id, local, states = ["open"]) => { const b = await load(id), c = b && byLocal(b.contacts, local); if (!c || !states.includes(c.state)) throw no(404, "There is no such contact."); return { b, c }; };
   const need = verified => { if (verified !== true) throw no(403, "Your passkey is needed for this."); };
   const tap = async (id, local, map, make) => { let there = false; const r = await change(id, b => { const x = byLocal(b[map], local); there = !!x; return x && make(x); }); if (!there) throw no(404, "That is not here any more."); return r; };
@@ -314,7 +345,7 @@ export function createPeople(o) {
     /** The token, the body, the key and the time of a message that came: what a third party can check (section 10). */
     async proof(id, message, contact) { const c = byLocal((await load(id))?.contacts ?? {}, contact); return c ? (await messageRows(id, c.id)).find(m => m.value.local === message)?.value.proof ?? null : null; },
     /** What the module holds about this person, with the texts of others: for that person, never for an agent. */
-    async export(id) { const b = await load(id); return { address: b?.address ?? null, blocked: b?.blocked ?? [], blocked_hosts: b?.blockedHosts ?? [], contacts: b ? await Promise.all(Object.values(b.contacts).map(async c => ({ address: c.address, issuer: c.issuer, state: c.state, since: c.since, messages: (await messageRows(id, c.id, 100_000)).map(r => r.value) }))) : [] }; },
+    export: id => records.export(id),
     /** The person goes to another provider. Answers the files for the new one; again later it only makes them again. */
     async leave(id, { newAddress, newIssuer, verified }) {
       need(verified); if (!isHandle(newAddress) || !isIssuer(newIssuer) || newIssuer === issuer) throw no(400, "newAddress and newIssuer: where the person goes");
@@ -338,6 +369,7 @@ export function createPeople(o) {
         if (stays) for (const m of await store.list("people-message", group, 100_000)) await store.replace("people-message", m.id, m.version, m.value, { group, expiresAt: until }); else for (let rows; (rows = await store.list("people-message", group, 200)).length;) for (const m of rows) await store.take("people-message", m.id);
         await store.take("people-thread", t.id);
       }
+      await records.drafts(id); const at = canonical(b.address), there = await store.get("people-address", at); if (there?.value.id === id) await store.replace("people-address", at, there.version, there.value, { expiresAt: until });
       for (let n = 0; n < 30; n++) { const held = await store.get("people-book", id), v = { ...held.value, until }; v.book.knocksOn = false; if (await save(id, held, v)) return; }
     },
   };

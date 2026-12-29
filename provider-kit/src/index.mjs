@@ -46,7 +46,7 @@ import { recoveringOf } from "./recovery.mjs";
 import { challengeFor } from "./signed.mjs";
 import { network } from "./network.mjs";
 import { storable } from "./store.mjs";
-import { createPeople, peopleProblems } from "./people.mjs";
+import { createPeople, peopleProblems, peopleRecords } from "./people.mjs";
 
 export { createKeyRing } from "./keys.mjs";
 export { createMemoryStore, createPostgresStore, checkStore, POSTGRES_SCHEMA } from "./store.mjs";
@@ -246,7 +246,8 @@ export function createProvider(options) {
   const versions = versionsFor({ ...experimental, standing: !!options.standing, starts: !!options.starts, mandates: !!options.mandates, delegates: !!options.delegates }), subjects = createSubjects({ store, subjectKey: derive("sub"), connections });
   const addresses = createAddresses({ store, now, key: derive("addresses"), domains, agents: options.agents, proven: options.domainProven, enforced: (versions.includes("0.2") || !!options.signUp || !!experimental.people) && !options.reuseAddresses, onError });
   // The data for one task (proposal 0008). What it hands out goes through the consent screen: nothing of it is among the calls below.
-  const data = experimental.data ? createData({ store, now, path, key: derive("data"), respond, recordDays: options.recordDays, pages: createDataPages({ path, pages }) }) : undefined;
+  const details = createData({ store, now, path, key: derive("data"), respond, recordDays: options.recordDays, pages: createDataPages({ path, pages }) }), data = experimental.data ? details : undefined;
+  const peopleKept = peopleRecords(store);
   const signUp = options.signUp && { ...options.signUp, hosts: [host, ...domains], secure: pageOrigin.startsWith("https:") };
   const base = { path, data, signUp, addresses, store, issuer, name, now, keys, sites, connections, agents, auth, pages, respond, limit, limitVisitor, limits, inboxUrl, resourceMetadata, inboxOnly, local: map, verify, emit, csrf, onError, draft,
     subjects, versions, fetch: fetcher, experimental, replyDays: 14, keepDays: options.keepDays ?? 30, allowTool: options.allowTool ?? (() => true) };
@@ -267,8 +268,8 @@ export function createProvider(options) {
   const delegations = options.delegates && createDelegations(later, options.delegates), delegationPages = delegations && createDelegationPages({ ...later, delegations });
   // One that is off has no screens, no address and no use. What it made may still be on at a site, so its ends go on: told, repeated and written down.
   const made = [mandates || createMandates({ ...later, eligible: () => false }, { off: true }), delegations || createDelegations(later, { off: true })];
-  // What the two keep about a person can be taken along and deleted also after one of them was turned off.
-  const kept = { mandates: mandateRecords(base), delegations: delegationRecords(base) };
+  // What the modules for 0.3 keep about a person can be taken along and deleted also after one of them was turned off.
+  const kept = { mandates: mandateRecords(base), delegations: delegationRecords(base), details, people: peopleKept, peopleOn: !!experimental.people };
   const closing = createClosing({ ...base, actions, asks, field, starts, inbox: { answered: (...a) => inbox.answered(...a) }, revocations: { list: (...a) => revocations.list(...a) }, later: () => ({ mandates, delegations }), kept }); Object.assign(base, { closing });
   /** What a notice of 0003 asks about: the calls that the owner approved, and those of the modules of 0.3. */
   async function approvalsOf(...of) {
@@ -496,10 +497,10 @@ export function createProvider(options) {
     /** The end of your service: announce({ at, owners }), cancel(), at(), end(ownerId). */
     closing: { announce: closing.announce, cancel: closing.cancel, at: closing.at, end: closing.end },
     /** What the kit holds about a person, to give to that person. It has texts of sites: never for an agent. */
-    exportOwner: people ? async ownerId => ({ ...await closing.exportOwner(ownerId), people: await Promise.all((await options.agents.ofOwner(ownerId)).map(a => people.export(a.id))) }) : closing.exportOwner,
+    exportOwner: closing.exportOwner,
     /** Ends every connection and deletes what the kit holds about a person. The marks of their addresses stay: nobody gets those again. */
     async eraseOwner(ownerId) {
-      if (people) for (const a of await options.agents.ofOwner(ownerId)) await people.close(a.id);
+      for (const a of await options.agents.ofOwner(ownerId)) await (people ? people.close(a.id) : peopleKept.erase(a.id, a.handle));
       for (const h of new Set([...(await options.agents.ofOwner(ownerId)).map(a => a.handle).filter(isHandle), ...(await store.list("connection", ownerId, 10_000)).map(r => r.value.handle)])) await addresses.claim(ownerId, h);
       await connections.endAll(ownerId, "owner"); for (const m of made) await m.erase(ownerId);
       for (const kind of ["request", "code", "holder-draft", "task", "proposal", "suggestion", "site-proposal", "ask", "site-no", "tools", "connection", "event", "revocation", "standing", "standing-record", "standing-job", "bell", "hold", "case", "instruction", "api-key", "same", "sent", "hold-used", "starts", "start-key", "start-request", "start-log", "arrival", "datum", "data-given"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) {
