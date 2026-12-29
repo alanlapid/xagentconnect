@@ -56,7 +56,7 @@
     "updated": "2026-12-29"
   },
   "developers/provider-kit.html": {
-    "text": "86cd5be727cd6aea",
+    "text": "f034c669acf93aa3",
     "updated": "2026-12-29"
   },
   "developers/self-hosted.html": {
@@ -65,6 +65,10 @@
   },
   "developers/multi-agent.html": {
     "text": "23bf78612059db58",
+    "updated": "2026-12-29"
+  },
+  "developers/mandates.html": {
+    "text": "90c3e9696705677e",
     "updated": "2026-12-29"
   },
   "developers/connect-with-twoyoo.html": {
@@ -96,7 +100,7 @@
     "updated": "2026-12-24"
   },
   "developers/conformance.html": {
-    "text": "e885cb48565ff743",
+    "text": "699dbf0d4ab8243b",
     "updated": "2026-12-29"
   },
   "developers/kit.html": {
@@ -104,7 +108,7 @@
     "updated": "2026-12-28"
   },
   "developers/downloads.html": {
-    "text": "50985c5f0087e4c1",
+    "text": "8125cfab081f8ef4",
     "updated": "2026-12-29"
   },
   "developers/faq.html": {
@@ -112,7 +116,7 @@
     "updated": "2026-12-29"
   },
   "developers/changelog.html": {
-    "text": "4ffdaffbd9009b83",
+    "text": "d130180ecf92379b",
     "updated": "2026-12-29"
   }
 }
