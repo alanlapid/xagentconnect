@@ -24,6 +24,8 @@ const schema = name => JSON.parse(readFileSync(new URL(`../../drafts/v0.2/schema
 const fits = (name, value) => assert.deepEqual(validate(schema(name), value), [], name), decoded = jws => { const { header, claims } = decodeJwt(jws); return { header, claims }; };
 const publicPart = ({ kty, crv, x, y, kid }) => ({ kty, crv, x, y, kid, alg: "ES256", use: "sig" });
 
+/** What the kit does without being waited for. It looks at most 250 times, so a slow machine only takes longer. */
+const until = async (what, ok) => { for (let n = 0; n < 250; n++) { await new Promise(done => setTimeout(done, 20)); if (await ok()) return; } assert.fail(`never: ${what}`); };
 function world({ version = "0.1", experimental = version === "0.2" ? { ...ALL, bell: true } : ALL, offers = { agent_approval_proof: "required", agent_execution_receipts: ["execution-1"], agent_revocation_url: `${SITE}/agent/revoked` }, inboxOnly } = {}) {
   let clock = 0; const now = () => Date.now() + clock, account = passkey(), forSite = passkey(), key = newKey(), store = createMemoryStore({ now }), events = [], errors = [], keys = createKeyRing({ keys: [newKey()], endorsements: [] }, { now });
   const agent = { id: "1", ownerId: "a", handle: HANDLE, discoverable: true };
@@ -70,7 +72,7 @@ function world({ version = "0.1", experimental = version === "0.2" ? { ...ALL, b
   }
   const propose = async (args = { to: "bo@example.org" }) => { const [c] = await provider.connections.list("a"), { id } = await provider.actions.propose({ ownerId: "a", connectionId: c.id, tool: "send_invoice", args, instruction: "send the invoice to bo@example.org" }); return { id, path: `/connections/proposals/${id}` }; };
   const approve = async (args, by = site.connection.approvalKey ? forSite : account) => { const p = await propose(args), r = await go(p.path, { form: signed((await go(p.path)).html, by) }); assert.equal(r.status, 303, r.html); return { ...p, html: (await go(p.path)).html }; };
-  const end = async () => { const [c] = await provider.connections.list("a"); await provider.connections.end("a", c.id); await new Promise(done => setTimeout(done, 20)); };
+  const end = async () => { const [c] = await provider.connections.list("a"); await provider.connections.end("a", c.id); await until("the notice was tried", async () => (await store.list("revocation", "a", 50)).every(r => r.value.state === "not_told" || r.value.triedAt)); };
   const ended = async () => (await provider.connections.ended("a"))[0], tick = async (ms = 0) => { clock += ms; return provider.tick(); };
   return { provider, store, site, account, forSite, keys, events, errors, now, go, open, fields, options, signed, made, tokens, connect, propose, approve, end, ended, tick, proposal: async id => (await store.get("proposal", id)).value };
 }
@@ -88,7 +90,7 @@ test("0007 with 0001 and 0004: the site's own proposal is signed with the passke
   assert.deepEqual(w.provider.metadata().agent_playbook_versions_supported, ["1"]); assert.equal((await w.go(page, { form: w.signed((await w.go(`${page}/review`, { form: { ...w.fields((await w.go(page)).html), m: "propose:invoices" } })).html, w.account) })).status, 303); w.tick(1);
   const send = to => w.provider.fetch(new Request(`${ISSUER}/agents/${HANDLE}/a2a`, { method: "POST", headers: { authorization: `Bearer ${access_token}`, "a2a-version": "1.0", "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "SendMessage",
     params: { message: { messageId: to, role: "ROLE_USER", parts: [{ text: "Shall we send it?" }], metadata: { agent_move: { move: "propose", category: "invoices", operation_id: "op-1", revision: 1, subject: "inv-1", summary: "Shall we send it?", expires_at: "2100-01-01T00:00:00Z", if_ignored: "nothing_changes", options: [{ option_id: "a", tool: "send_invoice", arguments: { to: "eve@example.org" } }, { option_id: "b", tool: "send_invoice", arguments: { to } }] } } } } }) }));
-  assert.equal((await send("bo@example.org")).status, 200); await new Promise(done => setTimeout(done, 20));
+  assert.equal((await send("bo@example.org")).status, 200); await until("the action was prepared", async () => (await w.provider.actions.list("a")).length);
   const [p] = await w.provider.actions.list("a"), path = `/connections/proposals/${p.id}`; assert.equal(p.from, "site");
   assert.equal((await w.go(path, { form: w.signed((await w.go(path)).html, w.account) })).status, 403, "the passkey of the account is not enough"); assert.equal(w.site.runs, 0);
   const { html } = await w.go(path); await w.go(path, { form: w.signed(html.slice(html.indexOf("<h2>Option 2")), w.forSite) }); assert.equal(w.site.runs, 1); assert.deepEqual(w.site.calls[0].params.arguments, { to: "bo@example.org" }, "the last option, which its own button signs"); assert.match((await w.go(path)).html, /Same action and values as you approved/);
@@ -273,7 +275,7 @@ test("0003: a stop between writing the notice and the end, an erased person, and
   await w.tick(); assert.equal(w.site.notices.length, 0); assert.deepEqual(await w.provider.connections.ended("a"), []); assert.equal((await w.provider.connections.list("a")).length, 1);
   // The process stopped right after the end: the notice was written before it.
   await w.store.create("notice", "kept", { id: "kept", connection: c.id, grantId: held.grantId, clientId: CLIENT, sub: held.sub, ref: held.ref, ownerId: "a", endedAt: w.now(), attempt: 1 }, { at: w.now() + 1 }); const v = await w.store.get("connection", c.id); await w.store.replace("connection", c.id, v.version, { ...v.value, endedAt: w.now() }, { group: "a" }); await w.tick(SECOND); assert.equal(w.site.notices.length, 1); assert.equal(w.site.ledger.connectionOf(ISSUER, claims.sub), undefined);
-  const gone = world(); await gone.connect(); gone.site.down = true; await gone.provider.eraseOwner("a"); await new Promise(done => setTimeout(done, 20)); gone.site.down = false; await gone.tick(HOUR); assert.equal(gone.site.notices.length >= 1, true, "the site is still told"); assert.deepEqual(await gone.provider.connections.ended("a"), []); assert.deepEqual(await gone.store.list("revocation", "a"), []);
+  const gone = world(); await gone.connect(); gone.site.down = true; await gone.provider.eraseOwner("a"); await until("the notice was tried", () => gone.errors.includes("down")); gone.site.down = false; await gone.tick(HOUR); assert.equal(gone.site.notices.length >= 1, true, "the site is still told"); assert.deepEqual(await gone.provider.connections.ended("a"), []); assert.deepEqual(await gone.store.list("revocation", "a"), []);
   const inbox = world({ inboxOnly: true, offers: { agent_revocation_url: `${SITE}/agent/revoked` } }); assert.equal(inbox.provider.metadata().agent_approval_proofs_supported, undefined); await inbox.connect(); await inbox.end(); assert.equal((await inbox.ended()).state, "stopped");
 });
 
