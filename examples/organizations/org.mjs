@@ -13,7 +13,9 @@ const ID = /^[A-Za-z0-9_-]{8,64}$/, HASH = /^[A-Za-z0-9_-]{43}$/;
 const DOMAIN = /^(?=.{3,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/;
 const MEDIA = /^[a-z0-9.+-]{1,64}\/[a-z0-9.+-]{1,64}$/;
 /** No control, direction or invisible characters in what a person reads. */
-const HIDDEN = /[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800\/\\]/u;
+const HIDDEN = /[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Cs}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800\/\\]/u;
+/** What the other side says when it will never take this. Anything else may be worth sending again. */
+const FINAL = new Set(["refused", "refused_by_rules", "bad_matter", "bad_terms", "bad_claims", "bad_state", "bad_document", "matter_closed", "too_many"]);
 const MAX_HOPS = 4, MAX_PENDING = 20, MAX_FETCHES = 50, MAX_DOCUMENTS = 500;
 const text = (v, max) => typeof v === "string" && v.trim().length > 0 && v.length <= max && !HIDDEN.test(v);
 const id8 = v => typeof v === "string" && ID.test(v);
@@ -119,7 +121,7 @@ export function createOrganization({ id, name, resolve, now = () => Math.floor(D
   async function send(peerId, m, claims, expect, still = () => {}) {
     const peer = await find(peerId);
     const jws = await token(peerId, claims);
-    still();
+    try { still(); } catch (error) { error.local = true; throw error; }
     const response = await fetch(peer.url, {
       method: "POST", redirect: "error", signal: AbortSignal.timeout(10_000),
       headers: { "content-type": "application/json", "a2a-version": "1.0", "a2a-extensions": EXTENSION },
@@ -129,9 +131,17 @@ export function createOrganization({ id, name, resolve, now = () => Math.floor(D
       } } }),
     });
     const body = parseIJson((await capped(response, MAX_BODY, "peer_error")).toString("utf8"));
-    need(!body.error, body.error?.data?.code ?? "peer_error");
-    const receipt = body.result.message.parts[0].data.jws;
-    const answer = read(receipt, m.peerKeys, peerId);
+    if (body.error) {
+      const code = body.error.data?.code;
+      const refusal = new Refused(typeof code === "string" && /^[a-z_]{1,64}$/.test(code) ? code : "peer_error");
+      refusal.final = FINAL.has(refusal.code);
+      throw refusal;
+    }
+    let receipt, answer;
+    try {
+      receipt = body.result.message.parts[0].data.jws;
+      answer = read(receipt, m.peerKeys, peerId);
+    } catch { throw new Refused("wrong_receipt"); }
     need(answer.type === "receipt" && answer.answers === decodeJwt(jws).claims.jti && answer.matter === m.id && answer.state === expect, "wrong_receipt");
     if (claims.type === "share") need(answer.sha256 === claims.document.sha256, "wrong_receipt");
     log(m, "peer_receipt", { answers: claims.type, ...(claims.document && { document: claims.document.id ?? claims.document }), receipt_sha256: sha256(receipt) });
@@ -145,11 +155,17 @@ export function createOrganization({ id, name, resolve, now = () => Math.floor(D
     try { await send(m.peer, m, claims, expect, still); }
     catch (error) {
       // A "no" is final. Only a lost or unreadable answer is worth sending again.
-      if (error instanceof Refused && !["peer_error", "wrong_receipt"].includes(error.code)) {
+      // Ours (`still`) or a listed one of theirs.
+      if (error instanceof Refused && (error.final || error.local)) {
         if (m.pending.get(slot) === job) m.pending.delete(slot);
         log(m, "delivery_refused", { type: claims.type, ...(claims.document && { document: claims.document.id }), code: String(error.code).slice(0, 64) });
         const d = claims.document && m.outbox.get(claims.document.id);
         if (d) d.ended = true;
+        // Our own member may no longer accept: the matter waits for another one.
+        if (claims.type === "accept" && m.state === "accepting") {
+          if (error.local) { m.state = "proposed"; m.approvals.delete(claims.approval.statement_sha256); }
+          else m.state = "ended";
+        }
       }
       throw error;
     }
@@ -165,12 +181,12 @@ export function createOrganization({ id, name, resolve, now = () => Math.floor(D
         c.terms.until > now() && c.terms.until <= now() + MAX_TERM, "bad_terms");
       need(goodApproval(c.approval) && c.approval.statement_sha256 === sha256(canonical({ action: "open", matter: c.matter, terms: c.terms })), "bad_claims");
       if (old) { // the same proposal again, because our answer was lost
-        need(old.proposal === c.approval.statement_sha256 && old.state !== "ended", "bad_matter");
+        need(old.proposal === canonical(c.approval) && old.state !== "ended", "bad_matter");
         return { state: "proposed" };
       }
       need([...matters.values()].filter(m => m.peer === c.iss && !m.opened && !m.ours && m.terms.until > now() && m.at > now() - 86400).length < MAX_PENDING, "too_many");
       const m = newMatter(c.matter, c.iss, c.terms, card.keys, "proposed");
-      m.proposal = c.approval.statement_sha256;
+      m.proposal = canonical(c.approval);
       log(m, "matter_proposed_to_us", { by_role: c.approval.role, via: c.approval.via, terms: c.terms, message_sha256: sha256(jws) });
       matters.set(m.id, m);
       return { state: "proposed" };
@@ -178,9 +194,10 @@ export function createOrganization({ id, name, resolve, now = () => Math.floor(D
     accept(c, m, _, jws) {
       need(now() < m.terms.until && canonical(c.terms) === canonical(m.terms) && goodApproval(c.approval) &&
         c.approval.statement_sha256 === sha256(canonical({ action: "open", matter: m.id, terms: m.terms })), "bad_state");
-      if (m.state === "open" && m.ours) return { state: "open" };
+      if (m.state === "open" && m.ours) { need(m.acceptance === canonical(c.approval), "bad_state"); return { state: "open" }; }
       need(m.state === "proposed_by_us", "bad_state");
       log(m, "matter_accepted_by_peer", { by_role: c.approval.role, via: c.approval.via, message_sha256: sha256(jws) });
+      m.acceptance = canonical(c.approval);
       m.state = "open";
       m.opened = true;
       m.pending.delete("matter");

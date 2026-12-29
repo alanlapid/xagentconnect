@@ -255,3 +255,33 @@ test("cancelled proposals do not lock an organization out", async t => {
   skew = 2 * 86400;
   await propose();
 });
+
+test("an unreadable answer is sent again, and a refused accept can be made by somebody else", async t => {
+  const w = await setup(t), matter = await openMatter(w);
+  const p = prepare(w, matter), real = globalThis.fetch;
+  let spoil = true;
+  globalThis.fetch = async (url, options) => {
+    const answer = await real(url, options);
+    if (!spoil || options?.method !== "POST") return answer;
+    spoil = false;
+    return new Response((await answer.text()).replace(/"jws":"[^"]+"/, '"jws":"a.b.c"'));
+  };
+  t.after(() => { globalThis.fetch = real; });
+  await assert.rejects(w.firm.share(matter, "ana", p.statement, w.partner.sign(p.statement)), code("wrong_receipt"));
+  await w.firm.retry(matter, "ana");
+  assert.equal((await w.client.fetchDocument(matter, p.document, "carla")).bytes.toString(), "hello");
+
+  const line = await lossy(t, w, "firm.example");
+  const { matter: m2 } = w.firm.draft("client.example", soon());
+  w.firm.staff(m2, { team: ["ana"], policy: { open: ["partner"] } });
+  await w.firm.propose(m2, "ana", w.partner.sign(w.firm.openStatement(m2)));
+  w.client.staff(m2, { team: ["carla", "alex"], policy: { open: ["counsel", "analyst"] } });
+  line.set("drop");
+  await assert.rejects(w.client.accept(m2, "carla", w.counsel.sign(w.client.openStatement(m2))));
+  w.client.removeMember("carla");
+  line.set("pass");
+  await assert.rejects(w.client.retry(m2, "alex"), code("unknown_member"));
+  assert.equal(w.client.state(m2), "proposed");
+  await w.client.accept(m2, "alex", w.analyst.sign(w.client.openStatement(m2)));
+  assert.equal(w.firm.state(m2), "open");
+});
