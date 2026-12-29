@@ -4,6 +4,7 @@
 import http from "node:http";
 import { createHash, generateKeyPairSync, randomBytes } from "node:crypto";
 import { signJwt, verifyEs256, signingKeys, decodeJwt, sha256, randomUUID, randomName } from "./jwt.mjs";
+import { mandateSite } from "./v03-provider.mjs";
 
 const rand = (n = 32) => randomBytes(n).toString("base64url");
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -14,7 +15,7 @@ class Unusable extends Skipped {}
 
 export const TOOL = { name: "save_note", title: "Save a note", description: "Saves one short note in this test. It changes nothing else.",
   inputSchema: { type: "object", properties: { text: { type: "string", maxLength: 200 } }, required: ["text"], additionalProperties: false } };
-/** The same on a connection of 0.2, with more of the common set that every provider takes there (proposal 0013, section 9). */
+/** The same on a connection of 0.2 or of 0.3, with more of the common set that every provider takes there (proposal 0013, section 9). */
 const COMMON = { ...TOOL, inputSchema: { ...TOOL.inputSchema, properties: { text: { $ref: "#/$defs/line" } }, $defs: { line: { type: "string", minLength: 1, maxLength: 200, pattern: "^\\S" } } } };
 const OTHER = { name: "clear_note", title: "Clear the note", description: "Clears the note of this test.", inputSchema: { type: "object", properties: {}, additionalProperties: false } };
 
@@ -22,7 +23,7 @@ const OTHER = { name: "clear_note", title: "Clear the note", description: "Clear
  * c: the checker's context. found: what discovery found. site: this website's origin on the wire; browser: where the person's
  * browser finds it. browserOf(url): where the browser finds an address of the provider. say(line): progress for the terminal.
  */
-export async function runConnection({ c, found, checkMessaging, site, browser, browserOf, port, say, pollEvery = 30_000, patience = 15 * 60_000, repeatWait = 90_000, onReady, profileVersion = "0.1" }) {
+export async function runConnection({ c, found, checkMessaging, site, browser, browserOf, port, say, pollEvery = 30_000, patience = 15 * 60_000, repeatWait = 90_000, onReady, profileVersion = "0.1", mandates = false }) {
   const pair = generateKeyPairSync("ec", { namedCurve: "P-256" }), kid = rand(9);
   const privateJwk = { ...pair.privateKey.export({ format: "jwk" }), kid }, publicJwk = { ...pair.publicKey.export({ format: "jwk" }), kid, alg: "ES256", use: "sig" };
   const { handle, issuer, meta, inbox, rpc, once } = found, REDIRECT = `${site}/agent/callback`, MCP_URL = `${site}/mcp`;
@@ -34,13 +35,16 @@ export async function runConnection({ c, found, checkMessaging, site, browser, b
   const documentOf = id => ({ client_id: id, client_name: "xAgentConnect conformance check", redirect_uris: [REDIRECT], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], id_token_signed_response_alg: "ES256",
     ...(id === CLIENT ? { token_endpoint_auth_methods_supported: ["private_key_jwt"], jwks_uri: `${site}/agent/jwks.json`, agent_actions_mcp_url: MCP_URL, ...extra } : { token_endpoint_auth_methods_supported: ["none"] }) });
 
+  // A site of its own for mandates, with --mandates only: it asks for more than the other one (proposal 0016, 4).
+  const other = mandates ? mandateSite({ c, meta, issuer, site, signer: { privateJwk, kid }, signerOf: (jws, k) => signerOf(jws, k) }) : undefined;
+
   // --- the page: one thing to do at a time -----------------------------------------------------------
   const key = rand(18); let view = { title: "One moment", text: "The check is starting." }, pressed, skipped, arrived, turn = 1;
   const show = v => { view = v; turn++; };
-  const page = () => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(view.title)}</title>${view.button ? "" : '<meta http-equiv="refresh" content="3">'}
+  const page = () => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(view.title)}</title>${view.button || view.input ? "" : '<meta http-equiv="refresh" content="3">'}
 <style>body{font:17px/1.55 system-ui,sans-serif;max-width:34rem;margin:0 auto;padding:3rem 1.25rem;color-scheme:light dark}h1{font-size:1.7rem;line-height:1.2}button{font:inherit;font-weight:600;min-height:44px;padding:.5rem 1.2rem;border-radius:10px;margin:.5rem .5rem 0 0}pre{white-space:pre-wrap;border:1px solid;border-radius:8px;padding:.7rem}small{opacity:.75}</style></head><body>
 <p><small>xAgentConnect conformance check${view.step ? `, step ${view.step} of ${actions ? 6 : 5}` : ""}</small></p><h1>${esc(view.title)}</h1><p>${esc(view.text)}</p>${view.copy ? `<pre>${esc(view.copy)}</pre>` : ""}
-${view.button ? `<form method="post" action="/go"><input type="hidden" name="turn" value="${turn}"><button>${esc(view.button)}</button></form>` : ""}${view.skip ? `<form method="post" action="/skip"><input type="hidden" name="turn" value="${turn}"><button>${esc(view.skip)}</button></form>` : ""}</body></html>`;
+${view.button ? `<form method="post" action="/go"><input type="hidden" name="turn" value="${turn}">${view.input ? `<p><label>${esc(view.input)}<br><input name="typed" maxlength="40" autocomplete="off" required style="font:inherit;min-height:44px"></label></p>` : ""}<button>${esc(view.button)}</button></form>` : ""}${view.skip ? `<form method="post" action="/skip"><input type="hidden" name="turn" value="${turn}"><button>${esc(view.skip)}</button></form>` : ""}</body></html>`;
 
   // --- the website's side -----------------------------------------------------------------------------
   const calls = [], jtis = new Set(); let strangers = 0, onCall = () => {}, sub, plan = [];
@@ -106,10 +110,11 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, site), p = url.pathname, chunks = []; let size = 0;
-      for await (const x of req) { if ((size += x.length) > 64 * 1024) return res.writeHead(413).end(); chunks.push(x); }
+      for await (const x of req) { if ((size += x.length) > (other ? 128 : 64) * 1024) return res.writeHead(413).end(); chunks.push(x); }
       const raw = Buffer.concat(chunks), json = v => res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(v));
       if (p === new URL(CLIENT).pathname) return json(documentOf(CLIENT));
       if (p === new URL(PUBLIC).pathname) return json(documentOf(PUBLIC));
+      if (other && await other.serve(req, res, p, raw, documentOf(CLIENT))) return;
       if (p === "/agent/jwks.json") return json({ keys: [publicJwk] });
       if (p === "/mcp" && req.method === "POST") return await mcp(req, res, raw);
       if (p === "/agent/events" && bell && req.method === "POST") return await event(RING, req, res, raw);
@@ -125,7 +130,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       }
       if (req.method === "POST") {
         if (req.headers.origin !== browser) return res.writeHead(403).end();
-        if (new URLSearchParams(raw.toString()).get("turn") === String(turn)) { if (p === "/go" && pressed) return go(pressed() ?? "/"); if (p === "/skip" && skipped) skipped(); }
+        const f = new URLSearchParams(raw.toString()); if (f.get("turn") === String(turn)) { if (p === "/go" && pressed) return go(pressed(f.get("typed") ?? "") ?? "/"); if (p === "/skip" && skipped) skipped(); }
         return go("/");
       }
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'", "referrer-policy": "same-origin" }).end(page());
@@ -145,7 +150,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
 
   // --- the OAuth client -------------------------------------------------------------------------------
   const assertion = (claims = {}, header = {}, k = privateJwk) => { const t = Math.floor(Date.now() / 1000); return signJwt({ typ: "client-authentication+jwt", alg: "ES256", kid, ...header }, { iss: CLIENT, sub: CLIENT, aud: issuer, jti: randomUUID(), iat: t, exp: t + 60, ...claims }, k); };
-  const auth = (id, a = id === CLIENT ? assertion() : undefined) => ({ client_id: id, ...(a ? { client_assertion_type: "urn:ietf:params:oauth:client-assertion-type:jwt-bearer", client_assertion: a } : {}) });
+  const auth = (id, a = id === PUBLIC ? undefined : assertion({ iss: id, sub: id })) => ({ client_id: id, ...(a ? { client_assertion_type: "urn:ietf:params:oauth:client-assertion-type:jwt-bearer", client_assertion: a } : {}) });
   const post = (url, fields) => c.request(url, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(Object.entries(fields).filter(([, v]) => v !== undefined)).toString() });
   const exchange = (tx, id, more = {}) => post(meta.token_endpoint, { grant_type: "authorization_code", code: tx.code, redirect_uri: REDIRECT, code_verifier: tx.verifier, resource: inbox, ...auth(id), ...more });
   const refresh = (token, id = CLIENT, a = auth(id)) => post(meta.token_endpoint, { grant_type: "refresh_token", refresh_token: token, resource: inbox, ...a });
@@ -212,8 +217,8 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     if (notices && id === CLIENT) {
       const ref = x.agent_connection; c.ok("0003", "the ID token of each code exchange has an agent_connection of its own", typeof ref === "string" && ref !== "" && ref !== x.sub && !grants.has(ref), ref === undefined ? "it is missing" : "it is not a text, or it was there before"); grants.add(ref);
     }
-    if (first) sub = x.sub; else c.ok("6.4", "sub is the same for the same site and owner", x.sub === sub, "it changed");
-    return { access: r.json.access_token, refresh: r.json.refresh_token, scope: String(r.json.scope ?? "").split(" ") };
+    if (first) sub = x.sub; else if (id !== other?.id) c.ok("6.4", "sub is the same for the same site and owner", x.sub === sub, "it changed");
+    return { access: r.json.access_token, refresh: r.json.refresh_token, scope: String(r.json.scope ?? "").split(" "), claims: x };
   }
   /**
    * A connection whose code is redeemed, after the requests that must not redeem it (6.1, 6.4).
@@ -454,6 +459,15 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       c.ok("6.5", "the revocation endpoint accepts the site's refresh token", gone.status === 200, told(gone));
       await dead(issued, "revoking the refresh token stops the access token at once");
       const after = await refresh(token, PUBLIC); c.ok("6.5", "a revoked refresh token is refused with invalid_grant", refusedWith(after, "invalid_grant"), told(after));
+    });
+    if (other) await part("mandates", "a mandate", async () => {
+      if (!actions || !Array.isArray(meta.agent_mandates_supported)) throw new Skipped("the provider does not publish agent_mandates_supported and agent:act");
+      const tx = await connect(undefined, "Connect a site that takes mandates", "This is another test site. It asks for a passkey of its own, because it checks what you sign. Allow the connection.", other.id), mine = await accept(await exchange(tx, other.id), tx, other.id);
+      try {
+        const done = await other.run({ claims: mine.claims, host: new URL(site).host, ask: v => wait({ button: "Go on", ...v }, ok => { pressed = typed => { ok(typed); show({ title: "One moment", text: "The code is on its way." }); }; }),
+          until: (ok, v) => wait(v, go => { const look = () => { if (ok()) return go(); if (view.title === v.title) setTimeout(look, 100).unref(); }; setTimeout(look, 100).unref(); }) });
+        if (done === "no") c.lacks("mandates");
+      } finally { await post(meta.revocation_endpoint, { token: mine.refresh, ...auth(other.id) }).catch(() => {}); }
     });
     await leave();
     // The reuse of a refresh token ends a connection, and the owner may end one: only then there is a notice.

@@ -45,7 +45,7 @@ export function browser(key = passkey()) {
     if (res.status === 303 && !headers.stay) return go(new URL(res.headers.location, url).href);
     res.forms = [...res.text.matchAll(/<form method="post" action="([^"]*)">(.*?)<\/form>/gs)].map(([, action, inner]) => ({ action: new URL(unescape(action), url).href, inner,
       fields: Object.fromEntries([...inner.matchAll(/<input[^>]*name="([^"]*)"[^>]*?value="([^"]*)"/g)].map(m => [m[1], unescape(m[2])])),
-      passkey: /data-passkey="([^"]*)"/.exec(inner)?.[1], create: /data-create="([^"]*)"/.exec(inner)?.[1] }));
+      passkey: /data-passkey="([^"]*)"/.exec(inner)?.[1], create: /data-create="([^"]*)"/.exec(inner)?.[1], forSite: /data-site-passkey="([^"]*)"/.exec(inner)?.[1] }));
     return res;
   }
   /** Presses the main button of a form of the page, with the passkey if it asks for one. */
@@ -54,6 +54,7 @@ export function browser(key = passkey()) {
     const origin = new URL(page.url).origin, fields = { ...f.fields };
     if (f.passkey) Object.assign(fields, { assertion: by.get(JSON.parse(unescape(f.passkey)), origin, flags), decision: "approve" });
     if (f.create) fields.created = by.create(JSON.parse(unescape(f.create)), origin);
+    if (f.forSite) Object.assign(fields, { created: by.create(JSON.parse(unescape(f.forSite)), origin), decision: "approve" });
     return go(f.action, { form: { ...fields, ...change }, ...more });
   }
   return { go, submit, key };

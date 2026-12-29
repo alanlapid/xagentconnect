@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -28,11 +28,14 @@ test("the package holds the kit, the checker and the licence, and runs by itself
     const vectors = spawnSync(process.execPath, [join(root, "conformance/module-vectors.mjs"), "--module", "0013", "--kind", "common", "--", process.execPath, "-e", "console.log('{}')"], { encoding: "utf8" }); assert.equal(vectors.status, 1); assert.match(vectors.stdout, /^FAIL 0013-/);
     const { createProvider } = await import(pathToFileURL(join(root, "src/index.mjs"))); assert.throws(() => createProvider({}), /not configured/);
     const { startDev } = await import(pathToFileURL(join(root, "dev/server.mjs"))), { main } = await import(pathToFileURL(join(root, "conformance/xac-check.mjs")));
-    const dev = await startDev({ port: 0 }), lines = [], log = console.log;
+    // Every schema that the checker reads is in the package.
+    for (const f of files.filter(f => /^conformance\/lib\/.*\.mjs$/.test(f))) for (const [, name] of readFileSync(join(root, f), "utf8").matchAll(/\bschema\("([^"]+)"\)/g)) assert.ok(readFileSync(join(root, "schemas", `${name}.schema.json`)), name);
+    for (const f of readdirSync(new URL("../../drafts/v0.3/schemas/", import.meta.url))) assert.ok(files.includes(`drafts/v0.3/schemas/${f}`), f);
+    const { DRAFTS_03, CHECKED } = await import(pathToFileURL(join(root, "dev/server.mjs"))), dev = await startDev({ port: 0, experimental: DRAFTS_03, mandates: { tools: [CHECKED] } }), lines = [], log = console.log;
     try {
       console.log = l => lines.push(l);
       await main(["--provider", "provider.test", "--map", `https://provider.test=${dev.browserOrigin}`, "--json"], { say: () => {} });
     } finally { console.log = log; await dev.close(); }
-    const r = JSON.parse(lines.join("\n")); assert.equal(r.counts.fail, 0); assert.ok(r.counts.pass > 5); assert.equal(r.verdict, "incomplete"); // nobody connected
+    const r = JSON.parse(lines.join("\n")); assert.equal(r.counts.fail, 0); assert.ok(r.results.some(x => x.id === "0016/a-use-that-is-not-in-form-gets-400-with-invalid-request" && x.status === "PASS")); assert.ok(r.counts.pass > 5); assert.equal(r.verdict, "incomplete"); // nobody connected
   } finally { rmSync(dir, { recursive: true }); }
 });

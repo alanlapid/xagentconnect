@@ -21,6 +21,13 @@ Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0
 
 - [Proposal 0018](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0018-organizations.md): two organizations, each with its own operator, share documents under one matter, as an extension of A2A 1.0. A draft for comments with a [local example](https://github.com/alanlapid/xagentconnect/tree/main/examples/organizations). Not production-safe. Nobody outside has reviewed it. v0.1 does not change.
 
+### Checker 0.15.0: mandates and delegated approvers, and a guide
+
+- **The checker looks at [0016](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md) and [0014](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md)**, at a side that says it has them. For a site it signs mandates and delegations itself, with one fault each and without. For a provider, `--connect --profile-version 0.3 --mandates` goes through a whole mandate, with you as the owner. Of delegated approvers at a provider it reads only the metadata: the rest needs a second person. [What it covers](https://xagentconnect.com/developers/conformance#mandates-and-delegated-approvers-03).
+- **[A guide to turn on mandates](https://xagentconnect.com/developers/mandates)**: a site, a provider and a device in three short files, which work with the kits that are on npm.
+- The local demo provider makes connections of 0.2 or 0.3 with `--profile-version`, to test a site. The development server of the provider kit takes mandates with `MANDATES=on`, and its self-hosted program passes on `mandates` and `delegates` when it is used as code.
+- The new checker is in the repository and the kit download now, and in the provider kit on npm from its next version.
+
 ### A plugin for WooCommerce
 
 - [Connect Agent for WooCommerce](https://github.com/alanlapid/connect-agent-woocommerce) is the website side of v0.1 for a WooCommerce shop, without writing code. A preview, in a repository of its own.

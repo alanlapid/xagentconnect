@@ -9,7 +9,7 @@
     "reportVersion": { "const": 1 },
     "tool": { "type": "object", "required": ["name", "version"], "properties": { "name": { "type": "string" }, "version": { "type": "string" } } },
     "specification": { "const": "0.1" },
-    "profileVersion": { "enum": ["0.1", "0.2"] },
+    "profileVersion": { "enum": ["0.1", "0.2", "0.3"] },
     "kind": { "enum": ["provider", "site"] },
     "target": { "type": "string" },
     "provider": { "type": "string", "pattern": "^https://" },

@@ -7,6 +7,7 @@ import { context } from "./context.mjs";
 import { checkDecisions, checkRetired, ownAddress, sameKey } from "./case-checks.mjs";
 import { approvalProof, keyProblem, PROOF } from "./approval-proof.mjs";
 import { checkDoor, checkEventFaults, checkHolds, checkProofFaults, checkProofRequired, checkStranger, drafts, ENDED, FAULTS, RING, STANDING } from "./module-checks.mjs";
+import { checkModule, EVENTS_03, MODULES, optedIn, published } from "./v03-checks.mjs";
 
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 /** The site answered 429 to a request again and again: its limit, not a fault. waited: every wait was kept in full, the
@@ -86,8 +87,8 @@ function references(root) {
 /** Reads the references of each tool whose schema is within the depth limit; a deeper one is reported for its depth. */
 const referencesOf = tools => tools.filter(t => depth(t?.inputSchema) <= 16).map(t => { try { return references(t.inputSchema); } catch { return { cycle: false, external: false }; } });
 
-const EVENTS = { "urn:agent-handle:event:connection-revoked": "0003", "urn:agent-handle:event:standing-permission-terminated": "0002", "urn:agent-handle:event:task-updated": "0009" };
-/** The one address for what a provider tells a site: proposals 0002, 0003 and 0009, drafts for v0.2. The document is read, and one event that nobody known signed is sent to the address. */
+const EVENTS = { "urn:agent-handle:event:connection-revoked": "0003", "urn:agent-handle:event:standing-permission-terminated": "0002", "urn:agent-handle:event:task-updated": "0009", ...EVENTS_03 };
+/** The one address for what a provider tells a site: proposals 0002, 0003 and 0009, drafts for v0.2, and 0014 and 0016, drafts for v0.3. The document is read, and one event that nobody known signed is sent to the address. */
 async function events(c, m, u, keyed) {
   const at = m.agent_events_url, takes = m.agent_events_accepted, old = m.agent_revocation_url;
   if (old !== undefined && c.ok("0003", "agent_revocation_url is an https address of the client_id origin in its normal form, without query, fragment or credentials", ownAddress(old, u), old)) {
@@ -102,9 +103,11 @@ async function events(c, m, u, keyed) {
     if (takes.includes(ENDED)) c.ok("0003", "a site that takes connection-revoked uses private_key_jwt", keyed, "private_key_jwt not listed");
   }
   // Without a list the address takes the event of 0002 (0009, section 3). The ring goes first: its answer is the one that says nothing.
-  const kind = [RING, ...(takes ?? [STANDING])].find(x => (takes ?? [STANDING]).includes(x) && Object.hasOwn(EVENTS, x));
+  const known = (takes ?? [STANDING]).filter(x => Object.hasOwn(EVENTS, x)), kind = [RING, ...known].find(x => known.includes(x));
   if (here && kind) await checkStranger(c, "agent_events_url", at, kind, m.client_id);
-  return here ? { at, kinds: (takes ?? [STANDING]).filter(x => Object.hasOwn(EVENTS, x)) } : undefined;
+  // Those of 0.3 answer with an error of their own section, so each of them is asked too.
+  for (const x of known) if (here && x !== kind && Object.hasOwn(EVENTS_03, x)) await checkStranger(c, "agent_events_url", at, x, m.client_id);
+  return here ? { at, kinds: known.filter(x => !Object.hasOwn(EVENTS_03, x)) } : undefined;
 }
 
 /** Proposal 0007, a draft for v0.2: only for a site that publishes a playbook. It covers the document, not the moves. */
@@ -207,6 +210,7 @@ async function site(c, clientId, options) {
 
   const told = await events(c, m, u, keyed);
   drafts(c, m, "client-members", ["agent_approval_proof", "agent_standing_replies", "agent_execution_receipts"]);
+  const modules = published(c, m, keyed);
   await playbook(c, m, u, keyed);
   messageProofs(c, m, keyed); const live = Array.isArray(jwks?.keys) ? jwks.keys : [], field = await rules(c, m, u, live); await checkRetired(c, m.agent_retired_keys_url, { u, of: ["client_id", m.client_id], live });
   await checkDoor(c, u, field);
@@ -294,6 +298,7 @@ async function site(c, clientId, options) {
   if (field) { const named = [...new Set([...field.exit_tools, ...field.rules.flatMap(r => r.tools)])], gone = named.filter(n => !tools.some(t => t.name === n)); c.ok("0010", "the rules file names only actions of tools/list", !gone.length, gone.join(" "), "WARN"); }
   c.ok("8.1", "tool schemas are at most 16 KB (providers ignore larger)", tools.every(t => Buffer.byteLength(JSON.stringify(t.inputSchema ?? {})) <= 16 * 1024), "a schema is larger");
   c.ok("8.1", "no tool uses x-mcp-header", !JSON.stringify(tools).includes('"x-mcp-header"'), "x-mcp-header present");
+  optedIn(c, tools, field);
   const read = referencesOf(tools);
   c.ok("8.1", "no tool schema has an external $ref", !read.some(x => x.external), "a $ref or $dynamicRef names a document that the schema does not hold (providers do not fetch it)");
   c.ok("8.1", "tool schemas nest at most 16 levels", tools.every(t => depth(t.inputSchema) <= 16), "a schema is deeper (providers drop it)");
@@ -356,7 +361,14 @@ async function site(c, clientId, options) {
 
   for (const kind of told?.kinds ?? []) await checkEventFaults(c, told.at, kind, { clientId, iss: conn.iss, sub: conn.sub, key: conn.privateJwk });
 
-  if (!options.call) { c.lacks("actions"); c.skip("8.3", "tools/call and approval_id", "pass --call and --args to run a real action on your test deployment"); return; }
+  if (!options.call) { for (const x of modules) { c.lacks(x); c.skip(MODULES[x].section, `${MODULES[x].type} with the test connection`, "pass --call and --args: this run signs one for that action, and runs it once more"); } c.lacks("actions"); c.skip("8.3", "tools/call and approval_id", "pass --call and --args to run a real action on your test deployment"); return; }
+  await calls(tools, holder);
+  if (told) for (const x of modules) await checkModule(c, x, { conn, clientId, tool: tools.find(t => t.name === options.call), args: options.args ?? {}, at: told.at, live, stop: e => e instanceof Limited,
+    call: ({ name, arguments: args, meta }, claims, typ) => { const j = JSON.parse(body("tools/call", { name, arguments: args })); Object.assign(j.params._meta, meta); const b = JSON.stringify(j); return post(b, "tools/call", () => token(b, { claims, header: { typ } }), name); } });
+  }
+
+  /** An approved call, its proofs and its repeats. */
+  async function calls(tools, holder) {
   const call = args => body("tools/call", { name: options.call, arguments: args });
   const raw = call(options.args ?? {});
   // Proposal 0001: a site that asks for the owner's proof gets one, if the test connection holds the key that it recorded.

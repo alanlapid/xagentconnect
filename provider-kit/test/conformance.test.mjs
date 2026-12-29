@@ -5,10 +5,12 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
-import { startDev, HANDLE } from "../dev/server.mjs";
+import { CHECKED, DRAFTS_03, startDev, HANDLE } from "../dev/server.mjs";
+import { RESERVE } from "../../conformance/lib/v03-provider.mjs";
+import { definitionHash } from "../src/index.mjs";
 import { main } from "../../conformance/xac-check.mjs";
 import { validate } from "../../conformance/lib/validate.mjs";
-import { browser, freePort, unescape, wayBack } from "./person.mjs";
+import { browser, freePort, passkey, unescape, wayBack } from "./person.mjs";
 import { createSite, SITE } from "../../examples/demo/site.mjs";
 import { createTransport } from "../../examples/demo/transport.mjs";
 
@@ -21,6 +23,7 @@ async function follow(link, person, dev, slow = 0) {
   for (let n = 0; n < 400; n++) {
     const title = unescape(/<h1>(.*?)<\/h1>/.exec(page.text)?.[1] ?? "");
     if (/finished/.test(title)) return;
+    if (title === "Make a passkey for this site") { page = await person.submit(page, { by: follow.more.forSite }); continue; }
     if (wayBack(page)) { page = await person.go(wayBack(page)); continue; }
     if (/^Connect|^The last connection/.test(title)) {
       if (title === "Connect a third time" && slow) { await wait(slow); follow.slowed = true; }
@@ -43,6 +46,7 @@ async function follow(link, person, dev, slow = 0) {
         assert.match((await person.go(`${new URL(link).origin}/`)).text, /Approve one action/);
         const p = await person.submit(ask, { change: { instruction: `Use save_note with the text ${text}`, tool, args: JSON.stringify({ text }) } }); assert.match(p.text, /Approve this action\?/, p.text.slice(-300)); assert.doesNotMatch(p.text, /<pre><mark>/); await person.submit(p); }
     }
+    await follow.more?.(title, page, person, dev);
     await wait(50);
     try { page = await person.go(`${new URL(link).origin}/`); } catch { return; } // it has closed
   }
@@ -203,4 +207,54 @@ test("the shop of the demo, written apart from the kit, connects, writes, reads 
     const { url } = await dev.provider.actions.propose({ ownerId: "owner", connectionId: c.id, tool: "hold_order", args: { order_id: "A-101" }, instruction: "Hold order A-101, please" });
     assert.match((await person.submit(await person.go(dev.browserOrigin + new URL(url).pathname))).text, /Order A-101 is now on hold/); assert.match((await person.go(`${S}/`)).text, /A-101 put on hold/);
   } finally { shop.server.closeAllConnections(); shop.server.close(); await dev.close(); }
+});
+
+/** What the person does for --mandates: a passkey for the site, the code, the digits, the values, the signature and the end. change: other values than the page asks for. */
+function mandated(change = {}) {
+  const forSite = passkey(); let draft, id; const base = dev => `${dev.browserOrigin}/connections/mandates`;
+  const hidden = html => Object.fromEntries([...html.matchAll(/<input type="hidden" name="([^"]*)" value="([^"]*)"/g)].map(m => [m[1], unescape(m[2])]));
+  return Object.assign(async (title, page, person, dev) => {
+    if (title === "Begin a mandate" && !draft) {
+      let list; for (let n = 0; n < 100 && !/name="connection"/.test(list?.text ?? ""); n++) { list = await person.go(base(dev)); await wait(50); }
+      const connection = [...list.text.matchAll(/<option value="([^"]+)">site\.test/g)].at(-1)[1]; let code;
+      for (let n = 0; n < 50; n++) { code = await person.go(`${base(dev)}/new`, { form: { ...hidden(list.text), connection, kind: "machine", name: "The checker" } }); if (code.status !== 409) break; await wait(100); } // its actions are being read
+      assert.equal(code.status, 200, code.text.slice(-400)); draft = /mandates\/([\w-]+)">Type them/.exec(code.text)[1]; await person.submit(page, { change: { typed: />\s*([A-Z2-9]{8})<\/pre>/.exec(code.text)[1] } });
+    }
+    if (title === "Sign the mandate" && !id) {
+      const form = await person.go(`${base(dev)}/${draft}`), choose = await person.go(`${base(dev)}/${draft}/check`, { form: { ...hidden(form.text), check: /<pre>(\d{6})<\/pre>/.exec(page.text)[1] } });
+      const review = await person.go(`${base(dev)}/${draft}/review`, { form: { ...hidden(choose.text), a0: "1", "v0.0": "0", max_uses: 1, hours: 24, total: 3, days: 1, ...change } }); assert.match(review.text, /Sign this mandate\?/, review.text.slice(-400));
+      id = (await person.submit(review, { by: forSite })).url.split("/").pop();
+    }
+    if (title === "End the mandate") { const at = await person.go(`${base(dev)}/${id}`); if (/End it/.test(at.text)) await person.go(`${base(dev)}/${id}/end`, { form: hidden(at.text) }); }
+  }, { forSite });
+}
+async function withMandates({ more = mandated(), wrap, args = ["--mandates"], ...options } = {}) {
+  const sitePort = await freePort(), dev = await startDev({ port: 0, sitePort, experimental: DRAFTS_03, mandates: { tools: [CHECKED] }, wrap, ...options }), person = browser(), log = console.log, lines = []; let walk; follow.asked = false; follow.more = more;
+  try {
+    await signUp(dev, person); console.log = l => lines.push(l);
+    const code = await main(["--provider", "provider.test", "--handle", HANDLE, "--map", `https://provider.test=${dev.browserOrigin}`, "--connect", "--profile-version", "0.3", ...args, "--listen", String(sitePort), "--json"],
+      { say: () => {}, hooks: { pollEvery: 100, patience: 20_000, onReady: link => { walk = follow(link, person, dev); walk.catch(() => {}); } } });
+    console.log = log; await walk; const r = JSON.parse(lines.join("\n")); return { code, r, failed: r.results.filter(x => x.status === "FAIL").map(x => `${x.id}: ${x.detail}`), of: r.results.filter(x => x.section === "0016") };
+  } finally { console.log = log; follow.more = undefined; await dev.close(); }
+}
+
+test("0016: the kit passes with a connection of 0.3 and a whole mandate", { timeout: 90_000 }, async () => {
+  assert.equal(CHECKED.hash, definitionHash(RESERVE)); // the record of the kit is about what the checker serves
+  const { code, r, failed, of } = await withMandates(); assert.deepEqual([failed, r.verdict, r.missing, r.profileVersion, code], [[], "pass", [], "0.3", 0]);
+  assert.deepEqual(of.filter(x => x.status !== "PASS"), []); assert.ok(of.length >= 25, String(of.length)); assert.deepEqual(validate(JSON.parse(readFileSync(new URL("../../conformance/report.schema.json", import.meta.url), "utf8")), r), []);
+});
+
+test("0016: without --mandates the run looks at the addresses for holders, and the report says that no mandate was made", { timeout: 90_000 }, async () => {
+  const { r, failed, of } = await withMandates({ args: [] }); assert.deepEqual([failed, r.verdict], [[], "pass"]); assert.ok(of.length >= 7 && of.length < 12); assert.ok(r.notChecked.some(x => /--mandates/.test(x)));
+});
+
+test("0016: a mandate with other limits than asked for is no fault, and the part counts as not done", { timeout: 90_000 }, async () => {
+  const { r, failed } = await withMandates({ more: mandated({ total: 5 }) }); assert.deepEqual([failed, r.verdict, r.missing], [[], "incomplete", ["mandates"]]);
+});
+
+test("0016: a provider that says too much to a stranger, or lets a use through, fails", { timeout: 90_000 }, async () => {
+  const { failed, code } = await withMandates({ wrap: behind((url, body) => { if (url.endsWith("/mandates/status")) return [404, { error: "unknown_holder" }];
+    if (url.endsWith("/mandates/uses") && body.length > 100) { const u = JSON.parse(Buffer.from(JSON.parse(body).use, "base64url")); if (u.arguments?.place === "A-2") return [200, { use_id: u.use_id, state: "answered" }]; } }) });
+  assert.equal(code, 1); const names = failed.map(x => x.split(":")[0]);
+  for (const n of ["0016/a-question-of-an-unknown-holder-gets-401-with-invalid-signature", "0016/a-value-that-the-owner-did-not-choose-gets-not-covered-and-never-reaches-the-site"]) assert.ok(names.includes(n), `${n}\n${failed.join("\n")}`);
 });

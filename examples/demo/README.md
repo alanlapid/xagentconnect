@@ -47,6 +47,8 @@ node conformance/xac-check.mjs site https://your-site.example/.well-known/agent-
   --map https://your-site.example=http://localhost:3000 --connection conn.json --call your_tool --args '{}'
 ```
 
+**A website that takes mandates or delegated approvers**, the drafts for 0.3: add `--profile-version 0.3` to the command above. The demo then makes connections of that version, and writes `connection` in the file. It has neither module: the checker signs those itself.
+
 **A provider**, here on port 4000. The checker's `--connect` is quicker and covers more ([how](../../conformance/README.md)). This way you also see a shop:
 
 ```sh

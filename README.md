@@ -20,6 +20,7 @@ A connected site can send messages and offer actions. The specification requires
 | Build the website side: code to start from for a Node server (preview, not yet for production use; `npm install xagentconnect-site-kit@preview`) | [site-kit/](site-kit/) |
 | Add it to a WooCommerce shop without writing code: a plugin for v0.1, in preview | [Connect Agent for WooCommerce](https://github.com/alanlapid/connect-agent-woocommerce) |
 | Give a multi-agent platform a front door: guide and a working example | [docs/integration-guide.md](docs/integration-guide.md), [examples/multi-agent/](examples/multi-agent/) |
+| Let a machine act within limits that its owner signed (a draft for 0.3): a guide with a site, a provider and a device | [docs/mandates-guide.md](docs/mandates-guide.md) |
 | Run a provider for yourself, on your own domain | [provider-kit/standalone/](provider-kit/standalone/) |
 | Check your own provider or site | [conformance/](conformance/) |
 | Test what your provider does with approvals: swapped, late, refused or repeated | [conformance/approval/](conformance/approval/) |

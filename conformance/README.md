@@ -27,7 +27,7 @@ Without `--connect` it needs no person. It checks discovery (4.1, 4.4), metadata
 
 **With `--connect` it makes a real connection, and only that can give a `PASS`.** The checker becomes a small website and prints a link. You follow it for a few minutes: allow four connections with your passkey, answer one message and approve one action. Five messages arrive: answer the newest, which begins "Please reply with this text"; the others, one "Length test", one "Size test" and two "Version test", need no answer. Meanwhile it checks codes and PKCE, client assertions, ID tokens, refresh and its repeats, reconnection, revocation (6), messages and replies (7), and the calls your provider signs, including what it does when an answer is lost (8). An inbox-only provider is not asked for the action.
 
-**The version.** The connection is made with version 0.1, or with the draft 0.2 if you add `--profile-version 0.2`; the report says which in `profileVersion`. The version belongs to the connection (2.1). In v0.1 a site message never originates a proposal (8.2, rule 7), and `agent_move` of [proposal 0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md) is an unknown member. So on a connection of 0.1 a message that carries one, well formed or not, must be answered like the message before it; a provider that marks it, or refuses the malformed one, applies the draft where it does not belong, and fails. On a connection of 0.2 with a provider that announces playbooks, the two answers of the proposal are expected instead. The run sees answers only: that nothing was prepared for the owner is for you to look at. What a provider publishes is also read for versions that are not written `major.minor`, a failure, or are listed twice, a warning. On a connection of 0.2 the ID token must name the version (`agent_profile_version`, [proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 4).
+**The version.** The connection is made with version 0.1, or with a draft if you add `--profile-version 0.2` or `--profile-version 0.3`; the report says which in `profileVersion`. The version belongs to the connection (2.1). In v0.1 a site message never originates a proposal (8.2, rule 7), and `agent_move` of [proposal 0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md) is an unknown member. So on a connection of 0.1 a message that carries one, well formed or not, must be answered like the message before it; a provider that marks it, or refuses the malformed one, applies the draft where it does not belong, and fails. On a connection of 0.2 with a provider that announces playbooks, the two answers of the proposal are expected instead. The run sees answers only: that nothing was prepared for the owner is for you to look at. What a provider publishes is also read for versions that are not written `major.minor`, a failure, or are listed twice, a warning. On a connection of 0.2 the ID token must name the version (`agent_profile_version`, [proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 4).
 
 **Size.** 7.1 asks for 4,000 characters of text and for a body of 64 KB, and counts them apart. So the "Size test" has little text and a `data` part that brings the body to almost 64 KB: a provider that refuses it is a `FAIL`.
 
@@ -108,7 +108,41 @@ node conformance/module-vectors.mjs --module 0009 --kind ring -- python3 my-read
 
 Your program starts once for each case, reads `module`, `kind`, `given` and `input` as JSON from standard input, and writes its answer as JSON. Leave out `--kind` to run all of a module. The kinds and their members are in the [README of the vectors](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/vectors/README.md). What no vector can hold, such as a race or a screen, is in the [table of cases](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/COVERAGE.md).
 
-Mandates and delegated approvers, the drafts for 0.3, have [vectors](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.3/README.md) of their own. The checker does not look at them yet.
+## Mandates and delegated approvers (0.3)
+
+Drafts for version 0.3: [0016](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md) and [0014](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md). The checker looks at them at a side that says it has them. They have [vectors](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.3/README.md) of their own, which this program does not run. To see a site, a provider and a device work first, follow the [guide](https://xagentconnect.com/developers/mandates).
+
+**A provider.** What it publishes is always read, and strangers ask its three addresses for holders. For a whole mandate, add `--mandates`:
+
+```sh
+node conformance/xac-check.mjs --provider your-provider.example \
+  --handle you@your-provider.example --connect --profile-version 0.3 --mandates
+```
+
+The checker is then a second site, and the device. After the usual steps the page asks you to connect that site, type a code, type six digits at your provider, sign a mandate with the values that it names, and end it. Your provider needs a record of the action first, because only a reviewed action can be delegated. With the provider starter kit, add this to `mandates.tools`; with other code, it is what 0016, section 5 asks for:
+
+```json
+{
+  "site": "https://site.test/.well-known/agent-client/mandates.json",
+  "tool": "check_reserve",
+  "hash": "HL1g_mhn81YgRYj3V8Fk8WAi7Su4cTNRjMBRWQw47f8",
+  "label": "Reserve a test place",
+  "review": { "money": false, "personalData": false, "irreversible": false, "access": false, "confirmation": false },
+  "values": { "place": { "one_of": ["A-1", "A-2"] } }
+}
+```
+
+With `--public`, `site` begins with that origin. Take the record out when you finish. The development server of the kit has it with `MANDATES=on npm run dev`.
+
+**A site** is checked with `--connection` and `--call`, on a connection of 0.3. The file needs two things more than for v0.1: `approvalKey`, as above, and `connection`, the `agent_connection` of the ID token. The checker signs mandates and delegations itself, as a provider and an owner would: with one fault each, which must be refused, and right ones, which must run, count, stop at their limit and end. The action of `--call` has to be one that you allow in a mandate, or for a delegate, and **it runs once more for each of the two**. The local provider writes such a file:
+
+```sh
+npm run demo -- --site https://your-site.example=http://localhost:3000 --save conn.json --profile-version 0.3
+```
+
+If something is not there to sign with, the checks are `SKIP`, `missing` holds `mandates` or `delegates`, and the result is `INCOMPLETE`.
+
+**Not checked.** A delegation at a provider needs a second person: only what the provider publishes about it is read. The screens, the pauses, and anything that takes days are for you to look at. The report lists the rest.
 
 ## The result
 
@@ -136,7 +170,7 @@ node conformance/xac-check.mjs --provider your-provider.example \
 {
   "report": "xagentconnect-conformance",
   "reportVersion": 1,
-  "tool": { "name": "xac-check", "version": "0.14.1" },
+  "tool": { "name": "xac-check", "version": "0.15.0" },
   "specification": "0.1",
   "kind": "provider",
   "target": "you@your-provider.example",
@@ -156,12 +190,13 @@ node conformance/xac-check.mjs --provider your-provider.example \
 ```
 
 - **Decide by `verdict`, `environment` and `missing`.** `environment` is `local` as soon as one `--map` was used: such a report says nothing about the public service.
-- `missing` holds `published`, `handle`, `connection`, one of its steps (`connection.codes`, `connection.tokens`, `connection.reply`, `connection.notice`, `connection.reconnect`, `connection.public`), `actions`, `bell`, `actions.repeat` (the stored result of a repeated call was not seen) or `rate-limited` (the site, or the inbox of the provider, kept answering `429`).
+- `missing` holds `published`, `handle`, `connection`, one of its steps (`connection.codes`, `connection.tokens`, `connection.reply`, `connection.notice`, `connection.reconnect`, `connection.public`), `actions`, `bell`, `mandates`, `delegates`, `actions.repeat` (the stored result of a repeated call was not seen) or `rate-limited` (the site, or the inbox of the provider, kept answering `429`).
 - Checks `0007/…` run only for a site that names a playbook (a draft for v0.2). They look at the shape of the document, not at every rule of the proposal. The three `0007/…` checks of a provider run only with `--profile-version 0.2`. One of them sends a proposal with a single option: a provider that lists `agent_playbook_single_option_supported` has to take it, and any other has to answer `-32602`.
 - The check `0013/every-tool-is-in-the-common-set…` is a warning. It says which action of a site some provider may leave out without a word, and why ([proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 9, a draft). With `--profile-version 0.2` the action that the checker offers to your provider uses `pattern`, `$ref` and `$defs`, which every provider of 0.2 takes.
 - Checks `0010/…` run only for a site that names a rules file (a draft for v0.2). They read the file, its earlier versions and whether the page of appeals answers without a connection. No hold is provoked and no appeal is sent. If the list of tools or the answer to `--call` carries a hold of the test connection, its form, its signature and its dates are checked, and it may not be about an action for leaving. A decision about a case that does not exist, signed by nobody known, must get `400` with `invalid_request` at the `appeal_url` of a site and at the `agent_decisions_url` of a provider; the list of retired keys, if there is one, is read; the arbiter of the rules may not have a key of the site, and its `files_url` has its own origin; and an arbiter on the domain of the site without `interest` is a warning. Nothing is sent to the arbiter. `0010/…` and `0011/…` of a provider look at `agent_contact` and `agent_message_proofs_supported` if it names them; with `--profile-version 0.2`, four wrong message proofs must each get `-32602`.
 - Checks `0009/…`, `0003/…` and `0002/…` of a site read `agent_events_url`, `agent_events_accepted` and `agent_revocation_url`, if it names them. One event goes to each address, and four more to one that takes rings: another content type, no token, no event and two events, which must all get the same answer. The first is in good form, about nobody, of a provider that does not exist, signed with a key that nobody knows. It must get `400`, and for a ring always `invalid_request` (0009, section 4). `503` and `429` are a warning: the site did not say. With `--connection`, the key of the test connection signs a few events with one fault each (`typ`, `aud`, `sub`, `iat`), and each must be refused. No event that a site should accept is sent.
 - Checks `0001/…` run with `--call` at a site whose `agent_approval_proof` is `required` or `requested` ([proposal 0001](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0001-verifiable-owner-approval.md), a draft for v0.2). At a site that requires the proof, a call without one, and one with a false one, must be refused. **With `approvalKey` in the connection file the checker signs a proof itself**: nineteen proofs with one fault each must be refused, and the call with a right one must run. At a site that only requests proofs, a fault that goes through is a warning. Without a key that can sign, a refusal is right and shows nothing more: the call is `SKIP` with the reason, `missing` holds `actions` and the result is `INCOMPLETE`, never `pass`.
+- Checks `0016/…` and `0014/…` run only for a side that names mandates or delegated approvers in its metadata: see [above](#mandates-and-delegated-approvers-03).
 - Checks `0012/…` run only for a site that has `/.well-known/agent-client/door.json`. They look at the file, at the same file with a cookie, and at where the address of the door leads. The page itself is not opened.
 - With `--connect`, a provider that names `agent_bell_supported` or `agent_revocation_notices_supported` finds an address for them at the test site. What it sends there must be in form, no ring may come on a connection of 0.1, and each code exchange has an `agent_connection` of its own. A ring that never comes is a warning.
 - The check `0013/…members…` looks at the form of the other members that the drafts for 0.2 add to the metadata of either side, if there are any. A provider that names a module that needs 0.2 and does not list `0.2` gets a warning. On a connection of 0.1, an ID token that names another version is a `FAIL`.

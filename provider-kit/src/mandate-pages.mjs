@@ -31,7 +31,7 @@ ${list.length ? `<table>${list.map(r => `<tr><td><a href="${base}/${esc(r.id)}">
 <p><label for="name">Your name for it. The site does not see it</label><input id="name" name="name" maxlength="60" required autocomplete="off"></p><button class="main">Get a code for it</button>`) : '<p class="soft">None of your sites can take this now. A site that you connected before has to be connected again.</p>'}<p><a href="${path}/">Back to your agent</a></p>`);
   }
   async function begin(owner, f) {
-    const id = String(f.get("connection") ?? ""), c = await signing.connectionOf(owner, id); if (!(await signing.offered(id, c)).length) throw refuse(409, `${c.host} offers nothing that can be delegated to a machine.`);
+    const id = String(f.get("connection") ?? ""), c = await signing.connectionOf(owner, id); if (!(await signing.offered(id, c)).length) throw refuse(409, `${c.host} offers nothing that can be delegated to a machine. If you connected it just now, wait a few seconds and try again.`);
     const made = await holders.begin(owner.id, id, { kind: f.get("kind"), name: f.get("name") });
     return pages.layout("Give this code to it", `<section><p>${host(c.host)}</p><p>Type this code in the machine or agent, within 10 minutes. It works once.</p><pre translate="no" class="code">${esc(made.code)}</pre></section>
 <p>Then it shows six digits. Read them <b>on ${inert(String(f.get("name")).trim())} itself</b>. If it shows an error in place of the digits, somebody else may have used the code: begin again.</p>${digits(made.id, owner)}<p><a href="${base}/${esc(made.id)}">Type them later</a></p>`);

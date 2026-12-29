@@ -480,7 +480,7 @@ Your account page has to show each mandate and each delegation, also one that wa
 <form method="post" action="/agent/mandates"><button name="all" value="refuse">End all, and take no more</button></form>
 ```
 
-For delegations the address is `/agent/delegates`. A whole site with both, played against the provider kit, is in [`examples/mandates`](../examples/mandates/). Nobody outside has reviewed the two proposals or this code: do not turn them on for real accounts yet. The arguments in the list were written by somebody else: escape them. If your rules have an `exit_url`, show the list there too. Tell the account holder about each new one by a way the provider does not control, such as your own e-mail.
+For delegations the address is `/agent/delegates`. [The guide](https://xagentconnect.com/developers/mandates) starts a small site with mandates, a provider and a device on your machine. A whole site with both, played against the provider kit, is in [`examples/mandates`](../examples/mandates/). Nobody outside has reviewed the two proposals or this code: do not turn them on for real accounts yet. The arguments in the list were written by somebody else: escape them. If your rules have an `exit_url`, show the list there too. Tell the account holder about each new one by a way the provider does not control, such as your own e-mail.
 
 ## What stays your job
 

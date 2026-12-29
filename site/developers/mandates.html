@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fff8e8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a201d" media="(prefers-color-scheme: dark)">
+<title>Mandates · xAgentConnect</title>
+<meta name="description" content="Turn on mandates, a draft for xAgentConnect 0.3: a site, a provider and a device on your machine, in three short files, and how to check yours.">
+<link rel="canonical" href="https://xagentconnect.com/developers/mandates">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="xAgentConnect">
+<meta property="og:title" content="Mandates · xAgentConnect">
+<meta property="og:description" content="Turn on mandates, a draft for xAgentConnect 0.3: a site, a provider and a device on your machine, in three short files, and how to check yours.">
+<meta property="og:url" content="https://xagentconnect.com/developers/mandates">
+<meta property="og:image" content="https://xagentconnect.com/og.png?v=2">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="xAgentConnect. Bring your own agent. A Connect Agent button being clicked, linking an agent to a website.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/dmsans.e0f7dcb94b.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/anonymouspro-regular.27b0cdf3a6.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="text/markdown" href="/developers/mandates.md" title="This page in Markdown">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="Index for AI agents">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/button/connect-agent.css">
+<link rel="stylesheet" href="/developers.css">
+</head>
+<body class="kcpage">
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap bar">
+<a class="brand" href="/"><svg class="mark" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="45 45 1599 954"><path fill="currentColor" d="M225.8 308.2L234.5 284.6L250.1 257.0L264.7 239.1L287.5 219.0L307 206.6L335.9 193.9L367.4 185.7L401.3 182.2L438.5 183.4L465.3 187.3L497.9 196.5L526.3 209.6L550.1 226.5L569.1 246.7L582.8 270.1L589.6 289.8L593 310.9L593 485.6L551.2 465.8L513.9 452.1L474.3 441.4L432.4 434.0L397.3 430.8L353.9 430.4L322.1 433.2L276.2 442.5L247 451.8L205.7 470.3L167.9 493.8L134.2 521.7L105.2 553.9L88.8 577.4L69.1 615.5L59.4 642.5L52.8 670.8L49.4 700.1L49.4 729.4L55 771.5L62.4 798.5L78.5 836.7L92.3 860.6L117.6 893.5L147.6 922.6L170.2 939.7L207.3 961.5L234.2 973.2L277.2 986.3L307.4 991.8L338.9 994.6L386.2 994.3L426.8 990.9L466.5 984.0L505.7 972.8L534.9 961.2L573.6 940.8L602.8 921.6L642.1 890.2L672.6 861.4L725.7 795.1L1064.3 299.8L1086.3 272.6L1104.2 254.2L1129.9 232.4L1150.7 218.4L1172.8 206.5L1196.2 196.8L1221.1 189.4L1247.4 184.5L1275.3 182.2L1303.4 182.6L1330.1 185.4L1363.9 192.9L1387.9 201.1L1410.6 211.5L1432.2 224.1L1452.5 238.7L1471.5 255.3L1489.2 273.9L1505.6 294.5L1524.9 323.0L1640.1 253.3L1615.9 218.1L1600.4 198.3L1575.4 170.5L1548 145.0L1518.4 122.0L1486.7 101.8L1452.9 84.5L1429.3 74.7L1392.3 62.8L1366.6 56.9L1326.6 51.0L1299.1 49.2L1255.2 50.0L1226.2 53.0L1198 57.9L1157.4 68.8L1131.4 78.3L1106.3 89.4L1082.2 102.2L1059 116.5L1036.7 132.3L1015.4 149.5L975.7 187.8L957.3 208.7L931.6 242.2L720 547.7L720 407.4L776.8 325.5L704.3 205.8L685.7 180.0L672.4 164.0L643.3 134.4L619.2 114.7L593 97.2L564.8 82.1L523.9 66.2L479.3 55.3L430.7 49.7L404.9 49.0L374.9 50.3L331.1 56.7L289.6 68.3L250.7 84.7L215 105.5L182.9 130.4L163.7 149.1L138.6 180.0L124.5 202.4L112.8 226.1L103.5 250.9L96.9 276.7L91.3 318.9L218.1 341.6ZM609.8 711.8L576.7 750.0L543.1 783.1L508.8 810.9L482.8 828.0L447.4 846.0L420.3 855.6L383.5 863.2L355 865.0L321.4 861.8L289.6 852.7L260.4 838.2L234.8 819.2L213.6 796.3L197.6 770.4L191.8 756.5L187.5 742.1L184.9 727.2L184 712.0L184.9 696.1L187.6 680.8L191.9 666.3L197.7 652.5L205.1 639.4L213.9 627.2L235.6 605.2L262.2 587.2L293.1 573.5L327.6 565.0L365 562.0L402.1 564.4L420.7 567.4L448.2 574.0L466.4 579.7L493.2 590.4L536.4 613.4L561.1 630.2L584.7 649.0L607.1 669.9L626.3 690.6ZM991.6 862.7L1027.7 897.6L1069 929.7L1106.3 952.2L1147.7 970.9L1193.6 984.8L1231 991.6L1271 994.8L1324.1 993.3L1362.2 988.2L1411.3 976.1L1458.2 958.2L1502.4 934.6L1543.4 905.5L1581.1 870.9L1606.8 841.6L1639.6 795.5L1530.9 721.7L1498.5 764.2L1467.3 795.7L1447.1 812.0L1425.9 826.3L1403.5 838.4L1388 845.3L1363.9 853.8L1347.2 858.2L1321.3 862.7L1303.4 864.4L1257.7 863.9L1232.3 860.8L1208.4 855.5L1178.7 845.2L1150.7 830.9L1124.1 812.6L1091.7 783.7L1072.6 762.9L1053.7 740.0L957.9 597.0L879.6 711.6L971.7 840.6ZM757.6 890.2L818.4 991.0L984.5 991.0L839.7 770.1Z"/></svg><span class="wordmark"><b>xAgent</b>Connect</span></a>
+<span class="tag">v0.1</span>
+<nav aria-label="Main"><a href="/#what">What it is</a><a href="/developers" aria-current="true">Developers</a><a href="/roadmap">Roadmap</a><a href="/demo">Demo</a></nav>
+<div class="corner" id="connect-slot"><connect-agent translate="no" id="connect" data-demo size="small" theme="auto"><a class="connect-agent small auto" href="/demo" translate="no"><span class="t">Connect Agent</span></a></connect-agent></div>
+</div></header>
+<p class="headnote wrap note" id="note-1" role="status"></p>
+
+<main id="main" tabindex="-1">
+<div class="kc wrap">
+<div class="kcside"><div class="kcsearch" id="kc-search" hidden><label class="sr" for="kc-q">Search the developer pages</label><input type="search" id="kc-q" placeholder="Search" autocomplete="off" spellcheck="false" aria-controls="kc-results"><kbd translate="no" aria-hidden="true">/</kbd><p class="sr" id="kc-count" role="status"></p><ul id="kc-results" hidden></ul></div>
+<details class="kcmenu"><summary><span>Developers</span> Mandates (0.3 draft)</summary><nav aria-label="Developer pages"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button"><x-t><x-n translate="no">Connect Agent</x-n> button</x-t></a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/mandates" aria-current="page">Mandates (0.3 draft)</a></li><li><a translate="no" href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></details>
+<nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button"><x-t><x-n translate="no">Connect Agent</x-n> button</x-t></a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/mandates" aria-current="page">Mandates (0.3 draft)</a></li><li><a translate="no" href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
+<div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/mandates.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/mandates.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
+<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#the-three-parts">The three parts</a></li><li><a href="#1-make-the-folder">1. Make the folder</a></li><li><a href="#2-the-site">2. The site</a></li><li><a href="#3-the-provider">3. The provider</a></li><li><a href="#4-the-device">4. The device</a></li><li><a href="#5-try-it">5. Try it</a></li><li><a href="#what-each-answer-means">What each answer means</a></li><li><a href="#6-check-your-side">6. Check your side</a></li><li><a href="#before-real-people-use-it">Before real people use it</a></li><li><a href="#another-person-instead-of-a-machine">Another person instead of a
+machine</a></li></ul></nav></details><section class="hero slim wrap"><h1>Mandates.</h1><p class="lead">A person signs once what a machine may do at your site, within limits. A draft for version 0.3, to try on your machine.</p></section><section class="wrap prose"><p>A person signs once, with a passkey, what a machine may do at your
+site: which actions, with which values, how often and until when. Then
+the machine does it, and nobody is asked each time. This guide starts a
+site, a provider and a device on your machine, and has the device
+reserve a charger.</p>
+<p><strong>Status.</strong> Mandates are <a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md">proposal
+0016</a>, a draft for version 0.3. Nobody outside has reviewed the
+proposal or this code. Try it with test accounts, and do not turn it on
+for real ones yet. It covers no payments.</p>
+<h2 id="the-three-parts">The three parts</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: The three parts"><table>
+<thead>
+<tr class="header">
+<th>Part</th>
+<th>Who runs it</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>The <strong>site</strong></td>
+<td>you, if you offer something</td>
+<td>says which actions a machine may be given, checks every use, and
+counts</td>
+</tr>
+<tr class="even">
+<td>The <strong>provider</strong></td>
+<td>you, if you give people their agent</td>
+<td>says which actions its people may delegate, shows the screens,
+checks every use, and counts</td>
+</tr>
+<tr class="odd">
+<td>The <strong>device</strong></td>
+<td>the person</td>
+<td>has a key of its own and signs each use</td>
+</tr>
+</tbody>
+</table></div>
+<p>If you build only one, run all three here, and then replace yours.
+You need Node 20 or later, and a browser that can save a passkey for
+<code translate="no">localhost</code>.</p>
+<h2 id="1-make-the-folder">1. Make the folder</h2>
+<p>In a new, empty folder, save this as <code translate="no">package.json</code>:</p>
+<pre translate="no" tabindex="0" role="region" aria-label="Example: 1. Make the folder"><code translate="no">{
+  &quot;name&quot;: &quot;mandates-start&quot;,
+  &quot;private&quot;: true,
+  &quot;type&quot;: &quot;module&quot;,
+  &quot;dependencies&quot;: { &quot;xagentconnect-provider-kit&quot;: &quot;preview&quot;, &quot;xagentconnect-site-kit&quot;: &quot;preview&quot; }
+}</code></pre>
+<pre translate="no" tabindex="0" role="region" aria-label="Example: 1. Make the folder (2)"><code translate="no">npm install
+npx xac-keys create provider-keys.json https://provider.test
+npx xac-site-keys create site-keys.json</code></pre>
+<p>The two files with keys are private: never put them in a
+repository.</p>
+<h2 id="2-the-site">2. The site</h2>
+<p>Save it as <code translate="no">site.mjs</code>. Four things turn mandates on: the
+<code translate="no">experimental</code> options, the rules with
+<code translate="no">exit_tools</code>, <code translate="no">mandate: { undo }</code> on the action,
+and the list on the account page.</p>
+<pre translate="no" tabindex="0" role="region" aria-label="Example: 2. The site"><code translate="no">// A site that lends chargers. A machine may reserve one within the limits that its owner signed. For this machine only.
+import http from &quot;node:http&quot;;
+import { ActionRefused, createMemoryStore, createSiteKit, inert, rulesFile } from &quot;xagentconnect-site-kit&quot;;
+import { readFileSync } from &quot;node:fs&quot;;
+
+const ORIGIN = &quot;https://chargers.example&quot;, HERE = &quot;http://localhost:3000&quot;, PROVIDER = process.env.PROVIDER ?? &quot;http://localhost:4000&quot;;
+const reservations = new Map(); let n = 0;
+
+const agents = createSiteKit({
+  origin: ORIGIN, name: &quot;Example Chargers&quot;, after: &quot;/account&quot;,
+  keys: JSON.parse(readFileSync(&quot;site-keys.json&quot;, &quot;utf8&quot;)),
+  store: createMemoryStore(),             // forgets everything on a restart. A real site uses a database
+  account: () =&gt; &quot;ana&quot;,                   // who is signed in. A real site reads its own session here
+  development: true, local: { browserOrigin: HERE, origins: { &quot;https://provider.test&quot;: PROVIDER } },
+
+  // Mandates, and the four drafts that they need.
+  experimental: { mandates: true, approvalProofs: &quot;required&quot;, receipts: true, revocationNotices: true, field: true },
+  field: { rules: [rulesFile({ origin: ORIGIN, draft: { exit_tools: [&quot;cancel_charger&quot;], exit_url: `${ORIGIN}/account`, rules: [] } })], staff: () =&gt; null },
+  onMandate: ({ event, id }) =&gt; console.log(`Mail to ana: a mandate was ${event}, ${id.slice(0, 8)}`),
+  onEnded: () =&gt; console.log(&quot;The provider ended the connection&quot;),
+
+  actions: [{
+    name: &quot;reserve_charger&quot;, description: &quot;Reserves a charger, free of charge.&quot;,
+    inputSchema: { type: &quot;object&quot;, properties: { station: { type: &quot;string&quot;, enum: [&quot;north&quot;, &quot;south&quot;] }, minutes: { type: &quot;integer&quot;, minimum: 5, maximum: 120 } }, required: [&quot;station&quot;, &quot;minutes&quot;], additionalProperties: false },
+    mandate: { undo: &quot;cancel_charger&quot; },  // this line lets an owner put it in a mandate
+    async run(args, context) {
+      if (!await context.stillConnected()) return &quot;&quot;;  // just before the effect: the mandate may have ended meanwhile
+      const id = `R-${++n}`; reservations.set(id, args);
+      context.ran({ arguments: args, recipients: [] });  // what the receipt says
+      return `Reserved. Your reservation is ${id}.`;
+    },
+  }, {
+    name: &quot;cancel_charger&quot;, description: &quot;Cancels one of your reservations.&quot;,
+    inputSchema: { type: &quot;object&quot;, properties: { reservation: { type: &quot;string&quot;, pattern: &quot;^R-[0-9]{1,6}$&quot; } }, required: [&quot;reservation&quot;], additionalProperties: false },
+    async run(args, context) {
+      if (!await context.stillConnected()) return &quot;&quot;;
+      if (!reservations.delete(args.reservation)) throw new ActionRefused(&quot;There is no such reservation.&quot;);
+      context.ran({ arguments: args, recipients: [] });
+      return `${args.reservation} is cancelled.`;
+    },
+  }],
+});
+
+/** The account page: every mandate, and one button to end each. What it says was written by somebody else: inert() escapes it. */
+async function account() {
+  const connected = await agents.connection(&quot;ana&quot;), list = await agents.mandates.list(&quot;ana&quot;);
+  return `&lt;!doctype html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Your account&lt;/title&gt;&lt;h1&gt;Your account&lt;/h1&gt;
+${connected ? `&lt;p&gt;Connected: ${inert(connected.handle)}, version ${connected.version}&lt;/p&gt;&lt;form method=&quot;post&quot; action=&quot;/agent/disconnect&quot;&gt;&lt;button&gt;Disconnect&lt;/button&gt;&lt;/form&gt;` : &#39;&lt;p&gt;&lt;a href=&quot;/agent/connect&quot;&gt;Connect Agent&lt;/a&gt;&lt;/p&gt;&#39;}
+&lt;h2&gt;Reservations&lt;/h2&gt;${[...reservations].map(([id, r]) =&gt; `&lt;p&gt;${id}: ${inert(r.station)}, ${r.minutes} minutes&lt;/p&gt;`).join(&quot;&quot;) || &quot;&lt;p&gt;None.&lt;/p&gt;&quot;}
+&lt;h2&gt;Machines and agents that act for you&lt;/h2&gt;${list.map(m =&gt; `&lt;section&gt;&lt;h3&gt;${m.short}&lt;/h3&gt;
+&lt;ul&gt;${m.actions.map(a =&gt; `&lt;li&gt;${inert(a.tool)}${a.words.length ? `: ${a.words.map(inert).join(&quot;; &quot;)}` : &quot;&quot;}&lt;/li&gt;`).join(&quot;&quot;)}&lt;/ul&gt;
+&lt;p&gt;Until ${new Date(m.until).toISOString()}. At most ${m.limits.maxUses} in ${m.limits.windowSeconds / 3600} hours, ${m.limits.total} in all. ${m.calls.length} arrived.&lt;/p&gt;
+${m.ended ? &quot;&lt;p&gt;It ended.&lt;/p&gt;&quot; : `&lt;form method=&quot;post&quot; action=&quot;/agent/mandates&quot;&gt;&lt;input type=&quot;hidden&quot; name=&quot;id&quot; value=&quot;${m.id}&quot;&gt;&lt;button&gt;End it&lt;/button&gt;&lt;/form&gt;`}&lt;/section&gt;`).join(&quot;&quot;) || &quot;&lt;p&gt;None.&lt;/p&gt;&quot;}&lt;/html&gt;`;
+}
+
+http.createServer(async (req, res) =&gt; {
+  try {
+    if (await agents.node(req, res)) return;  // the addresses of the kit
+    if (req.url !== &quot;/account&quot;) return res.writeHead(303, { location: &quot;/account&quot; }).end();
+    res.writeHead(200, { &quot;content-type&quot;: &quot;text/html; charset=utf-8&quot; }).end(await account());
+  } catch (e) { console.error(e); if (!res.headersSent) res.writeHead(500); res.end(); }
+}).listen(3000, &quot;127.0.0.1&quot;, () =&gt; console.log(`The site: ${HERE}/account`));
+agents.start();</code></pre>
+<p><strong>Choose only actions that can be undone, cost nothing and send
+nobody’s personal data.</strong> The action that undoes it has to be in
+<code translate="no">exit_tools</code>. An action without <code translate="no">mandate</code> can
+never be put in one, and <code translate="no">personOnly: true</code> says so
+aloud.</p>
+<h2 id="3-the-provider">3. The provider</h2>
+<p>Save it as <code translate="no">provider.mjs</code>. Two things turn mandates on:
+the <code translate="no">experimental</code> options, and <code translate="no">mandates.tools</code>,
+the list of the actions that somebody of yours has read.</p>
+<pre translate="no" tabindex="0" role="region" aria-label="Example: 3. The provider"><code translate="no">// A provider with one person. It holds mandates for their machines. For this machine only.
+import http from &quot;node:http&quot;;
+import { randomBytes } from &quot;node:crypto&quot;;
+import { readFileSync } from &quot;node:fs&quot;;
+import { createKeyRing, createMemoryStore, createProvider, definitionHash } from &quot;xagentconnect-provider-kit&quot;;
+// The account of this example, with its passkey pages. A real provider already has accounts, and gives its own `agents` and `auth`.
+import { createAccount } from &quot;./node_modules/xagentconnect-provider-kit/standalone/account.mjs&quot;;
+
+const ISSUER = &quot;https://provider.test&quot;, HERE = &quot;http://localhost:4000&quot;, HANDLE = &quot;you@provider.test&quot;, store = createMemoryStore();
+const account = createAccount({ store, origin: HERE, rpId: &quot;localhost&quot;, name: &quot;Your provider&quot;, handle: HANDLE, secure: false, layout: (title, body) =&gt; provider.layout(title, body), asset: &quot;/connections/passkey.js&quot; });
+
+/** What somebody of yours read, exactly as the site serves it in tools/list. One other character, and nobody can delegate it. */
+const READ = {
+  name: &quot;reserve_charger&quot;, description: &quot;Reserves a charger, free of charge.&quot;,
+  inputSchema: { type: &quot;object&quot;, properties: { station: { type: &quot;string&quot;, enum: [&quot;north&quot;, &quot;south&quot;] }, minutes: { type: &quot;integer&quot;, minimum: 5, maximum: 120 } }, required: [&quot;station&quot;, &quot;minutes&quot;], additionalProperties: false },
+  _meta: { &quot;com.xagentconnect/mandate&quot;: { undo: &quot;cancel_charger&quot; } },
+};
+
+const provider = createProvider({
+  issuer: ISSUER, name: &quot;Your provider&quot;, store,
+  keys: createKeyRing(JSON.parse(readFileSync(&quot;provider-keys.json&quot;, &quot;utf8&quot;))),
+  pairwiseSecret: randomBytes(48).toString(&quot;base64url&quot;),  // a real provider keeps this one: it makes the names that sites see
+  agents: account.agents, auth: account.auth,
+  registrableDomain: host =&gt; host.split(&quot;.&quot;).slice(-2).join(&quot;.&quot;),  // for this machine only. A real provider needs the Public Suffix List
+  development: true, local: { browserOrigin: HERE, origins: { &quot;https://chargers.example&quot;: &quot;http://localhost:3000&quot; } },
+
+  // Mandates, and the drafts that they need.
+  experimental: { approvalProofs: true, receipts: true, revocationNotices: true, bell: true, field: true },
+  mandates: { tools: [{
+    site: &quot;https://chargers.example/.well-known/agent-client/client.json&quot;, tool: READ.name, hash: definitionHash(READ),
+    label: &quot;Reserve a charger&quot;,
+    review: { money: false, personalData: false, irreversible: false, access: false, confirmation: false },  // your answers, after reading it
+    values: { station: { one_of: [&quot;north&quot;, &quot;south&quot;] }, minutes: { integer_between: [15, 60] } },             // the widest that an owner may choose
+  }] },
+});
+
+/** The pages of the account: signing up and signing in. */
+async function pages(req, res) {
+  const body = []; for await (const c of req) body.push(c);
+  const request = new Request(ISSUER + req.url, { method: req.method, headers: Object.entries(req.headers).map(([k, v]) =&gt; [k, String(v)]) });
+  const answer = await account.fetch(request, async () =&gt; new URLSearchParams(Buffer.concat(body).toString()), { ip: req.socket.remoteAddress }) ?? new Response(null, { status: 404 });
+  res.writeHead(answer.status, Object.fromEntries(answer.headers)).end(await answer.text());
+}
+http.createServer((req, res) =&gt; provider.node(req, res, () =&gt; pages(req, res))).listen(4000, &quot;127.0.0.1&quot;, async () =&gt;
+  console.log(`1. Open ${HERE}/account/setup and type this code: ${await account.setupCode()}\n2. Your machines: ${HERE}/connections/mandates`));
+provider.start();</code></pre>
+<p><strong>Nothing on your list means nothing to delegate.</strong>
+<code translate="no">hash</code> is of the whole definition: name, title, description,
+<code translate="no">inputSchema</code> and the rest, as <code translate="no">tools/list</code> gives
+it. If the site changes any of it, mandates for that action end, and you
+read it again.</p>
+<h2 id="4-the-device">4. The device</h2>
+<p>Save it as <code translate="no">charger.mjs</code>.</p>
+<pre translate="no" tabindex="0" role="region" aria-label="Example: 4. The device"><code translate="no">// The device. Its key and its count are in the file charger.json: nobody else may read it.
+//   node charger.mjs register CODE      node charger.mjs charge north 30      node charger.mjs status
+import { createHolder, fileState } from &quot;xagentconnect-provider-kit/holder&quot;;
+
+const ISSUER = &quot;https://provider.test&quot;, HERE = &quot;http://localhost:4000&quot;;
+/** For this machine only: the provider has no https address here. On a real device leave `send` out. */
+const send = async (url, init) =&gt; { const r = await fetch(url.replace(ISSUER, HERE), { redirect: &quot;error&quot;, ...init }); return { status: r.status, headers: r.headers, text: await r.text() }; };
+const holder = createHolder({ state: fileState(&quot;charger.json&quot;), send });
+
+const [what, a, b] = process.argv.slice(2);
+try {
+  if (what === &quot;register&quot;) console.log(`Type these digits at your provider: ${(await holder.register({ issuer: ISSUER, code: a })).check}`);
+  else if (what === &quot;status&quot;) console.log(JSON.stringify(await holder.status(), null, 2));
+  // purpose: your own word for what this is for. The same purpose is never done twice when the first may have been done.
+  else if (what === &quot;charge&quot;) console.log(await holder.use({ tool: &quot;reserve_charger&quot;, arguments: { station: a, minutes: Number(b) }, purpose: `charge ${new Date().toISOString()}` }));
+  else console.log(&quot;register CODE, charge STATION MINUTES, or status&quot;);
+} catch (e) { console.error(`${e.code ?? &quot;error&quot;}: ${e.message}`); process.exitCode = 1; }</code></pre>
+<p>For a key in hardware, give <code translate="no">createHolder</code> a
+<code translate="no">makeKey</code> and an <code translate="no">openKey</code> instead of the file (<a
+href="/developers/provider-kit#mandates-a-machine-or-an-agent-does-listed-actions-without-a-tap">how</a>).
+A device in another language follows sections 6 and 7 of the
+proposal.</p>
+<h2 id="5-try-it">5. Try it</h2>
+<p>Start each one in a terminal of its own, in that folder:</p>
+<pre translate="no" tabindex="0" role="region" aria-label="Example: 5. Try it"><code translate="no">node provider.mjs</code></pre>
+<pre translate="no" tabindex="0" role="region" aria-label="Example: 5. Try it (2)"><code translate="no">node site.mjs</code></pre>
+<p>Then, in the browser:</p>
+<ol type="1">
+<li>Open <code translate="no">http://localhost:4000/account/setup</code>, type the code
+that the provider printed, and create the passkey.</li>
+<li>Open <code translate="no">http://localhost:3000/account</code>, press
+<strong translate="no">Connect Agent</strong>, type <code translate="no">you@provider.test</code> and
+approve. The provider asks you to make a second passkey: this one is for
+that site alone, and it signs the mandates. The page then says
+<code translate="no">version 0.3</code>.</li>
+<li>Open <code translate="no">http://localhost:4000/connections/mandates</code>. Choose
+<code translate="no">chargers.example</code> and <strong>A machine</strong>, give it a
+name, and press <strong>Get a code for it</strong>. If it says that the
+site offers nothing, go back to that page after a few seconds and press
+again: the provider is still reading the actions.</li>
+<li>In a third terminal, with that code:</li>
+</ol>
+<pre translate="no" tabindex="0" role="region" aria-label="Example: 5. Try it (3)"><code translate="no">node charger.mjs register CODE</code></pre>
+<ol start="5" type="1">
+<li>Follow <strong>Type them here</strong> and type the six digits. Tick
+<strong>Reserve a charger</strong>, tick <code translate="no">"north"</code>, and enter
+15 to 30 minutes, at most 2 times in 24 hours, 5 in all, for 30 days.
+Check the page and sign.</li>
+</ol>
+<p>Now the device works alone:</p>
+<pre translate="no" tabindex="0" role="region" aria-label="Example: 5. Try it (4)"><code translate="no">node charger.mjs charge north 30
+node charger.mjs charge south 30</code></pre>
+<p>The first answers <code translate="no">state: 'answered'</code>, and
+<code translate="no">R-1</code> is on the account page of the site. The second says
+<code translate="no">not_covered</code>, because you did not tick <code translate="no">"south"</code>.
+Nobody was asked for either.</p>
+<ol start="6" type="1">
+<li>On the account page of the site, press <strong>End it</strong>, and
+charge north again. It answers <code translate="no">not_run</code>, and from then on it
+says <code translate="no">ended</code>. You can also end it at the provider.</li>
+</ol>
+<p>With a new mandate, begin again at 3. If you charge north more often
+than you allowed, it answers <code translate="no">refused</code> with
+<code translate="no">error: 'limit'</code>, and <code translate="no">retryAfter</code> has the seconds
+to wait.</p>
+<p>Everything is in memory: when the site or the provider stops, begin
+again at 1. Delete <code translate="no">charger.json</code> too, and the passkeys from
+your password manager.</p>
+<h2 id="what-each-answer-means">What each answer means</h2>
+<p><code translate="no">use()</code> answers a <code translate="no">state</code>, or fails with a
+<code translate="no">code</code> if the mandate does not let it through at all.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: What each answer means"><table>
+<thead>
+<tr class="header">
+<th><code translate="no">state</code></th>
+<th>What happened</th>
+<th>What the device does</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code translate="no">answered</code></td>
+<td>the site answered that it was done</td>
+<td>go on</td>
+</tr>
+<tr class="even">
+<td><code translate="no">answered_with_error</code></td>
+<td>the site answered that it was not done</td>
+<td>look at the site before trying again</td>
+</tr>
+<tr class="odd">
+<td><code translate="no">not_run</code></td>
+<td>the site did not do it</td>
+<td>look at <code translate="no">status</code></td>
+</tr>
+<tr class="even">
+<td><code translate="no">refused</code>, with <code translate="no">error</code></td>
+<td>the provider refused it, and nothing ran. For <code translate="no">limit</code>,
+<code translate="no">retryAfter</code> says how long to wait</td>
+<td>wait, or stop</td>
+</tr>
+<tr class="odd">
+<td><code translate="no">pending</code></td>
+<td>no final answer yet</td>
+<td><code translate="no">holder.resume()</code> sends the same bytes again</td>
+</tr>
+<tr class="even">
+<td><code translate="no">unknown</code></td>
+<td>nobody can say whether it ran</td>
+<td>a person looks, and then <code translate="no">holder.settled(purpose)</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: What each answer means (2)"><table>
+<thead>
+<tr class="header">
+<th><code translate="no">code</code></th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code translate="no">not_covered</code></td>
+<td>outside the mandate. Nothing was signed or sent</td>
+</tr>
+<tr class="even">
+<td><code translate="no">paused</code></td>
+<td>the provider saw a risk, such as a copied key or an account being
+recovered. The owner looks, and resumes it with the passkey</td>
+</tr>
+<tr class="odd">
+<td><code translate="no">ended</code></td>
+<td>it is over, for good. The owner signs a new one</td>
+</tr>
+</tbody>
+</table></div>
+<p>If the owner ends a mandate at the site, nothing runs from that
+moment. The provider learns it when the next use arrives, so its page
+can say “active” until then.</p>
+<h2 id="6-check-your-side">6. Check your side</h2>
+<p>The <a
+href="/developers/conformance#mandates-and-delegated-approvers-03">checker</a>
+covers mandates for a site and for a provider. Take it from the <a
+href="/xagentconnect-kit.tar.gz">kit</a>, which also has these files in
+<code translate="no">examples/mandates/start</code>.</p>
+<p><strong>Your site.</strong> In the folder of the kit, start the
+provider of the demo, which writes down its test keys:</p>
+<pre translate="no" tabindex="0" role="region" aria-label="Example: 6. Check your side"><code translate="no">npm run demo -- --site https://chargers.example=http://localhost:3000 --save conn.json --profile-version 0.3</code></pre>
+<p>Stop <code translate="no">provider.mjs</code>. In your folder, start the site with
+that provider:
+<code translate="no">PROVIDER=http://provider.localhost:4101 node site.mjs</code>. Open
+the setup link that the demo printed, and connect the site to
+<code translate="no">alan@provider.test</code>. Then, in the folder of the kit:</p>
+<pre translate="no" tabindex="0" role="region" aria-label="Example: 6. Check your side (2)"><code translate="no">node conformance/xac-check.mjs --site https://chargers.example/.well-known/agent-client/client.json \
+  --map https://chargers.example=http://localhost:3000 --connection conn.json \
+  --call reserve_charger --args &#39;{&quot;station&quot;:&quot;north&quot;,&quot;minutes&quot;:30}&#39;</code></pre>
+<p><strong>Your provider.</strong> The checker is the site and the
+device, and you are the owner. It needs a record for the action that it
+offers (<a
+href="/developers/conformance#mandates-and-delegated-approvers-03">which
+one</a>). Your provider also needs a page where you tell the agent what
+to do, which the short one above does not have. The provider of the kit
+has both, so you can see a whole run first. Stop
+<code translate="no">provider.mjs</code>, and in the folder of the kit:</p>
+<pre translate="no" tabindex="0" role="region" aria-label="Example: 6. Check your side (3)"><code translate="no">cd provider-kit &amp;&amp; npm install &amp;&amp; MANDATES=on npm run dev</code></pre>
+<p>Create the account at the address that it prints. Then, in a second
+terminal:</p>
+<pre translate="no" tabindex="0" role="region" aria-label="Example: 6. Check your side (4)"><code translate="no">cd provider-kit &amp;&amp; npm run check -- --profile-version 0.3 --mandates</code></pre>
+<p>A pass is a result of that program, not a certification: it lists
+what it did not look at.</p>
+<h2 id="before-real-people-use-it">Before real people use it</h2>
+<p>Beside the guides of the <a
+href="https://github.com/alanlapid/xagentconnect/blob/main/site-kit/README.md#mandates-an-action-nobody-approves-one-by-one-proposal-0016-a-draft-for-v03">site</a>
+and of the <a
+href="/developers/provider-kit#mandates-and-delegated-approvers-proposals-0016-and-0014-experimental">provider</a>:</p>
+<ul>
+<li><strong>Leave out <code translate="no">development</code>, <code translate="no">local</code> and
+<code translate="no">send</code></strong>, and give each side its https address.</li>
+<li><strong>A database for each side.</strong> The counts and the ends
+have to survive a restart.</li>
+<li><strong>Your own accounts</strong> in place of
+<code translate="no">account: () =&gt; "ana"</code> and of <code translate="no">createAccount</code>.
+The provider says when an account is being recovered, with
+<code translate="no">auth.recovering</code>.</li>
+<li><strong>Tell the person yourself</strong> in <code translate="no">onMandate</code>,
+by e-mail or another way that the provider does not control.</li>
+<li><strong>The key of the device</strong> in hardware, if it has any,
+and one device for each mandate.</li>
+</ul>
+<h2 id="another-person-instead-of-a-machine">Another person instead of a
+machine</h2>
+<p><a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md">Proposal
+0014</a> lets the owner name somebody who approves some actions for
+them, each with a passkey. It is turned on in the same way:
+<code translate="no">experimental.delegates</code> at the site, without the rules, and
+<code translate="no">delegates: { review }</code> at the provider. <a
+href="https://github.com/alanlapid/xagentconnect/blob/main/examples/mandates/README.md">examples/mandates</a>
+plays both, with three people.</p>
+</section>
+<nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/multi-agent"><span>Previous</span>Multi-agent platforms</a><a class="next" href="/developers/connect-with-twoyoo"><span>Next</span><x-t><x-n translate="no">Link twoyoo</x-n></x-t></a></nav></div>
+<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#the-three-parts">The three parts</a></li><li><a href="#1-make-the-folder">1. Make the folder</a></li><li><a href="#2-the-site">2. The site</a></li><li><a href="#3-the-provider">3. The provider</a></li><li><a href="#4-the-device">4. The device</a></li><li><a href="#5-try-it">5. Try it</a></li><li><a href="#what-each-answer-means">What each answer means</a></li><li><a href="#6-check-your-side">6. Check your side</a></li><li><a href="#before-real-people-use-it">Before real people use it</a></li><li><a href="#another-person-instead-of-a-machine">Another person instead of a
+machine</a></li></ul></nav></div>
+</div>
+</main>
+<footer><div class="wrap">
+<p><x-t><x-n translate="no">xAgentConnect</x-n>: an open specification for the agent web. Text CC BY 4.0, code and examples Apache-2.0.</x-t></p>
+<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-29">29 December 2026</time>.</p>
+<p class="foot"><a href="/developers/quickstart">Build with your AI</a> <a href="/llms.txt">llms.txt</a> <a href="/ask.txt">ask.txt</a> <a href="/governance">Governance</a> <a href="/trust">Trust</a> <a href="/articles">Articles</a> <a href="https://doi.org/10.5281/zenodo.25609919" rel="noopener noreferrer">Position paper</a> <a href="https://doi.org/10.5281/zenodo.25609142" rel="noopener noreferrer">Design paper</a> <a href="/directory">Providers</a> <a href="/developers/mandates.md">This page in Markdown</a></p>
+<p class="foot legalfoot" lang="en"><a href="/legal">Legal notice</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/cookies">Cookies</a> <a href="/trademarks">Trademarks</a> <a href="/licences">Licences</a> <a href="/report-vulnerability">Report a vulnerability</a></p>
+</div></footer>
+<script src="/button/connect-agent.js"></script>
+<script src="/try.js"></script>
+<script src="/demo.js"></script>
+</body>
+</html>

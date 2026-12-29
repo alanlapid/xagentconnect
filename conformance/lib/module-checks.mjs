@@ -16,14 +16,17 @@ export function drafts(c, m, name, members) {
 }
 
 const seconds = () => Math.floor(Date.now() / 1000), EVENT = { "content-type": "application/secevent+jwt" };
-const aboutNobody = () => ({ [RING]: { task: randomToken(16) }, [STANDING]: { s256: randomToken(32), termination_reason: "expired" }, [ENDED]: { connection: randomToken(16), revocation_id: randomToken(16), revoked_at: seconds(), approvals: [] } });
+const aboutNobody = () => ({ [RING]: { task: randomToken(16) }, [STANDING]: { s256: randomToken(32), termination_reason: "expired" }, [ENDED]: { connection: randomToken(16), revocation_id: randomToken(16), revoked_at: seconds(), approvals: [] },
+  // The two drafts for 0.3 (proposals 0016, 6.4 and 9.3, and 0014, 5.4 and 8).
+  ...Object.fromEntries(["mandate", "delegation"].flatMap(x => [[`urn:agent-handle:event:${x}-created`, { connection: randomToken(16), [x]: signedByNobody() }], [`urn:agent-handle:event:${x}-ended`, { connection: randomToken(16), [x]: randomToken(32), exp: seconds() + 86_400, notice_id: randomToken(16), approvals: [] }]])) });
+const signedByNobody = () => ({ statement: randomToken(48), authenticatorData: randomToken(37), clientDataJSON: randomToken(48), signature: randomToken(48) });
 const pick = kinds => Object.fromEntries(Object.entries(aboutNobody()).filter(([k]) => kinds.includes(k)));
 /** An event in good form about nobody, of a provider that does not exist, signed with a key that nobody knows. */
 function strangers(kinds, clientId) {
   const jwk = generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" });
   return signJwt({ typ: "secevent+jwt", alg: "ES256", kid: randomToken(8) }, { iss: `https://${randomName()}.invalid`, aud: clientId, sub: randomToken(16), iat: seconds(), jti: randomToken(16), events: pick(kinds) }, jwk);
 }
-const sectionOf = kind => kind === RING ? "0009" : kind === ENDED ? "0003" : "0002", later = r => [429, 503].includes(r.status);
+const sectionOf = kind => kind === RING ? "0009" : kind === ENDED ? "0003" : /:mandate-/.test(kind) ? "0016" : /:delegation-/.test(kind) ? "0014" : "0002", later = r => [429, 503].includes(r.status);
 /** 400 with an error object of RFC 8935. For a ring there is one answer for every reason (0009, section 4). */
 const refusedEvent = (r, ring) => r.status === 400 && (ring ? r.json?.err === "invalid_request" : typeof r.json?.err === "string" && r.json.err !== "");
 /**
@@ -32,10 +35,10 @@ const refusedEvent = (r, ring) => r.status === 400 && (ring ? r.json?.err === "i
  * of its own to one of them would tell a stranger what the site knows.
  */
 export async function checkStranger(c, member, at, kind, clientId) {
-  const ring = kind === RING, section = sectionOf(kind), name = `${member} answers an event that nobody known signed with 400 and ${ring ? "invalid_request" : "an error"}`;
+  const ring = kind === RING, section = sectionOf(kind), v03 = ["0014", "0016"].includes(section), name = `${member} answers ${v03 ? `${kind.split(":").at(-1)} from somebody unknown` : "an event that nobody known signed"} with 400 and ${ring || v03 ? "invalid_request" : "an error"}`;
   let first; try {
     first = await c.request(at, { method: "POST", headers: EVENT, body: strangers([kind], clientId) });
-    if (!c.ok(section, name, refusedEvent(first, ring), `status ${first.status}, err ${JSON.stringify(first.json?.err)}`, later(first) ? "WARN" : "FAIL") || !ring) return;
+    if (!c.ok(section, name, refusedEvent(first, ring || v03), `status ${first.status}, err ${JSON.stringify(first.json?.err)}`, later(first) ? "WARN" : "FAIL") || !ring) return;
   } catch (e) { return void c.broke(section, name, e); }
   const same = "agent_events_url gives one answer to whatever it does not take: another content type, no token, no event, two events", wrong = []; let busy = false;
   try {
