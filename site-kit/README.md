@@ -463,7 +463,7 @@ createSiteKit({ ..., experimental: { delegates: true, approvalProofs: "required"
 
 `run` gets `delegation: { id, delegate }` and `approval: "delegated-webauthn-1"`. `personOnly: true` keeps an action for the owner. Say "approved with the passkey of the delegate that the owner named", never "approved by the owner".
 
-A connection has three delegates at most. For a team, `maxDelegates: 12` takes more, from 4 to 20, and publishes the number as `agent_delegates_max` (proposal 0019, a draft, not open for comments yet). Lowering it ends nobody. Your page lists each one without a name, by its first 8 characters: the account holder finds the name at their provider.
+A connection has three delegates at most. For a team, `maxDelegates: 12` takes more, from 4 to 20, and publishes the number as `agent_delegates_max` (proposal 0019, a draft). Lowering it ends nobody. Your page lists each one without a name, by its first 8 characters: the account holder finds the name at their provider.
 
 ### The data for one task (proposal 0008, a draft for v0.3)
 

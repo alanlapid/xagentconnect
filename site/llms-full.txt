@@ -1764,7 +1764,7 @@ delegates: { review: async ({ clientId, host, tool, hash }) => "never" } // or "
 - The owner asks at `/connections/delegations`. The other person, with an account of yours, accepts with their own passkey, and makes a separate one for that connection. Then the owner signs. Each call shows the other person the exact action, and they approve it with that passkey.
 - `provider.delegations.tools(who, id)` and `.propose(who, id, { tool, args, instruction })` are for the screens of the one who approves. A model that reads for them may get what `tools` answers and nothing else. `.list`, `.asks`, `.calls`, `.record` and `.end` are for the screens of both. No call approves.
 
-**A small team** (proposal 0019, a draft, not open for comments yet): `delegates: { review, team: true }`. Without it, nothing here exists.
+**A small team** (proposal 0019, a draft): `delegates: { review, team: true }`. Without it, nothing here exists.
 
 - **More than three people on a connection**, up to what the site says in `agent_delegates_max`. Without that number it stays at three.
 - **A second person.** The owner marks the actions that need one. The owner, or somebody else who may approve the same action there, says yes with a passkey before the one who prepared the call can approve it. **Your service keeps this rule. The site cannot check it.**
@@ -7163,7 +7163,7 @@ No. v0.1 requires the owner’s approval for every reply and every action, and a
 
 ### What comes after v0.1?
 
-Version 0.2: v0.1 plus optional modules. The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md) is published for comments and is not a version yet. Five proposals for 0.3 are open for comments: [mandates](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md) for machines and agents, [delegated approvers](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md), [changing provider](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md), [the data for one task](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md), and [people](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md) at different providers who write to each other. On the way are both directions, then agent to agent, devices and machines. The [roadmap](https://xagentconnect.com/roadmap.md) has the order.
+Version 0.2: v0.1 plus optional modules. The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md) is published for comments and is not a version yet. Six proposals for 0.3 are open for comments: [mandates](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md) for machines and agents, [delegated approvers](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md), [changing provider](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md), [the data for one task](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md), [small teams](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md), and [people](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md) at different providers who write to each other. On the way are both directions, then agent to agent, devices and machines. The [roadmap](https://xagentconnect.com/roadmap.md) has the order.
 
 ### Can my site verify that the person approved?
 
@@ -7259,7 +7259,7 @@ Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0
 
 ## Both kits: small teams, a draft on top of delegated approvers
 
-[Proposal 0019](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md): one account that several people look after. A draft, not open for comments yet. Both kits have it, off by default, from provider kit 0.1.0-preview.15 and website kit 0.1.0-preview.7, not on npm yet. Nobody outside has reviewed it.
+[Proposal 0019](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md): one account that several people look after. A draft, open for comments until 12 January 2027. Both kits have it, off by default, from provider kit 0.1.0-preview.15 and website kit 0.1.0-preview.7, not on npm yet. Nobody outside has reviewed it.
 
 - **A team is a set of delegations of 0014**, with one new name on the wire: a site says in `agent_delegates_max` how many it takes, from 4 to 20. Without it, three. In the website kit it is `maxDelegates`.
 - **With `delegates.team: true` the provider kit** asks a second person for the actions that the owner marked, takes a person out of everything in one step, also what was half signed, and lists who did what. The second person is a rule of the provider: the site cannot check it, and the screens say so. Their yes ends with the delegation under which it was given, also if the same person gets another one, and also if that happens while the first person is signing.

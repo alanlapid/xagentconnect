@@ -6,7 +6,7 @@ What goes with the proposals for 0.3. Three of them, 0014, 0016 and 0019, need a
 |---|---|---|
 | [0008](../../proposals/0008-data-for-one-task.md), the data for one task | `schemas/data-*` | `vectors/data-cases.json` |
 | [0014](../../proposals/0014-delegated-approvers.md), delegated approvers | `schemas/delegat*` | `vectors/delegation-cases.json` |
-| [0019](../../proposals/0019-teams.md), small teams: not open for comments yet, and it changes one number of 0014 | `schemas/team-client-members` | `vectors/team-cases.json` |
+| [0019](../../proposals/0019-teams.md), small teams: it changes one number of 0014 | `schemas/team-client-members` | `vectors/team-cases.json` |
 | [0015](../../proposals/0015-people.md), people | `schemas/people-*`, `schemas/contacts-export` | `vectors/people-cases.json`, explained in [`vectors/`](vectors/README.md) |
 | [0016](../../proposals/0016-mandates.md), mandates | `schemas/mandate*`, `schemas/provider-members`, and the others that are not named above | `vectors/mandate-cases.json`, `vectors/version-cases.json` |
 

@@ -59,7 +59,7 @@ Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0
 
 ### Both kits: small teams, a draft on top of delegated approvers
 
-[Proposal 0019](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md): one account that several people look after. A draft, not open for comments yet. Both kits have it, off by default, from provider kit 0.1.0-preview.15 and website kit 0.1.0-preview.7, not on npm yet. Nobody outside has reviewed it.
+[Proposal 0019](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md): one account that several people look after. A draft, open for comments until 12 January 2027. Both kits have it, off by default, from provider kit 0.1.0-preview.15 and website kit 0.1.0-preview.7, not on npm yet. Nobody outside has reviewed it.
 
 - **A team is a set of delegations of 0014**, with one new name on the wire: a site says in `agent_delegates_max` how many it takes, from 4 to 20. Without it, three. In the website kit it is `maxDelegates`.
 - **With `delegates.team: true` the provider kit** asks a second person for the actions that the owner marked, takes a person out of everything in one step, also what was half signed, and lists who did what. The second person is a rule of the provider: the site cannot check it, and the screens say so. Their yes ends with the delegation under which it was given, also if the same person gets another one, and also if that happens while the first person is signing.
