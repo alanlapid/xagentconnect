@@ -14,6 +14,10 @@ Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0
 - A site that takes it checks the old provider's signed statement that the person moved their agent.
 - Holds of a site do not follow to the new connection in the kits yet. Nobody outside has reviewed it.
 
+## Organizations, a draft
+
+- [Proposal 0018](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0018-organizations.md): two organizations, each with its own operator, share documents under one matter, as an extension of A2A 1.0. A draft for comments with a [local example](https://github.com/alanlapid/xagentconnect/tree/main/examples/organizations). Not production-safe. Nobody outside has reviewed it. v0.1 does not change.
+
 ## A plugin for WooCommerce
 
 - [Connect Agent for WooCommerce](https://github.com/alanlapid/connect-agent-woocommerce) is the website side of v0.1 for a WooCommerce shop, without writing code. A preview, in a repository of its own.
