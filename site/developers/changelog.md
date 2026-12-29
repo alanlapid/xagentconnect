@@ -8,7 +8,7 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 ## Both kits: mandates and delegated approvers, drafts for version 0.3
 
-In the repository now, and in the npm packages from their next release. Both are off unless you turn them on, and without them nothing changes. Nobody outside has reviewed them.
+In the repository now, and in the npm packages from provider kit 0.1.0-preview.13 and website kit 0.1.0-preview.5. Both are off unless you turn them on, and without them nothing changes. Nobody outside has reviewed them.
 
 - **Mandates (0016).** An owner signs once which reviewed actions a machine or an agent may do at one site, within limits. The kit has the screens, the three addresses for holders, the checks of each use, the pauses, the ends and the record.
 - **Delegated approvers (0014).** Another person approves the listed actions of a connection with their own passkey.
