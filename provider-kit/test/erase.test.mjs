@@ -15,15 +15,16 @@ const TEXTS = { mine: "Shall we meet at the lighthouse?", theirs: "Yes, bring th
 function world() {
   let clock = 0; const now = () => Date.now() + clock, all = {};
   const shaped = async r => { const text = await r.text(); let json; try { json = JSON.parse(text); } catch { /* not JSON */ } return { status: r.status, headers: r.headers, text, json, size: Buffer.byteLength(text) }; };
+  const up = p => { if (p.down) throw Object.assign(new Error("nobody answers"), { code: "ECONNREFUSED" }); return p; };
   const provider = (name, person) => {
     const issuer = `https://${name}.example`, rows = new Map(), s = createMemoryStore({ now }), key = passkey(), keys = createKeyRing({ keys: [newKey()], endorsements: [] }, { now }), secret = random(), p = { issuer, events: [], errors: [], id: `agent-${person}`, owner: `owner-${person}`, handle: `${person}@${name}.example` };
     p.store = { ...s, create: async (k, id, v, o) => { const done = await s.create(k, id, v, o); if (done) rows.set(`${k}\n${id}`, [k, id]); return done; } };
     p.rows = async () => { const out = []; for (const [k, id] of rows.values()) { const r = await s.get(k, id); if (r) out.push([k, id, r.value]); } return out; };
-    const agent = { id: p.id, ownerId: p.owner, handle: p.handle };
-    p.make = experimental => { p.kit = createProvider({ issuer, name, store: p.store, keys, pairwiseSecret: secret, registrableDomain: h => h.split(".").slice(-2).join("."), now, development: true, experimental, domainProven: () => true,
+    const agent = p.agent = { id: p.id, ownerId: p.owner, handle: p.handle };
+    p.make = experimental => { p.kit = createProvider({ issuer, name, store: p.store, keys, pairwiseSecret: secret, registrableDomain: h => h.split(".").slice(-2).join("."), now, development: true, experimental, domainProven: () => true, ...p.more,
       ...(experimental.people ? { people: { onEvent: e => { p.events.push(e); }, onReport() {} } } : {}), onError: e => p.errors.push(e.message),
-      fetch: async (url, init) => shaped(await Object.values(all).find(x => x.issuer === new URL(url).origin).kit.fetch(new Request(url, init)) ?? new Response("", { status: 404 })),
-      agents: { byHandle: async h => p.gone || h !== p.handle ? null : agent, byId: async id => p.gone || id !== p.id ? null : agent, ofOwner: async o => p.gone || o !== p.owner ? [] : [agent] },
+      fetch: async (url, init) => shaped(await up(Object.values(all).find(x => x.issuer === new URL(url).origin)).kit.fetch(new Request(url, init)) ?? new Response("", { status: 404 })),
+      agents: { byHandle: async h => p.others?.find(a => a.handle === h) ?? (p.gone || h !== agent.handle ? null : agent), byId: async id => p.gone || id !== p.id ? null : agent, ofOwner: async o => p.gone || o !== p.owner ? [] : [agent] },
       auth: { owner: async r => r.headers.get("cookie") ? { id: p.owner, session: "one" } : null, signInUrl: () => "/login", passkeys: async () => [{ id: key.id, publicKey: key.publicKey }] } }); };
     p.make(ON);
     p.go = (path, form) => p.kit.fetch(new Request(issuer + path, { method: form ? "POST" : "GET", headers: { cookie: "s=one", ...(form ? { origin: issuer, "content-type": "application/x-www-form-urlencoded" } : {}) }, ...(form ? { body: new URLSearchParams(form) } : {}) }));
@@ -83,4 +84,42 @@ test("off: the metadata has no member of these modules, and their addresses do n
   assert.deepEqual(added, ["agent_people_card_url", "agent_provider_change_supported", "authorization_details_types_supported", "pushed_authorization_request_endpoint"]); assert.deepEqual(Object.fromEntries(Object.entries(before).filter(([k]) => !added.includes(k))), m);
   for (const p of ["/par", "/people/inbox", "/people/agent-card.json", "/.well-known/agent-client/people.json"]) assert.equal(await w.a.go(p), null, p);
   assert.deepEqual([(await w.a.go("/connections/data")).status, (await w.a.go("/connections/leave")).status], [404, 404]);
+});
+
+test("a knock that nobody answered is taken back with the account: accepted later, it opens nothing and no text is kept", async () => {
+  const w = world(); await w.knock(w.a, w.b); const [k] = await w.b.kit.people.knocks(w.b.id); await w.a.kit.eraseOwner(w.a.owner); w.a.gone = true;
+  await w.b.kit.people.accept(w.b.id, k.knock).catch(() => {}); await w.settle(); await w.say(w.b, TEXTS.theirs).catch(() => {}); await w.pass(HOUR);
+  assert.ok(!JSON.stringify(await w.a.rows()).includes(TEXTS.theirs)); await w.pass(41 * 24 * HOUR); assert.deepEqual((await about(w.a)).map(r => r[0]), []);
+});
+
+test("what was approved and did not go out yet does not go after the erasure, and its text goes at once", async () => {
+  const w = world(); await w.friends(); w.b.down = true; await w.say(w.a, "Bring the blue one"); await w.a.kit.eraseOwner(w.a.owner); assert.ok(!JSON.stringify(await w.a.rows()).includes("Bring the blue one"));
+  const v = world(); await v.a.kit.people.contacts(v.a.id); const { people } = v.a.kit, d = await people.prepareKnock(v.a.id, { to: v.b.handle, reason: "work" }); v.b.down = true; await people.approve(v.a.id, d.approval); await v.settle();
+  await v.a.kit.eraseOwner(v.a.owner); v.a.gone = true; v.b.down = false; await v.pass(HOUR); assert.deepEqual(await v.b.kit.people.knocks(v.b.id), []);
+});
+
+test("a first knock that waited for the tap is deleted too, although there is no list of contacts yet", async () => {
+  const w = world(), d = await w.a.kit.people.prepareKnock(w.a.id, { to: w.b.handle, reason: "work" }); assert.ok(d.approval); await w.a.kit.eraseOwner(w.a.owner); assert.deepEqual((await about(w.a)).map(r => r[0]), []);
+});
+
+test("whoever gets the agent id later sees nothing of the person before, and cannot act for them", async () => {
+  const w = world(); await w.friends(); const { people } = w.a.kit, [{ contact }] = await people.contacts(w.a.id); await people.block(w.a.id, { address: "eve@gamma.example" }); await w.a.kit.eraseOwner(w.a.owner);
+  w.a.owner = w.a.agent.ownerId = "owner-zoe"; w.a.agent.handle = "zoe@alpha.example"; const [mine] = (await w.a.kit.exportOwner("owner-zoe")).people;
+  assert.deepEqual([mine.contacts, mine.blocked, mine.knocks_sent, mine.knocks_received], [[], [], [], []]); assert.ok(!JSON.stringify(mine).includes(w.b.handle));
+  assert.deepEqual([await people.contacts(w.a.id), await people.knocks(w.a.id), await people.messages(w.a.id, contact)], [[], [], []]);
+  await assert.rejects(people.leave(w.a.id, { newAddress: "zoe@gamma.example", newIssuer: "https://gamma.example", verified: true }), { status: 409 }); await assert.rejects(people.end(w.a.id, contact), { status: 404 });
+});
+
+test("people is off: what waits for the person who has the address now is not deleted with the one who had it before", async () => {
+  const w = world(); w.a.more = { reuseAddresses: true }; w.a.make(ON); await w.friends(); const lane = w.a.handle, zoe = { id: "agent-zoe", ownerId: "owner-zoe", handle: lane };
+  w.a.agent.handle = "ana2@alpha.example"; w.a.others = [zoe]; await w.a.store.create("people-in", "for zoe", { x: { to: lane }, lane }, { group: lane, at: Date.now() + HOUR });
+  w.a.make({}); await w.a.kit.eraseOwner(w.a.owner); assert.ok(await w.a.store.get("people-in", "for zoe")); assert.equal(await w.a.store.get("people-book", w.a.id), null);
+});
+
+test("data was turned off since: the export still has what was given, and the erasure of one person leaves the rows of another", async () => {
+  const w = world(), { store } = w.a, given = host => ({ host, at: Date.now(), items: [{ name: "email", label: "Your email", form: "full" }] }), KINDS = ["request", "code", "datum", "mandate", "mandate-line", "delegation", "delegate-ask", "delegate-of", "delegation-line"], PARTS = { mandate: "mandate-use", delegation: "delegated" };
+  for (const o of [w.a.owner, "owner-zoe"]) { await store.create("data-given", `given ${o}`, given(`${o}.example`), { group: o }); for (const k of KINDS) await store.create(k, `${k} ${o}`, { ownerId: o }, { group: o }); for (const [k, part] of Object.entries(PARTS)) await store.create(part, `${part} ${o}`, {}, { group: `${k} ${o}` }); }
+  w.a.make({}); await store.take("datum", `datum ${w.a.owner}`); const mine = (await w.a.kit.exportOwner(w.a.owner)).details; assert.deepEqual(mine.given.map(g => g.site_host), [`${w.a.owner}.example`]);
+  await w.a.kit.eraseOwner(w.a.owner); const left = async o => { const out = []; for (const k of [...KINDS, "data-given", ...Object.values(PARTS)]) if (await store.get(k, `${k === "data-given" ? "given" : k} ${o}`)) out.push(k); return out; };
+  assert.deepEqual(await left(w.a.owner), []); assert.deepEqual(await left("owner-zoe"), [...KINDS, "data-given", ...Object.values(PARTS)]);
 });

@@ -500,7 +500,7 @@ export function createProvider(options) {
     exportOwner: closing.exportOwner,
     /** Ends every connection and deletes what the kit holds about a person. The marks of their addresses stay: nobody gets those again. */
     async eraseOwner(ownerId) {
-      for (const a of await options.agents.ofOwner(ownerId)) await (people ? people.close(a.id) : peopleKept.erase(a.id, a.handle));
+      for (const a of await options.agents.ofOwner(ownerId)) await (people ? people.close(a.id) : peopleKept.erase(a.id, a.handle, async h => (await options.agents.byHandle(h))?.id));
       for (const h of new Set([...(await options.agents.ofOwner(ownerId)).map(a => a.handle).filter(isHandle), ...(await store.list("connection", ownerId, 10_000)).map(r => r.value.handle)])) await addresses.claim(ownerId, h);
       await connections.endAll(ownerId, "owner"); for (const m of made) await m.erase(ownerId);
       for (const kind of ["request", "code", "holder-draft", "task", "proposal", "suggestion", "site-proposal", "ask", "site-no", "tools", "connection", "event", "revocation", "standing", "standing-record", "standing-job", "bell", "hold", "case", "instruction", "api-key", "same", "sent", "hold-used", "starts", "start-key", "start-request", "start-log", "arrival", "datum", "data-given"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) {

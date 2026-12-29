@@ -56,8 +56,8 @@ export function createClosing({ store, now, issuer, name, keys, agents, connecti
   }
   const exportedDetails = async ownerId => { const d = await kept.details.exported(ownerId); return data || d.kept.length || d.given.length ? { details: d } : {}; };
   async function exportedPeople(ownerId) {
-    const ids = []; for (const a of await agents.ofOwner(ownerId)) if (kept.peopleOn || await kept.people.has(a.id)) ids.push(a.id);
-    return kept.peopleOn || ids.length ? { people: await Promise.all(ids.map(kept.people.export)) } : {};
+    const ids = []; for (const a of await agents.ofOwner(ownerId)) if (kept.peopleOn || await kept.people.has(a.id, ownerId)) ids.push(a.id);
+    return kept.peopleOn || ids.length ? { people: await Promise.all(ids.map(id => kept.people.export(id, ownerId))) } : {};
   }
 
   /**
