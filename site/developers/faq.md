@@ -50,7 +50,7 @@ No. v0.1 requires the owner’s approval for every reply and every action, and a
 
 ### What comes after v0.1?
 
-Version 0.2: v0.1 plus optional modules. The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md) is published for comments and is not a version yet. Two proposals for 0.3 are open for comments: [mandates](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md) for machines and agents, and [delegated approvers](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md). On the way are both directions, then agent to agent, devices and machines. The [roadmap](https://xagentconnect.com/roadmap.md) has the order.
+Version 0.2: v0.1 plus optional modules. The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md) is published for comments and is not a version yet. Three proposals for 0.3 are open for comments: [mandates](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md) for machines and agents, and [delegated approvers](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md), and [changing provider](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md). On the way are both directions, then agent to agent, devices and machines. The [roadmap](https://xagentconnect.com/roadmap.md) has the order.
 
 ### Can my site verify that the person approved?
 

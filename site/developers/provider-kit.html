@@ -51,7 +51,8 @@
 <details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#see-it-work">See it work</a></li><li><a href="#put-it-in-your-product">Put it in your product</a></li><li><a href="#the-interfaces">The interfaces</a></li><li><a href="#drafts-for-v02">Drafts for v0.2</a></li><li><a href="#a-local-api">A local API</a></li><li><a href="#accounts-created-while-connecting">Accounts created while
 connecting</a></li><li><a href="#agents-that-ask-proposal-0005-experimental">Agents that ask
 (proposal 0005, experimental)</a></li><li><a href="#addresses-are-given-out-once">Addresses are given out once</a></li><li><a href="#closing-your-service">Closing your service</a></li><li><a href="#standing-replies-proposal-0002-experimental">Standing replies
-(proposal 0002, experimental)</a></li><li><a href="#mandates-and-delegated-approvers-proposals-0016-and-0014-exp">Mandates
+(proposal 0002, experimental)</a></li><li><a href="#changing-provider-proposal-0017-experimental">Changing provider
+(proposal 0017, experimental)</a></li><li><a href="#mandates-and-delegated-approvers-proposals-0016-and-0014-exp">Mandates
 and delegated approvers (proposals 0016 and 0014, experimental)</a></li><li><a href="#what-it-decides-for-you">What it decides for you</a></li><li><a href="#what-stays-with-you">What stays with you</a></li><li><a href="#change-the-signing-key">Change the signing key</a></li><li><a href="#for-one-person-on-their-own-domain">For one person, on their own
 domain</a></li></ul></nav></details><section class="hero slim wrap"><h1>Become a provider.</h1><p class="lead">Code to start from, a guide of seven steps, and a check that tells you when it works.</p></section><section class="wrap prose"><p class="actions"><a class="btn" href="/xagentconnect-kit.tar.gz" download>Download the kit</a></p><p><x-t>Give the people who use your agent a <x-n translate="no">handle</x-n> that any website can
 connect to. The kit is the provider side of <x-n translate="no">xAgentConnect</x-n> v0.1. You put
@@ -1086,6 +1087,17 @@ program.</li>
 <li><strong>Delete old records</strong> with <code translate="no">store.prune()</code>,
 as for messages.</li>
 </ul>
+<h2 id="changing-provider-proposal-0017-experimental">Changing provider
+(proposal 0017, experimental)</h2>
+<p>Off unless you pass
+<code translate="no">experimental: { providerChange: true }</code>. It adds two pages
+under <code translate="no">/connections</code>: <code translate="no">leave</code>, where the owner
+takes the list of their connected sites with their passkey, and
+<code translate="no">arrive</code>, where somebody who comes from another provider
+pastes that list and reconnects each site. No connection and no
+permission moves by itself. A draft for v0.3: <a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md">proposal
+0017</a>.</p>
 <h2
 id="mandates-and-delegated-approvers-proposals-0016-and-0014-experimental" id="mandates-and-delegated-approvers-proposals-0016-and-0014-exp">Mandates
 and delegated approvers (proposals 0016 and 0014, experimental)</h2>
@@ -1274,7 +1286,8 @@ a small program for one owner, to run beside an agent of your own.</p>
 <div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#see-it-work">See it work</a></li><li><a href="#put-it-in-your-product">Put it in your product</a></li><li><a href="#the-interfaces">The interfaces</a></li><li><a href="#drafts-for-v02">Drafts for v0.2</a></li><li><a href="#a-local-api">A local API</a></li><li><a href="#accounts-created-while-connecting">Accounts created while
 connecting</a></li><li><a href="#agents-that-ask-proposal-0005-experimental">Agents that ask
 (proposal 0005, experimental)</a></li><li><a href="#addresses-are-given-out-once">Addresses are given out once</a></li><li><a href="#closing-your-service">Closing your service</a></li><li><a href="#standing-replies-proposal-0002-experimental">Standing replies
-(proposal 0002, experimental)</a></li><li><a href="#mandates-and-delegated-approvers-proposals-0016-and-0014-exp">Mandates
+(proposal 0002, experimental)</a></li><li><a href="#changing-provider-proposal-0017-experimental">Changing provider
+(proposal 0017, experimental)</a></li><li><a href="#mandates-and-delegated-approvers-proposals-0016-and-0014-exp">Mandates
 and delegated approvers (proposals 0016 and 0014, experimental)</a></li><li><a href="#what-it-decides-for-you">What it decides for you</a></li><li><a href="#what-stays-with-you">What stays with you</a></li><li><a href="#change-the-signing-key">Change the signing key</a></li><li><a href="#for-one-person-on-their-own-domain">For one person, on their own
 domain</a></li></ul></nav></div>
 </div>

@@ -1,6 +1,8 @@
 # Proposal 0017: changing provider
 
-**Status:** a first draft of an optional module for a version after 0.2. Not published for comments. One review for security was made of the draft and of the kits, by the project itself and by nobody outside. It is not part of v0.1 nor of 0.2, and changes no text and no schema of either. Both starter kits have it, off by default (`experimental.providerChange`).
+**Status:** proposal for v0.3, a draft for comments. Not part of v0.1 nor of 0.2, and it changes no text and no schema of either. Both starter kits have it, off by default (`experimental.providerChange`), by the same author. **The kits do not carry a hold to the new connection (section 8, T16).** The project made one security review of the draft and of the kits; it has had no independent security review and no legal review.
+
+**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 12 January 2027.
 
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.
 
@@ -190,10 +192,11 @@ A statement MUST NOT sign anybody in, find or choose an account, or be taken out
 | Approvals, waiting proposals (v0.1, 8) | End with the old connection | Not copied |
 | Approval key (0001) | New key. The site treats it as it treats any changed key | A passkey is bound to the old provider's domain |
 | Standing permissions (0002) | End with the old connection | Not copied. The person makes them again |
+| Mandates and delegations (0016, 0014) | End with the old connection | Not copied. The person signs them again |
 | What a site may start (0007), lent data | Off and deleted, as for any new connection | Not copied |
 | Messages and tasks (v0.1, 7) | The site's own copies stay | The old provider keeps them until the person deletes them. Nothing is delivered to the new one |
 | Receipts and records (0004) | Stay where they are | The person downloads theirs from the old provider |
-| Holds, counts and cases of a site (0010) | **Go on against the new connection** | |
+| Holds, counts and cases of a site (0010) | **Go on against the new connection** (the kits do not do this yet) | |
 
 A site MUST NOT give the new connection anything that needs the owner's approval because the old one had it. A site MUST apply to the new connection every hold and every count that was in force against the old one.
 

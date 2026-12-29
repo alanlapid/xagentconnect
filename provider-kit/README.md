@@ -436,6 +436,10 @@ standing: {
 - **Not included:** the pushed notice (`agent_events_url`), and the option in the self-hosted program.
 - **Delete old records** with `store.prune()`, as for messages.
 
+## Changing provider (proposal 0017, experimental)
+
+Off unless you pass `experimental: { providerChange: true }`. It adds two pages under `/connections`: `leave`, where the owner takes the list of their connected sites with their passkey, and `arrive`, where somebody who comes from another provider pastes that list and reconnects each site. No connection and no permission moves by itself. A draft for v0.3: [proposal 0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md).
+
 ## Mandates and delegated approvers (proposals 0016 and 0014, experimental)
 
 Off unless you pass `mandates` or `delegates`. Both are drafts for version 0.3 and work only on connections made under `0.3`, at a site that takes them. People who connected before must connect that site again. Without these options nothing above changes. The kit refuses to start if one of the `experimental` options that they need is off.

@@ -424,6 +424,10 @@ run: async ({ booking_id, slot }, { account, ran, evidence }) => {
 
 Call it once. Without `ran` an action that ran gets no receipt, and the provider tells the owner that none came. A refusal (`ActionRefused`, or arguments that do not fit) is signed as `not_done`; if `ran` was called before the refusal, nothing is signed. When you [change the key](#the-options), list the old one in `retiredKeys`, or nobody else can check the receipts it signed. An answer longer than 256 KB with its receipt loses its text, not the receipt. A status of `"awaiting_confirmation"` can be given in `ran`. A receipt is your own statement: it does not prove that it is true.
 
+### Changing provider (proposal 0017, a draft for v0.3)
+
+Off unless you pass `experimental: { providerChange: true }`. A person who moves their agent to another provider connects your site again, as always. With this option your site also checks the old provider's signed statement that the person moved it, and `connection()` then has `changedFrom`, so you can say "your agent moved from old.example". Permissions are given again. The kit does not carry a hold of 0010 to the new connection. [Proposal 0017](../proposals/0017-changing-provider.md).
+
 ### Mandates: an action nobody approves one by one (proposal 0016, a draft for v0.3)
 
 The owner signs once, with their passkey, what a machine or an agent may order at your site: which actions, with which arguments, how many times and until when. The holder signs each use with its own key, and the kit checks both signatures and counts. Off unless you turn it on. It needs signed approvals, receipts, notices of the end and your rules.
