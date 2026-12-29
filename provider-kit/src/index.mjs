@@ -261,7 +261,7 @@ export function createProvider(options) {
     const own = await actions.approvalsOf(...of), more = (await Promise.all([mandates, delegations].map(m => m?.sentOf(...of) ?? []))).flat(); if (!more.length) return own;
     const all = [...own.asked, ...more].sort((a, b) => b.at - a.at); return { cut: own.cut || all.length > 50, asked: all.slice(0, 50) };
   }
-  const oauth = createOAuth(base), inbox = createInbox({ ...base, ...(moves ? { siteMoves: actions.siteMoves, siteAsked: actions.siteAsked, lentOf: asks.lentOf } : {}) }), revocations = createRevocations({ ...base, approvalsOf });
+  const oauth = createOAuth(base), inbox = createInbox({ ...base, ...(moves ? { siteMoves: actions.siteMoves, siteAsked: actions.siteAsked, lentOf: asks.lentOf } : {}) }), revocations = createRevocations({ ...base, approvalsOf, shownUntil: async (...of) => Math.max(0, ...await Promise.all([mandates, delegations].map(m => m?.shownUntil(...of) ?? 0))) });
 
   const metadata = () => ({ issuer, authorization_endpoint: `${issuer}/authorize`, token_endpoint: `${issuer}/token`, revocation_endpoint: `${issuer}/revoke`, jwks_uri: `${issuer}/jwks.json`,
     ...(signUp ? { prompt_values_supported: ["create", "consent"] } : {}), response_types_supported: ["code"], response_modes_supported: ["query"], grant_types_supported: ["authorization_code", "refresh_token"], subject_types_supported: ["pairwise"],
@@ -450,7 +450,7 @@ export function createProvider(options) {
      * Only with `mandates` (proposal 0016). Your own software may look and end. It cannot create or resume one: both take the
      * owner's passkey on the kit's pages. holder: the same three requests and checks, without the network, for an agent that you run.
      */
-    ...(mandates ? { mandates: { list: mandates.list, end: mandates.end, record: mandates.record, holder: { register: holders.register, status: holders.status, use: mandates.use } } } : {}),
+    ...(mandates ? { mandates: { list: mandates.list, end: mandates.end, record: mandates.record, holder: { register: text => holders.register(text), status: text => holders.status(text), use: input => mandates.use(input) } } } : {}),
     /**
      * Only with `delegates` (proposal 0014). who: the person who is signed in, one of the two. tools and propose are for the one
      * who approves: tools answers the actions of that delegation and nothing else, which is all that a model that reads for them

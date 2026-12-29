@@ -140,8 +140,19 @@ test("without a good signature every answer is the same, and nothing changes [9,
   assert.equal((await h.send(`{"use":"${input.use}","use":"${input.use}","signature":"${input.signature}"}`)).status, 400); assert.equal((await h.send({ ...input, more: 1 })).status, 400); assert.equal((await h.send("x".repeat(9000))).status, 400); assert.equal((await h.send(input, "text/plain")).status, 400);
 });
 
-test("everybody together is limited before anything is looked at, and one mandate after its signature", async () => {
-  const w = v03({ mandates: { tools: [RECORD], perMinute: 40, wait: 0 } }); let last; for (let n = 0; n < 41; n++) last = await post(w, "uses", "{}"); assert.deepEqual([last.status, last.json.error, last.headers.get("retry-after")], [429, "slow_down", "60"]);
+test("strangers cannot keep out a holder: the signature first, then its own count; what does not hold counts against its network", async () => {
+  const { w, device, store } = await ready(FREE); w.errors.length = 0; // the car speaks from 192.0.2.7
+  const send = async (ip, what, body, type = "application/json") => { const r = await w.provider.fetch(new Request(`${ISSUER}/mandates/${what}`, { method: "POST", headers: { "content-type": type }, body }), { ip }); return [r.status, r.headers.get("retry-after"), await r.text()]; };
+  const forged = await jwt(softwareKey(), { typ: "agent-holder-status+jwt" }, { iss: store.v.holderId, aud: ISSUER, iat: sec(w), exp: sec(w) + 60, jti: "x" }); let last;
+  for (let n = 0; n < 700; n++) await send(`203.0.${n % 10}.1`, n % 3 ? "uses" : "status", n % 3 ? "{}" : forged, n % 3 ? undefined : "application/jwt"); // ten networks
+  for (let n = 0; n < 700; n++) last = await send("192.0.2.7", n % 3 ? "uses" : "status", n % 3 ? "{}" : forged, n % 3 ? undefined : "application/jwt"); // and the car's own
+  assert.deepEqual(last, [429, "60", '{"error":"slow_down"}']); assert.equal((await send("192.0.2.8", "uses", "{}"))[0], 400, "another network has its own count");
+  assert.equal((await device.status()).state, "active"); assert.equal((await go(device)).state, "answered"); assert.equal(w.site.runs.length, 1);
+  assert.equal(w.errors.length, 1, "the operator hears of it once a minute"); assert.match(String(w.errors[0]?.message ?? w.errors[0]), /more than 600 requests/);
+});
+
+test("a holder is limited by itself, after its signature: neither a wrong signature nor the count of others is its own", async () => {
+  const quiet = await ready(FREE, { mandates: { tools: [RECORD], perMinute: 0, wait: 5000 } }); assert.equal((await quiet.h.use()).json.state, "answered"); assert.equal((await post(quiet.w, "uses", "{}")).status, 400); // perMinute only says when the operator is told
   const { h } = await ready(FREE); let r; for (let n = 0; n < 31; n++) r = await h.use({ tool: "other", seq: 1 }, n < 1 ? undefined : softwareKey()); assert.equal(r.status, 401); for (let n = 0; n < 31; n++) r = await h.send((await h.make({ aud: SHOP_OTHER })).input); assert.equal(r.json.error, "slow_down");
 });
 
@@ -330,6 +341,31 @@ test("the end of the connection ends every mandate, without a notice for each; a
   for (const x of [id, two.id]) assert.deepEqual([(await w.state(x)).state, (await w.state(x)).why], ["ended", "connection"]); assert.equal(told(w, "mandate-ended").length, 0); const gone = told(w, "connection-revoked"); assert.equal(gone.length, 1); assert.equal(gone[0].event.approvals.length, 1);
   assert.equal((await h.use()).json.error, "ended"); await w.connect(); await w.tick(1000); assert.equal((await h.use()).json.error, "ended"); // connected again: the old one stays ended
   const again = await ready(FREE); await again.w.connect(); await again.w.tick(1000); await calm(again.w); assert.equal((await again.h.use()).json.error, "ended"); assert.equal(again.w.site.runs.length, 0); // replaced without an end in between
+});
+
+test("the connection ends while the site is out of reach for longer than a day: it is told until the last end date (9.3; 0003, 7)", async () => {
+  const { w, id, h } = await ready({ ...FREE, days: "90" }); await h.use(); const ended = async () => (await w.provider.connections.ended("a"))[0], gone = () => told(w, "connection-revoked").length;
+  w.site.down = true; await w.end(id); await calm(w); await w.provider.connections.end("a", w.connection.id); await calm(w); // first the mandate, and then the site altogether
+  for (let n = 0; n < 27; n++) await w.tick(HOUR); await calm(w); let e = await ended(); assert.deepEqual([e.state, e.trying], ["unconfirmed", true]); assert.match(e.say, /did not confirm.*asked again until/); w.restart(); for (let n = 0; n < 40; n++) await w.tick(DAY);
+  w.site.down = false; await w.tick(6 * HOUR); await calm(w); assert.equal(gone(), 1); assert.deepEqual(told(w, "connection-revoked")[0].event.approvals, [], "after a day it is not asked about single actions: it may have deleted them"); e = await ended(); assert.deepEqual([e.state, e.trying], ["stopped", false]); assert.match(e.say, /not asked about single actions/);
+  await w.tick(DAY); await calm(w); assert.equal(gone(), 1); assert.deepEqual(w.events.filter(x => x.type === "revocation").map(x => x.state), ["unconfirmed", "stopped"]);
+  // One that never answers: four times a day at most, and nothing after the end date, nor after the person was erased.
+  for (const erased of [false, true]) {
+    const p = await ready({ ...FREE, days: "10" }), n = () => told(p.w, "connection-revoked").length; p.w.site.ended = () => ({ status: 503, headers: new Headers(), text: "" }); await p.w.provider.connections.end("a", p.w.connection.id); for (let i = 0; i < 25; i++) await p.w.tick(HOUR); await calm(p.w);
+    if (erased) await p.w.provider.eraseOwner("a"); const first = n(); for (let i = 0; i < 48; i++) await p.w.tick(HOUR); const more = n() - first; assert.ok(erased ? more === 0 : more >= 7 && more <= 9, String(more));
+    await p.w.tick(8 * DAY); await calm(p.w); const last = n(); for (let i = 0; i < 5; i++) await p.w.tick(DAY); assert.equal(n(), last); assert.deepEqual(await p.w.store.due("notice", p.w.now() + 400 * DAY, 10), []); if (!erased) assert.equal((await p.w.provider.connections.ended("a"))[0].trying, false);
+  }
+  // The site knew of the end of its only mandate, or never heard of one: a day, as 0003 says.
+  for (const known of [true, false]) { const p = v03(); if (known) { const m = await p.mandate({ choice: { ...FREE, days: "90" } }); await p.end(m.id); await calm(p); } else await p.connect(); p.site.down = true; await p.provider.connections.end("a", p.connection.id); for (let i = 0; i < 25; i++) await p.tick(HOUR); await calm(p); assert.equal((await p.provider.connections.ended("a"))[0].trying, false); }
+});
+
+test("many ends that the site did not confirm: a new mandate asks again about those that hold it back and five more, not about all (6.4)", async () => {
+  const w = v03(), no = e => { w.site.ends.set(e.mandate, true); return { status: 503, headers: new Headers(), text: "" }; }, old = []; // the site ends it, and its answer is lost
+  w.site.ended = no; for (let n = 0; n < 20; n++) { const m = await w.mandate({ choice: FREE }); old.push(m.id); await w.end(m.id); await calm(w); await w.tick(2 * HOUR); }
+  await w.tick(2 * DAY); await calm(w); const count = () => told(w, "mandate-ended").length; let was = count(); const m = await w.mandate({ choice: FREE }); assert.equal((await w.state(m.id)).state, "active"); assert.equal(count() - was, 5); assert.deepEqual(told(w, "mandate-ended").slice(was).map(e => e.event.mandate), old.slice(-5).reverse());
+  await w.end(m.id); await calm(w); was = told(w, "mandate-ended").length; const held = await w.mandate({ choice: FREE }), first = told(w, "mandate-ended").slice(was).map(e => e.event.mandate); assert.equal(first.length, 6); assert.equal(first[0], m.id); assert.equal((await w.state(held.id)).state, "pending");
+  // Once the site answers, all of them are told, each at its own turn.
+  w.site.ended = undefined; for (let n = 0; n < 24; n++) { await w.tick(HOUR); await calm(w); } assert.equal((await w.state(held.id)).state, "active"); for (const id of old) assert.match((await w.state(id)).say, /The site says/);
 });
 
 test("telling the site of a new one: pending until 202, any other answer ends it, three at most, ends first [24]", async () => {

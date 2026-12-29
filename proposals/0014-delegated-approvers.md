@@ -152,7 +152,7 @@ Once it is signed, the provider sends `urn:agent-handle:event:delegation-created
 
 It records the delegation, lists it on the account page (8) and answers `202` with no body. The same bytes again get `202` and change nothing. It answers `400` as in 0009, 4 to whatever fails, the same for every reason, and `503` if it cannot tell now. The site SHOULD tell the account holder by a channel of its own: a dishonest provider would not.
 
-**The provider** repeats, gives up and orders its events as 0016, 6.4 says for a mandate: any other answer than `202`, or 24 hours without one, ends the delegation. An end of another delegation of this connection that waits for a valid answer goes first, and holds a `delegation-created` back for one hour after that end at most. The screen of 5.3 says which ends the site has not confirmed.
+**The provider** repeats, gives up and orders its events as 0016, 6.4 says for a mandate: any other answer than `202`, or 24 hours without one, ends the delegation. An end of another delegation of this connection that waits for a valid answer goes first, and holds a `delegation-created` back for one hour after that end at most. Of older ends, at most 5 are asked about again with it. The screen of 5.3 says which ends the site has not confirmed.
 
 ## 6. Asking and approving
 
@@ -326,7 +326,7 @@ A delegation ends at `exp`; when the owner or the delegate ends it, in one step 
 }
 ```
 
-`status` and `actions` have the values, the meaning and the rules of 0003, 3 and 6, read for the delegation in place of the connection. The provider checks the answer, and tells the owner in the words of 0003, 7: "the site says". It repeats and stops as 0016, 9.3 says for a mandate: **without a valid answer, until the `exp` of the delegation**, and for 24 hours at least.
+`status` and `actions` have the values, the meaning and the rules of 0003, 3 and 6, read for the delegation in place of the connection. The provider checks the answer, and tells the owner in the words of 0003, 7: "the site says". It repeats and stops as 0016, 9.3 says for a mandate: **without a valid answer, until the `exp` of the delegation**, and for 24 hours at least. If the connection ends before the site confirmed, `connection-revoked` is repeated until the last `exp`, as 0016, 9.3 says.
 
 **A limit.** Recovery, a removed credential or a given-up handle are known only to the provider. If its notice never arrives, the site accepts the delegation until `exp`, though an honest provider sends no more calls.
 
@@ -414,7 +414,7 @@ The [schemas](../drafts/v0.3/schemas) check the shape of each object, and no mor
 | 21 | | A code wrong three times, after 24 hours, or of another acceptance; the right code after 20 minutes, signed within 300 s | void or refused; it is created |
 | 22 | | The process stops just after the call left | the owner's notice is there |
 | 23 | | A delegate with the owner's own account | cannot be created |
-| 24 | | More than 100 ends of delegations that the site never knew; a site that never confirms an end | as cases 34, 35, 40 and 42 of 0016 |
+| 24 | | More than 100 ends of delegations that the site never knew; a site that never confirms an end | as cases 34, 35, 40, 42, 45 and 46 of 0016 |
 
 ## 13. Open questions
 

@@ -237,7 +237,7 @@ It records the mandate, lists it on the person's page (9.2) and answers `202` wi
 
 **The provider** repeats after no answer, `429` or `5xx` at the pace of 0003, 7. Any other answer than `202`, or 24 hours without one, ends the mandate, and the owner is told that the site did not take it.
 
-**Ends first.** While an end of another mandate of this connection waits for a valid answer (9.3), the provider sends that end first, at once and not when its next turn comes, and holds the `mandate-created` back, so that the site counts right. **It holds it back for one hour after that end at most.** Then it sends it, whatever the site said about the end, and goes on asking about the end as 9.3 says. A site that never confirms an end must not leave its owner without a new mandate until the old one's `exp`; and nothing is lost, because the provider sends no more uses of the old one. Before the owner signs a new one, the screen says which ends the site has not confirmed. If the site still counts three, it answers `400` and the new one does not begin. The owner then ends the old one at the site (9.2), or ends the connection and connects again.
+**Ends first.** While an end of another mandate of this connection waits for a valid answer (9.3), the provider sends that end first, at once and not when its next turn comes, and holds the `mandate-created` back, so that the site counts right. **It holds it back for one hour after that end at most.** Then it sends it, whatever the site said about the end, and goes on asking about the end as 9.3 says. A site that never confirms an end must not leave its owner without a new mandate until the old one's `exp`; and nothing is lost, because the provider sends no more uses of the old one. Before the owner signs a new one, the screen says which ends the site has not confirmed. **An older end does not hold it back** and has its own turns (9.3). The provider MAY ask again about a few of those first, 5 at most, so that many of them do not become a flood with each new mandate. If the site still counts three, it answers `400` and the new one does not begin. The owner then ends the old one at the site (9.2), or ends the connection and connects again.
 
 ### 6.5 Counting
 
@@ -254,7 +254,9 @@ It records the mandate, lists it on the person's page (9.2) and answers `202` wi
 
 ## 7. The holder and the provider
 
-The holder speaks to the provider, and never to the site. It finds `agent_mandate_endpoint`, below *E*, in the metadata of the issuer (v0.1, 4.2) that the owner gave it. The three addresses take `POST` over `https` only, answer `application/json` with `Cache-Control: no-store`, and send no CORS header. The provider MUST limit the rate of all three: over all callers together, before it looks at anything, and for each mandate **after** its signature held.
+The holder speaks to the provider, and never to the site. It finds `agent_mandate_endpoint`, below *E*, in the metadata of the issuer (v0.1, 4.2) that the owner gave it. The three addresses take `POST` over `https` only, answer `application/json` with `Cache-Control: no-store`, and send no CORS header.
+
+**The signature first, then the limit.** For a use or a question the provider reads the record that it names and checks its signature before it limits anything. One with a good signature counts for its own mandate or holder, and for nothing else. The provider MUST limit that. One without counts for the network that it came from, and beyond that limit gets `429` with `slow_down`. **Nothing that anybody sends without a good signature may keep out a holder**, not even from the same network, which in a mobile network is that of many strangers. So a count over all callers together MAY warn the operator, and MUST NOT refuse a good request. The registration follows the same idea with its code (7.1). Limits on volume, so many requests that checking them is too much work, belong in front of the provider.
 
 **They are open to anybody, so without a good signature they say nothing.** A mandate that does not exist, one that is active, paused or ended, and a bad signature get the same status and the same body, and the provider does the work of one signature check in every case. Such a request changes nothing: no `seq`, no unit, no signal, and no wait for the real holder.
 
@@ -282,7 +284,7 @@ The holder is registered **before** the owner signs, because the mandate names i
    { "holder_id": "h_5Rk2...", "check": "493027" }
    ```
 
-   Every failure gets `400` with `{"error":"invalid_registration"}`, the same for every reason. The provider MUST limit wrong codes for each network. **Nothing that anybody sends without a code that waits may keep out a registration with one**: no lock for everybody, and no limit that a stranger can use up for the owners. So the provider looks at the code first, and limits by itself how often one code is tried. There are 30^8 codes, each good for 10 minutes and one key. Even whoever guesses one gets no mandate: step 4 stops them.
+   Every failure gets `400` with `{"error":"invalid_registration"}`, the same for every reason. The provider MUST count wrong codes for each network, and answer `429` beyond a limit. **That limit changes the answer and does not stop anybody from guessing**: a good code is taken also from a network that passed it, because its owner may share that network. What makes guessing useless is the size of the code and step 4. **Nothing that anybody sends without a code that waits may keep out a registration with one**: no lock for everybody, and no limit that a stranger can use up for the owners. So the provider looks at the code first, and limits by itself how often one code is tried. There are 30^8 codes, each good for 10 minutes and one key. Even whoever guesses one gets no mandate: step 4 stops them.
 4. The device shows `check`, six digits that the provider chose at random **after** the key arrived. **The owner reads it there and types it at the provider, which does not show it.** So a device that took the code first gets nowhere: the owner's own device shows an error and no digits. After three wrong entries or 10 minutes the registration is void.
 5. The provider builds the mandate with `holder_id` as `holder.id`, and the owner signs it (6.2).
 
@@ -564,7 +566,9 @@ If a `mandate-created` may have reached the site, the provider sends an event to
 
 `status` and `actions` have the values, the meaning and the rules of 0003, 3 and 6, read for the mandate in place of the connection. The provider checks the answer and tells the owner in the words of 0003, 7: "the site says".
 
-**It repeats until the site answers.** Without a valid answer it goes on until the `exp` of the mandate, and for 24 hours at least: at the pace of 0003, 7 on the first day, and then at least once a day. A site that was out of reach would otherwise show as on, and count, what ended. After 24 hours the owner is told that the site did not confirm it, and until when it is asked. After an answer with the status `received` it repeats for 24 hours more. Then, and after any other valid answer, it stops. If the connection ends, 0003 tells the site.
+**It repeats until the site answers.** Without a valid answer it goes on until the `exp` of the mandate, and for 24 hours at least: at the pace of 0003, 7 on the first day, and then at least once a day. A site that was out of reach would otherwise show as on, and count, what ended. After 24 hours the owner is told that the site did not confirm it, and until when it is asked. After an answer with the status `received` it repeats for 24 hours more. Then, and after any other valid answer, it stops.
+
+**If the connection ends, 0003 tells the site**, and this event is not sent any more. But 0003, 7 stops after 24 hours, and a site that was out of reach would go on showing the connection and its mandates as on. So if the site may have a mandate or a delegation (0014) of this connection whose end it has not confirmed and does not know of by itself, the provider repeats `connection-revoked` until the last `exp` of those, at the pace of this section. After the first 24 hours its `approvals` is empty: the site may have deleted those records and could only guess (0003, 5). A `received` that comes after that day gives 24 hours more. If the person's account was erased, 24 hours are all (0003, 9).
 
 **The two ends do not mix.** `mandate-ended` never ends a connection. `connection-revoked` ends the connection **and** every mandate and delegation (0014) of it, without a notice for each.
 
@@ -615,7 +619,7 @@ A site MUST NOT describe a use as approved or signed "by the user". "Done by a m
 | Holder with a false clock | **Yes**, at an honest provider | It also counts by its own clock (6.5). At the site alone, up to twice `max_uses` in one window, once |
 | A mandate that the person never saw at the site | **Mostly** | The site takes no use of one that it was not told of, and lists it at once. The person has to look, or be told |
 | A site that steers an agent into spending the mandate | **Limited** | No use begins with text of the site (7.1). What an agent reads elsewhere is not covered |
-| A stranger at the provider's addresses | **Yes** | One answer without a good signature, and nothing changes. Wrong codes keep nobody from registering a device (7.1). A flood from many networks can still slow the provider down |
+| A stranger at the provider's addresses | **Yes** | One answer without a good signature, and nothing changes. Neither wrong codes nor bad signatures keep out a device, also from its own network (7, 7.1). A flood that is too much to check can still slow the provider down: that is for what stands in front of it |
 | Mandate too broad, signed in haste, or many small ones that add up | **Limited** | One site, three actions, 100 days, whole text on screen, no renewal, three at a time |
 | Sub-delegation | **Yes** in the format, **no** outside it | A use must be signed by the key named. Nobody can stop a holder from obeying someone else |
 | Site ignores limits or an end, or lies in a receipt | **No** | It signs what it says, which can be held against it |
@@ -683,6 +687,9 @@ For later proposals: a person as holder, which is delegation with the approval o
 | 41 | | `max_uses` uses with an `iat` 890 s ago, and as many 30 s ahead, one window less 920 s later | the second group is `limit` at the provider until a window has passed by its clock |
 | 42 | | While the 100 ends of case 34 last, the owner signs others, and each is refused, repeated and ended | `400`; the wait is no longer than before; none of them is taken later |
 | 43 | | Two accounts of one site: the use, the mandate or the end of one, for the connection of the other | nothing runs; `403`, `400`; the other's mandate stands |
+| 44 | | 700 requests without a good signature from ten networks, and 700 from the network of the holder; then the holder asks how its mandate stands and sends a use | `400`, `401` or `429`; the holder is answered, and the use runs |
+| 45 | | The site is out of reach for more than a day, and the owner ends the mandate, and then the connection | the site is told when it is back, without a list of actions, and shows neither as on; nothing more is sent after the last `exp` |
+| 46 | | 20 ends that a site never confirmed, and the owner signs another mandate | at most 5 of them are asked about again before it, beside those of the last hour |
 
 ## 15. Open questions
 

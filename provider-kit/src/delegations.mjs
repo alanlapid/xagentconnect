@@ -290,6 +290,7 @@ export function createDelegations({ store, now, issuer, keys, sites, connections
     /** The calls: the owner sees every one that was approved, the other person their own. */
     calls: async (who, s256) => { const r = await read(s256); if (!r || (r.ownerId !== who && r.to !== who)) return []; return (await store.list("delegated", s256, 1000)).map(({ id, value }) => ({ id, ...value })).filter(p => r.to === who ? p.to === who : p.approvedAt).sort((a, b) => b.at - a.at); },
     connectionEnded: async (id, c) => { for (const x of await ofConnection(c.ownerId, id, c.grantId)) await end(x.id, "connection", { knows: true }); },
+    shownUntil: telling.shownUntil,
     sentOf: async (ownerId, connection, grantId, since) => { const out = []; for (const { id, value: r } of await store.list("delegation", ownerId, 10_000)) if (r.connection === connection && r.grantId === grantId) out.push(...(await sentSince(id, since)).map(({ value: p }) => ({ approvalId: p.approvalId, tool: p.tool, at: p.approvedAt, delegationId: id, ran: ["valid", "differs"].includes(p.receipt?.state) && p.receipt.status === "done" }))); return out; },
     /** What there is to show a third party (9). Only for the owner: it has the texts of the site and the results. */
     async record(ownerId, s256) {

@@ -33,6 +33,12 @@ test("a site that is out of reach: nothing is used before it took the mandate, a
   w.down = false; w.skip(HOUR); await w.until("the site hears of it", async () => (await w.listed(id)).ended?.by === "provider"); await w.until("and says so", async () => /The site says/.test((await w.state(id)).say)); assert.ok(w.site.told.some(x => x.event === "ended" && x.id === id));
 }));
 
+test("the owner disconnects while the site is out of reach, and it comes back after more than a day: it shows neither the connection nor the mandate as on", () => world({}, async (w, ana, car) => {
+  const { id } = await ana.mandate(car, { days: 90 }), one = w.provider.provider; w.down = true; await ana.post(await ana.go(`${w.P}/mandates/${id}`), `mandates/${id}/end`); await one.connections.end("ana", ana.connection.id);
+  const settle = async () => { for (let n = 0; n < 3; n++) { await one.tick(); await new Promise(done => setTimeout(done, 40)); } }; for (let h = 0; h < 27; h++) { w.skip(HOUR); await settle(); } assert.equal((await w.listed(id)).ended, null); assert.match((await one.connections.ended("ana"))[0].say, /did not confirm/);
+  w.down = false; w.skip(6 * HOUR); await w.until("the site hears of it", async () => { await settle(); return !await w.site.agents.connection("ana"); }); assert.equal((await w.site.agents.mandates.file("ana", id)).ended.by, "connection"); assert.ok(!(await w.site.agents.mandates.list("ana")).some(m => !m.ended)); await w.until("and says so", async () => /The site says that it stopped/.test((await one.connections.ended("ana"))[0].say));
+}));
+
 test("a site that never says that a mandate ended: the next one waits an hour at most, and the owner is told why before signing", () => world({}, async (w, ana, car) => {
   const { id } = await ana.mandate(car); w.lose = (req, text) => req.url === "/agent/events" && Buffer.from(text.split(".")[1], "base64url").includes("mandate-ended"); await ana.post(await ana.go(`${w.P}/mandates/${id}`), `mandates/${id}/end`);
   const other = w.car(), next = await ana.mandate(other); assert.ok(next.review.text.includes(`has not said that it ended ${id.slice(0, 8)}`)); assert.equal((await w.state(next.id)).state, "pending"); await assert.rejects(w.drive(other), { code: "pending" }); assert.equal(events(w, "mandate-created").length, 1);

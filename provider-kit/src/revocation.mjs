@@ -36,8 +36,16 @@ export function readAck(jws, keys, { clientId, issuer, sub, connection, revocati
   return { status: c.status, actions: list.map(({ approval_id, status }) => ({ approval_id, status })) };
 }
 
-export function createRevocations({ store, issuer, now, keys, sites, connections, fetch, emit, onError, experimental, approvalsOf }) {
-  const options = r => ({ group: r.ownerId, expiresAt: r.endedAt + KEEP });
+export function createRevocations({ store, issuer, now, keys, sites, connections, fetch, emit, onError, experimental, approvalsOf, shownUntil = async () => 0 }) {
+  const options = r => ({ group: r.ownerId, expiresAt: Math.max(r.endedAt + KEEP, (r.until ?? 0) + DAY) });
+  /**
+   * Until when the site is asked: for a day, as 0003 says. But a site that had a mandate or a delegation (0016, 0014) would show it as
+   * on until its end date, so it is asked until the last of those. One that has the notice is asked for a day more.
+   */
+  async function untilOf(job, heardAt) {
+    const day = job.endedAt + DAY; if (heardAt !== undefined) return heardAt >= day ? heardAt + DAY : day;
+    return Math.max(day, await shownUntil(job.ownerId, job.connection, job.grantId));
+  }
   /** Only a record that is still there: a person who was erased does not come back. */
   async function amend(id, change) {
     for (let n = 0; n < 5; n++) {
@@ -55,6 +63,7 @@ export function createRevocations({ store, issuer, now, keys, sites, connections
     const id = random(18), job = { id, connection, grantId: c.grantId, clientId: c.clientId, sub: c.sub, ref: c.ref, ownerId: c.ownerId, endedAt: now(), attempt: 1 };
     const record = { ownerId: c.ownerId, connection, grantId: c.grantId, host: c.host, handle: c.handle, endedAt: job.endedAt, state: c.ref ? "telling" : "not_told", actions: [] };
     try {
+      record.until = await untilOf(job);
       await store.create("revocation", id, record, options(record));
       if (c.ref) await queue.add(id, job, now() + LEAD);
     } catch (e) { onError(e, "notice"); return; } // the end goes on without it
@@ -64,9 +73,13 @@ export function createRevocations({ store, issuer, now, keys, sites, connections
     };
   }
 
-  async function send(job) {
+  /**
+   * late: a day has passed since the end. It is not asked about single actions then: the site may have deleted those records, and
+   * could only guess (0003, 5).
+   */
+  async function send(job, late) {
     const s = await sites.site(job.clientId); if (!s.revocationUrl) throw new Error("the site has no address for notices now");
-    const { asked, cut } = await approvalsOf(job.ownerId, job.connection, job.grantId, job.endedAt - DAY), t = Math.floor(now() / 1000), jti = random(18);
+    const { asked, cut } = late ? { asked: [] } : await approvalsOf(job.ownerId, job.connection, job.grantId, job.endedAt - DAY), t = Math.floor(now() / 1000), jti = random(18);
     const body = await signJwt(keys.current(), "secevent+jwt", { iss: issuer, aud: job.clientId, sub: job.sub, iat: t, jti,
       events: { [REVOKED]: { connection: job.ref, revocation_id: job.id, revoked_at: Math.floor(job.endedAt / 1000), approvals: asked.map(a => a.approvalId) } } });
     const r = await fetch(s.revocationUrl, { method: "POST", body, timeout: 10 * SECOND, limit: MAX_ACK, headers: { "content-type": "application/secevent+jwt", accept: "application/agent-revocation-ack+jwt" } });
@@ -74,24 +87,28 @@ export function createRevocations({ store, issuer, now, keys, sites, connections
     if (r.status !== 200) throw Object.assign(new Error(`the site answered ${r.status}`), { after: /^\d{1,6}$/.test(after ?? "") ? Number(after) * SECOND : 0 });
     const jws = r.text.trim(), siteKeys = await sites.keys(s, decodeJwt(jws).header.kid);
     const ack = readAck(jws, siteKeys, { clientId: job.clientId, issuer, sub: job.sub, connection: job.ref, revocationId: job.id, notice: jti, asked: asked.map(a => a.approvalId) }, now());
-    return { state: ack.status, cut, ack: jws, siteKey: publicPart(siteKeys.find(k => k.kid === decodeJwt(jws).header.kid)), actions: ack.actions.map(x => { const a = asked.find(y => y.approvalId === x.approval_id); return { ...(a.mandateId ? { mandateId: a.mandateId } : a.delegationId ? { delegationId: a.delegationId } : { proposalId: a.id }), tool: a.tool, status: x.status, ...(x.status === "stopped" && a.ran ? { conflict: true } : {}) }; }) };
+    return { state: ack.status, ack: jws, siteKey: publicPart(siteKeys.find(k => k.kid === decodeJwt(jws).header.kid)), ...(late ? { late } : { cut }), actions: ack.actions.map(x => { const a = asked.find(y => y.approvalId === x.approval_id); return { ...(a.mandateId ? { mandateId: a.mandateId } : a.delegationId ? { delegationId: a.delegationId } : { proposalId: a.id }), tool: a.tool, status: x.status, ...(x.status === "stopped" && a.ran ? { conflict: true } : {}) }; }) };
   }
 
   async function step(job) {
     const c = (await connections.get(job.connection))?.value;
     if (connections.live(c) && c.grantId === job.grantId) { await store.take("revocation", job.id); return; } // the process stopped before the end was written
-    let answer, wait = 0; const last = now() >= job.endedAt + DAY;
-    if (!last) try { answer = await send(job); } catch (e) { wait = e.after ?? 0; if (!e.expected) onError(e, "notice"); }
-    const over = last || (answer && answer.state !== "received"), before = (await store.get("revocation", job.id))?.value;
-    const state = answer?.state ?? (last && before?.state === "telling" ? "unconfirmed" : before?.state);
-    const kept = await amend(job.id, { ...answer, state, over, triedAt: now() });
-    if (over) { if (kept) await emit({ type: "revocation", ownerId: job.ownerId, connectionId: job.connection, state }); return; }
-    return { at: Math.min(now() + Math.max(wait, Math.min(2 ** job.attempt * SECOND, HOUR)), job.endedAt + DAY), attempt: job.attempt + 1 };
+    // Of a person who was erased there is no record any more, and then a day is all.
+    const day = job.endedAt + DAY, late = now() >= day, held = (await store.get("revocation", job.id))?.value;
+    let answer, wait = 0; const last = now() >= (held ? await untilOf(job, held.heardAt) : day);
+    if (!last) try { answer = await send(job, late); } catch (e) { wait = Math.min(e.after ?? 0, DAY); if (!e.expected) onError(e, "notice"); }
+    const over = last || (answer && answer.state !== "received"), before = (await store.get("revocation", job.id))?.value, quiet = !answer && late && before?.state === "telling";
+    const state = answer?.state ?? (quiet ? "unconfirmed" : before?.state), heardAt = before?.heardAt ?? (answer ? now() : undefined), until = before ? await untilOf(job, heardAt) : day;
+    const kept = await amend(job.id, { ...answer, state, over, until, triedAt: now(), ...(heardAt === undefined ? {} : { heardAt }) });
+    if (kept && (quiet || (over && state !== "unconfirmed"))) await emit({ type: "revocation", ownerId: job.ownerId, connectionId: job.connection, state });
+    if (over) return;
+    // Every hour at most on the first day, and then every six. At the end of that day it comes back, to tell the owner.
+    return { at: Math.min(now() + Math.max(wait, Math.min(2 ** job.attempt * SECOND, now() < day ? HOUR : 6 * HOUR)), now() < day ? day : until), attempt: job.attempt + 1 };
   }
-  // No group: the notice still leaves after a person is erased, and is gone within a day.
+  // No group: the notice still leaves after a person is erased, and nothing more is sent after a day.
   const queue = createQueue({ store, kind: "notice", now, step, onError, lane: async v => sites.domainOf(v.clientId) });
 
   const list = async ownerId => (await store.list("revocation", ownerId, 50)).map(({ id, value: r }) => ({ id, connectionId: r.connection, host: r.host, handle: r.handle, endedAt: r.endedAt, state: r.state, trying: r.state !== "not_told" && !r.over, actions: r.actions,
-    say: `${SAY[r.state]}.${r.cut ? ` It was asked about the latest ${r.actions.length} actions only: check there for earlier ones.` : ""}${r.state !== "not_told" && !r.over && r.triedAt ? ` It is asked again until ${new Date(r.endedAt + DAY).toISOString().slice(0, 16).replace("T", " ")} UTC.` : ""}` }));
+    say: `${SAY[r.state]}.${r.cut ? ` It was asked about the latest ${r.actions.length} actions only: check there for earlier ones.` : ""}${r.late ? " It was not asked about single actions, because more than a day had passed: check there what had run." : ""}${r.state !== "not_told" && !r.over && r.triedAt ? ` It is asked again until ${new Date(r.until ?? r.endedAt + DAY).toISOString().slice(0, 16).replace("T", " ")} UTC.` : ""}` }));
   return { prepare, list, tick: queue.tick, pull: queue.pull };
 }

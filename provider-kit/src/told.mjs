@@ -7,8 +7,8 @@ import { readAck, SAY } from "./revocation.mjs";
 import { isMedia } from "./signed.mjs";
 
 const SECOND = 1000, HOUR = 3600 * SECOND, DAY = 24 * HOUR, MINUTE = 60 * SECOND, MAX_ACK = 64 * 1024;
-/** How many that did not end one connection may have. */
-const AT_ONCE = 3;
+/** How many that did not end one connection may have. And how many old ends a new one asks about again, beside those that hold it up. */
+const AT_ONCE = 3, MORE = 5;
 const pace = (n, after = 0, most = HOUR) => Math.max(after, Math.min(2 ** n * SECOND, most));
 const retryAfter = r => { const v = r?.headers.get("retry-after") ?? ""; return /^\d{1,6}$/.test(v) ? Math.min(Number(v) * SECOND, DAY) : 0; };
 
@@ -49,12 +49,21 @@ export function createTelling({ noun, urlOf, created, ended, ack, store, now, is
    */
   const holdsUp = async (r, s256) => { const until = Math.max(0, ...(await unconfirmed(r, s256)).map(({ value: x }) => x.endedAt + HOUR)); return until > now() ? until : 0; };
 
+  /**
+   * The ends to ask about again before a new one is told: each that still holds it up, and a few of the others, which have a turn of
+   * their own anyway. First those that the site may count, and the latest of them.
+   */
+  async function endsFirst(r, s256) {
+    const all = (await unconfirmed(r, s256)).sort((a, b) => b.value.endedAt - a.value.endedAt), holds = ({ value: x }) => x.endedAt + HOUR > now(), refused = ({ value: x }) => x.why === "not_taken";
+    const old = all.filter(x => !holds(x)); return [...all.filter(holds), ...[...old.filter(x => !refused(x)), ...old.filter(refused)].slice(0, MORE)];
+  }
+
   /** One attempt to tell the site of a new one. Answers when to come back. */
   async function tellCreated({ s256, attempt = 1 }, run) {
     const r = await record.read(s256); if (r?.state !== "pending") return;
     if (!await usable(r)) return void await record.end(s256, "connection");
     if (now() >= r.signedAt + DAY) return void await record.end(s256, "not_taken");
-    for (const { id } of await unconfirmed(r, s256)) { await add("end", id, now()); await run(`end:${id}`); } // now, and not when its turn comes
+    for (const { id } of await endsFirst(r, s256)) { await add("end", id, now()); await run(`end:${id}`); } // now, and not when its turn comes
     const until = await holdsUp(r, s256); if (until) return { at: Math.min(now() + pace(attempt), r.signedAt + DAY, until), attempt: attempt + 1 };
     let answer, wait = 0;
     try {
@@ -101,6 +110,11 @@ export function createTelling({ noun, urlOf, created, ended, ack, store, now, is
     through: fn => { add = fn; },
     /** What the record of an end says about the site. told: it may have it. knows: it knows of this end already. */
     noticeOf: (r, knows) => r.told && !knows ? { id: `${noun === "mandate" ? "mn" : "dn"}_${random(18)}`, state: "telling", until: Math.max(r.exp * 1000, now() + DAY) } : undefined,
+    /**
+     * Until when the site may show one of this grant as on, if it does not hear that the connection ended (0003, 7; 0016, 9.3): the last
+     * end date of those that it may have, and whose end it does not know. 0 if there is none.
+     */
+    shownUntil: async (ownerId, connection, grantId) => Math.max(0, ...(await record.list(ownerId)).map(x => x.value).filter(r => r.connection === connection && r.grantId === grantId && r.told && (r.state !== "ended" || r.why === "connection" || (r.notice && !r.notice.ack))).map(r => r.exp * 1000)),
     /** For the screen where the next one is signed: the ones that ended here while the site has not said so. */
     unconfirmedText: async r => { const l = (await unconfirmed(r)).map(({ id }) => id.slice(0, 8)); return l.length ? `The site has not said that it ended ${l.join(", ")}. Nothing more of that is sent, and the site may still show it as on: look there. This one starts once the site says so, or an hour after that end.` : ""; },
     say: r => r.notice ? `${SAY[r.notice.state]}${["telling", "unconfirmed"].includes(r.notice.state) && !r.notice.over ? `. It is asked again until ${new Date(r.notice.until).toISOString().slice(0, 16).replace("T", " ")} UTC` : ""}` : "",

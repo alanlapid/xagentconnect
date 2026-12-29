@@ -11,7 +11,7 @@ import { NOBODY } from "./mandates.mjs";
 
 const SECOND = 1000, MINUTE = 60 * SECOND, CODE = 10 * MINUTE, DRAFT = 2 * 60 * MINUTE, FRESH = 300, ASK = 60, WRONG = 3, MAX_JWT = 4096, MAX_USE = 8 * 1024;
 const no = (status, error, after) => ({ status, body: { error }, ...(after === undefined ? {} : { after }) });
-const VOID = () => no(400, "invalid_registration"), UNKNOWN = () => no(401, "invalid_signature");
+const VOID = () => no(400, "invalid_registration"), UNKNOWN = () => no(401, "invalid_signature"), SLOW = () => no(429, "slow_down", 60);
 
 export function createHolders({ store, now, issuer, connections, limit, limitVisitor, respond, onError, mandates, ownKeys }, { perMinute = 600 } = {}) {
   const seconds = () => Math.floor(now() / 1000);
@@ -38,7 +38,7 @@ export function createHolders({ store, now, issuer, connections, limit, limitVis
     // The code first. Wrong ones count against their own network, and nothing that anybody sends keeps out a code that waits.
     const code = t?.claims.code, id = sha256(typeof code === "string" ? code : ""), waits = (await store.get("holder-code", id))?.value, d = waits && (await store.get("holder-draft", waits.draft))?.value;
     if (!d || d.state !== "waiting" || now() >= d.until) return wrong();
-    if (!await limit(`holder-code:${id}`, 20, CODE)) return no(429, "slow_down", 60); // only somebody who has the code gets here
+    if (!await limit(`holder-code:${id}`, 20, CODE)) return SLOW(); // only somebody who has the code gets here
     if (t.header.typ !== "agent-holder-key+jwt" || !isPublicJwk(t.header.jwk) || !holderSigned(t.input, t.signature, t.header.jwk)) return VOID();
     const { aud, iat, jti } = t.claims;
     if (aud !== issuer || !Number.isInteger(iat) || Math.abs(iat - seconds()) > FRESH || typeof jti !== "string" || !jti) return VOID();
@@ -65,14 +65,14 @@ export function createHolders({ store, now, issuer, connections, limit, limitVis
   const bind = async (d, s256, exp) => { const held = await store.get("holder", d.holderId), next = { jwk: d.jwk, s256 }, o = { expiresAt: exp * 1000 + 30 * 24 * 60 * MINUTE }; if (held ? !await store.replace("holder", d.holderId, held.version, next, o) : !await store.create("holder", d.holderId, next, o)) throw new Error("the holder is changing"); };
 
   // --- how does it stand (7.2) ----------------------------------------------------------------------------------------------
-  async function status(text) {
+  async function status(text, stranger = async no => no) {
     const t = readJws(text, ["typ", "alg"], ["iss", "aud", "iat", "exp", "jti"]), at = seconds(), id = typeof t?.claims.iss === "string" ? t.claims.iss : "-";
     const h = (await store.get("holder", id))?.value, good = holderSigned(t?.input ?? Buffer.alloc(0), t?.signature ?? Buffer.alloc(64, 1), h?.jwk ?? NOBODY);
-    if (!t || !h || !good || t.header.typ !== "agent-holder-status+jwt" || t.claims.aud !== issuer) return UNKNOWN();
+    if (!t || !h || !good || t.header.typ !== "agent-holder-status+jwt" || t.claims.aud !== issuer) return stranger(UNKNOWN());
     const { iat, exp, jti } = t.claims;
-    if (!Number.isInteger(iat) || !Number.isInteger(exp) || iat > at + SKEW || exp <= at || exp <= iat || exp - iat > ASK || typeof jti !== "string" || !jti || jti.length > 200) return UNKNOWN();
-    if (!await limit(`holder:${id}`, 30)) return no(429, "slow_down", 60);
-    if (!await store.create("holder-jti", sha256(`${id}\n${jti}`), {}, { expiresAt: (exp + 1) * 1000 })) return UNKNOWN();
+    if (!Number.isInteger(iat) || !Number.isInteger(exp) || iat > at + SKEW || exp <= at || exp <= iat || exp - iat > ASK || typeof jti !== "string" || !jti || jti.length > 200) return stranger(UNKNOWN());
+    if (!await limit(`holder:${id}`, 30)) return SLOW();
+    if (!await store.create("holder-jti", sha256(`${id}\n${jti}`), {}, { expiresAt: (exp + 1) * 1000 })) return stranger(UNKNOWN());
     if (!h.s256) { const d = (await store.get("holder-draft", h.draft))?.value; return d && ["check", "checked"].includes(d.state) && now() < d.until + (d.state === "checked" ? DRAFT : 0) ? { status: 200, body: { state: "pending" } } : UNKNOWN(); }
     const r = await mandates.current(h.s256); if (!r) return UNKNOWN(); if (r.state === "pending") return { status: 200, body: { state: "pending" } };
     const m = mandates.statementOf(r);
@@ -81,19 +81,25 @@ export function createHolders({ store, now, issuer, connections, limit, limitVis
 
   // --- over the network -----------------------------------------------------------------------------------------------------
   const answer = ({ status, body, after }) => respond.json(body, status, after === undefined ? {} : { "retry-after": String(after) });
+  /**
+   * A question or a use that no holder signed counts against its network. That changes the answer, and never what becomes of a good one:
+   * strangers would otherwise keep out the devices, those of one network or all. perMinute: from how many a minute the operator hears.
+   */
+  async function stranger(ip, no) {
+    if (await store.count("holders", MINUTE) === perMinute + 1) onError(new Error(`more than ${perMinute} requests in a minute that no holder signed`), "holder");
+    return await limitVisitor("holder", ip, 120) ? no : SLOW();
+  }
   /** The addresses below agent_mandate_endpoint. what: "holders", "status" or "uses". */
   async function route(request, what, ip) {
     if (request.method !== "POST") return respond.json({ error: "invalid_request" }, 405, { allow: "POST" });
-    // Before anything is looked at: each network, and then what is left of all callers together, so that one network cannot use up
-    // the room of everybody. Not for a registration: its owner is waiting beside the device, and register() looks at the code first.
-    if (what !== "holders" && (!await limitVisitor("holder", ip, 120) || !await limit("holders", perMinute))) return answer(no(429, "slow_down", 60));
     const bad = what === "holders" ? VOID() : what === "status" ? UNKNOWN() : no(400, "invalid_request"), type = what === "uses" ? "application/json" : "application/jwt";
+    const wrong = what === "holders" ? async v => v : v => stranger(ip, v);
     try {
-      if (!isMedia(request.headers.get("content-type"), type)) return answer(bad);
-      let text; try { text = await respond.body(request, what === "uses" ? MAX_USE : MAX_JWT); } catch (e) { if (e.expected) return answer(bad); throw e; }
-      if (what === "holders") return answer(await register(text.trim(), async () => await limitVisitor("holder-wrong", ip, 100, CODE) ? VOID() : no(429, "slow_down", 60))); if (what === "status") return answer(await status(text.trim()));
-      let input; try { input = parseIJson(text, 4); } catch { return answer(bad); }
-      return answer(await mandates.use(input));
+      if (!isMedia(request.headers.get("content-type"), type)) return answer(await wrong(bad));
+      let text; try { text = await respond.body(request, what === "uses" ? MAX_USE : MAX_JWT); } catch (e) { if (e.expected) return answer(await wrong(bad)); throw e; }
+      if (what === "holders") return answer(await register(text.trim(), async () => await limitVisitor("holder-wrong", ip, 100, CODE) ? VOID() : SLOW())); if (what === "status") return answer(await status(text.trim(), wrong));
+      let input; try { input = parseIJson(text, 4); } catch { return answer(await wrong(bad)); }
+      return answer(await mandates.use(input, wrong));
     } catch (e) { onError(e, "holder"); return answer(no(503, "temporarily_unavailable", 30)); }
   }
   return { begin, draft, register, check, use, bind, status, route };

@@ -159,12 +159,15 @@ export function createMandates({ store, now, issuer, keys, sites, connections, f
   }
 
   // --- a use arrives (7.3, 8.1) ------------------------------------------------------------------------------------------------
-  /** input: { use, signature }, as text. Answers { status, body, after }. Nothing of the site is ever in it. */
-  async function use(input) {
+  /**
+   * input: { use, signature }, as text. Answers { status, body, after }. Nothing of the site is ever in it. stranger: gets the refusal
+   * of a request that no holder signed, and answers what to say, so that whoever serves this can count those.
+   */
+  async function use(input, stranger = async no => no) {
     const raw = exact(input, ["use", "signature"]) ? bytesOf(input.use) : null, signature = raw && bytesOf(input.signature), u = raw && useOf(raw);
-    if (!u || signature?.length !== 64) return refused(400, "invalid_request");
+    if (!u || signature?.length !== 64) return stranger(refused(400, "invalid_request"));
     const s256 = u.mandate, first = await read(s256), good = holderSigned(useInput(raw), signature, first?.jwk ?? NOBODY);
-    if (!first || !good) return refused(401, "invalid_signature");
+    if (!first || !good) return stranger(refused(401, "invalid_signature"));
     if (!await limit(`mandate:${s256}`, 30)) return refused(429, "slow_down", 60);
     if (u.aud !== first.clientId) return refused(400, "invalid_request");
     const hash = sha256(raw), t = seconds(), m = statementOf(first), fresh = validNow(u, m, t);
@@ -339,6 +342,7 @@ export function createMandates({ store, now, issuer, keys, sites, connections, f
     /** One step of the owner, from any signed-in session (9.1). holder: it was lost, sold or replaced. */
     end: async (ownerId, s256, { holder = false } = {}) => { const r = await read(s256); return r?.ownerId === ownerId ? end(s256, holder ? "holder" : "owner") : false; },
     connectionEnded: async (id, c) => { for (const x of await ofConnection(c.ownerId, id, c.grantId)) await end(x.id, "connection", { knows: true }); },
+    shownUntil: telling.shownUntil,
     /** The uses of a grant that may have reached the site since then: 0003 asks about them too. */
     sentOf: async (ownerId, connection, grantId, since) => { const out = []; for (const { id, value: r } of await store.list("mandate", ownerId, 10_000)) if (r.connection === connection && r.grantId === grantId) out.push(...(await sentSince(id, since)).map(u => ({ approvalId: u.id, tool: u.tool, at: u.at, mandateId: id, ran: ["valid", "differs"].includes(u.receipt?.state) && u.receipt.status === "done" }))); return out; },
     /** What there is to show a third party (section 10). It has texts of the site: for the owner, never for an agent. */

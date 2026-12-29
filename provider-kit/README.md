@@ -408,7 +408,7 @@ Whoever held an address first is its only holder ([proposal 0013](https://github
 1. `provider.closing.announce({ at, owners })`, with a date at least 30 days away. From then on no new connection starts, the person's page says it and offers the download, and each owner gets the event `closing`. Write to them yourself too.
 2. People download their data at `/connections/export`, with the passkey. `provider.exportOwner(ownerId)` gives you the same object. It has the messages with what the site signed and asked for, the standing permissions with the passkey's signature, the instructions and the actions. Each site has room for its last 5,000 messages; what did not fit is named in `not_complete`. With `field` it has the holds that are on or ended in the last 30 days, with the signed notice, the key to check it, the number of the case and the address to object: that works at the site without you. It holds texts of sites: for the person, never for an agent.
 3. On the date, `provider.closing.end(ownerId)` for each owner. With `revocationNotices` each site is told and answers what it stopped.
-4. Keep `tick()` running for a day more. The notices are repeated until each site confirms.
+4. Keep `tick()` running for a day more. The notices are repeated until each site confirms. A site that had a mandate or a delegation, and has not confirmed, is asked until its end date.
 5. **Keep the domain.** Whoever has it next can publish keys under your name. Keep `/jwks.json` up while anybody may want to check a record.
 
 ## Standing replies (proposal 0002, experimental)
@@ -458,14 +458,14 @@ createProvider({ ...,
       review: { money: false, personalData: false, irreversible: false, access: false, confirmation: false },
       values: { station: { one_of: ["north", "south"] }, minutes: { integer_between: [15, 60] } },
     }],
-    // wait: how long a use waits for its result, up to 25000 ms. perMinute: uses and questions of all holders together, 600 unless you say so
+    // wait: how long a use waits for its result, up to 25000 ms. perMinute: from how many requests a minute without a good signature onError hears of it, 600 unless you say so
   },
 });
 ```
 
 - **Only what you reviewed can be delegated.** Nothing on your list means nothing to sign. Each member of `review` must be `false`: an action that spends money, sends personal data, cannot be undone, gives access or asks for confirmation stays out, and so does one where you are in doubt. If the site changes one character of the definition, its hash is another, and that mandate **ends**, for good. Review the new definition, and the owner signs a new one.
 - **The screens** are under `/connections/mandates`: a code for the holder, the digits that the owner compares, the limits, the signature, what was done, and the ways to end it.
-- **The holder** uses `{issuer}/mandates/holders`, `/mandates/status` and `/mandates/uses`, which the kit serves. The kit limits them by network address, so pass it `ip` or `clientIp`, as above. Wrong codes count against their own network and never keep out a device with a good one.
+- **The holder** uses `{issuer}/mandates/holders`, `/mandates/status` and `/mandates/uses`, which the kit serves. A request with a good signature counts for its own mandate only: 30 a minute. One without counts against its network address, so pass `ip` or `clientIp`, as above, and never keeps out a device, not even from the same network. To do that the kit checks every signature, so limits on volume go in your proxy.
 - **For an agent that you run**, `provider.mandates.holder` has the same three requests, with the same checks, without the network. Its key must be out of reach of the model.
 - `provider.mandates.list`, `.end` and `.record` are for your screens. No call creates or resumes a mandate: that takes the passkey.
 
@@ -478,7 +478,7 @@ const { check } = await holder.register({ issuer: "https://provider.example", co
 await holder.use({ tool: "book_charging", arguments: { station: "north", minutes: 30 }, purpose: "charge 2027-01-04" });
 ```
 
-It writes each use down before it sends it, and after a cut sends the same bytes again, never a new use for the same `purpose`. If the outcome is `unknown`, a person looks and then calls `settled(purpose)`. From the command line it is `npx xac-holder --help`.
+It writes each use down before it sends it, and after a cut sends the same bytes again, never a new use for the same `purpose`. A device whose use arrived late, at the end of its minutes, can get `limit` at the same hour of the next day: the provider counts from when it arrived. The answer says when to try again, in `retryAfter`, and here that is minutes. If the outcome is `unknown`, a person looks and then calls `settled(purpose)`. From the command line it is `npx xac-holder --help`.
 
 ### Delegated approvers: another person approves for the owner
 
@@ -495,7 +495,7 @@ delegates: { review: async ({ clientId, host, tool, hash }) => "never" } // or "
 - **Say when an account is being recovered.** `auth.recovering(ownerId)` answers `true` or `false`. A recovery pauses the mandates of that person and ends their delegations. Without this function the kit cannot tell a recovery from a passkey that was only added, so any passkey that may not approve yet (`usableFrom` in the future) counts as one.
 - `onEvent` gets the types `mandate`, `delegation` and `delegated-call`, with identifiers and a `state`, and no text of the site.
 - **Keep `provider.start()` or `provider.tick()` running.** It tells the site when one is created or ended, repeats what was not confirmed, and ends what expired. A mandate cannot be used until the site confirmed that it was created.
-- An end that the site does not confirm still stops everything here at once. It goes on telling the site until the old end date, for a day at least, and after a day the page says that the site did not confirm it. The next mandate or delegation of that connection waits for the confirmation, but for one hour after that end at most, and the screen says so before the owner signs. A site that still counts three may refuse the next one: then the owner ends the old one at the site, or disconnects that site and connects it again.
+- An end that the site does not confirm still stops everything here at once. It goes on telling the site until the old end date, for a day at least, and after a day the page says that the site did not confirm it. The next mandate or delegation of that connection waits for the confirmation, but for one hour after that end at most, and the screen says so before the owner signs. A site that still counts three may refuse the next one: then the owner ends the old one at the site, or disconnects that site and connects it again. If the owner disconnects a site that has not confirmed, or that had one that was on, the site is told until the last end date, instead of for a day.
 - Records stay for 30 days after the end date. If a case at an arbiter is still open then, download the record before.
 - **To see both run against a site**, read [`examples/mandates`](https://github.com/alanlapid/xagentconnect/tree/main/examples/mandates): a car, a family and the website kit.
 - **Nobody outside has reviewed these two proposals or this code.** Do not turn them on for real accounts yet.
