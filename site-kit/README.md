@@ -467,7 +467,7 @@ A connection has three delegates at most. For a team, `maxDelegates: 12` takes m
 
 ### The data for one task (proposal 0008, a draft for v0.3)
 
-Off unless you pass `experimental: { data: true }`. It is a [proposal](../proposals/0008-data-for-one-task.md) and can still change. When somebody connects to buy or book something, you can ask for the few things that it needs. Their provider shows each one with its purpose, and they decide there. What they give arrives in the token response, not through the browser.
+From `0.1.0-preview.8`. Off unless you pass `experimental: { data: true }`. It is a [proposal](../proposals/0008-data-for-one-task.md) and can still change. When somebody connects to buy or book something, you can ask for the few things that it needs. Their provider shows each one with its purpose, and they decide there. What they give arrives in the token response, not through the browser.
 
 ```js
 const agents = createSiteKit({ ..., experimental: { data: true },

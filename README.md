@@ -33,6 +33,8 @@ A connected site can send messages and offer actions. The specification requires
 | Try the drafts for v0.2 | [drafts/v0.2/](drafts/v0.2/README.md) |
 | Try the drafts for v0.3: mandates and delegated approvers | [drafts/v0.3/](drafts/v0.3/README.md), [examples/mandates/](examples/mandates/README.md) |
 | Change provider, a draft for v0.3: take your list of sites and reconnect each one | [proposals/0017](proposals/0017-changing-provider.md) |
+| Ask for the data of one task, a draft for v0.3 | [proposals/0008](proposals/0008-data-for-one-task.md) |
+| Let people at different providers write to each other, a draft for v0.3 | [proposals/0015](proposals/0015-people.md) |
 | See how the rules were tested | [evidence/](evidence/) |
 | Read why it matters (position paper) | [The Front Door of the Agent Economy](https://doi.org/10.5281/zenodo.25609919) |
 | Read the design paper | [doi.org/10.5281/zenodo.25609142](https://doi.org/10.5281/zenodo.25609142) |

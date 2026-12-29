@@ -235,7 +235,7 @@ createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revo
 | `bell` | When the owner sends a reply or lends a datum, a site that takes the event `urn:agent-handle:event:task-updated` at its `agent_events_url` is told, with no content: at once on a server that keeps running, and otherwise at your next `tick()`. If the site asks to wait (`Retry-After`), the kit waits, up to an hour. Nothing rings for a refusal. The site still polls. From 0.1.0-preview.6 | [0009](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md) |
 | `field` | A site can say why it stops an action, for how long and where to object. The kit checks the signature, the published rule and the time, and shows it before the owner approves. From 0.1.0-preview.8 | [0010](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0010-field-rules-and-holds.md) |
 | `messageProofs` | The site's signature on a message is checked and kept with it, for the owner to download. From 0.1.0-preview.8 | [0011](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0011-signed-site-messages.md) |
-| `people` | People write to people at other providers. A draft for v0.3, with settings of its own: see [People](#people-proposal-0015-experimental) | [0015](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md) |
+| `people` | People write to people at other providers. A draft for v0.3, with settings of its own: see [People](#people-proposal-0015-experimental). From 0.1.0-preview.16 | [0015](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md) |
 
 - The kit keeps the passkeys made for sites. Your sign-in never gets them, and must refuse a passkey it does not know, as it does today.
 - The signature does not prove that the owner saw or read the text. Say "signed with the passkey registered for this connection". A receipt or an acknowledgement is the site's own statement.
@@ -520,7 +520,7 @@ delegates: { review: async ({ clientId, host, tool, hash }) => "never" } // or "
 
 ## People (proposal 0015, experimental)
 
-Two people whose agents are at different providers write to each other, with nobody in the middle. Off by default, and a draft for v0.3 that can still change. The kit has no screens for it yet: you build them.
+Two people whose agents are at different providers write to each other, with nobody in the middle. Off by default, and a draft for v0.3 that can still change. From `0.1.0-preview.16`. The kit has no screens for it yet: you build them.
 
 ```js
 const provider = createProvider({ ..., experimental: { people: true }, people: {
@@ -547,7 +547,7 @@ Settings beside those two, all optional: `refused(issuer)`, `known(domain)` for 
 
 ## The data for one task (proposal 0008, experimental)
 
-Off unless you pass `experimental: { data: true }`. It is a [proposal](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md) and can still change. A site asks for the few things that a task needs, such as a name and an address. The person sees each one with what it is for and its exact value, and approves them once, with the connection. The site gets them in the token response, from server to server.
+From `0.1.0-preview.16`. Off unless you pass `experimental: { data: true }`. It is a [proposal](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md) and can still change. A site asks for the few things that a task needs, such as a name and an address. The person sees each one with what it is for and its exact value, and approves them once, with the connection. The site gets them in the token response, from server to server.
 
 - **It works on connections of any version.** The kit announces `authorization_details_types_supported: ["agent_data_request"]` and `pushed_authorization_request_endpoint`, which is `/par`. Serve that path too. Pass `ip` or `clientIp`, because nobody is signed in there and the limits count by network.
 - **The screens** come with the consent. What the person kept stands there already, and they are asked only for what is missing. Required items start on and optional ones off. Any of them can be left out.

@@ -6,21 +6,23 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 ### Provider kit: people, a draft for version 0.3
 
-Proposal [0015](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md). Off unless you turn on `experimental.people`, and without it nothing changes. Nobody outside has reviewed it.
+Proposal [0015](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md), open for comments until 12 January 2027. **Not on npm yet:** it is in the repository, and in the provider kit from 0.1.0-preview.16. Off unless you turn on `experimental.people`, and without it nothing changes. Nobody outside has reviewed it.
 
 - **Two people at different providers can write to each other.** Provider to provider on A2A 1.0 transport, with nobody in between. The first contact is a knock without words, nobody writes before the other accepts, and silence is never a yes. A person can end, block and report, and change provider without losing contacts. With schemas and 336 vectors.
 - **The provider kit has it to try**, without screens: finding a provider, the signed requests, the inbox, contacts, moves, blocks, reports and repeats. It agrees with every vector, and two kits with their own domains and stores were run against each other.
 - **It was tried on one machine against a second implementation of the same project**, and the text now says more exactly what that test left open.
 
-### Both kits: the data for one task, a draft
+### Both kits: the data for one task, a draft for version 0.3
 
-[Proposal 0008](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md), open for comments until 10 January 2027. Off unless you turn on `experimental.data`, and without it nothing changes. Nobody outside has reviewed it.
+[Proposal 0008](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md), now a draft for 0.3 with schemas, vectors and code, open for comments until 12 January 2027 instead of 10 January. **Not on npm yet:** it is in the repository, and in the kits from provider kit 0.1.0-preview.16 and website kit 0.1.0-preview.8. Off unless you turn on `experimental.data`, and without it nothing changes. Nobody outside has reviewed it.
 
 - **A site asks for the few things that a task needs.** The person sees each one with its purpose and its exact value, leaves out what they want, and approves once with their passkey. The values go from server to server.
 - **The site keeps its own form.** The website kit does not start without its path, and sends the person there when something is missing.
 - **Schemas and 105 vectors** in `drafts/v0.3`, and [what was considered](https://github.com/alanlapid/xagentconnect/blob/main/provider-kit/DATA-THREATS.md), row by row, with its tests.
 
 ### Provider kit: taking everything along, and deleting everything
+
+Not on npm yet: from 0.1.0-preview.16.
 
 - **`eraseOwner` also deletes what the two drafts above wrote before you turned them off**, and the export has it.
 - The export has the list of sites that a person brought from another provider (0017).

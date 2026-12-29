@@ -1,8 +1,8 @@
 # Proposal 0008: the data for one task
 
-**Status:** proposal for v0.2, open for comments. Optional, and not part of v0.1. Nothing here changes v0.1. Both starter kits have it to try, off by default. Schemas and vectors are in [drafts/v0.3](../drafts/v0.3/README.md).
+**Status:** proposal for v0.3, a draft for comments. Optional, and not part of v0.1 nor of 0.2. Nothing here changes either. It works on a connection of any version. Both starter kits have it to try, off by default, by the same author. Nobody outside has reviewed the text or the code. Schemas and vectors are in [drafts/v0.3](../drafts/v0.3/README.md).
 
-**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 10 January 2027.
+**Comments:** open for 14 days from 29 December 2026, when this edition was published with schemas, vectors and code, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 12 January 2027, in place of the 10 January 2027 of the first edition, which was a proposal for v0.2.
 
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.
 

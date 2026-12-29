@@ -2,7 +2,7 @@
 
 **Status:** proposal for v0.3, a draft for comments. Optional. Nothing here changes v0.1 or the closed list of modules of 0.2. The provider kit has it as an experiment, off by default and without screens, beside the schemas, the vectors and a small reader that runs them. It was also tried on one machine against an implementation with code of its own. Both are of the same project, so one by somebody else is still missing.
 
-**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). The closing date is written here when it is published.
+**Comments:** 14 days from publication, 29 December 2026, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 12 January 2027.
 
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.
 
