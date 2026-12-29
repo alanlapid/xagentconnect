@@ -1,0 +1,607 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Proposal 0015, section 6.2. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "title": "The body of a request: SendMessage with one of the six kinds",
+  "type": "object",
+  "required": [
+    "jsonrpc",
+    "id",
+    "method",
+    "params"
+  ],
+  "properties": {
+    "jsonrpc": {
+      "const": "2.0"
+    },
+    "id": {
+      "type": [
+        "string",
+        "integer"
+      ]
+    },
+    "method": {
+      "const": "SendMessage"
+    },
+    "params": {
+      "type": "object",
+      "required": [
+        "message"
+      ],
+      "properties": {
+        "message": {
+          "type": "object",
+          "required": [
+            "messageId",
+            "contextId",
+            "role",
+            "parts",
+            "extensions",
+            "metadata"
+          ],
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{22,64}$"
+            },
+            "contextId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{22,64}$"
+            },
+            "role": {
+              "const": "ROLE_USER"
+            },
+            "parts": {
+              "type": "array"
+            },
+            "extensions": {
+              "type": "array",
+              "contains": {
+                "const": "urn:agent-handle:ext:people:1"
+              }
+            },
+            "metadata": {
+              "type": "object"
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "taskId"
+                ]
+              }
+            ]
+          },
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "parts",
+                "metadata"
+              ],
+              "properties": {
+                "parts": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "data"
+                    ],
+                    "properties": {
+                      "data": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {}
+                      }
+                    },
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "text"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "raw"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "url"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                "metadata": {
+                  "type": "object",
+                  "required": [
+                    "urn:agent-handle:ext:people:1"
+                  ],
+                  "properties": {
+                    "urn:agent-handle:ext:people:1": {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "from",
+                        "to",
+                        "reason"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "const": "knock"
+                        },
+                        "from": {
+                          "type": "string",
+                          "maxLength": 318,
+                          "pattern": "^([a-z0-9._-]{1,64}@)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+                        },
+                        "to": {
+                          "type": "string",
+                          "maxLength": 318,
+                          "pattern": "^([a-z0-9._-]{1,64}@)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+                        },
+                        "reason": {
+                          "enum": [
+                            "we_know_each_other",
+                            "introduced",
+                            "work",
+                            "other"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "parts",
+                "metadata"
+              ],
+              "properties": {
+                "parts": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "data"
+                    ],
+                    "properties": {
+                      "data": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {}
+                      }
+                    },
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "text"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "raw"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "url"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                "metadata": {
+                  "type": "object",
+                  "required": [
+                    "urn:agent-handle:ext:people:1"
+                  ],
+                  "properties": {
+                    "urn:agent-handle:ext:people:1": {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "from",
+                        "to"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "const": "accept"
+                        },
+                        "from": {
+                          "type": "string",
+                          "maxLength": 318,
+                          "pattern": "^([a-z0-9._-]{1,64}@)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+                        },
+                        "to": {
+                          "type": "string",
+                          "maxLength": 318,
+                          "pattern": "^([a-z0-9._-]{1,64}@)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "parts",
+                "metadata"
+              ],
+              "properties": {
+                "parts": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "text"
+                    ],
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4000
+                      },
+                      "mediaType": {
+                        "type": "string",
+                        "pattern": "^[Tt][Ee][Xx][Tt]/[Pp][Ll][Aa][Ii][Nn][ \\t]*(;|$)"
+                      }
+                    },
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "raw"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "url"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "data"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                "metadata": {
+                  "type": "object",
+                  "required": [
+                    "urn:agent-handle:ext:people:1"
+                  ],
+                  "properties": {
+                    "urn:agent-handle:ext:people:1": {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "from",
+                        "to",
+                        "ai_generated"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "const": "message"
+                        },
+                        "from": {
+                          "type": "string",
+                          "maxLength": 318,
+                          "pattern": "^([a-z0-9._-]{1,64}@)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+                        },
+                        "to": {
+                          "type": "string",
+                          "maxLength": 318,
+                          "pattern": "^([a-z0-9._-]{1,64}@)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+                        },
+                        "ai_generated": {
+                          "type": "boolean"
+                        },
+                        "in_reply_to": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{22,64}$"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "parts",
+                "metadata"
+              ],
+              "properties": {
+                "parts": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "data"
+                    ],
+                    "properties": {
+                      "data": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {}
+                      }
+                    },
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "text"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "raw"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "url"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                "metadata": {
+                  "type": "object",
+                  "required": [
+                    "urn:agent-handle:ext:people:1"
+                  ],
+                  "properties": {
+                    "urn:agent-handle:ext:people:1": {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "from",
+                        "to"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "const": "end"
+                        },
+                        "from": {
+                          "type": "string",
+                          "maxLength": 318,
+                          "pattern": "^([a-z0-9._-]{1,64}@)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+                        },
+                        "to": {
+                          "type": "string",
+                          "maxLength": 318,
+                          "pattern": "^([a-z0-9._-]{1,64}@)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "parts",
+                "metadata"
+              ],
+              "properties": {
+                "parts": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "data"
+                    ],
+                    "properties": {
+                      "data": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {}
+                      }
+                    },
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "text"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "raw"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "url"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                "metadata": {
+                  "type": "object",
+                  "required": [
+                    "urn:agent-handle:ext:people:1"
+                  ],
+                  "properties": {
+                    "urn:agent-handle:ext:people:1": {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "from",
+                        "to",
+                        "old_address",
+                        "new_address",
+                        "new_issuer"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "const": "moved"
+                        },
+                        "from": {
+                          "type": "string",
+                          "maxLength": 318,
+                          "pattern": "^([a-z0-9._-]{1,64}@)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+                        },
+                        "to": {
+                          "type": "string",
+                          "maxLength": 318,
+                          "pattern": "^([a-z0-9._-]{1,64}@)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+                        },
+                        "old_address": {
+                          "type": "string",
+                          "maxLength": 318,
+                          "pattern": "^([a-z0-9._-]{1,64}@)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+                        },
+                        "new_address": {
+                          "type": "string",
+                          "maxLength": 318,
+                          "pattern": "^([a-z0-9._-]{1,64}@)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+                        },
+                        "new_issuer": {
+                          "type": "string",
+                          "maxLength": 500,
+                          "pattern": "^https://[^/?#@\\s]+[^?#\\s]*$"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "parts",
+                "metadata"
+              ],
+              "properties": {
+                "parts": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "data"
+                    ],
+                    "properties": {
+                      "data": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {}
+                      }
+                    },
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "text"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "raw"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "url"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                "metadata": {
+                  "type": "object",
+                  "required": [
+                    "urn:agent-handle:ext:people:1"
+                  ],
+                  "properties": {
+                    "urn:agent-handle:ext:people:1": {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "from",
+                        "to",
+                        "category"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "const": "report"
+                        },
+                        "from": {
+                          "type": "string",
+                          "maxLength": 318,
+                          "pattern": "^([a-z0-9._-]{1,64}@)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+                        },
+                        "to": {
+                          "type": "string",
+                          "maxLength": 318,
+                          "pattern": "^([a-z0-9._-]{1,64}@)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+                        },
+                        "category": {
+                          "enum": [
+                            "spam",
+                            "fraud",
+                            "harassment",
+                            "threat",
+                            "impersonation",
+                            "illegal",
+                            "other"
+                          ]
+                        },
+                        "about": {
+                          "type": "array",
+                          "maxItems": 20,
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{22,64}$"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "not": {
+        "required": [
+          "tenant"
+        ]
+      }
+    }
+  }
+}

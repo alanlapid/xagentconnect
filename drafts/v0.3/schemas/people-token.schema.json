@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Proposal 0015, section 6.1. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "title": "The token of a request, decoded. That exp is at most 60 s after iat cannot be said here",
+  "type": "object",
+  "required": [
+    "header",
+    "claims"
+  ],
+  "properties": {
+    "header": {
+      "type": "object",
+      "required": [
+        "typ",
+        "alg",
+        "kid"
+      ],
+      "properties": {
+        "typ": {
+          "const": "agent-people+jwt"
+        },
+        "alg": {
+          "const": "ES256"
+        },
+        "kid": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "not": {
+        "required": [
+          "crit"
+        ]
+      }
+    },
+    "claims": {
+      "type": "object",
+      "required": [
+        "iss",
+        "aud",
+        "iat",
+        "exp",
+        "jti",
+        "htm",
+        "htu",
+        "body_sha256"
+      ],
+      "properties": {
+        "iss": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^https://[^/?#@\\s]+[^?#\\s]*$"
+        },
+        "aud": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^https://[^/?#@\\s]+[^?#\\s]*$"
+        },
+        "iat": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "exp": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "jti": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "htm": {
+          "const": "POST"
+        },
+        "htu": {
+          "type": "string",
+          "maxLength": 1000,
+          "pattern": "^https://[^/?#@\\s]+/[^?#\\s]*$"
+        },
+        "body_sha256": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{43}$"
+        }
+      }
+    }
+  }
+}

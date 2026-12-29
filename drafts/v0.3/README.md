@@ -1,18 +1,19 @@
 # Drafts for version 0.3
 
-What goes with proposals that need a connection of 0.3. Drafts: the text of each proposal prevails, and nothing here has a frozen address. Both starter kits implement them, and [examples/mandates](../../examples/mandates/README.md) plays one against the other. To try mandates yourself, follow the [guide](../../docs/mandates-guide.md). Version 0.2 and its files are in [drafts/v0.2](../v0.2/README.md).
+What goes with the proposals for 0.3. Two of them, 0014 and 0016, need a connection of 0.3: both starter kits implement them, and [examples/mandates](../../examples/mandates/README.md) plays one against the other. 0015 is between providers and needs no connection to a site: the provider kit has it as `experimental.people`, off by default and without screens. To try mandates yourself, follow the [guide](../../docs/mandates-guide.md). Drafts: the text of each proposal prevails, and nothing here has a frozen address. Version 0.2 and its files are in [drafts/v0.2](../v0.2/README.md).
 
 | Proposal | Schemas | Vectors |
 |---|---|---|
 | [0014](../../proposals/0014-delegated-approvers.md), delegated approvers | `schemas/delegat*` | `vectors/delegation-cases.json` |
 | [0019](../../proposals/0019-teams.md), small teams: not open for comments yet, and it changes one number of 0014 | `schemas/team-client-members` | `vectors/team-cases.json` |
+| [0015](../../proposals/0015-people.md), people | `schemas/people-*`, `schemas/contacts-export` | `vectors/people-cases.json`, explained in [`vectors/`](vectors/README.md) |
 | [0016](../../proposals/0016-mandates.md), mandates | the others in `schemas/` | `vectors/mandate-cases.json`, `vectors/version-cases.json` |
 
 ## The vectors
 
 `version-cases.json` says which module works on a connection of which version, for an implementation that speaks 0.3 (0016, 4). In it, `kind` is `module`, and `works` is the answer. The cases of 0.2 for an unknown version are in [v0.2](../v0.2/vectors/README.md).
 
-The other files have one form: plain inputs and expected results. The keys were made for these files, and no private key is in them. `given` holds for every case. `of` is the number of the case in the list of the proposal (section 14 of 0016, section 12 of 0014 and of 0019). Times are in seconds.
+The files of 0014, 0016 and 0019 have one form: plain inputs and expected results. The keys were made for these files, and no private key is in them. `given` holds for every case. `of` is the number of the case in the list of the proposal (section 14 of 0016, section 12 of 0014 and of 0019). Times are in seconds.
 
 | `kind` | The question | `expected` |
 |---|---|---|
@@ -36,3 +37,22 @@ In a `call`:
 - `state` is what the site has kept: whether it was told of the mandate or delegation (`known`), whether it `ended`, and the `record` of this `approval_id`, or `null`. A record has the hashes of the two statements that made it. `can_sign` says whether the key for receipts is at hand. In 0016 there are also the `iat` of each of the `units` and the `last_seq` that took one.
 - `answer` is `runs`, `stored` (the stored answer), `401`, `403`, `503`, `approval_conflict`, or a value of `mandate-refused` or `delegation-refused`. The site has no rules of its own in these cases.
 - `check` is the number of the check in the table of the proposal that gave the answer, `null` for `runs`. **It is there to find a fault in a reader. On the wire every `403` is the same.**
+
+## People (0015)
+
+Two people whose agents are run by different providers write to each other, provider to provider, on A2A 1.0 transport. What each `kind` of its vectors asks is in [`vectors/`](vectors/README.md).
+
+| Schema | What it is | Section |
+|---|---|---|
+| [people-host](schemas/people-host.schema.json) | `/.well-known/agent-client/people.json` | 4 |
+| [people-provider-members](schemas/people-provider-members.schema.json) | `agent_people_card_url` in the provider metadata | 4 |
+| [people-card](schemas/people-card.schema.json) | the A2A Agent Card of the people inbox | 4 |
+| [people-inbox](schemas/people-inbox.schema.json) | the proof of the people inbox, decoded | 4 |
+| [people-token](schemas/people-token.schema.json) | the token of a request, decoded | 6.1 |
+| [people-request](schemas/people-request.schema.json) | the body, for the six kinds | 6.2 |
+| [people-answer](schemas/people-answer.schema.json) | the answer with status 200 | 6.3, 12 |
+| [contacts-export](schemas/contacts-export.schema.json) | the payload of the signed file with the contacts and blocks of somebody who changes provider | 9 |
+
+```sh
+node --test conformance/test/people.test.mjs
+```

@@ -235,6 +235,7 @@ createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revo
 | `bell` | When the owner sends a reply or lends a datum, a site that takes the event `urn:agent-handle:event:task-updated` at its `agent_events_url` is told, with no content: at once on a server that keeps running, and otherwise at your next `tick()`. If the site asks to wait (`Retry-After`), the kit waits, up to an hour. Nothing rings for a refusal. The site still polls. From 0.1.0-preview.6 | [0009](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md) |
 | `field` | A site can say why it stops an action, for how long and where to object. The kit checks the signature, the published rule and the time, and shows it before the owner approves. From 0.1.0-preview.8 | [0010](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0010-field-rules-and-holds.md) |
 | `messageProofs` | The site's signature on a message is checked and kept with it, for the owner to download. From 0.1.0-preview.8 | [0011](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0011-signed-site-messages.md) |
+| `people` | People write to people at other providers. A draft for v0.3, with settings of its own: see [People](#people-proposal-0015-experimental) | [0015](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md) |
 
 - The kit keeps the passkeys made for sites. Your sign-in never gets them, and must refuse a passkey it does not know, as it does today.
 - The signature does not prove that the owner saw or read the text. Say "signed with the passkey registered for this connection". A receipt or an acknowledgement is the site's own statement.
@@ -516,6 +517,31 @@ delegates: { review: async ({ clientId, host, tool, hash }) => "never" } // or "
 - **To see both run against a site**, read [`examples/mandates`](https://github.com/alanlapid/xagentconnect/tree/main/examples/mandates): a car, a family and the website kit.
 - **Nobody outside has reviewed these two proposals or this code.** Do not turn them on for real accounts yet.
 - **Not included:** payments, holders that are neither a machine nor an agent, and the options in the self-hosted program.
+
+## People (proposal 0015, experimental)
+
+Two people whose agents are at different providers write to each other, with nobody in the middle. Off by default, and a draft for v0.3 that can still change. The kit has no screens for it yet: you build them.
+
+```js
+const provider = createProvider({ ..., experimental: { people: true }, people: {
+  onEvent: e => tellThePerson(e),       // e.person is the id of the agent; e.what: knock, contact, message, ended, moved, suspended, sending...
+  onReport: r => bringToOurTeam(r) } }); // a person or a process of yours has to look at reports
+const { approval, needs_passkey, show } = await provider.people.prepareKnock(agentId, { to: "bo@beta.example", reason: "work" });
+// Show all of `show`. Only the person's tap on that screen calls this, once:
+await provider.people.approve(agentId, approval, { verified: needs_passkey && await checkPasskey() });
+```
+
+`src/people.mjs` says what each call is. The rules for your code:
+
+- **Only a tap of the person calls `approve`, `accept`, `end`, `block`, `leave` and `arrive`.** An agent may call the `prepare` functions, and nothing else.
+- **What arrives is text of a stranger**, and so is an address in a knock. Escape it, show invisible characters, make no link of it, and give it to no model that has tools, private data or memory.
+- In a knock, `other_provider` and `new_keys` say that it comes from the address of a contact, but from another provider or with keys that nobody vouched for. Say so before the person accepts: the domain may have another owner.
+- "Received" means that the other provider has it. Never show it as delivered to the person, or read.
+- `onEvent` can be called twice for the same thing after a crash: each event has an `id`. A message also has its text in `messages(agentId, contact)`.
+- Call `tick()` or `start()`: repeats, moves and checks need it. If your platform stops after the answer, give `people.waitUntil`.
+- An address is given out once, as with 0.2.
+
+Settings beside those two, all optional: `refused(issuer)`, `known(domain)` for domains that are not new to you, `knocksPerDay(agent)` for new accounts, and `limits` (the names are in `src/people.mjs` and `src/people-contacts.mjs`). To use it without the rest of the kit: `import { createPeople } from "xagentconnect-provider-kit/people"`. It takes the same `store`, `keys` and `agents`, and answers `fetch(request)` for its three addresses and `metadata` for your provider metadata.
 
 ## What it decides for you
 

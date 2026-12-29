@@ -35,6 +35,7 @@ export function pack(folder) {
     for (const f of ["playbook", "field-rules", "retired-keys", "client-members", "provider-members", "door", "hold-notice", "execution-receipt"]) cpSync(join(repo, "drafts", "v0.2", "schemas", `${f}.schema.json`), join(stage, "drafts", "v0.2", "schemas", `${f}.schema.json`)); // the checker reads them for a site with a playbook or with rules, for whoever lists retired keys, and for the members that 0.2 adds
     cpSync(join(repo, "drafts", "v0.3", "schemas"), join(stage, "drafts", "v0.3", "schemas"), { recursive: true }); // mandates and delegated approvers, for either side
     for (const f of ["case", "standing", "revocation", "playbook", "bell", "version"]) cpSync(join(repo, "drafts", "v0.2", "vectors", `${f}-cases.json`), join(stage, "drafts", "v0.2", "vectors", `${f}-cases.json`), { recursive: true });
+    cpSync(join(repo, "drafts", "v0.3", "vectors", "people-cases.json"), join(stage, "drafts", "v0.3", "vectors", "people-cases.json"), { recursive: true });
     cpSync(join(repo, "LICENSE-APACHE-2.0"), join(stage, "LICENSE"));
     const { private: _, ...manifest } = JSON.parse(readFileSync(join(repo, "provider-kit", "package.json"), "utf8"));
     delete manifest.scripts.test; // the tests need the rest of the repository

@@ -4,6 +4,14 @@
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+### Provider kit: people, a draft for version 0.3
+
+Proposal [0015](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md). Off unless you turn on `experimental.people`, and without it nothing changes. Nobody outside has reviewed it.
+
+- **Two people at different providers can write to each other.** Provider to provider on A2A 1.0 transport, with nobody in between. The first contact is a knock without words, nobody writes before the other accepts, and silence is never a yes. A person can end, block and report, and change provider without losing contacts. With schemas and 336 vectors.
+- **The provider kit has it to try**, without screens: finding a provider, the signed requests, the inbox, contacts, moves, blocks, reports and repeats. It agrees with every vector, and two kits with their own domains and stores were run against each other.
+- **It was tried on one machine against a second implementation of the same project**, and the text now says more exactly what that test left open.
+
 ### Provider kit: the screens of 0.3 on a phone, and several processes
 
 From its next release, 0.1.0-preview.15.

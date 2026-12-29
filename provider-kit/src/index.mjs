@@ -43,6 +43,7 @@ import { recoveringOf } from "./recovery.mjs";
 import { challengeFor } from "./signed.mjs";
 import { network } from "./network.mjs";
 import { storable } from "./store.mjs";
+import { createPeople, peopleProblems } from "./people.mjs";
 
 export { createKeyRing } from "./keys.mjs";
 export { createMemoryStore, createPostgresStore, checkStore, POSTGRES_SCHEMA } from "./store.mjs";
@@ -50,10 +51,11 @@ export { safeFetch, isPublicAddress } from "./safe-fetch.mjs";
 export { normalizeHandle } from "./handle.mjs";
 export { toolHash } from "./catalogue.mjs";
 export { definitionHash } from "./mandate-signing.mjs";
+export { createPeople } from "./people.mjs";
 
 const SECURITY = { "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "same-origin" };
-/** Drafts for v0.2, all off unless you ask for them: proposals 0001, 0004 and 0003, the check time of 0006, 0007 (playbook), 0009 (bell), 0010 (field) and 0011 (messageProofs). */
-const EXPERIMENTS = ["approvalProofs", "receipts", "revocationNotices", "checkTime", "playbook", "bell", "field", "messageProofs", "providerChange"];
+/** Drafts for v0.2, all off unless you ask for them: proposals 0001, 0004 and 0003, the check time of 0006, 0007 (playbook), 0009 (bell), 0010 (field) and 0011 (messageProofs), and for v0.3: 0015 (people). */
+const EXPERIMENTS = ["approvalProofs", "receipts", "revocationNotices", "checkTime", "playbook", "bell", "field", "messageProofs", "providerChange", "people"];
 /** Where a provider with experimental.field lists the keys that it signed with before. */
 const RETIRED_PATH = "/.well-known/agent-retired-keys.json";
 const isFunction = v => typeof v === "function";
@@ -101,6 +103,7 @@ function problems(o) {
   if (o.delegates !== undefined) { list.push(...delegateProblems(o.delegates)); on("delegates", ["approvalProofs", "receipts", "revocationNotices", "bell"]); }
   need(o.auth?.recovering === undefined || isFunction(o.auth.recovering), "auth.recovering: a function that says whether an account is being recovered");
   if (o.signUp !== undefined) { list.push(...signUpProblems(o.signUp, issuer && (Array.isArray(o.handleDomains) ? o.handleDomains : [issuer.hostname]))); need(!o.reuseAddresses, "signUp: not together with reuseAddresses, because an address that had a holder is never given to somebody else"); }
+  if (o.experimental?.people) list.push(...peopleProblems(o.people)); else need(o.people === undefined, "people: only with experimental.people");
   need(o.timestamp === undefined || isFunction(o.timestamp) || (typeof o.timestamp === "string" && /^https?:\/\//.test(o.timestamp) && URL.canParse(o.timestamp)), "timestamp: the URL of a time-stamp authority (RFC 3161), or a function that sends it a request");
   need(o.recordDays === undefined || (Number.isInteger(o.recordDays) && o.recordDays >= 30 && o.recordDays <= 3650), "recordDays: 30 to 3650 days");
   return list;
@@ -238,7 +241,7 @@ export function createProvider(options) {
   const connections = createConnections({ store, now, agents, emit, ending: { prepare: (...a) => revocations.prepare(...a) }, mark: (...a) => subjects.keep(...a), ended: async (id, c) => { for (const m of made) await m.connectionEnded(id, c).catch(e => onError(e, "connection")); } });
   const sites = createSites({ store, fetch: fetcher, now, limit, onError, issuer, registrableDomain, blocked: options.blocked ?? (() => false) });
   const versions = versionsFor({ ...experimental, standing: !!options.standing, starts: !!options.starts, mandates: !!options.mandates, delegates: !!options.delegates }), subjects = createSubjects({ store, subjectKey: derive("sub"), connections });
-  const addresses = createAddresses({ store, now, key: derive("addresses"), domains, agents: options.agents, proven: options.domainProven, enforced: (versions.includes("0.2") || !!options.signUp) && !options.reuseAddresses, onError });
+  const addresses = createAddresses({ store, now, key: derive("addresses"), domains, agents: options.agents, proven: options.domainProven, enforced: (versions.includes("0.2") || !!options.signUp || !!experimental.people) && !options.reuseAddresses, onError });
   const signUp = options.signUp && { ...options.signUp, hosts: [host, ...domains], secure: pageOrigin.startsWith("https:") };
   const base = { path, signUp, addresses, store, issuer, name, now, keys, sites, connections, agents, auth, pages, respond, limit, limitVisitor, limits, inboxUrl, resourceMetadata, inboxOnly, local: map, verify, emit, csrf, onError, draft,
     subjects, versions, fetch: fetcher, experimental, replyDays: 14, keepDays: options.keepDays ?? 30, allowTool: options.allowTool ?? (() => true) };
@@ -271,6 +274,9 @@ export function createProvider(options) {
   const change = experimental.providerChange ? createChange(base) : undefined; Object.assign(base, { change });
   const oauth = createOAuth(base), inbox = createInbox({ ...base, ...(moves ? { siteMoves: actions.siteMoves, siteAsked: actions.siteAsked, lentOf: asks.lentOf } : {}) }), revocations = createRevocations({ ...base, approvalsOf, shownUntil: async (...of) => Math.max(0, ...await Promise.all(made.map(m => m.shownUntil(...of)))) });
 
+  // People who write to each other (proposal 0015) exist only when they are asked for. Without them nothing below changes.
+  const people = experimental.people ? createPeople({ ...options.people, issuer, name, store, keys, agents: { byHandle: agents.byHandle, byId: agents.byId }, registrableDomain, domains: [...domains], fetch: fetcher, now, onError }) : undefined;
+
   const metadata = () => ({ issuer, authorization_endpoint: `${issuer}/authorize`, token_endpoint: `${issuer}/token`, revocation_endpoint: `${issuer}/revoke`, jwks_uri: `${issuer}/jwks.json`,
     ...(signUp ? { prompt_values_supported: ["create", "consent"] } : {}), response_types_supported: ["code"], response_modes_supported: ["query"], grant_types_supported: ["authorization_code", "refresh_token"], subject_types_supported: ["pairwise"],
     scopes_supported: ["openid", "agent:inbox", ...(inboxOnly ? [] : ["agent:act"])], claims_supported: ["iss", "sub", "aud", "exp", "iat", "nonce", "agent_handle", ...(versions.includes("0.2") ? ["agent_profile_version"] : [])], code_challenge_methods_supported: ["S256"],
@@ -282,7 +288,7 @@ export function createProvider(options) {
     ...(keys.endorsements().length ? { agent_key_endorsements: keys.endorsements() } : {}),
     // Drafts for v0.2: optional members, which a v0.1 site ignores (2.1).
     ...(experimental.approvalProofs ? { agent_approval_proofs_supported: ["webauthn-1"] } : {}), ...(experimental.receipts ? { agent_execution_receipts_supported: ["execution-1"] } : {}), ...(experimental.revocationNotices ? { agent_revocation_notices_supported: true } : {}), ...(delegations ? { agent_delegates_supported: [DELEGATION_1] } : {}), ...(mandates ? { agent_mandates_supported: [MANDATE_1], agent_mandate_endpoint: `${issuer}/mandates` } : {}), ...(moves ? { agent_playbook_versions_supported: [PLAYBOOK], [SINGLE]: true } : {}), ...(bell ? { agent_bell_supported: true } : {}), ...(change ? { [CHANGE_SUPPORTED]: [CHANGE] } : {}),
-    ...(experimental.messageProofs ? { agent_message_proofs_supported: [MESSAGE_1] } : {}), ...(field && options.contact ? { agent_contact: options.contact } : {}), ...(field ? { agent_decisions_url: `${issuer}/decisions` } : {}), ...(field && retired().length ? { agent_retired_keys_url: `${issuer}${RETIRED_PATH}` } : {}) });
+    ...(experimental.messageProofs ? { agent_message_proofs_supported: [MESSAGE_1] } : {}), ...(field && options.contact ? { agent_contact: options.contact } : {}), ...(field ? { agent_decisions_url: `${issuer}/decisions` } : {}), ...(field && retired().length ? { agent_retired_keys_url: `${issuer}${RETIRED_PATH}` } : {}), ...(people?.metadata ?? {}) });
   /** The keys that this provider signed with before (0004, section 6.1, for the provider's side). A key ring of your own may leave it out. */
   const retired = () => keys.retired?.() ?? [];
 
@@ -312,6 +318,7 @@ export function createProvider(options) {
     if (p === "/.well-known/webfinger") return get ? webfinger(url, ip) : wrongMethod("GET");
     if (p === "/.well-known/openid-configuration") return get ? respond.json(metadata(), 200, { ...CORS, "cache-control": "public, max-age=300" }) : wrongMethod("GET");
     if (p === "/jwks.json") return get ? respond.json({ keys: keys.jwks() }, 200, { ...CORS, "cache-control": "public, max-age=300" }) : wrongMethod("GET");
+    const forPeople = await people?.fetch(request); if (forPeople) return forPeople;
     const agentPath = /^(\/\.well-known\/oauth-protected-resource)?\/agents\/([^/]+)\/(a2a|agent-card\.json)$/.exec(p);
     if (agentPath) {
       let handle; try { handle = decodeURIComponent(agentPath[2]); } catch { return respond.empty(404); }
@@ -413,13 +420,13 @@ export function createProvider(options) {
     layout: (title, body) => pages.layout(title, body),
     fetch: handle, node, metadata,
     /** Everything that is due: calls being repeated, lists of actions, events. Call it from a timer or a scheduled job; several processes may. */
-    tick: async () => (await Promise.all([actions.tick(), events.tick(), revocations.tick(), standing ? standing.tick() : 0, bell ? bell.tick() : 0, field ? field.tick() : 0, ...made.map(m => m.tick())])).reduce((a, b) => a + b),
+    tick: async () => (await Promise.all([actions.tick(), events.tick(), revocations.tick(), standing ? standing.tick() : 0, bell ? bell.tick() : 0, field ? field.tick() : 0, ...made.map(m => m.tick()), people ? people.tick() : 0])).reduce((a, b) => a + b),
     /** An event of your own, on the way of the others: onEvent gets it, again and again until it succeeds. Give ownerId and type. */
     notify: emit,
     /** For a server that keeps running: does the pending work every second. Answers a function that stops it. */
     start({ every = 1000 } = {}) {
       // The next look does not wait for the work of the one before: a slow site does not make the others wait (queue.mjs).
-      const timers = [actions.pull, events.pull, revocations.pull, ...(standing ? [standing.tick] : []), ...(bell ? [bell.pull] : []), ...(field ? [field.tick] : []), ...made.map(m => m.pull)].map(look => {
+      const timers = [actions.pull, events.pull, revocations.pull, ...(standing ? [standing.tick] : []), ...(bell ? [bell.pull] : []), ...(field ? [field.tick] : []), ...made.map(m => m.pull), ...(people ? [people.tick] : [])].map(look => {
         let looking = false; const t = setInterval(async () => { if (looking) return; looking = true; try { await look(); } catch (e) { onError(e, "tick"); } finally { looking = false; } }, every); t.unref?.(); return t; });
       return () => timers.forEach(clearInterval);
     },
@@ -470,14 +477,17 @@ export function createProvider(options) {
       ...(delegations.team ? { people: delegations.people, remove: delegations.remove, log: delegations.log, toAgree: delegations.toAgree } : {}) } } : {}),
     /** Only with experimental.providerChange (proposal 0017). A list that a person brought from another provider: take(ownerId, text), waiting(ownerId), forget(ownerId). Making one takes the owner's passkey on the kit's pages. */
     ...(change ? { change: { take: change.take, waiting: change.waiting, forget: change.forget } } : {}),
+    /** Only with experimental.people (proposal 0015): people.mjs says what each call is, and which ones only a tap of the person may make. */
+    ...(people ? { people } : {}),
     /** Who had each address first. An address of yours is given out once (proposal 0013, section 6). */
     addresses: { claim: addresses.claim, free: addresses.free, reserve: addresses.reserve, newHolder: addresses.newHolder },
     /** The end of your service: announce({ at, owners }), cancel(), at(), end(ownerId). */
     closing: { announce: closing.announce, cancel: closing.cancel, at: closing.at, end: closing.end },
     /** What the kit holds about a person, to give to that person. It has texts of sites: never for an agent. */
-    exportOwner: closing.exportOwner,
+    exportOwner: people ? async ownerId => ({ ...await closing.exportOwner(ownerId), people: await Promise.all((await options.agents.ofOwner(ownerId)).map(a => people.export(a.id))) }) : closing.exportOwner,
     /** Ends every connection and deletes what the kit holds about a person. The marks of their addresses stay: nobody gets those again. */
     async eraseOwner(ownerId) {
+      if (people) for (const a of await options.agents.ofOwner(ownerId)) await people.close(a.id);
       for (const h of new Set([...(await options.agents.ofOwner(ownerId)).map(a => a.handle).filter(isHandle), ...(await store.list("connection", ownerId, 10_000)).map(r => r.value.handle)])) await addresses.claim(ownerId, h);
       await connections.endAll(ownerId, "owner"); for (const m of made) await m.erase(ownerId);
       for (const kind of ["holder-draft", "task", "proposal", "suggestion", "site-proposal", "ask", "site-no", "tools", "connection", "event", "revocation", "standing", "standing-record", "standing-job", "bell", "hold", "case", "instruction", "api-key", "same", "sent", "hold-used", "starts", "start-key", "start-request", "start-log", "arrival"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) {
