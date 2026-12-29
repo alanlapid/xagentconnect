@@ -51,7 +51,8 @@
 <details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#see-it-work">See it work</a></li><li><a href="#put-it-in-your-product">Put it in your product</a></li><li><a href="#the-interfaces">The interfaces</a></li><li><a href="#drafts-for-v02">Drafts for v0.2</a></li><li><a href="#a-local-api">A local API</a></li><li><a href="#accounts-created-while-connecting">Accounts created while
 connecting</a></li><li><a href="#agents-that-ask-proposal-0005-experimental">Agents that ask
 (proposal 0005, experimental)</a></li><li><a href="#addresses-are-given-out-once">Addresses are given out once</a></li><li><a href="#closing-your-service">Closing your service</a></li><li><a href="#standing-replies-proposal-0002-experimental">Standing replies
-(proposal 0002, experimental)</a></li><li><a href="#what-it-decides-for-you">What it decides for you</a></li><li><a href="#what-stays-with-you">What stays with you</a></li><li><a href="#change-the-signing-key">Change the signing key</a></li><li><a href="#for-one-person-on-their-own-domain">For one person, on their own
+(proposal 0002, experimental)</a></li><li><a href="#mandates-and-delegated-approvers-proposals-0016-and-0014-exp">Mandates
+and delegated approvers (proposals 0016 and 0014, experimental)</a></li><li><a href="#what-it-decides-for-you">What it decides for you</a></li><li><a href="#what-stays-with-you">What stays with you</a></li><li><a href="#change-the-signing-key">Change the signing key</a></li><li><a href="#for-one-person-on-their-own-domain">For one person, on their own
 domain</a></li></ul></nav></details><section class="hero slim wrap"><h1>Become a provider.</h1><p class="lead">Code to start from, a guide of seven steps, and a check that tells you when it works.</p></section><section class="wrap prose"><p class="actions"><a class="btn" href="/xagentconnect-kit.tar.gz" download>Download the kit</a></p><p><x-t>Give the people who use your agent a <x-n translate="no">handle</x-n> that any website can
 connect to. The kit is the provider side of <x-n translate="no">xAgentConnect</x-n> v0.1. You put
 it in front of the agent product you already have.</x-t></p>
@@ -448,10 +449,13 @@ not know them notices nothing.</p>
 <p><strong>Two versions.</strong> The kit announces
 <code translate="no">agent_profile_versions_supported: ["0.1"]</code>, and
 <code translate="no">["0.1", "0.2"]</code> once you turn on <code translate="no">playbook</code>,
-<code translate="no">bell</code>, <code translate="no">standing</code> or <code translate="no">starts</code>. The
-site takes the highest version it shares, and it holds for that
-connection until the person connects again. <code translate="no">0.2</code> is v0.1
-plus optional modules, still a draft: <a
+<code translate="no">bell</code>, <code translate="no">standing</code> or <code translate="no">starts</code>. With <a
+href="#mandates-and-delegated-approvers-proposals-0016-and-0014-experimental"><code translate="no">mandates</code>
+or <code translate="no">delegates</code></a> it announces
+<code translate="no">["0.1", "0.2", "0.3"]</code>: <code translate="no">0.3</code> is <code translate="no">0.2</code>
+plus those two, also a draft. The site takes the highest version it
+shares, and it holds for that connection until the person connects
+again. <code translate="no">0.2</code> is v0.1 plus optional modules, still a draft: <a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md">proposal
 0013</a> says which. The ID token of a connection of <code translate="no">0.2</code>
 names it, so that nobody on the way can change it. Turn the modules on
@@ -460,9 +464,10 @@ here before sites do.</p>
 <li><code translate="no">playbook</code>, <code translate="no">bell</code> and <a
 href="#standing-replies-proposal-0002-experimental"><code translate="no">standing</code></a>
 relax a rule of v0.1, so they work only on connections made under
-<code translate="no">0.2</code>. Under <code translate="no">0.1</code> a message that carries a move
-is an ordinary message, with the ordinary answer: nothing is prepared,
-no switch can be turned on, and the bell does not ring.</li>
+<code translate="no">0.2</code>, or under <code translate="no">0.3</code>, which has every rule of it.
+Under <code translate="no">0.1</code> a message that carries a move is an ordinary
+message, with the ordinary answer: nothing is prepared, no switch can be
+turned on, and the bell does not ring.</li>
 <li><code translate="no">approvalProofs</code>, <code translate="no">receipts</code>,
 <code translate="no">revocationNotices</code>, <code translate="no">checkTime</code> and
 <code translate="no">field</code> work under both. <code translate="no">messageProofs</code> checks
@@ -1080,6 +1085,127 @@ program.</li>
 <li><strong>Delete old records</strong> with <code translate="no">store.prune()</code>,
 as for messages.</li>
 </ul>
+<h2
+id="mandates-and-delegated-approvers-proposals-0016-and-0014-experimental" id="mandates-and-delegated-approvers-proposals-0016-and-0014-exp">Mandates
+and delegated approvers (proposals 0016 and 0014, experimental)</h2>
+<p>Off unless you pass <code translate="no">mandates</code> or <code translate="no">delegates</code>.
+Both are drafts for version 0.3 and work only on connections made under
+<code translate="no">0.3</code>, at a site that takes them. People who connected before
+must connect that site again. Without these options nothing above
+changes. The kit refuses to start if one of the
+<code translate="no">experimental</code> options that they need is off.</p>
+<h3
+id="mandates-a-machine-or-an-agent-does-listed-actions-without-a-tap" id="mandates-a-machine-or-an-agent-does-listed-actions-without-a">Mandates:
+a machine or an agent does listed actions without a tap</h3>
+<p>The owner signs once, with a passkey, which actions a machine or an
+agent may do at one site, with which values, how often and until when.
+The holder signs each use with its own key and sends it to you. You
+check it and call the site.</p>
+<pre translate="no" tabindex="0" role="region" aria-label="Example: Mandates: a machine or an agent does listed actions without a tap"><code translate="no">import { createProvider, definitionHash } from &quot;xagentconnect-provider-kit&quot;;
+
+createProvider({ ...,
+  experimental: { approvalProofs: true, receipts: true, revocationNotices: true, bell: true, field: true },
+  mandates: {
+    tools: [{
+      site: &quot;https://shop.example/.well-known/agent-client/client.json&quot;, // its client_id
+      tool: &quot;book_charging&quot;,
+      hash: &quot;…&quot;,                      // definitionHash(tool) of the exact definition that you reviewed
+      label: &quot;Book a charging slot&quot;,  // your words
+      review: { money: false, personalData: false, irreversible: false, access: false, confirmation: false },
+      values: { station: { one_of: [&quot;north&quot;, &quot;south&quot;] }, minutes: { integer_between: [15, 60] } },
+    }],
+    // wait: how long a use waits for its result, up to 25000 ms. perMinute: requests from one holder
+  },
+});</code></pre>
+<ul>
+<li><strong>Only what you reviewed can be delegated.</strong> Nothing on
+your list means nothing to sign. Each member of <code translate="no">review</code> must
+be <code translate="no">false</code>: an action that spends money, sends personal data,
+cannot be undone, gives access or asks for confirmation stays out, and
+so does one where you are in doubt. If the site changes one character of
+the definition, its hash is another, and that mandate
+<strong>ends</strong>, for good. Review the new definition, and the
+owner signs a new one.</li>
+<li><strong>The screens</strong> are under
+<code translate="no">/connections/mandates</code>: a code for the holder, the digits
+that the owner compares, the limits, the signature, what was done, and
+the ways to end it.</li>
+<li><strong>The holder</strong> uses
+<code translate="no">{issuer}/mandates/holders</code>, <code translate="no">/mandates/status</code>
+and <code translate="no">/mandates/uses</code>, which the kit serves. Limit how often
+one network address may call them, as for any public endpoint.</li>
+<li><strong>For an agent that you run</strong>,
+<code translate="no">provider.mandates.holder</code> has the same three requests, with
+the same checks, without the network. Its key must be out of reach of
+the model.</li>
+<li><code translate="no">provider.mandates.list</code>, <code translate="no">.end</code> and
+<code translate="no">.record</code> are for your screens. No call creates or resumes a
+mandate: that takes the passkey.</li>
+</ul>
+<p>A device can use the client in this package:</p>
+<pre translate="no" tabindex="0" role="region" aria-label="Example: Mandates: a machine or an agent does listed actions without a tap (2)"><code translate="no">import { createHolder, fileState } from &quot;xagentconnect-provider-kit/holder&quot;;
+const holder = createHolder({ state: fileState(&quot;/var/lib/car/mandate.json&quot;) }); // the key is in this file. Or give makeKey and openKey for a key in hardware
+const { check } = await holder.register({ issuer: &quot;https://provider.example&quot;, code }); // the digits for the owner
+await holder.use({ tool: &quot;book_charging&quot;, arguments: { station: &quot;north&quot;, minutes: 30 }, purpose: &quot;charge 2027-01-04&quot; });</code></pre>
+<p>It writes each use down before it sends it, and after a cut sends the
+same bytes again, never a new use for the same <code translate="no">purpose</code>. If
+the outcome is <code translate="no">unknown</code>, a person looks and then calls
+<code translate="no">settled(purpose)</code>. From the command line it is
+<code translate="no">npx xac-holder --help</code>.</p>
+<h3
+id="delegated-approvers-another-person-approves-for-the-owner" id="delegated-approvers-another-person-approves-for-the-owner-2">Delegated
+approvers: another person approves for the owner</h3>
+<pre translate="no" tabindex="0" role="region" aria-label="Example: Delegated approvers: another person approves for the owner"><code translate="no">delegates: { review: async ({ clientId, host, tool, hash }) =&gt; &quot;never&quot; } // or &quot;sensitive&quot; or &quot;ordinary&quot;</code></pre>
+<ul>
+<li><strong><code translate="no">review</code> is your own classification</strong> of
+each action. <code translate="no">"never"</code> is never offered, and any other answer
+or an error counts as <code translate="no">"never"</code>. <code translate="no">"sensitive"</code>
+needs the owner to allow it one by one.</li>
+<li>The owner asks at <code translate="no">/connections/delegations</code>. The other
+person, with an account of yours, accepts with their own passkey, and
+makes a separate one for that connection. Then the owner signs. Each
+call shows the other person the exact action, and they approve it with
+that passkey.</li>
+<li><code translate="no">provider.delegations.tools(who, id)</code> and
+<code translate="no">.propose(who, id, { tool, args, instruction })</code> are for the
+screens of the one who approves. A model that reads for them may get
+what <code translate="no">tools</code> answers and nothing else. <code translate="no">.list</code>,
+<code translate="no">.asks</code>, <code translate="no">.calls</code>, <code translate="no">.record</code> and
+<code translate="no">.end</code> are for the screens of both. No call approves.</li>
+</ul>
+<h3 id="for-both">For both</h3>
+<ul>
+<li><strong>Say when an account is being recovered.</strong>
+<code translate="no">auth.recovering(ownerId)</code> answers <code translate="no">true</code> or
+<code translate="no">false</code>. A recovery pauses the mandates of that person and
+ends their delegations. Without this function the kit cannot tell a
+recovery from a passkey that was only added, so any passkey that may not
+approve yet (<code translate="no">usableFrom</code> in the future) counts as one.</li>
+<li><code translate="no">onEvent</code> gets the types <code translate="no">mandate</code>,
+<code translate="no">delegation</code> and <code translate="no">delegated-call</code>, with
+identifiers and a <code translate="no">state</code>, and no text of the site.</li>
+<li><strong>Keep <code translate="no">provider.start()</code> or
+<code translate="no">provider.tick()</code> running.</strong> It tells the site when
+one is created or ended, repeats what was not confirmed, and ends what
+expired. A mandate cannot be used until the site confirmed that it was
+created.</li>
+<li>An end that the site does not confirm still stops everything here at
+once. The page says that the site did not confirm it. The next mandate
+or delegation of that connection waits for the confirmation, but for one
+hour after that end at most, and the screen says so before the owner
+signs. A site that still counts three may refuse the next one: then the
+owner ends the old one at the site, or disconnects that site and
+connects it again.</li>
+<li>Records stay for 30 days after the end date. If a case at an arbiter
+is still open then, download the record before.</li>
+<li><strong>To see both run against a site</strong>, read <a
+href="https://github.com/alanlapid/xagentconnect/tree/main/examples/mandates"><code translate="no">examples/mandates</code></a>:
+a car, a family and the website kit.</li>
+<li><strong>Nobody outside has reviewed these two proposals or this
+code.</strong> Do not turn them on for real accounts yet.</li>
+<li><strong>Not included:</strong> payments, holders that are neither a
+machine nor an agent, and the options in the self-hosted program.</li>
+</ul>
 <h2 id="what-it-decides-for-you">What it decides for you</h2>
 <ul>
 <li><strong>Every grant, every reply and every action needs the
@@ -1136,13 +1262,14 @@ a small program for one owner, to run beside an agent of your own.</p>
 <div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#see-it-work">See it work</a></li><li><a href="#put-it-in-your-product">Put it in your product</a></li><li><a href="#the-interfaces">The interfaces</a></li><li><a href="#drafts-for-v02">Drafts for v0.2</a></li><li><a href="#a-local-api">A local API</a></li><li><a href="#accounts-created-while-connecting">Accounts created while
 connecting</a></li><li><a href="#agents-that-ask-proposal-0005-experimental">Agents that ask
 (proposal 0005, experimental)</a></li><li><a href="#addresses-are-given-out-once">Addresses are given out once</a></li><li><a href="#closing-your-service">Closing your service</a></li><li><a href="#standing-replies-proposal-0002-experimental">Standing replies
-(proposal 0002, experimental)</a></li><li><a href="#what-it-decides-for-you">What it decides for you</a></li><li><a href="#what-stays-with-you">What stays with you</a></li><li><a href="#change-the-signing-key">Change the signing key</a></li><li><a href="#for-one-person-on-their-own-domain">For one person, on their own
+(proposal 0002, experimental)</a></li><li><a href="#mandates-and-delegated-approvers-proposals-0016-and-0014-exp">Mandates
+and delegated approvers (proposals 0016 and 0014, experimental)</a></li><li><a href="#what-it-decides-for-you">What it decides for you</a></li><li><a href="#what-stays-with-you">What stays with you</a></li><li><a href="#change-the-signing-key">Change the signing key</a></li><li><a href="#for-one-person-on-their-own-domain">For one person, on their own
 domain</a></li></ul></nav></div>
 </div>
 </main>
 <footer><div class="wrap">
 <p><x-t><x-n translate="no">xAgentConnect</x-n>: an open specification for the agent web. Text CC BY 4.0, code and examples Apache-2.0.</x-t></p>
-<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-28">28 December 2026</time>.</p>
+<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-29">29 December 2026</time>.</p>
 <p class="foot"><a href="/developers/quickstart">Build with your AI</a> <a href="/llms.txt">llms.txt</a> <a href="/ask.txt">ask.txt</a> <a href="/governance">Governance</a> <a href="/trust">Trust</a> <a href="/articles">Articles</a> <a href="https://doi.org/10.5281/zenodo.25609919" rel="noopener noreferrer">Position paper</a> <a href="https://doi.org/10.5281/zenodo.25609142" rel="noopener noreferrer">Design paper</a> <a href="/directory">Providers</a> <a href="/developers/provider-kit.md">This page in Markdown</a></p>
 <p class="foot legalfoot" lang="en"><a href="/legal">Legal notice</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/cookies">Cookies</a> <a href="/trademarks">Trademarks</a> <a href="/licences">Licences</a> <a href="/report-vulnerability">Report a vulnerability</a></p>
 </div></footer>

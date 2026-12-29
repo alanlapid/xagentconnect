@@ -219,9 +219,9 @@ The same call notes which messages each connection has, so that no other site ca
 
 Optional additions to the protocol, to try and to comment on. They can still change. Each is off until you turn it on, and a site that does not know them notices nothing.
 
-**Two versions.** The kit announces `agent_profile_versions_supported: ["0.1"]`, and `["0.1", "0.2"]` once you turn on `playbook`, `bell`, `standing` or `starts`. The site takes the highest version it shares, and it holds for that connection until the person connects again. `0.2` is v0.1 plus optional modules, still a draft: [proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md) says which. The ID token of a connection of `0.2` names it, so that nobody on the way can change it. Turn the modules on here before sites do.
+**Two versions.** The kit announces `agent_profile_versions_supported: ["0.1"]`, and `["0.1", "0.2"]` once you turn on `playbook`, `bell`, `standing` or `starts`. With [`mandates` or `delegates`](#mandates-and-delegated-approvers-proposals-0016-and-0014-experimental) it announces `["0.1", "0.2", "0.3"]`: `0.3` is `0.2` plus those two, also a draft. The site takes the highest version it shares, and it holds for that connection until the person connects again. `0.2` is v0.1 plus optional modules, still a draft: [proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md) says which. The ID token of a connection of `0.2` names it, so that nobody on the way can change it. Turn the modules on here before sites do.
 
-- `playbook`, `bell` and [`standing`](#standing-replies-proposal-0002-experimental) relax a rule of v0.1, so they work only on connections made under `0.2`. Under `0.1` a message that carries a move is an ordinary message, with the ordinary answer: nothing is prepared, no switch can be turned on, and the bell does not ring.
+- `playbook`, `bell` and [`standing`](#standing-replies-proposal-0002-experimental) relax a rule of v0.1, so they work only on connections made under `0.2`, or under `0.3`, which has every rule of it. Under `0.1` a message that carries a move is an ordinary message, with the ordinary answer: nothing is prepared, no switch can be turned on, and the bell does not ring.
 - `approvalProofs`, `receipts`, `revocationNotices`, `checkTime` and `field` work under both. `messageProofs` checks under both, and refuses a message only under `0.2`. None of them announces `0.2`.
 - **People who connected before must connect that site again** to use the first three. The screens say so. If you turned `playbook` on with a release before this one, their switches stop working and what was waiting is cancelled.
 
@@ -439,6 +439,71 @@ standing: {
 - **Keep `provider.start()` or `provider.tick()` running**: it finishes decisions that a stopped process left.
 - **Not included:** the pushed notice (`agent_events_url`), and the option in the self-hosted program.
 - **Delete old records** with `store.prune()`, as for messages.
+
+## Mandates and delegated approvers (proposals 0016 and 0014, experimental)
+
+Off unless you pass `mandates` or `delegates`. Both are drafts for version 0.3 and work only on connections made under `0.3`, at a site that takes them. People who connected before must connect that site again. Without these options nothing above changes. The kit refuses to start if one of the `experimental` options that they need is off.
+
+### Mandates: a machine or an agent does listed actions without a tap
+
+The owner signs once, with a passkey, which actions a machine or an agent may do at one site, with which values, how often and until when. The holder signs each use with its own key and sends it to you. You check it and call the site.
+
+```
+import { createProvider, definitionHash } from "xagentconnect-provider-kit";
+
+createProvider({ ...,
+  experimental: { approvalProofs: true, receipts: true, revocationNotices: true, bell: true, field: true },
+  mandates: {
+    tools: [{
+      site: "https://shop.example/.well-known/agent-client/client.json", // its client_id
+      tool: "book_charging",
+      hash: "…",                      // definitionHash(tool) of the exact definition that you reviewed
+      label: "Book a charging slot",  // your words
+      review: { money: false, personalData: false, irreversible: false, access: false, confirmation: false },
+      values: { station: { one_of: ["north", "south"] }, minutes: { integer_between: [15, 60] } },
+    }],
+    // wait: how long a use waits for its result, up to 25000 ms. perMinute: requests from one holder
+  },
+});
+```
+
+- **Only what you reviewed can be delegated.** Nothing on your list means nothing to sign. Each member of `review` must be `false`: an action that spends money, sends personal data, cannot be undone, gives access or asks for confirmation stays out, and so does one where you are in doubt. If the site changes one character of the definition, its hash is another, and that mandate **ends**, for good. Review the new definition, and the owner signs a new one.
+- **The screens** are under `/connections/mandates`: a code for the holder, the digits that the owner compares, the limits, the signature, what was done, and the ways to end it.
+- **The holder** uses `{issuer}/mandates/holders`, `/mandates/status` and `/mandates/uses`, which the kit serves. Limit how often one network address may call them, as for any public endpoint.
+- **For an agent that you run**, `provider.mandates.holder` has the same three requests, with the same checks, without the network. Its key must be out of reach of the model.
+- `provider.mandates.list`, `.end` and `.record` are for your screens. No call creates or resumes a mandate: that takes the passkey.
+
+A device can use the client in this package:
+
+```
+import { createHolder, fileState } from "xagentconnect-provider-kit/holder";
+const holder = createHolder({ state: fileState("/var/lib/car/mandate.json") }); // the key is in this file. Or give makeKey and openKey for a key in hardware
+const { check } = await holder.register({ issuer: "https://provider.example", code }); // the digits for the owner
+await holder.use({ tool: "book_charging", arguments: { station: "north", minutes: 30 }, purpose: "charge 2027-01-04" });
+```
+
+It writes each use down before it sends it, and after a cut sends the same bytes again, never a new use for the same `purpose`. If the outcome is `unknown`, a person looks and then calls `settled(purpose)`. From the command line it is `npx xac-holder --help`.
+
+### Delegated approvers: another person approves for the owner
+
+```
+delegates: { review: async ({ clientId, host, tool, hash }) => "never" } // or "sensitive" or "ordinary"
+```
+
+- **`review` is your own classification** of each action. `"never"` is never offered, and any other answer or an error counts as `"never"`. `"sensitive"` needs the owner to allow it one by one.
+- The owner asks at `/connections/delegations`. The other person, with an account of yours, accepts with their own passkey, and makes a separate one for that connection. Then the owner signs. Each call shows the other person the exact action, and they approve it with that passkey.
+- `provider.delegations.tools(who, id)` and `.propose(who, id, { tool, args, instruction })` are for the screens of the one who approves. A model that reads for them may get what `tools` answers and nothing else. `.list`, `.asks`, `.calls`, `.record` and `.end` are for the screens of both. No call approves.
+
+### For both
+
+- **Say when an account is being recovered.** `auth.recovering(ownerId)` answers `true` or `false`. A recovery pauses the mandates of that person and ends their delegations. Without this function the kit cannot tell a recovery from a passkey that was only added, so any passkey that may not approve yet (`usableFrom` in the future) counts as one.
+- `onEvent` gets the types `mandate`, `delegation` and `delegated-call`, with identifiers and a `state`, and no text of the site.
+- **Keep `provider.start()` or `provider.tick()` running.** It tells the site when one is created or ended, repeats what was not confirmed, and ends what expired. A mandate cannot be used until the site confirmed that it was created.
+- An end that the site does not confirm still stops everything here at once. The page says that the site did not confirm it. The next mandate or delegation of that connection waits for the confirmation, but for one hour after that end at most, and the screen says so before the owner signs. A site that still counts three may refuse the next one: then the owner ends the old one at the site, or disconnects that site and connects it again.
+- Records stay for 30 days after the end date. If a case at an arbiter is still open then, download the record before.
+- **To see both run against a site**, read [`examples/mandates`](https://github.com/alanlapid/xagentconnect/tree/main/examples/mandates): a car, a family and the website kit.
+- **Nobody outside has reviewed these two proposals or this code.** Do not turn them on for real accounts yet.
+- **Not included:** payments, holders that are neither a machine nor an agent, and the options in the self-hosted program.
 
 ## What it decides for you
 
