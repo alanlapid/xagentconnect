@@ -166,7 +166,8 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
     // behind, the person is told (proposal 0013, section 6). Only this account: that others here knew it is their affair.
     const name = sha256(handle), agent = connectionId(tx.issuer, who.claims.sub), live = await connections.ofAccount(account);
     const known = (await store.get("address", sha256(account)))?.value.agents[name] ?? (live?.value.handle === handle ? live.id : undefined);
-    const changed = change && who.claims[CHANGE_CLAIM] !== undefined ? await change.accept(who.claims[CHANGE_CLAIM], { issuer: tx.issuer, handle, account }) : undefined;
+    // It fails only if this site could not keep what it holds against the connection before (section 8): then nothing is connected.
+    let changed; if (change && who.claims[CHANGE_CLAIM] !== undefined) try { changed = await change.accept(who.claims[CHANGE_CLAIM], { issuer: tx.issuer, sub: who.claims.sub, handle, account }); } catch (e) { await revoke(tokens); throw e; }
     // A statement that does not count changes nothing: the connection is then a new one, as without it (proposal 0017, section 7).
     if (changed?.refused) onError(new Error(`a statement about a change of provider was not taken: ${changed.refused}`), "change");
     // The person moved the agent themselves, and the provider before says so: the address has the same owner behind.
@@ -182,6 +183,8 @@ export function createOAuth({ store, connections, discovery, fetch, now, wait, c
     try { await paid(agent, undefined, { keep: value.grant }); } catch (e) { onError(e, "replace"); }
     // The new connection stands, and nothing accepts the other one any more: a failure here is not a failure to connect.
     if (other) try { await end(other); } catch (e) { onError(e, "replace"); }
+    // Once more, now that the connection before is over: what it was held for in the meantime comes along too.
+    if (changed?.id) try { await change.carry(changed.id, { iss: tx.issuer, sub: who.claims.sub }); } catch (e) { onError(e, "change"); }
     try {
       for (let n = 0, id = sha256(account); n < 5; n++) {
         const held = await store.get("address", id), { [name]: old, ...rest } = held?.value.agents ?? {}, agents = { ...Object.fromEntries(Object.entries(rest).slice(-19)), [name]: agent }; // the last 20

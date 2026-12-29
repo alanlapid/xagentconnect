@@ -32,13 +32,15 @@ export function statementProblem(jws, { clientId, issuer, handle, now }) {
   return null;
 }
 
-export function createChange({ store, connections, now, clientId }) {
+/** carry(id, { iss, sub }): what the site held and counted against the connection `id` goes on against that one (section 8). */
+export function createChange({ store, connections, now, clientId, carry = async () => {} }) {
   /**
-   * jws: what the new provider handed on. issuer, handle: of the connection being made. account: who is signed in here.
+   * jws: what the new provider handed on. issuer, sub, handle: of the connection being made. account: who is signed in here.
    * Answers { from, id } when the new connection takes the place of the connection `id` of the provider `from`, and
    * { refused } with one closed word when it does not. A refusal never fails the connection: it is then a new one.
+   * It throws only if this site could not write down what it holds: then nothing was taken, and the statement is still good.
    */
-  async function accept(jws, { issuer, handle, account }) {
+  async function accept(jws, { issuer, sub, handle, account }) {
     const problem = statementProblem(jws, { clientId, issuer, handle, now: now() });
     if (problem) return { refused: problem };
     const { claims: c } = decodeJwt(jws), id = connectionId(c.iss, c.sub), old = await connections.ofAccount(account);
@@ -49,9 +51,12 @@ export function createChange({ store, connections, now, clientId }) {
     if (c.iat * 1000 < old.value.connectedAt - SKEW * 1000) return { refused: "connection" };
     // The keys pinned for that connection, as they are (v0.1, 8.3). The provider before may be gone, so it is not asked.
     if (!verifiedBy(jws, old.value.pinned ?? [])) return { refused: "signature" };
+    // What the site holds goes along before the statement is used up: if this process stops in between, the person comes
+    // again with a statement that is over, and the hold is there already. Nobody sheds one by a failure at the right moment.
+    await carry(id, { iss: issuer, sub });
     // Once. The mark outlives the statement.
     if (!await store.create("change", sha256(JSON.stringify([c.iss, c.jti])), {}, { expiresAt: (c.exp + SKEW) * 1000 })) return { refused: "used" };
     return { from: c.iss, id };
   }
-  return { accept };
+  return { accept, carry };
 }

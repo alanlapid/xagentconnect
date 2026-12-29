@@ -132,7 +132,8 @@ export function createField({ store, connections, now, wait, origin, clientId, p
   /** The arbiter of the rules that this case rests on, or undefined. */
   const rulesOf = v => all.find(x => x.s256 === v.claims.rule.s256), arbiterOf = v => rulesOf(v)?.doc.arbiter;
   /** All that is signed about a case, by this site and by the arbiter. Two opposed ones are both there. */
-  const signedOf = v => [...(v.decision ? [decisionOf(v)] : []), ...(v.rulings ?? []).map(r => r.jws)];
+  /** For a connection that took the place of the one of the case: what this site decided, and not what an arbiter signed for another provider. */
+  const signedOf = (v, who) => cameAlong(v, who) ? (v.decision ? [decisionOf(v, who)] : []) : [...(v.decision ? [decisionOf(v)] : []), ...(v.rulings ?? []).map(r => r.jws)];
   const opposed = v => new Set([...(v.decision ? [v.decision] : []), ...(v.rulings ?? [])].map(d => d.outcome)).size > 1;
   const inForce = v => ["open", "appealed", "upheld"].includes(state(v));
   /** Until when somebody can object: 30 days after the hold ended, also if it ended by itself. */
@@ -171,8 +172,19 @@ export function createField({ store, connections, now, wait, origin, clientId, p
     if (!verifiedBy(jws, signingKeys(s.jwks.keys))) throw new Error("the signer gave a signature that its published key does not verify");
     return jws;
   }
-  /** The site's own notices are signed when they go out: with the key that signs now, and the same claims. */
-  const notice = v => v.jws ?? signJwt(signingKey, HOLD, v.claims);
+  /**
+   * A case that came with a change of provider (proposal 0017, section 8): it was made for the connection before, and `who` is
+   * the one that took its place. Never so without experimental.providerChange: a ledger then names only its own cases.
+   */
+  const cameAlong = (v, who) => !!who && (v.claims.aud !== who.iss || v.claims.sub !== who.sub);
+  /** A name for what is signed again for the connection that took the place: the same one each time. */
+  const again = (jti, who) => sha256(`${jti}\n${who.iss}\n${who.sub}`).slice(0, 22);
+  /**
+   * The site's own notices are signed when they go out: with the key that signs now, and the same claims. For a connection that
+   * took the place of the one of the case, the same hold is said to its provider: the same case, start, end, rule and facts,
+   * and nothing longer. The site signs that one itself, also where another company signed the first.
+   */
+  const notice = (v, who) => cameAlong(v, who) ? signJwt(signingKey, HOLD, { ...v.claims, aud: who.iss, sub: who.sub, jti: again(v.claims.jti, who) }) : v.jws ?? signJwt(signingKey, HOLD, v.claims);
 
   /** Which cases an account had, so that they can be erased with it also when its agent is gone. */
   const casesOfAccount = account => sha256(`cases\n${account}`);
@@ -213,7 +225,7 @@ export function createField({ store, connections, now, wait, origin, clientId, p
 
   // --- a call ---------------------------------------------------------------------------------------------
   const say = text => ({ content: [{ type: "text", text }], isError: true });
-  const held = v => ({ ...say(`The action was not run. This site holds it until ${new Date(v.claims.until * 1000).toISOString()}. Case ${v.claims.case_id}.`), _meta: { [HELD]: notice(v) } });
+  const held = (v, who) => ({ ...say(`The action was not run. This site holds it until ${new Date(v.claims.until * 1000).toISOString()}. Case ${v.claims.case_id}.`), _meta: { [HELD]: notice(v, who) } });
 
   /** The facts of a broken rule, or null. hold: whether they may start a hold: all of them new, and under this version of the rules. */
   async function broken(rule, value, call, since) {
@@ -228,7 +240,8 @@ export function createField({ store, connections, now, wait, origin, clientId, p
     const past = value.events.filter(e => rule.tools.includes(e.n) && e.t > call.t - rule.window_seconds * 1000 && (rule.kind === "rate" || e.w === call.w)), events = [...past, call];
     if (events.length <= rule.limit) return null;
     // What an earlier hold already stood on counts for the limit, and never again for a hold.
-    const news = events.filter(e => fresh(seconds(e.t)));
+    // Neither does a call of the connection before a change of provider (0017, section 8): the provider of this one never sent it.
+    const news = events.filter(e => !e.c && fresh(seconds(e.t)));
     if (news.length <= rule.limit) return { facts: null, hold: false };
     return { facts: { kind: rule.kind, limit: rule.limit, count: news.length, window_seconds: rule.window_seconds, from: seconds(Math.min(...news.map(e => e.t))), to: t }, evidence: news, hold: true };
   }
@@ -262,7 +275,7 @@ export function createField({ store, connections, now, wait, origin, clientId, p
       for (const until = now() + TURN; ; ) {
         const l = await ledger(id), value = l.value, active = (await casesOf(value)).filter(v => inForce(v) && v.claims.tools.includes(name));
         const stop = async result => { if (value.turn?.id === mark) await change(id, release); return { stop: result }; };
-        if (active.length) return await stop(held(active.at(-1)));
+        if (active.length) return await stop(held(active.at(-1), who));
         if (!mine.length) return free;
         // What is open can only be counted by one call at a time: two at once would both see room for one.
         if (turns && value.turn?.id !== mark) {
@@ -277,7 +290,7 @@ export function createField({ store, connections, now, wait, origin, clientId, p
           if (rule.then !== "hold" || !b.hold) return await stop(say(`The action was not run. A rule of this site: ${rule.text}`));
           const named = b.evidence.filter(e => nameable(e.id)).slice(-PIECES), pieces = await frozen(id, named, { id: approvalId, signed });
           const v = await make({ id, version: l.version, value }, who, rules, rule, { tools: rule.tools, facts: b.facts, pieces, evidence: named.map(e => ({ kind: "call", id: e.id, s256: e.b })), hours: longest(rule) });
-          if (v) return { stop: held(v) };
+          if (v) return { stop: held(v, who) };
           next = true; break;
         }
         if (next) continue;
@@ -295,12 +308,33 @@ export function createField({ store, connections, now, wait, origin, clientId, p
     }
   }
 
+  /**
+   * A change of provider that this site took (proposal 0017, section 8): what was held and counted against the connection
+   * `from` goes on against the one that takes its place. A copy, and never a move: the ledger before keeps all of it, so
+   * nothing is shed there, and nothing here is taken away either. The same twice changes nothing. Its holds end when they
+   * would have ended, and its calls count for a limit and never for a new hold: the provider of `to` did not send them.
+   */
+  async function carry(from, { iss, sub }) {
+    const to = connectionId(iss, sub); if (from === to) return;
+    for (let n = 0; n < 40; n++) {
+      const a = await ledger(from), b = await ledger(to); if (a.version === undefined) return; // nothing was ever counted or held there
+      const have = new Set(b.value.events.map(e => `${e.id}\n${e.t}`)), events = a.value.events.filter(e => !have.has(`${e.id}\n${e.t}`)).map(e => ({ ...e, c: 1 }));
+      let cases = [...new Set([...b.value.cases, ...a.value.cases])];
+      // More than a ledger names: the newest stay, as when a case is made.
+      if (cases.length > 60) cases = (await Promise.all(cases.map(async c => [c, (await store.get("hold", c))?.value.claims.iat]))).filter(([, iat]) => iat !== undefined).sort((x, y) => x[1] - y[1]).map(([c]) => c).slice(-60);
+      const last = Math.max(a.value.last, b.value.last);
+      if (!events.length && last === b.value.last && cases.length === b.value.cases.length && cases.every(c => b.value.cases.includes(c))) return;
+      if (await save(to, b.version, { ...b.value, events: [...b.value.events, ...events].sort((x, y) => x.t - y.t), cases, last })) return;
+    }
+    throw new Error("the ledger of a connection is changing too often");
+  }
+
   /** For a list of tools: the holds in force and the decisions of this connection, or undefined. */
   async function listed({ iss, sub }) {
-    const cases = await casesOf((await ledger(connectionId(iss, sub))).value), holds = cases.filter(inForce).map(notice), decisions = cases.filter(v => v.decision || v.rulings).sort((a, b) => b.claims.iat - a.claims.iat).flatMap(signedOf).slice(0, 20); // a provider reads 20
+    const who = { iss, sub }, cases = await casesOf((await ledger(connectionId(iss, sub))).value), holds = cases.filter(inForce).map(v => notice(v, who)), decisions = cases.filter(v => v.decision || v.rulings).sort((a, b) => b.claims.iat - a.claims.iat).flatMap(v => signedOf(v, who)).slice(0, 20); // a provider reads 20
     return holds.length || decisions.length ? { ...(holds.length ? { [HOLDS]: holds } : {}), ...(decisions.length ? { [DECISIONS]: decisions } : {}) } : undefined;
   }
-  const decisionOf = v => signJwt(signingKey, DECISION, { iss: clientId, aud: v.claims.aud, sub: v.claims.sub, iat: seconds(v.decision.at), jti: v.decision.jti, case_id: v.claims.case_id, outcome: v.decision.outcome, reason: v.decision.reason, decided_by: "person", until: caseEnd(v.claims) });
+  const decisionOf = (v, who) => signJwt(signingKey, DECISION, { iss: clientId, aud: who?.iss ?? v.claims.aud, sub: who?.sub ?? v.claims.sub, iat: seconds(v.decision.at), jti: who ? again(v.decision.jti, who) : v.decision.jti, case_id: v.claims.case_id, outcome: v.decision.outcome, reason: v.decision.reason, decided_by: "person", until: caseEnd(v.claims) });
 
   // --- your team ------------------------------------------------------------------------------------------
   /** Who of the team sends this form. A browser says which page a form came from; without a signed-in person nothing is decided. */
@@ -338,7 +372,8 @@ export function createField({ store, connections, now, wait, origin, clientId, p
         const rules = all.find(x => x.s256 === v.claims.rule.s256), rule = rules?.doc.rules.find(r => r.id === v.claims.rule.id), most = rule && longest(rule, { person: true, confirmed: true });
         if (!v.by || v.claims.confirmed || !inForce(v) || !rule) throw bad("Only a hold in force that a person decided can be confirmed, once.");
         if (by === v.by) throw bad("Somebody else confirms it, not who decided it.");
-        const conn = v.erased ? null : await connections.ofAccount(v.account); if (conn?.id !== v.connection) throw bad("The agent is not connected any more, so its provider would not learn of a longer hold. This one ends as it was.");
+        // The connection of the case, or the one that took its place by a change of provider: its ledger names the case then.
+        const conn = v.erased ? null : await connections.ofAccount(v.account); if (!conn || (conn.id !== v.connection && !(await ledger(conn.id)).value.cases.includes(v.claims.case_id))) throw bad("The agent is not connected any more, so its provider would not learn of a longer hold. This one ends as it was.");
         if (!(hours > 0 && hours <= most)) throw bad(`At most ${most} hours from its start.`);
         const claims = { ...v.claims, jti: random(16), confirmed: true, until: v.claims.iat + Math.floor(hours * 3600) }, jws = await delegated(rules.doc, claims), { jws: _, ...rest } = v;
         return { ...rest, claims, confirmedBy: by, ...(jws ? { jws } : {}) };
@@ -438,5 +473,5 @@ export function createField({ store, connections, now, wait, origin, clientId, p
   }
 
   const texts = new Map([[RULES_PATH, all.at(-1).text], ...all.map(v => [versionPath(v.doc.rules_version), v.text])]);
-  return { enter, exitTools, listed, publish, team, erase, known, appeal, answered, ruled, asked, texts, exitUrl: all.at(-1).doc.exit_url };
+  return { enter, exitTools, listed, carry, publish, team, erase, known, appeal, answered, ruled, asked, texts, exitUrl: all.at(-1).doc.exit_url };
 }
