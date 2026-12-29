@@ -426,7 +426,7 @@ Call it once. Without `ran` an action that ran gets no receipt, and the provider
 
 ### Changing provider (proposal 0017, a draft for v0.3)
 
-Off unless you pass `experimental: { providerChange: true }`. A person who moves their agent to another provider connects your site again, as always. With this option your site also checks the old provider's signed statement that the person moved it, and `connection()` then has `changedFrom`, so you can say "your agent moved from old.example". Permissions are given again. The kit does not carry a hold of 0010 to the new connection. [Proposal 0017](../proposals/0017-changing-provider.md).
+Off unless you pass `experimental: { providerChange: true }`. A person who moves their agent to another provider connects your site again, as always. With this option your site also checks the old provider's signed statement that the person moved it, and `connection()` then has `changedFrom`, so you can say "your agent moved from old.example". Permissions are given again. With `experimental.field` too, what your site held and counted against the old connection goes on against the new one: the same cases with the same end, shown by `field.of(account)`, and calls of the old connection count for the limit of a rule and never start a new hold. Only a statement that holds does this. A person who connects another agent without one starts with nothing held, as without this option. [Proposal 0017](../proposals/0017-changing-provider.md).
 
 ### Mandates: an action nobody approves one by one (proposal 0016, a draft for v0.3)
 

@@ -1,6 +1,6 @@
 # Proposal 0017: changing provider
 
-**Status:** proposal for v0.3, a draft for comments. Unlike 0014 and 0016 it needs no connection of 0.3: it works on a connection of any version, and whether it becomes part of 0.3 is decided after the comments. Not part of v0.1 nor of 0.2, and it changes no text and no schema of either. Both starter kits have it, off by default (`experimental.providerChange`), by the same author. **The kits do not carry a hold to the new connection (section 8, T16).** The project made one security review of the draft and of the kits; it has had no independent security review and no legal review.
+**Status:** proposal for v0.3, a draft for comments. Unlike 0014 and 0016 it needs no connection of 0.3: it works on a connection of any version, and whether it becomes part of 0.3 is decided after the comments. Not part of v0.1 nor of 0.2, and it changes no text and no schema of either. Both starter kits have it, off by default (`experimental.providerChange`), by the same author. **The website kit carries holds, counts and cases to the new connection when it takes a statement (section 8, T16), with `experimental.field`. A person who connects another agent without a statement still sheds a hold (open question 1).** The project made one security review of the draft and of the kits, before the kit carried holds; it has had no independent security review and no legal review.
 
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 12 January 2027. Comments: [issue 20](https://github.com/alanlapid/xagentconnect/issues/20).
 
@@ -196,7 +196,7 @@ A statement MUST NOT sign anybody in, find or choose an account, or be taken out
 | What a site may start (0007), lent data | Off and deleted, as for any new connection | Not copied |
 | Messages and tasks (v0.1, 7) | The site's own copies stay | The old provider keeps them until the person deletes them. Nothing is delivered to the new one |
 | Receipts and records (0004) | Stay where they are | The person downloads theirs from the old provider |
-| Holds, counts and cases of a site (0010) | **Go on against the new connection** (the kits do not do this yet) | |
+| Holds, counts and cases of a site (0010) | **Go on against the new connection** (the website kit does, with `experimental.field`) | |
 
 A site MUST NOT give the new connection anything that needs the owner's approval because the old one had it. A site MUST apply to the new connection every hold and every count that was in force against the old one.
 
@@ -228,7 +228,7 @@ A site MUST NOT give the new connection anything that needs the owner's approval
 11. Each failure of section 7, steps 1 to 6: the connection is made as a new one.
 12. The link of the new provider has no query. A link with an address in it fills no box at the site, for any account and any address, and asks no provider anything.
 
-Schemas and vectors are in [`drafts/later/`](../drafts/later/README.md). The kits run cases 1 to 12 in `site-kit/test/change.test.mjs` and `site-kit/test/change-attacks.test.mjs`. **The kits do not carry a hold to the new connection (section 8, T16).**
+Schemas and vectors are in [`drafts/later/`](../drafts/later/README.md). The kits run cases 1 to 12 in `site-kit/test/change.test.mjs` and `site-kit/test/change-attacks.test.mjs`. What a site holds and counts (section 8, T16) is in `site-kit/test/change-holds.test.mjs`: the website kit carries it to the new connection when it takes a statement, and not otherwise.
 
 ## 12. Open questions
 
