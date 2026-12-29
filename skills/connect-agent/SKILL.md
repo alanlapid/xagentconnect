@@ -48,7 +48,7 @@ Website side: https://xagentconnect.com/sites.md
 The standard Connect Agent button, its script and what it posts to your server: https://xagentconnect.com/developers/button.md
 Provider side: https://xagentconnect.com/providers.md
 
-Build on v0.1. The candidate draft of 0.2 (v0.1 plus optional modules) is open for comments and not a version, so use a module of it only if the user asks for one: https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md
+Build on v0.1. The candidate draft of 0.2 (v0.1 plus optional modules) is open for comments and not a version, so use a module of it only if the user asks for one: https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md The same goes for the two proposals for 0.3, mandates (0016) and delegated approvers (0014).
 
 Checker, local demo, both starter kits and tests in one download. The checker and the demo need Node 20 or later and have no dependencies; the kit's own tests need Node 22:
 
@@ -72,7 +72,9 @@ node conformance/xac-check.mjs site https://your-site.example/.well-known/agent-
   --map https://your-site.example=http://localhost:3000 --connection conn.json --call your_tool --args '{}'
 ```
 
-For a website on a Node server, start from `site-kit/` in the kit, a preview to build and test on, not yet for production use. Its README is the guide.
+For a WooCommerce shop there is a plugin, in preview, and no code to write: https://github.com/alanlapid/connect-agent-woocommerce. It has the website side of v0.1.
+
+For a website on a Node server, start from `site-kit/` in the kit, or from npm with `npm install xagentconnect-site-kit@preview`: it is a preview to build and test on, not yet for production use. Its README is the guide.
 
 For a provider, start from `provider-kit/` in the kit, or from npm with `npm install xagentconnect-provider-kit@preview`: it is a preview to build and test on, not yet for production use. Its README is the guide, step by step, and `npm run dev` shows it working. The check for any provider is one command, and a person follows the link it prints: `node conformance/xac-check.mjs --provider your-provider.example --handle name@your-provider.example --map https://your-provider.example=http://localhost:4000 --connect`. Done when it says `PASS`.
 

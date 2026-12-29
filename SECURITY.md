@@ -1,6 +1,6 @@
 # Security
 
-This repository holds a specification that is open for review, a candidate draft of its next version, its schemas and checker, a provider and a website starter kit in preview, demonstrations and the source of xagentconnect.com.
+This repository holds a specification that is open for review, a candidate draft of its next version, proposals for the one after, its schemas and checker, a provider and a website starter kit in preview, demonstrations and the source of xagentconnect.com.
 
 **Report privately** any weakness in the protocol design, the schemas, the checker, the starter kits or xagentconnect.com: open the repository's **Security** tab and choose **Report a vulnerability**, or write to legal@xagentconnect.com. Please do not open a public issue for an exploitable problem.
 

@@ -6,7 +6,7 @@ A connected site can send messages and offer actions. The specification requires
 
 > **v0.1 is open for review.** Be among the first to build on it. It is a draft: comments can still change it, and every change is dated in the text.
 >
-> **What comes next is written down.** The [candidate draft of 0.2](spec/xagentconnect-v0.2-candidate.md) is v0.1, unchanged, plus optional modules. It is open for comments and not a version: build on v0.1. The starter kits have its modules to try, off by default, among them receipts and standing replies. twoyoo announces those two in its [live metadata](https://twoyoo.com/.well-known/oauth-authorization-server).
+> **What comes next is written down.** The [candidate draft of 0.2](spec/xagentconnect-v0.2-candidate.md) is v0.1, unchanged, plus optional modules. It is open for comments and not a version: build on v0.1. Between them, the two starter kits have its modules to try, off by default. twoyoo announces several in its [live metadata](https://twoyoo.com/.well-known/oauth-authorization-server), among them the owner's passkey proof, receipts and standing replies. Two proposals for 0.3 are open for comments too, and in both kits, off by default: [mandates](proposals/0016-mandates.md) for machines and agents, and [delegated approvers](proposals/0014-delegated-approvers.md).
 >
 > **First implementation: twoyoo.** On 24 December 2026 its live service passed the conformance checker with a real connection: 136 checks passed, none failed. The checker covers what software can observe from outside and is not a certification or a security audit; twoyoo and the checker are by the same author. [The result](conformance/README.md#first-result). It passed again on 28 December 2026 for its entry in the [provider directory](https://xagentconnect.com/directory). Testing between independent implementations comes next.
 
@@ -18,6 +18,7 @@ A connected site can send messages and offer actions. The specification requires
 | See every wire format | [SCHEMAS.md](SCHEMAS.md) |
 | Become a provider: code to start from (preview, not yet for production use; `npm install xagentconnect-provider-kit@preview`), and a guide | [provider-kit/](provider-kit/) |
 | Build the website side: code to start from for a Node server (preview, not yet for production use; `npm install xagentconnect-site-kit@preview`) | [site-kit/](site-kit/) |
+| Add it to a WooCommerce shop without writing code: a plugin for v0.1, in preview | [Connect Agent for WooCommerce](https://github.com/alanlapid/connect-agent-woocommerce) |
 | Give a multi-agent platform a front door: guide and a working example | [docs/integration-guide.md](docs/integration-guide.md), [examples/multi-agent/](examples/multi-agent/) |
 | Run a provider for yourself, on your own domain | [provider-kit/standalone/](provider-kit/standalone/) |
 | Check your own provider or site | [conformance/](conformance/) |
@@ -29,6 +30,7 @@ A connected site can send messages and offer actions. The specification requires
 | Read proposed changes | [proposals/](proposals/) |
 | Read the candidate draft of 0.2 (not a version) | [spec/xagentconnect-v0.2-candidate.md](spec/xagentconnect-v0.2-candidate.md) |
 | Try the drafts for v0.2 | [drafts/v0.2/](drafts/v0.2/README.md) |
+| Try the drafts for v0.3: mandates and delegated approvers | [drafts/v0.3/](drafts/v0.3/README.md), [examples/mandates/](examples/mandates/README.md) |
 | See how the rules were tested | [evidence/](evidence/) |
 | Read why it matters (position paper) | [The Front Door of the Agent Economy](https://doi.org/10.5281/zenodo.25609919) |
 | Read the design paper | [doi.org/10.5281/zenodo.25609142](https://doi.org/10.5281/zenodo.25609142) |

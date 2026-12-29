@@ -4,9 +4,13 @@
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+### A plugin for WooCommerce
+
+- [Connect Agent for WooCommerce](https://github.com/alanlapid/connect-agent-woocommerce) is the website side of v0.1 for a WooCommerce shop, without writing code. A preview, in a repository of its own.
+
 ### Both kits: mandates and delegated approvers, drafts for version 0.3
 
-In the repository now, and in the npm packages from provider kit 0.1.0-preview.13 and website kit 0.1.0-preview.5. Both are off unless you turn them on, and without them nothing changes. Nobody outside has reviewed them.
+Proposals [0016](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md) and [0014](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md), open for comments until 12 January 2027. On npm since provider kit 0.1.0-preview.13 and website kit 0.1.0-preview.5. Both are off unless you turn them on, and without them nothing changes. Nobody outside has reviewed them.
 
 - **Mandates (0016).** An owner signs once which reviewed actions a machine or an agent may do at one site, within limits. The kit has the screens, the three addresses for holders, the checks of each use, the pauses, the ends and the record.
 - **Delegated approvers (0014).** Another person approves the listed actions of a connection with their own passkey.
@@ -27,9 +31,10 @@ In the repository now, and in the npm packages from provider kit 0.1.0-preview.1
 - **What an owner tries while a site takes no new mandate does not make the wait longer**, and a mandate that the site refused takes no place among the unknown ends.
 - **What both kits already did, now in the text of 0016 and 0014:** the answer to a use while the mandate is `pending`, to another `aud` or size of signature and to a `use_id` with other bytes; a risk signal found at the last check; from when a month without use counts; which calls that arrive after an end get a receipt; an action that turns out to need the person at the site; a call without the nonce; and which characters count as invisible.
 
-### Website kit 0.1.0-preview.4
+### Website kit 0.1.0-preview.4 and provider kit 0.1.0-preview.12
 
 - **Your own Disconnect button calls `onEnded` too**, and so does `agents.disconnect(account)`, with `by: "site"`. The provider sends no notice of an end that began at your site, so before this your code was not told. If your function fails or answers `false`, the person is disconnected all the same, and the kit calls it again for about two days. Only with `experimental.revocationNotices`, as before. If your code already cleans up around `agents.disconnect()`, remove the duplicate.
+- The provider kit carries checker 0.14.1.
 
 ### Checker 0.14.1: a deleted address that nobody looked at
 

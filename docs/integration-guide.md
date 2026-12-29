@@ -243,10 +243,11 @@ Your agents can also be the ones who write. An A2A agent that takes messages fro
 | **Yours to build** | The isolated model calls, sending events to your orchestrator, account recovery, monitoring |
 | **Experimental, from `0.1.0-preview.4`** | **Standing permissions** (proposal 0002, a draft for v0.2), in the kit and off by default. They work only on a connection made under 0.2, which both sides must have turned on. The person signs, with a passkey, up to three answers they wrote, for one site and at most 7 days. They start each run of up to 8 hours with one tap, and can end it at any time |
 | **Experimental, in `0.1.0-preview.8`** | Drafts for v0.2, each off by default: [approval that a site can verify](../proposals/0001-verifiable-owner-approval.md) (0001), [receipts signed by the site](../proposals/0004-execution-receipts.md) (0004), and [an action that one of your agents asks for](../proposals/0005-agent-started-proposals.md) and the person approves (0005) |
+| **Experimental, from `0.1.0-preview.13`** | Drafts for v0.3, each off by default: [mandates](../proposals/0016-mandates.md) (0016), which let one of your agents or machines repeat a reviewed action within limits that the person signed once, and [delegated approvers](../proposals/0014-delegated-approvers.md) (0014). They work only on a connection made under 0.3, at a site that takes them |
 | **Open for comments** | The [candidate draft of 0.2](../spec/xagentconnect-v0.2-candidate.md): v0.1 plus these and other optional modules, in one text. It is not a version |
 | **On the roadmap** | [Both directions, then agent to agent](https://xagentconnect.com/roadmap) |
 
-Version 0.1 has no automatic replies or actions. Standing permissions are a draft for v0.2, and their design can still change. They cover replies only, and let your permission system veto each one.
+Version 0.1 has no automatic replies or actions. Standing permissions are a draft for v0.2, and their design can still change. They cover replies only, and let your permission system veto each one. Mandates are a draft for v0.3.
 
 ## Before real people use it
 

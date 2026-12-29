@@ -228,6 +228,8 @@ def build(origin, pages, spec, groups):
         f"- [The same draft as files]({origin}/{DRAFT}/index.json): the text in Markdown ({origin}/{DRAFT}/spec.md), its JSON Schemas, its test vectors and the table of cases",
         f"- [Test vectors for handles]({origin}/{HANDLES}): input and expected result, for v0.1 (3.2) and 0.2",
         "- [What version 0.2 is](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md): proposal 0013, a draft; v0.1 plus optional modules, and which of them need a connection made under 0.2",
+        "- [Mandates](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md) and [delegated approvers](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md): proposals 0016 and 0014, optional, drafts for v0.3, open for comments; a machine or an agent acts within limits that the owner signed once, or another person approves; in both starter kits, off by default",
+        "- [Connect Agent for WooCommerce](https://github.com/alanlapid/connect-agent-woocommerce): a plugin in preview, the website side of v0.1 for a WooCommerce shop, without writing code",
         "- [Try it](https://demo.xagentconnect.com/restaurant): a pretend restaurant that sends news, asks one thing and offers other tables, to a twoyoo agent (beta, testers admitted one by one)",
         f"- [Kit]({origin}/{KIT}): provider and website starter kits (previews, not yet for production use), checker, local provider and shop, tests", "",
         "## Steps only a person can do", "",
