@@ -4,6 +4,15 @@
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+### Small teams, a draft on top of delegated approvers (not published)
+
+[Proposal 0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-teams.md): one account that several people look after. Both kits have it, off by default, and it is not on npm. Nobody outside has reviewed it.
+
+- **A team is a set of delegations of 0014**, with one new name on the wire: a site says in `agent_delegates_max` how many it takes, from 4 to 20. Without it, three. In the website kit it is `maxDelegates`.
+- **With `delegates.team: true` the provider kit** asks a second person for the actions that the owner marked, takes a person out of everything in one step, also what was half signed, and lists who did what. The second person is a rule of the provider: the site cannot check it, and the screens say so.
+- **When the holder of the account leaves**, what they signed ends. The next one connects and signs anew.
+- **[examples/teams](https://github.com/alanlapid/xagentconnect/tree/main/examples/teams)** plays both kits: two people with different permissions over the same thing, which the site enforces by itself. 19 vectors in `drafts/v0.3`.
+
 ### A plugin for WooCommerce
 
 - [Connect Agent for WooCommerce](https://github.com/alanlapid/connect-agent-woocommerce) is the website side of v0.1 for a WooCommerce shop, without writing code. A preview, in a repository of its own.

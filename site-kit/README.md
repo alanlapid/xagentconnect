@@ -459,6 +459,8 @@ createSiteKit({ ..., experimental: { delegates: true, approvalProofs: "required"
 
 `run` gets `delegation: { id, delegate }` and `approval: "delegated-webauthn-1"`. `personOnly: true` keeps an action for the owner. Say "approved with the passkey of the delegate that the owner named", never "approved by the owner".
 
+A connection has three delegates at most. For a team, `maxDelegates: 12` takes more, from 4 to 20, and publishes the number as `agent_delegates_max` (proposal 0017, a draft that is not published). Lowering it ends nobody. Your page lists each one without a name, by its first 8 characters: the account holder finds the name at their provider.
+
 ### The list on the account page
 
 Your account page has to show each mandate and each delegation, also one that was never used and for 30 days after its end, with a way to end it in one step. `agents.mandates` and `agents.delegates` have the same functions:
@@ -506,6 +508,7 @@ For delegations the address is `/agent/delegates`. A whole site with both, playe
 | `retiredKeys` | `[{ key, from, until }]`: the **public** parts of keys you do not sign with any more, and from when to when you did, in seconds. The kit publishes them apart from the keys that sign ([0004, section 6.1](../proposals/0004-execution-receipts.md)), for whoever checks an old receipt. Never list a key that may have been stolen |
 | `onEnded` | what your code does when a connection ended, at the provider or with your own Disconnect button, with `experimental.revocationNotices` ([above](#know-at-once-when-the-person-ends-the-connection-proposal-0003-a-draft)) |
 | `onMandate`, `onDelegation` | what your code does when a mandate or a delegation is recorded or ends, with `experimental.mandates` or `experimental.delegates` ([above](#mandates-an-action-nobody-approves-one-by-one-proposal-0016-a-draft-for-v03)) |
+| `maxDelegates` | how many delegates one connection may have, 4 to 20, with `experimental.delegates`. Three if you do not say |
 | `field` | your rules, with `experimental.field` ([above](#rules-in-the-open-proposal-0010-a-draft)) |
 | `experimental`, `playbook` | `{ playbook: true }` with your playbook adds `inform`, `ask`, `propose`, `withdraw`, `lent` and `forget`. Off by default |
 | `fetch` | a replacement for `safeFetch`, if your server reaches the internet through a proxy. **It must keep the same rules**: https only, public addresses only, no redirects, limits |

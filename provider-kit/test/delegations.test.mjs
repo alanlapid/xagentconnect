@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { decodeJwt } from "../src/jose.mjs";
+import { mostOf } from "../src/delegation-rules.mjs";
 import { DAY, EXPERIMENTAL, HOUR, ISSUER, MINUTE, RESERVE, bytes, s256, v03 } from "./v03-world.mjs";
 import { validate } from "../../conformance/lib/validate.mjs";
 import { schemas } from "../../conformance/test/v03-reader.mjs";
@@ -154,4 +155,43 @@ test("three at most, and the site is told in order; a person who goes ends their
   const { w, id } = await ready(), more = async () => { w.people.delegate = w.delegate = passkey(); return w.delegation(); }; await more(); const last = await more(); await assert.rejects(more(), /three already/);
   w.site.ended = () => ({ status: 503, headers: new Headers(), text: "" }); await w.provider.delegations.end("a", id); const next = await more(); assert.equal((await w.is(next.id)).state, "pending"); await assert.rejects(w.want(next.id), /not taken/); w.site.ended = undefined; for (let i = 0; i < 20; i++) await w.tick(15_000); assert.equal((await w.is(next.id)).state, "active");
   await w.provider.eraseOwner("b"); await calm(w); assert.equal((await w.is(last.id)).why, "delegate"); assert.deepEqual(await w.provider.delegations.list("b"), []); await w.provider.eraseOwner("a"); assert.deepEqual(await w.store.list("delegation", "a", 10), []); assert.deepEqual(await w.store.list("delegated", last.id, 10), []);
+});
+
+// --- a small team (proposal 0017) ---
+const TEAM = { delegates: { review: ({ tool }) => WORDS[tool.name], wait: 5000, team: true } }, load = async () => JSON.parse(await (await import("node:fs/promises")).readFile(new URL("../../drafts/v0.3/vectors/team-cases.json", import.meta.url), "utf8"));
+const another = async (w, more) => { w.people.delegate = w.delegate = passkey(); return w.delegation(more); };
+
+test("0017: how many a site takes, each vector; the provider stops there, and at three without team", async () => {
+  for (const c of (await load()).cases.filter(c => c.kind === "most")) assert.equal(mostOf(c.input.agent_delegates_max), c.expected.most, `${c.id}: ${c.name}`);
+  const w = setup({ ...TEAM, accepts: { agent_delegates_max: 4 } }); w.site.created = () => ({ status: 202, headers: new Headers(), text: "", size: 0 }); for (let n = 0; n < 4; n++) await another(w); await assert.rejects(another(w), /This connection has 4 already/);
+  assert.throws(() => setup({ delegates: { ...TEAM.delegates, team: "yes" } }), /delegates.team/);
+});
+
+test("0017: without team there is no page, no box, no function and no second person", async () => {
+  const { w, id } = await ready(), P = w.provider.delegations; for (const k of ["people", "remove", "log", "toAgree"]) assert.equal(P[k], undefined); assert.equal((await w.go("/connections/delegations/team")).status, 404); const csrf = await w.token("a"); assert.equal((await w.post(`/connections/delegations/${id}/remove`, { csrf })).status, 404); assert.equal((await w.is(id)).state, "active");
+  const ask = w.at(await w.ask()).split("/").pop(), { page, code } = await w.accept(ask, { key: passkey() }); assert.ok(!page.html.includes("second person")); assert.ok(!(await w.go(`/connections/delegations/${ask}`)).html.includes('name="second"')); assert.equal((await w.type(ask, code, { second: ["move_appointment"] })).status, 400);
+});
+
+test("0017: the second person is shown before signing, and no call leaves without one", async () => {
+  const w = setup(TEAM), { id, page } = await w.delegation({ review: { second: ["move_appointment"] } }), P = w.provider.delegations; assert.ok(page.html.includes("With a second person.") && page.html.includes("cannot check it")); assert.deepEqual((await w.is(id)).second, ["move_appointment"]); assert.ok(!Buffer.from(told(w, "delegation-created")[0].event.delegation.statement, "base64url").toString().includes("econd"), "nothing of it goes to the site");
+  const call = await w.want(id), theirs = await w.screen(call); assert.ok(theirs.html.includes("waits for the yes of a second person") && !theirs.html.includes("data-passkey")); assert.ok(w.events.some(e => e.type === "delegated-call" && e.ownerId === "a" && e.state === "second_wanted")); assert.ok(!w.events.some(e => e.ownerId === "b" && e.state === "second_wanted"));
+  const form = { csrf: await w.fields((await w.go(`/connections/delegations/${id}`, { as: "b" })).html).csrf, decision: "approve", assertion: "{}" }; assert.equal((await w.post(`/connections/delegated/${call}`, form, "b")).status, 409); assert.equal(w.site.calls.length, 0);
+  const mine = await w.screen(call, "a"); assert.ok(mine.html.includes("Do you agree to this?") && mine.html.includes("A-100") && mine.html.includes("bo@agents.test")); assert.equal((await w.post(`/connections/delegated/${call}`, w.signed(mine.html, "delegate"))).status, 403); assert.equal((await w.post(`/connections/delegated/${call}`, w.signed((await w.screen(call, "a")).html, "a"))).status, 303); assert.equal(w.site.calls.length, 0, "a yes sends nothing");
+  assert.equal((await w.screen(call, "a")).status, 404); assert.equal((await w.yes(call)).status, 303); assert.deepEqual(w.site.runs, [ARGS]); const [did] = await P.log("a"); assert.deepEqual([did.handle, did.tool, did.args, did.second.handle, did.receipt], ["bo@agents.test", "move_appointment", ARGS, "ana@agents.test", "valid"]);
+  // Another action of the same delegation needs nobody, and the yes for one call is not one for the next.
+  assert.equal((await w.yes(await w.want(id, { tool: "list_appointments", args: {}, instruction: "list" }))).status, 303); assert.equal(w.site.runs.length, 2); const next = await w.want(id); assert.ok(!(await w.screen(next)).html.includes("data-passkey")); assert.deepEqual(await P.log("b"), []); assert.deepEqual(w.errors, []);
+});
+
+test("0017: one step takes a person out of everything, also what is half signed, and only between these two", async () => {
+  const w = setup(TEAM), one = await w.delegation(), two = await another(w), P = w.provider.delegations, call = await w.want(one.id), open = await w.screen(call), ask = w.at(await w.ask()).split("/").pop(), { code } = await w.accept(ask, { key: passkey() }), page = await w.type(ask, code);
+  const far = await w.store.get("delegation", two.id); await w.store.create("delegation", "x".repeat(43), { ...far.value, connection: "of another site", grantId: "g" }, { group: "a", expiresAt: far.value.exp * 1000 }); // one at another site of the same owner
+  assert.equal(await P.remove("c", one.id), false); assert.equal(await P.remove("a", "nothing"), false); assert.equal((await w.is(one.id)).state, "active"); const team = await w.go("/connections/delegations/team"); assert.ok(team.html.includes("bo@agents.test") && team.html.includes(two.id.slice(0, 8)));
+  assert.equal((await w.post(`/connections/delegations/${one.id}/remove`, { csrf: "wrong" })).status, 403); assert.equal((await w.post(`/connections/delegations/${one.id}/remove`, { csrf: w.fields(team.html).csrf })).status, 303);
+  for (const { id } of [one, two]) assert.deepEqual([(await w.is(id)).state, (await w.is(id)).why], ["ended", "removed"]); assert.equal((await w.store.get("delegation", "x".repeat(43))).value.state, "ended"); assert.equal((await w.signIt(ask, page)).status, 409); await w.post(`/connections/delegated/${call}`, w.signed(open.html, "delegate"), "b"); assert.equal((await P.calls("b", one.id))[0].status, "cancelled"); assert.equal(w.site.calls.length, 0); await calm(w); assert.equal(told(w, "delegation-ended").length, 2);
+  assert.deepEqual(await P.people("a"), []); const again = await another(w); assert.equal((await w.is(again.id)).state, "active", "the owner can ask the same person again"); assert.equal(await P.remove("b", again.id), 1); assert.equal((await w.is(again.id)).why, "left");
+});
+
+test("0017: the process stops just after the first write of a removal: nothing of that person can be used", async () => {
+  const w = setup(TEAM), one = await w.delegation(), two = await another(w), P = w.provider.delegations, real = w.store.list; w.store.list = async () => { throw new Error("the process is gone"); }; await assert.rejects(P.remove("a", one.id), /gone/); w.store.list = real;
+  assert.equal(JSON.parse(JSON.stringify((await w.store.get("delegation", two.id)).value)).state, "active"); for (const { id } of [one, two]) await assert.rejects(w.want(id), /ended/); assert.equal((await w.is(two.id)).why, "removed"); await calm(w); assert.equal(told(w, "delegation-ended").length, 2); assert.equal(w.site.calls.length, 0);
 });

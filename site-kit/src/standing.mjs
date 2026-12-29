@@ -21,8 +21,8 @@ const busy = () => new Error("the record of a mandate or a delegation is changin
 class NotTaken extends Error {}
 const take = (ok, why) => { if (!ok) throw new NotTaken(why); };
 
-/** on: MANDATE or DELEGATION. module: its name in versions.mjs. tools: answers those served. exits: the exit_tools in force. onChange: your code. */
-export function createStanding({ on, module, store, connections, grants, trust, now, clientId, siteKeys, signingKey, tools, exits, onChange, onError }) {
+/** most: how many one connection may have that did not end; other than three only for delegations (0017, 4). on: MANDATE or DELEGATION. module: its name in versions.mjs. tools: answers those served. exits: the exit_tools in force. onChange: your code. */
+export function createStanding({ on, module, store, connections, grants, trust, now, clientId, siteKeys, signingKey, tools, exits, onChange, onError, most = LIVE }) {
   const LIST = `${on.kind}s`, ONE = on.kind, CALL = `${on.kind}-call`, MINE = `${on.kind}s-of`, idOf = (gid, id) => sha256(JSON.stringify([gid, id])), keyOf = (iss, sub, a) => sha256(JSON.stringify([iss, sub, a]));
   const kept = exp => ({ expiresAt: exp * 1000 + SHOWN });
   const tell = news => { if (onChange) Promise.resolve().then(() => onChange(news)).catch(e => onError(e, on.kind)); };
@@ -79,7 +79,7 @@ export function createStanding({ on, module, store, connections, grants, trust, 
       take(on.servedAs(m, tools(), await exits()) && on.admits(m), "4: a tool is not the one that this site serves");
       const spent = new Set(); for (const [k, x] of Object.entries(held.items)) if (!x.ended && (await one(gid, k))?.spent) spent.add(k);
       const room = v => { take(!endedIn(v, id), "5: it ended here"); if (v.items[id]) return false;
-        take(!v.refuses, "5: the person refuses all"); take(Object.entries(v.items).filter(([k, x]) => !x.ended && !spent.has(k) && x.exp * 1000 > now()).length < LIVE, "6: there are three already"); take(!v.full && Object.keys(v.strange).length < STRANGE, "6: no room for its end, or an end found none"); };
+        take(!v.refuses, "5: the person refuses all"); take(Object.entries(v.items).filter(([k, x]) => !x.ended && !spent.has(k) && x.exp * 1000 > now()).length < most, "6: there are as many already as one connection may have"); take(!v.full && Object.keys(v.strange).length < STRANGE, "6: no room for its end, or an end found none"); };
       room(structuredClone(held));
       if (!await store.create("signer", key, mine, kept(m.exp))) take((await store.get("signer", key))?.value.of === mine.of, "3: the key is that of another mandate or delegation");
       // The list first: from here on the person sees it. Then its own record, without which no call of it runs.

@@ -2,7 +2,7 @@
 import { decodeJwt, sha256, signingKeys, verifiedBy } from "./jose.mjs";
 import { MESSAGE_1 } from "./i-json.mjs";
 import { MANDATE_1 } from "./mandate-rules.mjs";
-import { DELEGATION_1 } from "./delegation-rules.mjs";
+import { DELEGATION_1, mostOf } from "./delegation-rules.mjs";
 
 const FRESH = 10 * 60_000, OLDEST = 24 * 3600_000; // no copy older than 24 hours is ever used
 const METHODS = ["private_key_jwt", "none"];
@@ -82,7 +82,8 @@ export function createSites({ store, fetch, now, limit, onError, issuer, registr
       bellUrl: eventAddress(u, held.metadata, EVENT.task), // proposal 0009
       // Version 0.3: where the site is told of a mandate or of a delegation, or undefined if it lacks anything that they need.
       mandateUrl: keyed && held.metadata.agent_actions_mcp_url !== undefined && ownAddress(u, held.metadata.agent_rules_url) ? eventsOf(u, held.metadata, [EVENT.mandateCreated, EVENT.mandateEnded], "agent_mandates", MANDATE_1) : undefined,
-      delegationUrl: keyed && held.metadata.agent_actions_mcp_url !== undefined ? eventsOf(u, held.metadata, [EVENT.delegationCreated, EVENT.delegationEnded], "agent_delegates", DELEGATION_1) : undefined };
+      delegationUrl: keyed && held.metadata.agent_actions_mcp_url !== undefined ? eventsOf(u, held.metadata, [EVENT.delegationCreated, EVENT.delegationEnded], "agent_delegates", DELEGATION_1) : undefined,
+      delegatesMost: mostOf(held.metadata.agent_delegates_max) }; // proposal 0017
   };
 
   async function save(clientId, value) {

@@ -5,13 +5,14 @@ What goes with proposals that need a connection of 0.3. Drafts: the text of each
 | Proposal | Schemas | Vectors |
 |---|---|---|
 | [0014](../../proposals/0014-delegated-approvers.md), delegated approvers | `schemas/delegat*` | `vectors/delegation-cases.json` |
+| [0017](../../proposals/0017-teams.md), small teams: not published, and it changes one number of 0014 | `schemas/team-client-members` | `vectors/team-cases.json` |
 | [0016](../../proposals/0016-mandates.md), mandates | the others in `schemas/` | `vectors/mandate-cases.json`, `vectors/version-cases.json` |
 
 ## The vectors
 
 `version-cases.json` says which module works on a connection of which version, for an implementation that speaks 0.3 (0016, 4). In it, `kind` is `module`, and `works` is the answer. The cases of 0.2 for an unknown version are in [v0.2](../v0.2/vectors/README.md).
 
-The other two files have one form: plain inputs and expected results. The keys were made for these files, and no private key is in them. `given` holds for every case. `of` is the number of the case in the list of the proposal (section 14 of 0016, section 12 of 0014). Times are in seconds.
+The other files have one form: plain inputs and expected results. The keys were made for these files, and no private key is in them. `given` holds for every case. `of` is the number of the case in the list of the proposal (section 14 of 0016, section 12 of 0014 and of 0017). Times are in seconds.
 
 | `kind` | The question | `expected` |
 |---|---|---|
@@ -24,6 +25,8 @@ Everywhere:
 - `connection_version` is that of the connection.
 - `served_tools` and `exit_tools`, where they are there, take the place of those of `given.site`. `exit_tools` is that of the rules file in force.
 - `keys` of `given` are the signing keys that each side publishes.
+
+`team-cases.json` has two things more. `agent_delegates_max` is what the site publishes, and is not there if it publishes nothing. In the kind `most`, the question is how many delegations a provider may count on at that site, and `most` is the answer.
 
 In a `created`, `event` is the value inside `events`. `state` is what the site has kept: whether it recorded this one already (`known`), whether it `ended` here, whether the person refused all of them (`refuses_all`), how many `others` of this connection have not ended, whether there is `room` to keep an end, and the RFC 7638 thumbprints of the keys of the others (`other_keys`).
 
