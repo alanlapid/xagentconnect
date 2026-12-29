@@ -20,7 +20,7 @@ Running code for ten proposals and one claim of another, with schemas and vector
 
 `site.mjs` is the site's side of 0001, 0003, 0004 and 0006, in one file, to read and to test your provider against. **It is not production-safe**: its state is in memory. Its comments mark each step that needs one database transaction. It starts after the checks of a call token (v0.1, 8.3), which it does not repeat.
 
-Version 0.3 and its files are in [drafts/v0.3](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.3/README.md).
+The drafts for 0.3 are in [drafts/v0.3](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.3/README.md).
 
 **0007, 0009, 0010 and 0011 are not in `site.mjs`.** Their site side is, in the repository and in the kit download, in the [site starter kit](https://github.com/alanlapid/xagentconnect/blob/main/site-kit/README.md#a-playbook-proposal-0007-a-draft). On the wire, all optional:
 
