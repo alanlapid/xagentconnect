@@ -139,7 +139,7 @@ ${agent ? `<p>Your agent: ${inert(agent.handle)}${live ? "" : " (the connection 
 <form method="post" action="/agent/disconnect"><button>Disconnect</button></form>` : ""}
 ${live ? "" : `<script src="/agent/connect-agent.js" defer></script>
 <connect-agent action="/agent/connect"></connect-agent>
-<noscript><a href="/agent/connect">Connect Agent</a></noscript>`}`);
+<noscript><a href="/agent/connect" translate="no">Connect Agent</a></noscript>`}`);
 }
 ```
 
@@ -173,7 +173,7 @@ The page of step 2 has it already:
 ```html
 <script src="/agent/connect-agent.js" defer></script>
 <connect-agent action="/agent/connect"></connect-agent>
-<noscript><a href="/agent/connect">Connect Agent</a></noscript>
+<noscript><a href="/agent/connect" translate="no">Connect Agent</a></noscript>
 ```
 
 The button says only **Connect Agent**. Do not add a logo, a provider's name or other words ([Appendix A](../spec/xagentconnect-v0.1.md)). Once `agents.connection(account)` answers a connection, show its handle, and a form that posts to `/agent/disconnect`.

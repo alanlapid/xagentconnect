@@ -93,7 +93,7 @@ ${agent ? `<p>Your agent: ${inert(agent.handle)}${live ? "" : " (the connection 
 <form method="post" action="/agent/disconnect"><button>Disconnect</button></form>` : ""}
 ${live ? "" : `<script src="/agent/connect-agent.js" defer></script>
 <connect-agent action="/agent/connect"></connect-agent>
-<noscript><a href="/agent/connect">Connect Agent</a></noscript>`}`);
+<noscript><a href="/agent/connect" translate="no">Connect Agent</a></noscript>`}`);
 }
 ```
 

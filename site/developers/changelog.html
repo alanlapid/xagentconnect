@@ -48,8 +48,7 @@
 <details class="kcmenu"><summary><span>Developers</span> Changelog</summary><nav aria-label="Developer pages"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button"><x-t><x-n translate="no">Connect Agent</x-n> button</x-t></a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a translate="no" href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog" aria-current="page">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></details>
 <nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button"><x-t><x-n translate="no">Connect Agent</x-n> button</x-t></a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a translate="no" href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog" aria-current="page">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
 <div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/changelog.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/changelog.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
-<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#both-kits-changing-provider-a-draft-for-version-03">Both kits:
-changing provider, a draft for version 0.3</a></li><li><a href="#organizations-a-draft">Organizations, a draft</a></li><li><a href="#a-plugin-for-woocommerce">A plugin for WooCommerce</a></li><li><a href="#both-kits-mandates-and-delegated-approvers-drafts-for-versio">Both
+<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#a-plugin-for-woocommerce">A plugin for WooCommerce</a></li><li><a href="#website-kit-010-preview6">Website kit 0.1.0-preview.6</a></li><li><a href="#both-kits-mandates-and-delegated-approvers-drafts-for-versio">Both
 kits: mandates and delegated approvers, drafts for version 0.3</a></li><li><a href="#website-kit-010-preview4-and-provider-kit-010-preview12">Website
 kit 0.1.0-preview.4 and provider kit 0.1.0-preview.12</a></li><li><a href="#checker-0141-a-deleted-address-that-nobody-looked-at">Checker
 0.14.1: a deleted address that nobody looked at</a></li><li><a href="#guides-five-gaps-that-a-builder-found">Guides: five gaps that a
@@ -81,39 +80,22 @@ three reviews, and corrected in both kits</a></li><li><a href="#a-site-hears-at-
 <p>The first edition, a draft open for comments. Its changes are dated
 below and in the specification (2.2). Once it is final, its text and
 schemas stay as they are (2.1).</p>
-<h2 id="both-kits-changing-provider-a-draft-for-version-03">Both kits:
-changing provider, a draft for version 0.3</h2>
-<p>Proposal <a
-href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md">0017</a>,
-open for comments until 12 January 2027. From provider kit
-0.1.0-preview.14 and website kit 0.1.0-preview.6, off unless you turn it
-on (<code translate="no">experimental.providerChange</code>).</p>
-<ul>
-<li>A person who leaves a provider gets a list of their connected sites,
-and reconnects each one from the new provider. The account at each site
-stays. Each permission is given again.</li>
-<li>A site that takes it checks the old provider's signed statement that
-the person moved their agent.</li>
-<li>Holds of a site do not follow to the new connection in the kits yet.
-Nobody outside has reviewed it.</li>
-</ul>
-<h2 id="organizations-a-draft">Organizations, a draft</h2>
-<ul>
-<li><a
-href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0018-organizations.md">Proposal
-0018</a>: two organizations, each with its own operator, share documents
-under one matter, as an extension of A2A 1.0. A draft for comments with
-a <a
-href="https://github.com/alanlapid/xagentconnect/tree/main/examples/organizations">local
-example</a>. Not production-safe. Nobody outside has reviewed it. v0.1
-does not change.</li>
-</ul>
 <h2 id="a-plugin-for-woocommerce">A plugin for WooCommerce</h2>
 <ul>
 <li><a
 href="https://github.com/alanlapid/connect-agent-woocommerce">Connect
 Agent for WooCommerce</a> is the website side of v0.1 for a WooCommerce
 shop, without writing code. A preview, in a repository of its own.</li>
+</ul>
+<h2 id="website-kit-010-preview6">Website kit 0.1.0-preview.6</h2>
+<ul>
+<li><strong><x-t>It serves <x-n translate="no">Connect Agent</x-n> button v0.2.0</x-t></strong>, the one
+published on xagentconnect.com. It still served v0.1.0. A test now
+compares it with the newest released button.</li>
+<li>The link for people without JavaScript, in the guide and the example
+shop, has <code translate="no">translate="no"</code>, as the button itself has: a
+browser that translates the page leaves <strong translate="no">Connect Agent</strong>
+as it is. If you copied that link, add it to yours.</li>
 </ul>
 <h2
 id="both-kits-mandates-and-delegated-approvers-drafts-for-version-03" id="both-kits-mandates-and-delegated-approvers-drafts-for-versio">Both
@@ -1278,8 +1260,7 @@ announces versions 0.1 and 0.2 (a draft).</li>
 </ul>
 </section>
 <nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/faq"><span>Previous</span>FAQ</a></nav></div>
-<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#both-kits-changing-provider-a-draft-for-version-03">Both kits:
-changing provider, a draft for version 0.3</a></li><li><a href="#organizations-a-draft">Organizations, a draft</a></li><li><a href="#a-plugin-for-woocommerce">A plugin for WooCommerce</a></li><li><a href="#both-kits-mandates-and-delegated-approvers-drafts-for-versio">Both
+<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#a-plugin-for-woocommerce">A plugin for WooCommerce</a></li><li><a href="#website-kit-010-preview6">Website kit 0.1.0-preview.6</a></li><li><a href="#both-kits-mandates-and-delegated-approvers-drafts-for-versio">Both
 kits: mandates and delegated approvers, drafts for version 0.3</a></li><li><a href="#website-kit-010-preview4-and-provider-kit-010-preview12">Website
 kit 0.1.0-preview.4 and provider kit 0.1.0-preview.12</a></li><li><a href="#checker-0141-a-deleted-address-that-nobody-looked-at">Checker
 0.14.1: a deleted address that nobody looked at</a></li><li><a href="#guides-five-gaps-that-a-builder-found">Guides: five gaps that a

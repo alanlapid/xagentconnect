@@ -66,8 +66,8 @@ after(async () => { rmSync(dir, { recursive: true }); proxy.closeAllConnections(
 test("the button is the standard one, and says nothing else", async () => {
   const page = await home();
   assert.match(page.text, /<connect-agent action="\/agent\/connect"><\/connect-agent>/);
-  assert.match(page.text, /<noscript><a href="\/agent\/connect">Connect Agent<\/a><\/noscript>/);
-  assert.equal((await person.go(`${S}/agent/connect-agent.js`)).text, readFileSync(new URL("../../brand/button/releases/connect-agent-0.1.0.js", import.meta.url), "utf8"));
+  assert.match(page.text, /<noscript><a href="\/agent\/connect" translate="no">Connect Agent<\/a><\/noscript>/);
+  assert.equal((await person.go(`${S}/agent/connect-agent.js`)).text, readFileSync(new URL("../assets/connect-agent.js", import.meta.url), "utf8"));
 });
 
 test("a connection starts only from a form of this site, by a signed-in account", async () => {

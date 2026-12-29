@@ -32,7 +32,7 @@ test("files shared with the rest of the repository are the same", () => {
   assert.equal(read("../src/safe-fetch.mjs"), read("../../conformance/lib/safe-fetch.mjs"));
   assert.equal(read("../src/common-schema.mjs"), read("../../conformance/lib/common-schema.mjs"));
   assert.equal(read("../src/handle.mjs"), read("../../provider-kit/src/handle.mjs"));
-  assert.equal(read("../assets/connect-agent.js"), read("../../brand/button/releases/connect-agent-0.1.0.js"));
+  assert.equal(read("../assets/connect-agent.js"), read(`../../brand/button/releases/connect-agent-${JSON.parse(read("../../brand/button/releases.json")).find(r => r.released).version}.js`), "the newest released button");
 });
 
 test("requests go only to public addresses over https (10.1)", async () => {
