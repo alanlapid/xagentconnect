@@ -131,6 +131,19 @@ everybody.</li>
 old end date. Before, the provider stopped after 24 hours, and a site
 that was out of reach for longer went on showing and counting what had
 ended. The same for delegations.</li>
+<li><strong>It is told also if the owner disconnects the site
+meanwhile.</strong> The notice of 0003 stopped after a day, and a site
+that was out of reach for longer went on showing the connection and its
+mandates as on. If it had one, it is now asked until the last end date.
+After the first day the notice does not ask about single actions.</li>
+<li><strong>A stranger cannot keep a device from its mandate.</strong>
+The kit checks the signature first. What does not hold counts against
+its network, and never against a device there. Before, 120 bad requests
+a minute from the device's own network, or 600 from anywhere, closed the
+addresses to it. The option <code translate="no">mandates.perMinute</code> now says
+when your <code translate="no">onError</code> hears of such a flood.</li>
+<li><strong>Many unconfirmed ends are not all sent again with each new
+mandate</strong>: those of the last hour, and five more.</li>
 <li><strong>The limits hold also against a holder that chooses its
 dates.</strong> The provider counts by its own clock too. Before, dates
 at both ends of what is allowed put two windows into one, once. The site

@@ -1701,6 +1701,8 @@ It checks `typ`, the signature with a current key of the site (v0.1, 5), `iss`, 
 
 It repeats the notice after no answer or `received`, first after at least 1 second, then doubling each wait up to one hour and honouring a longer `Retry-After`, and stops at a final answer or 24 hours after the end. If the site's metadata cannot be read when the connection ends, the provider does not take that for a site without an address: it looks again at the same pace, within the same 24 hours.
 
+**A longer time for some connections.** A proposal under which something at the site would go on showing as on after those 24 hours MAY ask the provider to go on repeating until that would have ended by itself, as [0016](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md), 9.3 does for mandates and delegated approvers. After the first 24 hours it repeats at least once a day and every hour at most, `approvals` is empty (section 5: the site may have deleted those records), and the owner reads that the site did not confirm and until when it is asked. If the site then answers, the owner also reads that it was not asked about single actions.
+
 **What the owner sees.** For each ended connection, for at least 30 days: when it ended and one of these.
 
 | State | Accurate words |

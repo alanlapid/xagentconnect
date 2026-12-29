@@ -1034,7 +1034,8 @@ holds texts of sites: for the person, never for an agent.</li>
 owner. With <code translate="no">revocationNotices</code> each site is told and answers
 what it stopped.</li>
 <li>Keep <code translate="no">tick()</code> running for a day more. The notices are
-repeated until each site confirms.</li>
+repeated until each site confirms. A site that had a mandate or a
+delegation, and has not confirmed, is asked until its end date.</li>
 <li><strong>Keep the domain.</strong> Whoever has it next can publish
 keys under your name. Keep <code translate="no">/jwks.json</code> up while anybody may
 want to check a record.</li>
@@ -1114,7 +1115,7 @@ createProvider({ ...,
       review: { money: false, personalData: false, irreversible: false, access: false, confirmation: false },
       values: { station: { one_of: [&quot;north&quot;, &quot;south&quot;] }, minutes: { integer_between: [15, 60] } },
     }],
-    // wait: how long a use waits for its result, up to 25000 ms. perMinute: uses and questions of all holders together, 600 unless you say so
+    // wait: how long a use waits for its result, up to 25000 ms. perMinute: from how many requests a minute without a good signature onError hears of it, 600 unless you say so
   },
 });</code></pre>
 <ul>
@@ -1132,10 +1133,12 @@ that the owner compares, the limits, the signature, what was done, and
 the ways to end it.</li>
 <li><strong>The holder</strong> uses
 <code translate="no">{issuer}/mandates/holders</code>, <code translate="no">/mandates/status</code>
-and <code translate="no">/mandates/uses</code>, which the kit serves. The kit limits
-them by network address, so pass it <code translate="no">ip</code> or
-<code translate="no">clientIp</code>, as above. Wrong codes count against their own
-network and never keep out a device with a good one.</li>
+and <code translate="no">/mandates/uses</code>, which the kit serves. A request with a
+good signature counts for its own mandate only: 30 a minute. One without
+counts against its network address, so pass <code translate="no">ip</code> or
+<code translate="no">clientIp</code>, as above, and never keeps out a device, not even
+from the same network. To do that the kit checks every signature, so
+limits on volume go in your proxy.</li>
 <li><strong>For an agent that you run</strong>,
 <code translate="no">provider.mandates.holder</code> has the same three requests, with
 the same checks, without the network. Its key must be out of reach of
@@ -1150,8 +1153,12 @@ const holder = createHolder({ state: fileState(&quot;/var/lib/car/mandate.json&q
 const { check } = await holder.register({ issuer: &quot;https://provider.example&quot;, code }); // the digits for the owner
 await holder.use({ tool: &quot;book_charging&quot;, arguments: { station: &quot;north&quot;, minutes: 30 }, purpose: &quot;charge 2027-01-04&quot; });</code></pre>
 <p>It writes each use down before it sends it, and after a cut sends the
-same bytes again, never a new use for the same <code translate="no">purpose</code>. If
-the outcome is <code translate="no">unknown</code>, a person looks and then calls
+same bytes again, never a new use for the same <code translate="no">purpose</code>. A
+device whose use arrived late, at the end of its minutes, can get
+<code translate="no">limit</code> at the same hour of the next day: the provider counts
+from when it arrived. The answer says when to try again, in
+<code translate="no">retryAfter</code>, and here that is minutes. If the outcome is
+<code translate="no">unknown</code>, a person looks and then calls
 <code translate="no">settled(purpose)</code>. From the command line it is
 <code translate="no">npx xac-holder --help</code>.</p>
 <h3
@@ -1198,7 +1205,9 @@ The next mandate or delegation of that connection waits for the
 confirmation, but for one hour after that end at most, and the screen
 says so before the owner signs. A site that still counts three may
 refuse the next one: then the owner ends the old one at the site, or
-disconnects that site and connects it again.</li>
+disconnects that site and connects it again. If the owner disconnects a
+site that has not confirmed, or that had one that was on, the site is
+told until the last end date, instead of for a day.</li>
 <li>Records stay for 30 days after the end date. If a case at an arbiter
 is still open then, download the record before.</li>
 <li><strong>To see both run against a site</strong>, read <a
