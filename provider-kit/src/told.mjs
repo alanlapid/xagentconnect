@@ -9,6 +9,21 @@ import { isMedia } from "./signed.mjs";
 const SECOND = 1000, HOUR = 3600 * SECOND, DAY = 24 * HOUR, MINUTE = 60 * SECOND, MAX_ACK = 64 * 1024;
 /** How many that did not end one connection may have. And how many old ends a new one asks about again, beside those that hold it up. */
 const AT_ONCE = 3, MORE = 5;
+/** How long a module may be off before what it made ends, and the site is told. A restart with the wrong options ends nothing. */
+const OFF = DAY;
+/**
+ * For the hourly look at one that did not end, in a provider whose module is off now. Nobody can use it here, see it or end it, and the
+ * site shows it as on: so after a day it ends. job.off: since when it was seen off. Answers when to come back, or undefined once it ended.
+ */
+export async function whileOff(job, now, at, end) {
+  const off = job.off ?? now(); if (now() - off >= OFF) return void await end();
+  return { at: Math.min(at, off + OFF), off };
+}
+/** While its module is off a new one is not told. It waits as long as it would for a site that does not answer. */
+export async function createdOff({ s256 }, now, record) {
+  const r = await record.read(s256); if (r?.state !== "pending") return; if (now() >= r.signedAt + DAY) return void await record.end(s256, "not_taken");
+  return { at: Math.min(now() + MINUTE, r.signedAt + DAY) };
+}
 const pace = (n, after = 0, most = HOUR) => Math.max(after, Math.min(2 ** n * SECOND, most));
 const retryAfter = r => { const v = r?.headers.get("retry-after") ?? ""; return /^\d{1,6}$/.test(v) ? Math.min(Number(v) * SECOND, DAY) : 0; };
 

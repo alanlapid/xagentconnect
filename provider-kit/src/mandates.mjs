@@ -12,12 +12,12 @@ import { HELD, NONCE } from "./field-rules.mjs";
 import { same } from "./schema.mjs";
 import { bytesOf, exact, holderSigned, passkeySigned, useInput } from "./signed.mjs";
 import { changedAt, covers, freeAfter, MANDATE_1, REFUSED, room, SKEW, undoOf, USE_MEMBER, useOf, validNow } from "./mandate-rules.mjs";
-import { createTelling } from "./told.mjs";
+import { createdOff, createTelling, whileOff } from "./told.mjs";
 
 const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE, DAY = 24 * HOUR, KEEP = 30 * DAY, WAIT = 25 * SECOND, IDLE = 30 * DAY, LEAD = MINUTE;
 /** For the same work when there is no such mandate: a key whose other half was thrown away. */
 const NOBODY = generateKeyPairSync("ec", { namedCurve: "P-256" }).publicKey.export({ format: "jwk" });
-const REASONS = { owner: "you ended it", holder: "you said that the device or agent is lost, sold or replaced", site: "it ended at the site", expired: "its end date passed", total: "all its uses were spent", connection: "the connection ended", key: "the passkey of this connection is gone", definition: "the site changed one of the actions", undo: "the site no longer offers the way to undo one of the actions", not_taken: "the site did not take it" };
+const REASONS = { owner: "you ended it", holder: "you said that the device or agent is lost, sold or replaced", site: "it ended at the site", expired: "its end date passed", total: "all its uses were spent", connection: "the connection ended", key: "the passkey of this connection is gone", definition: "the site changed one of the actions", undo: "the site no longer offers the way to undo one of the actions", not_taken: "the site did not take it", off: "your provider turned mandates off" };
 const uses = (s256, id) => sha256(`${s256}\n${id}`);
 const refused = (status, error, after) => ({ status, body: { error }, ...(after === undefined ? {} : { after: Math.max(1, Math.ceil(after)) }) });
 
@@ -36,7 +36,8 @@ export function mandateRecords({ store, issuer }) {
   };
 }
 
-export function createMandates({ store, now, issuer, keys, sites, connections, fetch, onError, emit, limit, field, engine, recovering, eligible, allowTool }, { wait = WAIT } = {}) {
+/** off: the module is turned off now. Then nothing is used or sent, and what it made is still ended and told to the sites. */
+export function createMandates({ store, now, issuer, keys, sites, connections, fetch, onError, emit, limit, field, engine, recovering, eligible, allowTool }, { wait = WAIT, off = false } = {}) {
   const kept = mandateRecords({ store, issuer }), seconds = () => Math.floor(now() / 1000), statementOf = r => JSON.parse(Buffer.from(r.member.statement, "base64url"));
   const read = async s256 => (await store.get("mandate", s256))?.value;
   const options = r => ({ group: r.ownerId, expiresAt: r.exp * 1000 + KEEP });
@@ -250,6 +251,7 @@ export function createMandates({ store, now, issuer, keys, sites, connections, f
   // --- the call and its repeats (8.1, 8.2) ------------------------------------------------------------------------------------
   async function stepUse({ s256, useId: id }) {
     let r = await read(s256); const u = r && await readUse(r, s256, id); if (!u) return;
+    if (off && u.state === "pending" && !u.answer && r.state !== "ended" && now() < Math.min(u.exp, r.exp) * 1000) return { at: Math.min(now() + MINUTE, Math.min(u.exp, r.exp) * 1000) };
     if (u.state !== "pending") { await settle(s256, id); return u.late ? checkLate(r, s256, u) : undefined; }
     if (u.answer) return judge(r, s256, u);
     const deadline = Math.min(u.exp, r.exp) * 1000, again = (n, after = 0) => ({ at: Math.min(now() + Math.max(waitAfter(n), after), deadline) }), over = async () => void await conclude(s256, id, lapse(await readUse(r, s256, id)));
@@ -324,15 +326,16 @@ export function createMandates({ store, now, issuer, keys, sites, connections, f
 
   // --- the work that outlives a request --------------------------------------------------------------------------------------
   async function step(job) {
-    if (job.what === "created") return telling.tellCreated(job, id => queue.run(id));
+    if (job.what === "created") return off ? createdOff(job, now, { read, end }) : telling.tellCreated(job, id => queue.run(id));
     if (job.what === "end") return telling.tellEnded(job);
     if (job.what === "use") return stepUse(job);
     // Once an hour: a date that passed, a recovery, a site that changed, and a notice that a stop left behind.
     const r = await current(job.s256); if (!r) return;
     if (r.state === "ended") { if (r.pending) await ended(job.s256, r); else if (r.notice && !r.notice.over && now() < r.notice.until) await add("end", job.s256); return; }
     if (r.pending) await add("use", job.s256, now(), r.pending.id);
+    if (off) return whileOff(job, now, Math.min(now() + HOUR, r.exp * 1000), () => end(job.s256, "off"));
     try { if (r.state !== "pending" && await justChanged(r.clientId)) await pause(job.s256, ["site_changed"]); } catch (e) { if (!e.expected) onError(e, "mandate"); }
-    return { at: Math.min(now() + HOUR, r.exp * 1000) };
+    return { at: Math.min(now() + HOUR, r.exp * 1000), off: undefined };
   }
   const queue = createQueue({ store, kind: "mandate-job", now, step, onError, lane: async v => sites.domainOf(v.clientId) });
   async function add(what, s256, at = now(), useId) { const r = await read(s256); if (r) await queue.add(useId ? `${what}:${s256}:${useId}` : `${what}:${s256}`, { what, s256, clientId: r.clientId, ...(useId ? { useId } : {}) }, at); }

@@ -265,7 +265,7 @@ createProvider({ ..., experimental: { approvalProofs: true, receipts: true, revo
 - With `messageProofs`, turn it on here before sites promise to sign. A move without a valid signature gets `-32602` only if the connection is of `0.2` and that site promised it. The answer is the same whatever the owner allows. If the site's keys cannot be read, it is `503`.
 - **Known limits.** A site that takes an action off its list after it proposed it can work out that the owner approved, because v0.1, 8.1 has the kit read that list just before it sends the call. And a site can learn that a visitor owns an address, or does not, if the visitor goes back to it: the kit shows a page of its own first, "This agent cannot be connected from your account", so that no site can try addresses unseen.
 - **Kinds of record new in this version**, if your store handles each kind apart: `same` (what was asked for before, kept as long as the action), `sent`, `hold-used` and `case` (with `field`) and `task-of` (the messages of each connection). `eraseOwner` deletes them.
-- After `eraseOwner`, a notice that has not been delivered is still tried for up to a day, and then deleted.
+- After `eraseOwner`, a notice that has not been delivered is still tried for up to a day, and then deleted. If the site may still show a mandate or a delegation of that person as on, it is tried until the last end date, 90 days at most. What stays for that is the address of the site, its two identifiers for the connection, the number of the notice and the times: no name, address, message or action.
 
 ### A claim file
 
@@ -399,7 +399,7 @@ createProvider({ ...options, starts: { catalogue: [{
 
 ## Addresses are given out once
 
-Whoever held an address first is its only holder ([proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 6). From `0.1.0-preview.8`, and from the day that you announce 0.2 or turn `signUp` on, the kit applies it: an address of your domains that belonged to another `ownerId` is answered as one that does not exist. `eraseOwner` deletes the person's data, also that of `mandates` and `delegates` after you turned them off, and keeps the mark, which names nobody.
+Whoever held an address first is its only holder ([proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 6). From `0.1.0-preview.8`, and from the day that you announce 0.2 or turn `signUp` on, the kit applies it: an address of your domains that belonged to another `ownerId` is answered as one that does not exist. `eraseOwner` deletes the person's data, also that of `mandates` and `delegates` after you turned them off, and keeps the mark, which names nobody. If the person approved for somebody else (`delegates`), those delegations end and each site is told, also with `delegates` off. What they had typed, and the calls that they never approved, are deleted. The calls that they did approve stay with the holder, as the holder's record.
 
 - `ownerId` must stay the same for a person for as long as the account exists.
 - **Before you turn 0.2 or `signUp` on**, call `provider.addresses.reserve([...])` with the addresses that you have deleted, and `provider.addresses.claim(ownerId, handle)` for every account that exists: an address that was never served has no record of its own.
@@ -410,7 +410,7 @@ Whoever held an address first is its only holder ([proposal 0013](https://github
 ## Closing your service
 
 1.  `provider.closing.announce({ at, owners })`, with a date at least 30 days away. From then on no new connection starts, the person's page says it and offers the download, and each owner gets the event `closing`. Write to them yourself too.
-2.  People download their data at `/connections/export`, with the passkey. `provider.exportOwner(ownerId)` gives you the same object. It has the messages with what the site signed and asked for, the standing permissions with the passkey's signature, the instructions and the actions. Each site has room for its last 5,000 messages; what did not fit is named in `not_complete`. With `field` it has the holds that are on or ended in the last 30 days, with the signed notice, the key to check it, the number of the case and the address to object: that works at the site without you. The mandates and the delegations are there too, also after you turned `mandates` or `delegates` off. It holds texts of sites: for the person, never for an agent.
+2.  People download their data at `/connections/export`, with the passkey. `provider.exportOwner(ownerId)` gives you the same object. It has the messages with what the site signed and asked for, the standing permissions with the passkey's signature, the instructions and the actions. Each site has room for its last 5,000 messages; what did not fit is named in `not_complete`. With `field` it has the holds that are on or ended in the last 30 days, with the signed notice, the key to check it, the number of the case and the address to object: that works at the site without you. The mandates and the delegations are there too, also after you turned `mandates` or `delegates` off. Somebody who approves for others gets their own calls, with what they typed and what they signed, and not what the site answered. It holds texts of sites: for the person, never for an agent.
 3.  On the date, `provider.closing.end(ownerId)` for each owner. With `revocationNotices` each site is told and answers what it stopped.
 4.  Keep `tick()` running for a day more. The notices are repeated until each site confirms. A site that had a mandate or a delegation, and has not confirmed, is asked until its end date.
 5.  **Keep the domain.** Whoever has it next can publish keys under your name. Keep `/jwks.json` up while anybody may want to check a record.
@@ -447,6 +447,8 @@ Off unless you pass `experimental: { providerChange: true }`. It adds two pages 
 ## Mandates and delegated approvers (proposals 0016 and 0014, experimental)
 
 Off unless you pass `mandates` or `delegates`. Both are drafts for version 0.3 and work only on connections made under `0.3`, at a site that takes them. People who connected before must connect that site again. Without these options nothing above changes. The kit refuses to start if one of the `experimental` options that they need is off.
+
+**If you turn one off again**, its screens, its addresses and its uses stop at once, and nothing that was waiting is sent. The kit goes on telling the sites of what ended, so keep `start()` or `tick()` running. **After a day off, every mandate or delegation that is still on ends for good**, with `why: "off"`, and each site is told until its end date at most: nobody could see or end them here, and the site would show them as on. If you turn the option on again within that day, nothing ended. `onEvent` still gets `mandate` and `delegation` for these ends.
 
 ### Mandates: a machine or an agent does listed actions without a tap
 

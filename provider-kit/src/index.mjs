@@ -184,10 +184,11 @@ export function createProvider(options) {
     return { held, challenge };
   }
   const verify = {
-    async options(owner, purpose, binding) {
+    /** more: kept with the challenge, for check() to answer. */
+    async options(owner, purpose, binding, more) {
       const credentials = await auth.passkeys(owner.id), challenge = random();
       if (!credentials.length) throw refuse(403, "Your account has no passkey yet. Add one, then try again.");
-      await store.create("challenge", sha256(challenge), { content: content(owner, purpose, binding) }, { expiresAt: now() + 5 * 60_000 });
+      await store.create("challenge", sha256(challenge), { ...more, content: content(owner, purpose, binding) }, { expiresAt: now() + 5 * 60_000 });
       return ask(challenge, credentials);
     },
     /** The passkey of one site signs the statement itself (proposal 0001, 6.2). What it stands for is kept with the challenge. */
@@ -234,7 +235,7 @@ export function createProvider(options) {
   const inboxUrl = handle => `${issuer}/agents/${handle}/a2a`;
   const resourceMetadata = handle => `${issuer}/.well-known/oauth-protected-resource/agents/${handle}/a2a`;
   const pages = createPages({ name, stylesheet: options.stylesheet, path, registrableDomain });
-  const connections = createConnections({ store, now, agents, emit, ending: { prepare: (...a) => revocations.prepare(...a) }, mark: (...a) => subjects.keep(...a), ended: async (id, c) => { for (const m of [mandates, delegations]) await m?.connectionEnded(id, c).catch(e => onError(e, "connection")); } });
+  const connections = createConnections({ store, now, agents, emit, ending: { prepare: (...a) => revocations.prepare(...a) }, mark: (...a) => subjects.keep(...a), ended: async (id, c) => { for (const m of made) await m.connectionEnded(id, c).catch(e => onError(e, "connection")); } });
   const sites = createSites({ store, fetch: fetcher, now, limit, onError, issuer, registrableDomain, blocked: options.blocked ?? (() => false) });
   const versions = versionsFor({ ...experimental, standing: !!options.standing, starts: !!options.starts, mandates: !!options.mandates, delegates: !!options.delegates }), subjects = createSubjects({ store, subjectKey: derive("sub"), connections });
   const addresses = createAddresses({ store, now, key: derive("addresses"), domains, agents: options.agents, proven: options.domainProven, enforced: (versions.includes("0.2") || !!options.signUp) && !options.reuseAddresses, onError });
@@ -256,17 +257,19 @@ export function createProvider(options) {
   const mandates = options.mandates && createMandates({ ...later, eligible: eligibleBy(options.mandates.tools) }, options.mandates);
   const holders = mandates && createHolders({ ...later, mandates }, options.mandates), signing = mandates && createSigning({ ...later, mandates, holders }, options.mandates), mandatePages = mandates && createMandatePages({ ...later, mandates, holders, signing });
   const delegations = options.delegates && createDelegations(later, options.delegates), delegationPages = delegations && createDelegationPages({ ...later, delegations });
+  // One that is off has no screens, no address and no use. What it made may still be on at a site, so its ends go on: told, repeated and written down.
+  const made = [mandates || createMandates({ ...later, eligible: () => false }, { off: true }), delegations || createDelegations(later, { off: true })];
   // What the two keep about a person can be taken along and deleted also after one of them was turned off.
   const kept = { mandates: mandateRecords(base), delegations: delegationRecords(base) };
   const closing = createClosing({ ...base, actions, asks, field, starts, inbox: { answered: (...a) => inbox.answered(...a) }, revocations: { list: (...a) => revocations.list(...a) }, later: () => ({ mandates, delegations }), kept }); Object.assign(base, { closing });
   /** What a notice of 0003 asks about: the calls that the owner approved, and those of the modules of 0.3. */
   async function approvalsOf(...of) {
-    const own = await actions.approvalsOf(...of), more = (await Promise.all([mandates, delegations].map(m => m?.sentOf(...of) ?? []))).flat(); if (!more.length) return own;
+    const own = await actions.approvalsOf(...of), more = (await Promise.all(made.map(m => m.sentOf(...of)))).flat(); if (!more.length) return own;
     const all = [...own.asked, ...more].sort((a, b) => b.at - a.at); return { cut: own.cut || all.length > 50, asked: all.slice(0, 50) };
   }
   // Changing provider (proposal 0017, a draft for a later version). Without it nothing here changes.
   const change = experimental.providerChange ? createChange(base) : undefined; Object.assign(base, { change });
-  const oauth = createOAuth(base), inbox = createInbox({ ...base, ...(moves ? { siteMoves: actions.siteMoves, siteAsked: actions.siteAsked, lentOf: asks.lentOf } : {}) }), revocations = createRevocations({ ...base, approvalsOf, shownUntil: async (...of) => Math.max(0, ...await Promise.all([mandates, delegations].map(m => m?.shownUntil(...of) ?? 0))) });
+  const oauth = createOAuth(base), inbox = createInbox({ ...base, ...(moves ? { siteMoves: actions.siteMoves, siteAsked: actions.siteAsked, lentOf: asks.lentOf } : {}) }), revocations = createRevocations({ ...base, approvalsOf, shownUntil: async (...of) => Math.max(0, ...await Promise.all(made.map(m => m.shownUntil(...of)))) });
 
   const metadata = () => ({ issuer, authorization_endpoint: `${issuer}/authorize`, token_endpoint: `${issuer}/token`, revocation_endpoint: `${issuer}/revoke`, jwks_uri: `${issuer}/jwks.json`,
     ...(signUp ? { prompt_values_supported: ["create", "consent"] } : {}), response_types_supported: ["code"], response_modes_supported: ["query"], grant_types_supported: ["authorization_code", "refresh_token"], subject_types_supported: ["pairwise"],
@@ -410,13 +413,13 @@ export function createProvider(options) {
     layout: (title, body) => pages.layout(title, body),
     fetch: handle, node, metadata,
     /** Everything that is due: calls being repeated, lists of actions, events. Call it from a timer or a scheduled job; several processes may. */
-    tick: async () => (await Promise.all([actions.tick(), events.tick(), revocations.tick(), standing ? standing.tick() : 0, bell ? bell.tick() : 0, field ? field.tick() : 0, mandates ? mandates.tick() : 0, delegations ? delegations.tick() : 0])).reduce((a, b) => a + b),
+    tick: async () => (await Promise.all([actions.tick(), events.tick(), revocations.tick(), standing ? standing.tick() : 0, bell ? bell.tick() : 0, field ? field.tick() : 0, ...made.map(m => m.tick())])).reduce((a, b) => a + b),
     /** An event of your own, on the way of the others: onEvent gets it, again and again until it succeeds. Give ownerId and type. */
     notify: emit,
     /** For a server that keeps running: does the pending work every second. Answers a function that stops it. */
     start({ every = 1000 } = {}) {
       // The next look does not wait for the work of the one before: a slow site does not make the others wait (queue.mjs).
-      const timers = [actions.pull, events.pull, revocations.pull, ...(standing ? [standing.tick] : []), ...(bell ? [bell.pull] : []), ...(field ? [field.tick] : []), ...(mandates ? [mandates.pull] : []), ...(delegations ? [delegations.pull] : [])].map(look => {
+      const timers = [actions.pull, events.pull, revocations.pull, ...(standing ? [standing.tick] : []), ...(bell ? [bell.pull] : []), ...(field ? [field.tick] : []), ...made.map(m => m.pull)].map(look => {
         let looking = false; const t = setInterval(async () => { if (looking) return; looking = true; try { await look(); } catch (e) { onError(e, "tick"); } finally { looking = false; } }, every); t.unref?.(); return t; });
       return () => timers.forEach(clearInterval);
     },
@@ -476,7 +479,7 @@ export function createProvider(options) {
     /** Ends every connection and deletes what the kit holds about a person. The marks of their addresses stay: nobody gets those again. */
     async eraseOwner(ownerId) {
       for (const h of new Set([...(await options.agents.ofOwner(ownerId)).map(a => a.handle).filter(isHandle), ...(await store.list("connection", ownerId, 10_000)).map(r => r.value.handle)])) await addresses.claim(ownerId, h);
-      await connections.endAll(ownerId, "owner"); await (mandates ?? kept.mandates).erase(ownerId); await (delegations ?? kept.delegations).erase(ownerId);
+      await connections.endAll(ownerId, "owner"); for (const m of made) await m.erase(ownerId);
       for (const kind of ["holder-draft", "task", "proposal", "suggestion", "site-proposal", "ask", "site-no", "tools", "connection", "event", "revocation", "standing", "standing-record", "standing-job", "bell", "hold", "case", "instruction", "api-key", "same", "sent", "hold-used", "starts", "start-key", "start-request", "start-log", "arrival"]) for (let rows; (rows = await store.list(kind, ownerId, 200)).length;) for (const r of rows) {
         // A mark without a name stays, so that whoever gets this agent id later is not taken for this person (6.4).
         if (kind === "connection") {
@@ -484,6 +487,7 @@ export function createProvider(options) {
           for (let of; (of = await store.list("task-of", r.id, 200)).length;) for (const x of of) await store.take("task-of", x.id);
         }
         await store.take(kind, r.id);
+        if (kind === "revocation") await revocations.forget(r.id);
       }
     },
   };

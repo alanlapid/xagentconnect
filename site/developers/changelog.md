@@ -13,6 +13,9 @@ From its next release, 0.1.0-preview.15.
 - **The screens of mandates and delegations** were walked through in a real browser. Fewer presses, larger codes and controls, and a form that does not fit keeps what was typed. The first page says what waits for the person.
 - **Fixed, with several processes on one store.** The same use sent twice at once could be answered `busy` although it had been taken, so a device could do it again. A process that stopped right after a mandate or a delegation was signed could leave one that no site was told of. When the copy of a site was old, some requests failed with "keys could not be read".
 - **The export and the erasure** cover mandates, delegations and what a small team wrote, also after you turned the module off. Before, `eraseOwner` left those records until their end date, and the export did not have them. The record of a delegation now says which actions need a second person.
+- **No permission stays on at a site because somebody left or a module is off.** The kit tells the sites of each end also when `mandates` or `delegates` are off. When a person is erased, a site that does not answer is asked until the last end date, and no longer for a day only; what is kept for that names nobody. **If you turn a module off, what it made ends after a day**, and the sites are told. Turn it on again within the day and nothing ends. Proposals 0003, 0014 and 0016 say so.
+- **A second person's yes counts only for the delegation under which its page was opened** (0019). One signed before that ended, and sent after a new one was signed, is refused.
+- **What an erased person typed goes with them**, and so do the calls that they never approved. The holder keeps the record of those that were approved. The export of somebody who approves for others now has their own calls.
 
 ## Both kits: changing provider, a draft for version 0.3
 

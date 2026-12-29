@@ -328,7 +328,7 @@ A delegation ends at `exp`; when the owner or the delegate ends it, in one step 
 }
 ```
 
-`status` and `actions` have the values, the meaning and the rules of 0003, 3 and 6, read for the delegation in place of the connection. The provider checks the answer, and tells the owner in the words of 0003, 7: "the site says". It repeats and stops as 0016, 9.3 says for a mandate: **without a valid answer, until the `exp` of the delegation**, and for 24 hours at least. If the connection ends before the site confirmed, `connection-revoked` is repeated until the last `exp`, as 0016, 9.3 says.
+`status` and `actions` have the values, the meaning and the rules of 0003, 3 and 6, read for the delegation in place of the connection. The provider checks the answer, and tells the owner in the words of 0003, 7: "the site says". It repeats and stops as 0016, 9.3 says for a mandate: **without a valid answer, until the `exp` of the delegation**, and for 24 hours at least. If the connection ends before the site confirmed, `connection-revoked` is repeated until the last `exp`, as 0016, 9.3 says. That holds also when an account was erased, of the owner or of the delegate, and when the provider stopped offering this module.
 
 **A limit.** Recovery, a removed credential or a given-up handle are known only to the provider. If its notice never arrives, the site accepts the delegation until `exp`, though an honest provider sends no more calls.
 

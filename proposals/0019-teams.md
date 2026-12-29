@@ -65,7 +65,7 @@ On the signing screen of 0014, 5.3 the owner MAY mark actions of a delegation th
 3. Then the delegate approves it as in 0014, 7. Their signature is made last, so its 15 minutes do not run while somebody is waited for.
 
 - The second person is the owner, or another person with a live delegation on the **same connection** that covers the **same action**, also when it is sensitive. It MUST NOT be the account of the delegate who prepared it.
-- The provider checks this again when the delegate approves, and once more after it has written the approval down and before anything is sent. If the second person was taken out meanwhile, their yes does not count and somebody else has to agree.
+- The provider checks this again when the delegate approves, and once more after it has written the approval down and before anything is sent. If the second person was taken out meanwhile, their yes does not count and somebody else has to agree. A yes belongs to the delegation that was on when its page opened: signed on a page from before that one ended, it does not count under a later one, also if it arrives after it.
 - A yes belongs to the delegation under which it was given, and ends with it. If the owner signs a new one with the same person, that person has to agree again.
 - A yes is for one call, with these arguments, and is used once. A no ends that call.
 - The delegate cannot remove the mark. Before accepting (0014, 5.2) each person reads that others may see what they prepare, and that they may be asked in the same way.

@@ -16,11 +16,11 @@ import { bytesOf, encode, s256Of, SIGNED } from "./signed.mjs";
 import { ACTIONS, APPROVAL_LIFE, AT_ONCE, APPROVAL_MEMBER, approvalProblem, DELEGATION_1, DELEGATION_LIFE, delegationOf, delegationProblem, MAX_STATEMENT, REFUSED } from "./delegation-rules.mjs";
 import { timeText } from "./mandate-rules.mjs";
 import { ALPHABET } from "./recovery.mjs";
-import { createTelling } from "./told.mjs";
+import { createdOff, createTelling, whileOff } from "./told.mjs";
 
 const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE, DAY = 24 * HOUR, KEEP = 30 * DAY, LEAD = MINUTE, WRONG = 3, LIFE = 300, WAITING = 10;
 const PURPOSE = "delegation", ACCEPT = "accept a delegation", APPROVE = "delegated approval", AGREE = "agree to a delegated approval", OUT = 130 * DAY;
-export const REASONS = { owner: "the holder ended it", delegate: "the person who approves ended it", site: "it ended at the site", expired: "its end date passed", connection: "the connection ended", key: "the passkey of this connection is gone", recovery: "one of the accounts is being recovered", handle: "one of the handles was given up", not_taken: "the site did not take it", removed: "the holder took this person out of everything", left: "the person who approves left everything of the holder" };
+export const REASONS = { owner: "the holder ended it", delegate: "the person who approves ended it", site: "it ended at the site", expired: "its end date passed", connection: "the connection ended", key: "the passkey of this connection is gone", recovery: "one of the accounts is being recovered", handle: "one of the handles was given up", not_taken: "the site did not take it", removed: "the holder took this person out of everything", left: "the person who approves left everything of the holder", off: "the provider turned this off" };
 
 /** Every problem with the option `delegates`, in words. */
 export function delegateProblems(o) {
@@ -42,27 +42,41 @@ const shownOf = (who, s256, r, say = () => "") => ({ id: s256, role: r.ownerId =
 
 /** What the module keeps about people, read and deleted without it: a person takes it along, and it goes with them, also when the module was turned off since. */
 export function delegationRecords({ store, now, issuer }) {
+  const iso = t => t === undefined ? null : new Date(t).toISOString();
+  const ownCalls = async (who, r, s256) => (await callsOf(store, r, who, s256)).map(p => ({ id: p.id, at: iso(p.at), status: p.status, tool: p.tool, arguments: p.args, instruction: p.instruction, approved_at: iso(p.approvedAt), approval: p.member ?? null }));
+  /** What the other person typed goes with them, and so does what they never approved. What they approved stays: it is the owner's record of it. */
+  async function withoutWords(who, s256) {
+    for (const { id, value: v } of await store.list("delegated", s256, 10_000)) {
+      if (v.to !== who) continue;
+      for (let n = 0; ; n++) {
+        const held = await store.get("delegated", id); if (!held) break; const { instruction: _, ...rest } = held.value;
+        if (!rest.approvedAt) { await store.take("delegated", id); break; }
+        if (await store.replace("delegated", id, held.version, rest, { group: s256, expiresAt: rest.keep })) break; if (n === 20) throw new Error("this is changing too often");
+      }
+    }
+  }
   return {
     /** What there is to show a third party (9). Only for the owner: it has the texts of the site and the results. */
     async record(ownerId, s256) {
-      const r = (await store.get("delegation", s256))?.value; if (r?.ownerId !== ownerId) return null; const iso = t => t === undefined ? null : new Date(t).toISOString();
+      const r = (await store.get("delegation", s256))?.value; if (r?.ownerId !== ownerId) return null;
       return { note: "The delegation is a signature made with the passkey registered for this connection, and each approval one of the passkey that it names. They do not prove whose hands it was in, what the screens showed, or a right in law. A receipt is the site's own statement.", provider: issuer, site: r.clientId, delegation_id: s256, state: r.state, ended: r.endedAt === undefined ? null : { at: iso(r.endedAt), why: r.why, notice: r.notice ? { state: r.notice.state, event: r.notice.event ?? null, acknowledgement: r.notice.ack ?? null, site_key: r.notice.siteKey ?? null } : null }, type: DELEGATION_1, delegation: r.member, key: r.ownerKey, delegate_handle: r.toHandle, ...(r.second ? { second_person_for: r.second } : {}),
         calls: (await callsOf(store, r, ownerId, s256)).map(p => ({ approval_id: p.approvalId, at: iso(p.approvedAt), status: p.status, tool: p.tool, arguments: p.args, ...(p.second ? { second_person: { handle: p.second.handle, at: iso(p.second.at), note: "as this provider recorded it: the site was not told" } } : {}), approval: p.member, result: p.answer?.text ?? null, receipt: p.answer?.jws ? { jws: p.answer.jws, checked: p.receipt?.state ?? "unchecked", site_key: p.receipt?.siteKey ?? null } : null })) };
     },
-    /** The delegations with which this person approves for others. */
+    /** The delegations with which this person approves for others, and what they asked for and approved with each: their words, and not what the site answered, which is the owner's. */
     async received(who) {
-      const out = []; for (const { value: { delegation: s256 } } of await store.list("delegate-of", who, 1000)) { const r = s256 && (await store.get("delegation", s256))?.value; if (r?.to === who) out.push(shownOf(who, s256, r)); } return out.sort((a, b) => b.signedAt - a.signedAt);
+      const out = []; for (const { value: { delegation: s256 } } of await store.list("delegate-of", who, 1000)) { const r = s256 && (await store.get("delegation", s256))?.value; if (r?.to === who) out.push({ ...shownOf(who, s256, r), calls: await ownCalls(who, r, s256) }); } return out.sort((a, b) => b.signedAt - a.signedAt);
     },
     async erase(who) {
-      // What others asked of this person or signed for them stays theirs, and is over: here at once, and the site hears of it when the module runs.
-      for (const { value: v } of await store.list("delegate-of", who, 10_000)) { const x = (await store.get(v.ask ? "delegate-ask" : "delegation", v.ask ?? v.delegation))?.value; if (x?.to === who && !["void", "ended"].includes(x.state)) await markOut(store, now, x.ownerId, who); }
+      // What others asked of this person or signed for them stays theirs, and is over. erase() of the module ended each and told the site; the mark is for what came between.
+      for (const { value: v } of await store.list("delegate-of", who, 10_000)) { const x = (await store.get(v.ask ? "delegate-ask" : "delegation", v.ask ?? v.delegation))?.value; if (x?.to === who && !["void", "ended"].includes(x.state)) await markOut(store, now, x.ownerId, who); if (v.delegation && x?.to === who) await withoutWords(who, v.delegation); }
       for (let rows; (rows = await store.list("delegation", who, 200)).length;) for (const r of rows) { for (let p; (p = await store.list("delegated", r.id, 200)).length;) for (const x of p) await store.take("delegated", x.id); await store.take("delegate-of", r.id); await store.take("delegation", r.id); }
       for (const kind of ["delegate-ask", "delegate-of", "delegate-out", "delegation-line"]) for (let rows; (rows = await store.list(kind, who, 200)).length;) for (const r of rows) { if (kind === "delegate-ask") await store.take("delegate-of", `ask:${r.id}`); await store.take(kind, r.id); }
     },
   };
 }
 
-export function createDelegations({ store, now, issuer, keys, sites, connections, agents, fetch, onError, emit, limit, field, engine, recovering, verify, ownKeys, localOrigin }, { review, wait = 25 * SECOND, team = false }) {
+/** off: the module is turned off now. Then nothing is asked, approved or sent, and what it made is still ended and told to the sites. */
+export function createDelegations({ store, now, issuer, keys, sites, connections, agents, fetch, onError, emit, limit, field, engine, recovering, verify, ownKeys, localOrigin }, { review, wait = 25 * SECOND, team = false, off = false }) {
   const kept = delegationRecords({ store, now, issuer }), seconds = () => Math.floor(now() / 1000), statementOf = r => JSON.parse(Buffer.from(r.member.statement, "base64url"));
   const read = async s256 => (await store.get("delegation", s256))?.value;
   const options = r => ({ group: r.ownerId, expiresAt: r.exp * 1000 + KEEP });
@@ -248,11 +262,12 @@ export function createDelegations({ store, now, issuer, keys, sites, connections
   }
   const agreers = async p => { const r = await read(p.s256), all = new Set([p.ownerId, ...(await ofConnection(p.ownerId, p.connection, r.grantId)).map(x => x.value.to)]), out = []; for (const who of all) if (await secondOf(who, p)) out.push(who); return out; };
   /** A call that waits for the second person, for somebody who may be that person: { p, r }. Null for everybody else. */
-  async function wanting(who, id) { const p = (await store.get("delegated", id))?.value; return p?.status === "open" && now() < p.until && p.needsSecond && !p.second && await secondOf(who, p) ? { p, r: await read(p.s256) } : null; }
-  const agreeing = async (owner, id) => { const x = await wanting(owner.id, id); return x && { ...x, options: await verify.options(owner, AGREE, [id]) }; };
+  async function wanting(who, id) { const p = (await store.get("delegated", id))?.value; const as = p?.status === "open" && now() < p.until && p.needsSecond && !p.second && await secondOf(who, p); return as ? { p, as, r: await read(p.s256) } : null; }
+  const agreeing = async (owner, id) => { const x = await wanting(owner.id, id); return x && { ...x, options: await verify.options(owner, AGREE, [id], { by: x.as.by }) }; };
+  /** The page says by which delegation this person may agree, and the yes counts for that one: one signed before it ended is not a yes under the next. */
   async function agree(owner, id, assertion) {
-    const x = await wanting(owner.id, id); if (!x) throw refuse(409, "This is not waiting for you any more."); await verify.check(owner, AGREE, [id], assertion);
-    const as = await secondOf(owner.id, x.p); if (!as || !await swap("delegated", id, p => p.status === "open" && !p.second ? { ...p, second: { who: owner.id, ...as, at: now() } } : undefined, callOptions)) throw refuse(409, "This is not waiting for you any more.");
+    const x = await wanting(owner.id, id); if (!x) throw refuse(409, "This is not waiting for you any more."); const { by } = await verify.check(owner, AGREE, [id], assertion);
+    const as = owner.id === x.p.ownerId || by ? await secondOf(owner.id, x.p, by) : null; if (!as || !await swap("delegated", id, p => p.status === "open" && !p.second ? { ...p, second: { who: owner.id, ...as, at: now() } } : undefined, callOptions)) throw refuse(409, "This is not waiting for you any more.");
     await emit({ type: "delegated-call", ownerId: x.p.to, delegationId: x.p.s256, state: "agreed" });
   }
   const decline = async (who, id) => { if (!await wanting(who, id)) throw refuse(409, "This is not waiting for you any more."); await settle(id, "open", "cancelled", { why: "second" }); };
@@ -305,6 +320,7 @@ export function createDelegations({ store, now, issuer, keys, sites, connections
   // --- the call, its repeats and its receipt (7.1, 9) --------------------------------------------------------------------------
   async function stepCall({ useId: id }) {
     const p = (await store.get("delegated", id))?.value; if (!p) return; if (p.answer?.jws && !p.receipt) return checkReceipt(id, p); if (p.status !== "approved") return;
+    if (off && now() < p.deadline) return { at: Math.min(now() + MINUTE, p.deadline) };
     const over = async (status, more) => void await finish(id, status, more), again = (n, after = 0) => ({ at: Math.min(now() + Math.max(waitAfter(n), after), p.deadline) });
     if (now() >= p.deadline) return over(p.attempts ? "unknown" : "not_sent", { why: "late" });
     const r = await current(p.s256); if (r?.state !== "active" || !await noted(id, p.s256, p.approvalId, p.tool)) return over(p.attempts ? "unknown" : "not_sent", { why: "ended" });
@@ -343,8 +359,8 @@ export function createDelegations({ store, now, issuer, keys, sites, connections
 
   // --- the work that outlives a request ------------------------------------------------------------------------------------------
   async function step(job) {
-    if (job.what === "created") return telling.tellCreated(job, id => queue.run(id)); if (job.what === "end") return telling.tellEnded(job); if (job.what === "call") return stepCall(job);
-    const r = await current(job.s256); if (!r) return; if (r.state === "ended") { if (r.notice && !r.notice.over && now() < r.notice.until) await add("end", job.s256); return; } return { at: Math.min(now() + HOUR, r.exp * 1000) };
+    if (job.what === "created") return off ? createdOff(job, now, { read, end }) : telling.tellCreated(job, id => queue.run(id)); if (job.what === "end") return telling.tellEnded(job); if (job.what === "call") return stepCall(job);
+    const r = await current(job.s256); if (!r) return; if (r.state === "ended") { if (r.notice && !r.notice.over && now() < r.notice.until) await add("end", job.s256); return; } const at = Math.min(now() + HOUR, r.exp * 1000); return off ? whileOff(job, now, at, () => end(job.s256, "off")) : { at, off: undefined };
   }
   const queue = createQueue({ store, kind: "delegation-job", now, step, onError, lane: async v => sites.domainOf(v.clientId) });
   async function add(what, s256, at = now(), useId) { const r = await read(s256); if (r) await queue.add(useId ? `${what}:${s256}:${useId}` : `${what}:${s256}`, { what, s256, clientId: r.clientId, ...(useId ? { useId } : {}) }, at); }

@@ -27,7 +27,7 @@ let addresses = 0;
 async function post(w, what, body, type = what === "uses" ? "application/json" : "application/jwt") { const r = await w.provider.fetch(new Request(`${ISSUER}/mandates/${what}`, { method: "POST", headers: { "content-type": type }, body }), { ip: `198.51.${addresses++ % 200}.9` }), text = await r.text(); return { status: r.status, headers: r.headers, json: JSON.parse(text), text }; }
 const register = async (w, code, key = softwareKey(), change = {}, header = {}) => post(w, "holders", await jwt(key, { typ: "agent-holder-key+jwt", jwk: key.jwk, ...header }, { aud: ISSUER, iat: sec(w), jti: random(), code, ...change }));
 const wait = async (w, id, state) => { for (let n = 0; n < 50 && (await w.state(id)).state !== state; n++) await w.tick(MINUTE / 4); return w.state(id); };
-const told = (w, kind) => w.site.events.filter(e => e.kind === kind);
+const MANDATES = { tools: [RECORD], wait: 5000 }, told = (w, kind) => w.site.events.filter(e => e.kind === kind);
 /** What is not awaited by a request, done. */
 const calm = async w => { for (let n = 0; n < 5; n++) { await new Promise(done => setTimeout(done, 5)); await w.tick(); } };
 async function ready(choice, options) { const w = v03(options), store = {}, device = w.device(store), m = await w.mandate({ device, choice }); return { w, store, device, id: m.id, page: m.page, h: await raw(w, store) }; }
@@ -349,10 +349,10 @@ test("the connection ends while the site is out of reach for longer than a day: 
   for (let n = 0; n < 27; n++) await w.tick(HOUR); await calm(w); let e = await ended(); assert.deepEqual([e.state, e.trying], ["unconfirmed", true]); assert.match(e.say, /did not confirm.*asked again until/); w.restart(); for (let n = 0; n < 40; n++) await w.tick(DAY);
   w.site.down = false; await w.tick(6 * HOUR); await calm(w); assert.equal(gone(), 1); assert.deepEqual(told(w, "connection-revoked")[0].event.approvals, [], "after a day it is not asked about single actions: it may have deleted them"); e = await ended(); assert.deepEqual([e.state, e.trying], ["stopped", false]); assert.match(e.say, /not asked about single actions/);
   await w.tick(DAY); await calm(w); assert.equal(gone(), 1); assert.deepEqual(w.events.filter(x => x.type === "revocation").map(x => x.state), ["unconfirmed", "stopped"]);
-  // One that never answers: four times a day at most, and nothing after the end date, nor after the person was erased.
+  // One that never answers: four times a day at most, and nothing after the end date. The same after the person was erased.
   for (const erased of [false, true]) {
     const p = await ready({ ...FREE, days: "10" }), n = () => told(p.w, "connection-revoked").length; p.w.site.ended = () => ({ status: 503, headers: new Headers(), text: "" }); await p.w.provider.connections.end("a", p.w.connection.id); for (let i = 0; i < 25; i++) await p.w.tick(HOUR); await calm(p.w);
-    if (erased) await p.w.provider.eraseOwner("a"); const first = n(); for (let i = 0; i < 48; i++) await p.w.tick(HOUR); const more = n() - first; assert.ok(erased ? more === 0 : more >= 7 && more <= 9, String(more));
+    if (erased) await p.w.provider.eraseOwner("a"); const first = n(); for (let i = 0; i < 48; i++) await p.w.tick(HOUR); const more = n() - first; assert.ok(more >= 7 && more <= 9, String(more));
     await p.w.tick(8 * DAY); await calm(p.w); const last = n(); for (let i = 0; i < 5; i++) await p.w.tick(DAY); assert.equal(n(), last); assert.deepEqual(await p.w.store.due("notice", p.w.now() + 400 * DAY, 10), []); if (!erased) assert.equal((await p.w.provider.connections.ended("a"))[0].trying, false);
   }
   // The site knew of the end of its only mandate, or never heard of one: a day, as 0003 says.
@@ -407,6 +407,12 @@ test("what a person may take along, and what is left when they go", async () => 
 test("mandates were turned off since: the export still has them, and what is left when the person goes is nothing", async () => {
   const { w, id, h } = await ready(FREE); await h.use(); await calm(w); const on = await w.provider.exportOwner("a"); assert.equal(on.mandates[0].uses.length, 1); w.restart({ mandates: undefined }); assert.equal(w.provider.mandates, undefined); assert.deepEqual((await w.provider.exportOwner("a")).mandates, on.mandates);
   await w.provider.eraseOwner("a"); for (const kind of ["mandate", "mandate-line", "holder-draft"]) assert.deepEqual(await w.store.list(kind, "a", 10), [], kind); assert.deepEqual(await w.store.list("mandate-use", id, 10), []); assert.equal((await w.provider.exportOwner("a")).mandates, undefined);
+});
+
+test("mandates stay off for a day: each one ends and the site is told; an erased person's too, until the end date", async () => {
+  const { w, id } = await ready({ ...FREE, days: "30" }); w.restart({ mandates: undefined }); for (let n = 0; n < 20; n++) await w.tick(HOUR); assert.equal(told(w, "mandate-ended").length, 0); w.restart({ mandates: MANDATES }); await w.tick(HOUR); assert.equal((await w.state(id)).state, "active");
+  w.restart({ mandates: undefined }); for (let n = 0; n < 27; n++) { await w.tick(HOUR); await calm(w); } assert.deepEqual(told(w, "mandate-ended").map(e => e.event.mandate), [id]); w.restart({ mandates: MANDATES }); assert.equal((await w.state(id)).why, "off");
+  const p = await ready({ ...FREE, days: "30" }); p.w.restart({ mandates: undefined }); p.w.site.down = true; await p.w.provider.eraseOwner("a"); for (let n = 0; n < 40; n++) await p.w.tick(6 * HOUR); p.w.site.down = false; for (let n = 0; n < 4; n++) await p.w.tick(6 * HOUR); await calm(p.w); assert.equal(told(p.w, "connection-revoked").length, 1);
 });
 
 test("the state file of a holder is for its user alone, and the command says how it is used", async () => {

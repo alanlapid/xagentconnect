@@ -156,7 +156,7 @@ A valid acknowledgement proves that the holder of the site's key made this state
 | Notice used to overload a site | **Limited** | Few repeats, only to a site that asked for them, under the fetch rules of v0.1, 10.1 |
 | Stolen provider signing key | **No** | It can end connections, which the person can make again. It cannot use them this way |
 
-**Privacy.** The site learns that a connection ended, at once instead of at its next request, and not why. It gets no identifier it did not have. If the owner's account is erased, the provider MAY still deliver the notice for up to 24 hours, and then deletes it.
+**Privacy.** The site learns that a connection ended, at once instead of at its next request, and not why. It gets no identifier it did not have. If the owner's account is erased, the provider MAY still deliver the notice for up to 24 hours, or until the later date of section 7 if something at the site would go on showing as on, and then deletes it. For that it keeps only what it takes to send it: the site, `sub`, `connection`, the identifier of the notice and the times.
 
 ## 10. Compatibility, and what v0.2 would change
 

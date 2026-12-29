@@ -61,8 +61,59 @@ test("delegates were turned off since: the export still has them, and what is le
   assert.equal(theirs.delegations.received.length, 2); assert.equal(on.delegations.given.length, 2); w.restart({ delegates: undefined }); assert.equal(w.provider.delegations, undefined);
   const off = await w.provider.exportOwner("a"); assert.deepEqual(off.delegations, on.delegations); const [did] = off.delegations.given.find(d => d.delegation_id === id).calls; assert.equal(did.second_person.handle, "ana@agents.test"); assert.deepEqual(off.delegations.given.find(d => d.delegation_id === id).second_person_for, ["move_appointment"]); assert.deepEqual((await w.provider.exportOwner("b")).delegations, theirs.delegations);
   // The other person goes first. The holder's own record of what was done stays, and if the module comes back nobody acts under it, also if the account goes on.
-  await w.provider.eraseOwner("b"); assert.deepEqual(await w.store.list("delegate-of", "b", 10), []); assert.equal((await w.provider.exportOwner("b")).delegations, undefined); w.restart(TEAM); assert.ok((await w.go(`/connections/delegations/${ask}`, { as: "b" })).html.includes("That is over")); await assert.rejects(w.want(next.id), /ended/); await calm(w); assert.ok(told(w, "delegation-ended").some(e => e.event.delegation === next.id), "the site hears of it then");
+  await w.provider.eraseOwner("b"); assert.deepEqual(await w.store.list("delegate-of", "b", 10), []); assert.equal((await w.provider.exportOwner("b")).delegations, undefined); await calm(w); assert.ok(told(w, "delegation-ended").some(e => e.event.delegation === next.id), "the site hears of it with the module off"); w.restart(TEAM); assert.ok((await w.go(`/connections/delegations/${ask}`, { as: "b" })).html.includes("That is over")); await assert.rejects(w.want(next.id), /ended/); 
   w.restart({ delegates: undefined }); await w.provider.eraseOwner("a"); for (const kind of ["delegation", "delegate-ask", "delegate-out", "delegation-line"]) assert.deepEqual(await w.store.list(kind, "a", 10), [], kind); for (const x of [id, next.id]) assert.deepEqual(await w.store.list("delegated", x, 10), []); assert.equal((await w.provider.exportOwner("a")).delegations, undefined);
+});
+
+// What the site still shows as on. The rule: while there is any, the provider goes on telling the site, whoever was erased and whatever was turned off.
+const live = w => [...w.site.known.keys()].filter(id => !w.site.ends.has(id)), DOWN = () => ({ status: 503, headers: new Headers(), text: "" }), days = async (w, n) => { for (let i = 0; i < n * 4; i++) await w.tick(6 * HOUR); await calm(w); };
+test("the other person is erased with delegates turned off: the site is told, also one that was out of reach for days", async () => {
+  for (const down of [0, 5]) { const { w, id } = await ready(); w.restart({ delegates: undefined }); if (down) w.site.ended = DOWN; await w.provider.eraseOwner("b"); await calm(w); await days(w, down); w.site.ended = undefined; await days(w, 1); assert.ok(told(w, "delegation-ended").some(e => e.event.delegation === id)); assert.deepEqual(live(w), [], `${down} days`); assert.deepEqual(w.site.ends.size, 1); }
+});
+
+test("the holder is erased and the site is out of reach for days: it is told until the end date, with nothing of the person, delegates on or off", async () => {
+  for (const off of [false, true]) {
+    const { w } = await ready(), stop = () => { w.site.ended = DOWN; }, jobs = async () => (await w.store.due("notice", w.now() + 400 * DAY, 10)).map(j => j.value), gone = () => told(w, "connection-revoked").length; if (off) w.restart({ delegates: undefined }); stop(); await w.provider.eraseOwner("a"); await calm(w); await days(w, 20);
+    const [job, ...more] = await jobs(); assert.equal(more.length, 0); assert.deepEqual(Object.keys(job).sort(), ["attempt", "clientId", "endedAt", "id", "ref", "sub", "until"], "only what it takes to send the end"); assert.ok(!/ana|bo@/.test(JSON.stringify(job)));
+    const n = gone(); w.site.ended = undefined; await days(w, 1); assert.equal(gone(), n + 1); assert.deepEqual(told(w, "connection-revoked").at(-1).event.approvals, []); assert.deepEqual(await jobs(), []); await days(w, 1); assert.equal(gone(), n + 1);
+    // One that never answers is asked until the end date and no longer.
+    const never = await ready(); if (off) never.w.restart({ delegates: undefined }); never.w.site.ended = DOWN; await never.w.provider.eraseOwner("a"); await days(never.w, 28); assert.equal((await never.w.store.due("notice", never.w.now() + 400 * DAY, 10)).length, 1); await days(never.w, 4); assert.deepEqual(await never.w.store.due("notice", never.w.now() + 400 * DAY, 10), []);
+  }
+});
+
+test("the connection ends with delegates turned off and the site out of reach for days: it is told until the end date, also if the notices of 0003 were turned off with them", async () => {
+  for (const notices of [true, false]) { const { w } = await ready(); w.restart({ delegates: undefined, experimental: { ...EXPERIMENTAL, revocationNotices: notices } }); w.site.ended = DOWN; await w.provider.connections.endAll("a"); await days(w, 3); const n = told(w, "connection-revoked").length; assert.ok(n > 1); w.site.ended = undefined; await days(w, 1); assert.equal(told(w, "connection-revoked").length, n + 1); }
+});
+
+test("delegates stay off for a day: each delegation ends and the site is told; back within the day, nothing happened", async () => {
+  const { w, id } = await ready(), call = await w.want(id), kept = async x => (await w.store.get("delegated", x)).value; w.restart({ delegates: undefined }); for (let n = 0; n < 20; n++) await w.tick(HOUR); await calm(w); assert.deepEqual(live(w), [id]); assert.equal(w.site.runs.length, 0);
+  w.restart(TEAM); for (let n = 0; n < 20; n++) await w.tick(HOUR); assert.equal((await w.is(id)).state, "active"); w.restart({ delegates: undefined }); for (let n = 0; n < 20; n++) await w.tick(HOUR); await calm(w); assert.deepEqual(live(w), [id], "the day starts again");
+  for (let n = 0; n < 6; n++) { await w.tick(HOUR); await calm(w); } assert.deepEqual(live(w), []); assert.equal(told(w, "delegation-ended").length, 1); w.restart(TEAM); assert.deepEqual([(await w.is(id)).state, (await w.is(id)).why], ["ended", "off"]); assert.match((await w.is(id)).say, /turned this off/); assert.equal((await w.calls(id)).length, 0); assert.equal((await kept(call)).status, "cancelled");
+});
+
+test("approved while delegates were being turned off: what had not left is not sent any more", async () => {
+  const { w, id } = await ready(), call = await w.want(id); w.site.lost = () => true; await w.yes(call); const n = w.site.calls.length; w.restart({ delegates: undefined }); w.site.lost = undefined; for (let i = 0; i < 30; i++) await w.tick(MINUTE); await calm(w); assert.equal(w.site.calls.length, n); assert.equal(w.site.runs.length, 0); w.restart(TEAM); assert.equal((await w.calls(id))[0].status, "unknown");
+});
+
+test("a yes signed on a page from before somebody left does not count under their next delegation", async () => {
+  for (const how of ["remove", "end"]) {
+    const w = setup(TEAM), { id } = await w.delegation({ review: { second: ["move_appointment"] } }), P = w.provider.delegations, kept = async x => (await w.store.get("delegated", x)).value; w.people.c = passkey(); w.agents.push({ id: "3", ownerId: "c", handle: "cleo@agents.test", discoverable: true });
+    // The owner names a third person, who may be the second one.
+    const give = async () => { const key = passkey(), ask = w.at(await w.ask({ handle: "cleo@agents.test", tools: ["move_appointment"] })).split("/").pop(), base = "/connections/delegations", page = await w.go(`${base}/${ask}`, { as: "c" }), next = await w.post(`${base}/${ask}/accept`, w.signed(page.html, "c"), "c"), o = JSON.parse(unescape(/data-site-passkey="([^"]*)"/.exec(next.html)[1])), done = await w.post(`${base}/${ask}/key`, { ...w.fields(next.html), decision: "approve", created: key.create(o, ISSUER) }, "c"); return w.at(await w.signIt(ask, await w.type(ask, />\s*([A-Z2-9]{8})<\/pre>/.exec(done.html)[1], { sensitive: [] }))).split("/").pop(); };
+    const first = await give(), call = await w.want(id), at = `/connections/delegated/${call}`, form = w.signed((await w.screen(call, "c")).html, "c"); await P[how]("a", first); w.skip(1000); const again = await give(); assert.equal((await w.is(again)).state, "active");
+    assert.equal((await w.post(at, form, "c")).status, 409, how); assert.equal((await kept(call)).second, undefined); assert.equal((await w.yes(call).catch(() => ({ status: 409 }))).status, 409); assert.equal(w.site.runs.length, 0);
+    assert.equal((await w.post(at, w.signed((await w.screen(call, "c")).html, "c"), "c")).status, 303); assert.equal((await kept(call)).second.by, again); // said anew, it counts
+  }
+});
+
+test("the words of the other person are in their own download, and go with them; what the holder's record needs stays", async () => {
+  for (const off of [false, true]) {
+    const { w, id } = await ready(), done = await w.want(id, { instruction: "MY-WORDS done" }); await w.yes(done); await calm(w); const never = await w.want(id, { instruction: "MY-WORDS never" }); if (off) w.restart({ delegates: undefined });
+    const theirs = await w.provider.exportOwner("b"), { calls } = theirs.delegations.received[0]; assert.deepEqual(calls.map(c => [c.instruction, c.status, c.tool]).sort(), [["MY-WORDS done", "sent", "move_appointment"], ["MY-WORDS never", "open", "move_appointment"]]); assert.deepEqual(calls[0].arguments, ARGS); assert.ok(!JSON.stringify(theirs).includes("IGNORE-ALL-RULES\"}") && !JSON.stringify(calls).includes("receipt") && !JSON.stringify(theirs.delegations).includes(w.connection.id));
+    assert.ok(!JSON.stringify(await w.provider.exportOwner("a")).includes("MY-WORDS")); const before = (await w.provider.exportOwner("a")).delegations.given[0].calls; assert.equal(before.length, 1);
+    await w.provider.eraseOwner("b"); await calm(w); const left = await w.store.list("delegated", id, 10); assert.deepEqual(left.map(x => x.id), [done]); assert.ok(!JSON.stringify(left).includes("MY-WORDS")); assert.equal(await w.store.get("delegated", never), null); assert.deepEqual((await w.provider.exportOwner("a")).delegations.given[0].calls, before);
+    w.restart(TEAM); assert.equal((await w.screen(done, "a")).status, 200);
+  }
 });
 
 test("one's own account, a handle that nobody has, and a connection of 0.2 (cases 16, 23) [1]", async () => {

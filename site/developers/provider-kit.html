@@ -693,7 +693,11 @@ and <code translate="no">case</code> (with <code translate="no">field</code>) an
 (the messages of each connection). <code translate="no">eraseOwner</code> deletes
 them.</li>
 <li>After <code translate="no">eraseOwner</code>, a notice that has not been delivered
-is still tried for up to a day, and then deleted.</li>
+is still tried for up to a day, and then deleted. If the site may still
+show a mandate or a delegation of that person as on, it is tried until
+the last end date, 90 days at most. What stays for that is the address
+of the site, its two identifiers for the connection, the number of the
+notice and the times: no name, address, message or action.</li>
 </ul>
 <h3 id="a-claim-file">A claim file</h3>
 <p>"Download the record" gives one file with both halves of an action.
@@ -994,7 +998,11 @@ applies it: an address of your domains that belonged to another
 <code translate="no">ownerId</code> is answered as one that does not exist.
 <code translate="no">eraseOwner</code> deletes the person's data, also that of
 <code translate="no">mandates</code> and <code translate="no">delegates</code> after you turned them
-off, and keeps the mark, which names nobody.</p>
+off, and keeps the mark, which names nobody. If the person approved for
+somebody else (<code translate="no">delegates</code>), those delegations end and each
+site is told, also with <code translate="no">delegates</code> off. What they had typed,
+and the calls that they never approved, are deleted. The calls that they
+did approve stay with the holder, as the holder's record.</p>
 <ul>
 <li><code translate="no">ownerId</code> must stay the same for a person for as long as
 the account exists.</li>
@@ -1032,8 +1040,10 @@ messages; what did not fit is named in <code translate="no">not_complete</code>.
 days, with the signed notice, the key to check it, the number of the
 case and the address to object: that works at the site without you. The
 mandates and the delegations are there too, also after you turned
-<code translate="no">mandates</code> or <code translate="no">delegates</code> off. It holds texts of
-sites: for the person, never for an agent.</li>
+<code translate="no">mandates</code> or <code translate="no">delegates</code> off. Somebody who
+approves for others gets their own calls, with what they typed and what
+they signed, and not what the site answered. It holds texts of sites:
+for the person, never for an agent.</li>
 <li>On the date, <code translate="no">provider.closing.end(ownerId)</code> for each
 owner. With <code translate="no">revocationNotices</code> each site is told and answers
 what it stopped.</li>
@@ -1110,6 +1120,16 @@ Both are drafts for version 0.3 and work only on connections made under
 must connect that site again. Without these options nothing above
 changes. The kit refuses to start if one of the
 <code translate="no">experimental</code> options that they need is off.</p>
+<p><strong>If you turn one off again</strong>, its screens, its
+addresses and its uses stop at once, and nothing that was waiting is
+sent. The kit goes on telling the sites of what ended, so keep
+<code translate="no">start()</code> or <code translate="no">tick()</code> running. <strong>After a day
+off, every mandate or delegation that is still on ends for
+good</strong>, with <code translate="no">why: "off"</code>, and each site is told until
+its end date at most: nobody could see or end them here, and the site
+would show them as on. If you turn the option on again within that day,
+nothing ended. <code translate="no">onEvent</code> still gets <code translate="no">mandate</code> and
+<code translate="no">delegation</code> for these ends.</p>
 <h3
 id="mandates-a-machine-or-an-agent-does-listed-actions-without-a-tap" id="mandates-a-machine-or-an-agent-does-listed-actions-without-a">Mandates:
 a machine or an agent does listed actions without a tap</h3>

@@ -51,7 +51,7 @@ export function createClosing({ store, now, issuer, name, keys, agents, connecti
 
   /** Mandates and delegations, also when the module that wrote them was turned off since. */
   async function signedOnce(ownerId, all) {
-    const { mandates, delegations } = later(), m = await all("mandate"), d = await all("delegation"), received = delegations ? (await delegations.list(ownerId)).filter(x => x.role === "delegate") : await kept.delegations.received(ownerId);
+    const { mandates, delegations } = later(), m = await all("mandate"), d = await all("delegation"), received = (await delegations?.list(ownerId), await kept.delegations.received(ownerId)); // the list first: it writes down what ended by itself
     return { ...(mandates || m.length ? { mandates: await Promise.all(m.map(r => (mandates ?? kept.mandates).record(ownerId, r.id))) } : {}), ...(delegations || d.length || received.length ? { delegations: { given: await Promise.all(d.map(r => kept.delegations.record(ownerId, r.id))), received } } : {}) };
   }
 
