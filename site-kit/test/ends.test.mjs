@@ -8,13 +8,13 @@ async function owing(t, down = () => { throw new Error("no line"); }, more = {})
   const w = await world({ provider: {}, site: {}, ...more }); t.after(w.close); Object.assign(w, { down, asked: [] });
   w.siteFetch = async (u, init) => { if (u.pathname !== "/revoke") return; w.asked.push(new URLSearchParams(init.body).get("token")); return w.down?.(); };
   w.press = (headers = {}) => fetch(`${w.siteAt}/agent/disconnect`, { method: "POST", redirect: "manual", headers: { origin: SITE, "x-account": "me", "content-type": "application/x-www-form-urlencoded", ...headers } });
-  w.owed = async () => (await w.siteStore.due("revoke", Infinity, 10)).map(x => x.value); w.grants = () => w.provider.connections.list("a");
+  w.owed = async () => (await w.siteStore.due("revoke", Number.MAX_SAFE_INTEGER, 10)).map(x => x.value); w.grants = () => w.provider.connections.list("a");
   await w.connect(); return w;
 }
 const answers = (status, headers = {}) => () => ({ status, headers: new Headers(headers), text: "" });
 
 test("the provider is out of reach: the person is told, nothing is used, and the end arrives when it is back", async t => {
-  const w = await owing(t), token = (await w.siteStore.due("connection", Infinity, 1))[0].value.refresh, r = await w.press(), html = await r.text();
+  const w = await owing(t), token = (await w.siteStore.due("connection", Number.MAX_SAFE_INTEGER, 1))[0].value.refresh, r = await w.press(), html = await r.text();
   assert.equal(r.status, 200); assert.match(html, /Your provider has not confirmed yet/); assert.ok(html.includes(HANDLE) && html.includes(new URL(ISSUER).host)); assert.match(html, /We keep telling it/); assert.match(html, /<a href="\/">Continue/); assert.ok(!html.includes(token));
   assert.equal(await w.shop.connection("me"), null); await assert.rejects(w.shop.send("me", "Hello"), e => e.code === "not_connected"); assert.equal((await w.grants()).length, 1, "it still stands at the provider");
   const { id } = await w.own(); await w.approve(id); assert.equal(w.runs.length, 0, "and nothing runs here for it");
@@ -50,7 +50,7 @@ test("two processes that look at once ask once", async t => {
 });
 
 test("disconnected while the tokens were being renewed: the new token is the one that is ended later", async t => {
-  const w = await owing(t), first = (await w.siteStore.due("connection", Infinity, 1))[0].value.refresh; const asked = w.siteFetch; let once;
+  const w = await owing(t), first = (await w.siteStore.due("connection", Number.MAX_SAFE_INTEGER, 1))[0].value.refresh; const asked = w.siteFetch; let once;
   w.siteFetch = async (u, init) => { if (u.pathname === "/token" && !once) { once = w.shop.disconnect("me"); await once; } return asked(u, init); };
   w.skip(8 * DAY); await w.shop.tick(); assert.ok(once); const [owed] = await w.owed(); assert.notEqual(owed.refresh, first); w.down = null; w.skip(MINUTE * 2); await w.shop.tick(); assert.equal((await w.grants()).length, 0);
 });
@@ -66,5 +66,5 @@ test("Disconnect pressed while the connection is being made is still owed to the
   w.siteFetch = async u => { if (u.pathname === "/revoke") throw new Error("no line"); };
   during = () => w.shop.disconnect("me");
   await w.connect();
-  assert.equal(await w.shop.connection("me"), null); assert.equal((await w.siteStore.due("revoke", Infinity, 10)).length, 1);
+  assert.equal(await w.shop.connection("me"), null); assert.equal((await w.siteStore.due("revoke", Number.MAX_SAFE_INTEGER, 10)).length, 1);
 });

@@ -1,5 +1,7 @@
 // One record for each pair of agent and site. It holds the current grant, so that ending it, or replacing it when the
 // person connects again, is a single atomic write that every token and proposal depends on (sections 6.4 and 6.5).
+import { same } from "./schema.mjs";
+import { storable } from "./store.mjs";
 import { random, sha256 } from "./jose.mjs";
 
 export function createConnections({ store, now, agents, emit, ending, mark, ended: after }) {
@@ -36,10 +38,11 @@ export function createConnections({ store, now, agents, emit, ending, mark, ende
 
   // The site's tools have a record of their own: they can be large, and every request of the site reads the connection.
   async function keepTools(id, c, tools) {
-    const value = { grantId: c.grantId, tools };
+    const value = storable(JSON.parse(JSON.stringify({ grantId: c.grantId, tools }))); // as the store gives it back
     for (let n = 0; n < 10; n++) {
       const held = await store.get("tools", id);
       if (!await usable(id, c.grantId)) return;
+      if (held && same(held.value, value)) return; // the same list again: several processes that read it at once would only get in each other's way
       if (held ? await store.replace("tools", id, held.version, value, { group: c.ownerId }) : await store.create("tools", id, value, { group: c.ownerId })) {
         // It may have ended meanwhile: then nothing of it stays.
         if (!await usable(id, c.grantId) && (await store.get("tools", id))?.value.grantId === c.grantId) await store.take("tools", id);
