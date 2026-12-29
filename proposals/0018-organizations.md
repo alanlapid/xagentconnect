@@ -39,7 +39,7 @@ It does not move money, does not define how an operator knows its staff, and giv
 
 ## 4. Messages
 
-`SendMessage` with `extensions: [the URI]` and one data part `{ "jws": "..." }`. Claims `type` is `propose`, `accept`, `share`, `end` or, in answers, `receipt`, and `matter` names the matter. The same `jti` with the same bytes gets the same answer; with other bytes it is refused. Refusals are remembered too. An unknown matter, a matter of somebody else and a bad signature get the same error. A delivery that fails leaves the state as it was, and the same approval can be sent again.
+`SendMessage` with `extensions: [the URI]` and one data part `{ "jws": "..." }`. Claims `type` is `propose`, `accept`, `share`, `end` or, in answers, `receipt`, and `matter` names the matter. The same `jti` with the same bytes gets the same answer; with other bytes it is refused. Refusals are remembered too. An unknown matter, a matter of somebody else and a bad signature get the same error. A sender logs the approval before the message leaves and keeps it until it is acknowledged. A `propose`, `accept` or `share` sent again, with a new `jti` and the same content, gets the same result, so a lost message or a lost answer is repaired by sending it again. The receiver recomputes `approval.statement_sha256` and records the digest of every receipt. A document is fetched at most 50 times.
 
 ## 5. What it does not protect
 
@@ -55,7 +55,8 @@ It does not move money, does not define how an operator knows its staff, and giv
 - Rules on a sequence of actions (after reading a client file, sending outside needs approval).
 - A warning and suspension when the other side's card changes. Today the pinned keys simply keep being required.
 - Quotas across organizations, and freeing the files of ended matters.
-- A receipt lost after the other side acted leaves the two sides in different states until one ends the matter.
+- Redelivery is started by a person. A real operator queues it.
+- A limit on card fetches caused by unsigned proposals.
 
 - Binding the approval to 0001 (passkey) and standing limits for an agent without a person (0016).
 - Key rotation, redelivery when the other side is down, very large files in parts.

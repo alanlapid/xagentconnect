@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { world, openMatter } from "../world.mjs";
 import { createServer } from "node:http";
 import { createOrganization, EXTENSION, keyPair, verifyLog } from "../org.mjs";
-import { decodeJwt, random, signJwt } from "../../../provider-kit/src/jose.mjs";
+import { decodeJwt, random, sha256, signJwt } from "../../../provider-kit/src/jose.mjs";
 import { canonical } from "../../../provider-kit/src/i-json.mjs";
 
 const soon = (s = 3600) => Math.floor(Date.now() / 1000) + s;
@@ -80,11 +80,11 @@ test("a stranger gets nothing", async t => {
   const base = w.book.get("firm.example");
   assert.equal((await fetch(`${base}/documents/${matter}/${document}`)).status, 403);
   const send = async message => (await (await fetch(`${base}/a2a`, { method: "POST", headers: { "content-type": "application/json", "a2a-version": "1.0", "a2a-extensions": EXTENSION },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "SendMessage", params: { message } }) })).json()).error.data.code;
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "SendMessage", params: { message: { role: "ROLE_USER", messageId: "m1", ...message } } }) })).json()).error.data.code;
   const part = claims => ({ extensions: [EXTENSION], parts: [{ data: { jws: `${Buffer.from("{}").toString("base64url")}.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.AA` } }] });
   assert.equal(await send(part({ iss: "client.example", matter, type: "end" })), "refused");
   assert.equal(await send(part({ iss: "evil.example", matter, type: "end" })), "refused");
-  assert.equal(await send({ parts: [] }), "not_supported");
+  assert.equal(await send({ extensions: [], parts: [] }), "not_supported");
   assert.equal((await w.client.fetchDocument(matter, document, "carla")).bytes.toString(), "hello");
 });
 
@@ -109,7 +109,7 @@ async function hostile(t, w, host) {
 }
 const post = async (base, jws) => (await (await fetch(`${base}/a2a`, { method: "POST",
   headers: { "content-type": "application/json", "a2a-version": "1.0", "a2a-extensions": EXTENSION },
-  body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "SendMessage", params: { message: { extensions: [EXTENSION], parts: [{ data: { jws } }] } } }) })).json());
+  body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "SendMessage", params: { message: { role: "ROLE_USER", messageId: "m1", extensions: [EXTENSION], parts: [{ data: { jws } }] } } }) })).json());
 
 async function withHostile(t) {
   const w = await setup(t), h = await hostile(t, w, "peer.example");
@@ -128,7 +128,7 @@ test("a file that nobody approved is never served, even to a peer that knows its
   const { h, org, sig, base, matter } = await withHostile(t);
   await org.propose(matter, "ana", sig(org.openStatement(matter)));
   const terms = org.openStatement(matter).terms;
-  const approval = { role: "boss", statement_sha256: "a".repeat(43), via: [] };
+  const approval = { role: "boss", statement_sha256: sha256(canonical({ action: "open", matter, terms })), via: [] };
   assert.ok((await post(base, await h.sign({ type: "accept", matter, terms, approval }))).result);
   const p = org.prepare(matter, { name: "a.pdf", mediaType: "application/pdf", bytes: Buffer.from("secret"), until: soon(60) });
   const proof = await h.sign({ type: "fetch", matter, document: p.document });
@@ -145,11 +145,15 @@ test("a matter ended while the peer delays its answer stays ended", async t => {
 test("a second proposal never replaces a matter, and a bad one changes nothing", async t => {
   const { h, org, base } = await withHostile(t);
   const terms = { from: "peer.example", to: "firm.example", until: soon() }, matter = random(16);
-  const approval = { role: "counsel", statement_sha256: "a".repeat(43), via: [] };
+  const approval = { role: "counsel", statement_sha256: sha256(canonical({ action: "open", matter, terms })), via: [] };
   assert.ok((await post(base, await h.sign({ type: "propose", matter, terms }))).error);
   assert.throws(() => org.state(matter), code("unknown_matter"));
   const both = await Promise.all([1, 2].map(async () => post(base, await h.sign({ type: "propose", matter, terms, approval }))));
-  assert.equal(both.filter(r => r.result).length, 1);
+  assert.equal(both.filter(r => r.result).length, 2, "the same proposal twice is one proposal");
+  const later = { ...terms, until: terms.until + 1 };
+  const other = { role: "counsel", statement_sha256: sha256(canonical({ action: "open", matter, terms: later })), via: [] };
+  assert.ok((await post(base, await h.sign({ type: "propose", matter, terms: later, approval: other }))).error);
+  assert.equal(org.openStatement(matter).terms.until, terms.until);
   assert.equal((await org.exportLog(matter)).entries.length, 1);
 });
 
@@ -160,4 +164,66 @@ test("the receiver's own rules can refuse, and hidden characters never get in", 
   await assert.rejects(w.firm.share(matter, "ana", p.statement, w.partner.sign(p.statement)), code("refused_by_rules"));
   assert.equal(w.client.offered(matter).length, 0);
   assert.throws(() => prepare(w, matter, { name: "invoice\u202Efdp.exe" }), code("bad_document"));
+});
+
+/** Stands between the two: it can drop a message, or deliver it and drop the answer. */
+async function lossy(t, w, peer) {
+  const real = w.book.get(peer);
+  let mode = "pass";
+  const server = createServer(async (req, res) => {
+    const chunks = []; for await (const c of req) chunks.push(c);
+    if (mode === "drop" && req.method === "POST") return res.destroy();
+    const answer = await fetch(real + req.url, { method: req.method, headers: req.headers, ...(chunks.length && { body: Buffer.concat(chunks) }) });
+    if (mode === "lose_answer" && req.method === "POST") return res.destroy();
+    let body = Buffer.from(await answer.arrayBuffer());
+    if (req.url.startsWith("/.well-known")) body = Buffer.from(body.toString().replaceAll(real, base));
+    res.writeHead(answer.status); res.end(body);
+  });
+  await new Promise(done => server.listen(0, "127.0.0.1", done));
+  t.after(() => { server.close(); server.closeAllConnections(); });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  w.book.set(peer, base);
+  return { set: m => { mode = m; } };
+}
+
+for (const fault of ["drop", "lose_answer"]) {
+  test(`a message that fails with "${fault}" can be sent again, at every step`, async t => {
+    const w = await setup(t), toClient = await lossy(t, w, "client.example"), toFirm = await lossy(t, w, "firm.example");
+    const { matter } = w.firm.draft("client.example", soon());
+    w.firm.staff(matter, { team: ["ana"], policy: { open: ["partner"], share: ["partner"] } });
+    toClient.set(fault);
+    await assert.rejects(w.firm.propose(matter, "ana", w.partner.sign(w.firm.openStatement(matter))));
+    toClient.set("pass");
+    await w.firm.retry(matter, "ana");
+    w.client.staff(matter, { team: ["carla"], policy: { open: ["counsel"], share: ["counsel"] } });
+    toFirm.set(fault);
+    await assert.rejects(w.client.accept(matter, "carla", w.counsel.sign(w.client.openStatement(matter))));
+    toFirm.set("pass");
+    await w.client.retry(matter, "carla");
+    assert.equal(w.firm.state(matter), "open");
+    assert.equal(w.client.state(matter), "open");
+    const p = prepare(w, matter);
+    toClient.set(fault);
+    await assert.rejects(w.firm.share(matter, "ana", p.statement, w.partner.sign(p.statement)));
+    toClient.set("pass");
+    await w.firm.retry(matter, "ana");
+    assert.equal(w.client.offered(matter).length, 1);
+    assert.equal((await w.client.fetchDocument(matter, p.document, "carla")).bytes.toString(), "hello");
+    for (const org of [w.firm, w.client]) assert.ok(verifyLog(await org.exportLog(matter), org.key));
+  });
+}
+
+test("a flood of fetches never stops an end from being recorded and told", async t => {
+  const w = await setup(t), { matter, document } = await shared(w);
+  for (let i = 0; i < 50; i++) await w.client.fetchDocument(matter, document, "carla");
+  await assert.rejects(w.client.fetchDocument(matter, document, "carla"), code("not_available"));
+  assert.deepEqual(await w.firm.end(matter, "ana"), { told: true });
+  assert.equal(w.client.state(matter), "ended");
+});
+
+test("an ended draft is not shared, and blank or invisible text is refused", async t => {
+  const w = await setup(t), matter = await openMatter(w), p = prepare(w, matter);
+  await w.firm.end(matter, "ana", p.document);
+  await assert.rejects(w.firm.share(matter, "ana", p.statement, w.partner.sign(p.statement)), code("unknown_document"));
+  for (const name of ["   ", "a\u3164.pdf", "a\u2800.pdf", "a\u{E0101}.pdf"]) assert.throws(() => prepare(w, matter, { name }), code("bad_document"));
 });
