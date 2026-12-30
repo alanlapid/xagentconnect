@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Proposal 0015, section 4. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "title": "The proof of the people inbox, decoded. That exp is at most 24 hours after iat cannot be said here",
+  "type": "object",
+  "required": [
+    "header",
+    "claims"
+  ],
+  "properties": {
+    "header": {
+      "type": "object",
+      "required": [
+        "typ",
+        "alg",
+        "kid"
+      ],
+      "properties": {
+        "typ": {
+          "const": "agent-people-inbox+jwt"
+        },
+        "alg": {
+          "const": "ES256"
+        },
+        "kid": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "not": {
+        "required": [
+          "crit"
+        ]
+      }
+    },
+    "claims": {
+      "type": "object",
+      "required": [
+        "iss",
+        "inbox",
+        "iat",
+        "exp"
+      ],
+      "properties": {
+        "iss": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^https://[^/?#@\\s]+[^?#\\s]*$"
+        },
+        "inbox": {
+          "type": "string",
+          "maxLength": 1000,
+          "pattern": "^https://[^/?#@\\s]+/[^?#\\s]*$"
+        },
+        "iat": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "exp": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

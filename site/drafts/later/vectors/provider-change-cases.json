@@ -1,0 +1,368 @@
+{
+  "about": "Proposal 0017, section 7: what a site does with a statement of a change of provider. A first draft: the proposal text prevails. The form of the file is in ../README.md.",
+  "module": "0017",
+  "given": {
+    "now": 1801476000,
+    "client_id": "https://shop.example/.well-known/agent-client/client.json",
+    "new_connection": {
+      "iss": "https://new.example",
+      "agent_handle": "ana@new.example"
+    },
+    "account_connection": {
+      "iss": "https://old.example",
+      "sub": "pairwise-subject-at-old",
+      "connected_at": 1793700000,
+      "pinned": [
+        {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "Ixz7L61AIyTPDZLvimM0Q4hdHF_ZO0HJuVFS42zJVwY",
+          "y": "31ubFbkXCxFvpaoSXZVQsb1GEwbKYQ-BvLVtCZaXm8g",
+          "kid": "old-1",
+          "alg": "ES256",
+          "use": "sig"
+        }
+      ]
+    },
+    "used": [
+      [
+        "https://old.example",
+        "used-before"
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "id": "0017-1",
+      "of": "7, step 1 to 6",
+      "kind": "statement",
+      "name": "a good statement",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJvbGQtMSJ9.eyJpc3MiOiJodHRwczovL29sZC5leGFtcGxlIiwic3ViIjoicGFpcndpc2Utc3ViamVjdC1hdC1vbGQiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJ0byI6ImFuYUBuZXcuZXhhbXBsZSIsImlhdCI6MTgwMTQ3NTk0MCwiZXhwIjoxODAyMDgwNzQwLCJqdGkiOiJnb29kLTEifQ.7ixlg3PuHfMh-JUnNuEEkJZPOo3DTEahceyabOVqtzuNF__ERC9fgXYLCho0fhzrJAbKi0QPVC-3QP0c1X5jYA"
+      },
+      "expected": {
+        "taken": true
+      }
+    },
+    {
+      "id": "0017-2",
+      "of": "7, step 2",
+      "kind": "statement",
+      "name": "for an address in a domain of the person, which is not the address of the new connection",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJvbGQtMSJ9.eyJpc3MiOiJodHRwczovL29sZC5leGFtcGxlIiwic3ViIjoicGFpcndpc2Utc3ViamVjdC1hdC1vbGQiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJ0byI6ImFuYUBhbmEuZXhhbXBsZSIsImlhdCI6MTgwMTQ3NTk0MCwiZXhwIjoxODAyMDgwNzQwLCJqdGkiOiJnb29kLTIifQ.aLU-60nfvwDq6nvgBnoZVefs2Pn17iAlrw6UKJvkzJXYWbJDhus9hPiKEe8P1oZC3pAl261BySi_eFSW4lbycw"
+      },
+      "expected": {
+        "taken": false,
+        "why": "address"
+      }
+    },
+    {
+      "id": "0017-3",
+      "of": "7, step 4",
+      "kind": "statement",
+      "name": "signed exactly 30 seconds before the old connection was last made: clocks differ",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJvbGQtMSJ9.eyJpc3MiOiJodHRwczovL29sZC5leGFtcGxlIiwic3ViIjoicGFpcndpc2Utc3ViamVjdC1hdC1vbGQiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJ0byI6ImFuYUBuZXcuZXhhbXBsZSIsImlhdCI6MTgwMTQ3NTM3MCwiZXhwIjoxODAxNDc5NjAwLCJqdGkiOiJlZGdlLTEifQ.IWePawuG1c4r3ypwF-6IFmc_Xb_vCUGl14INv0DVluwHhjC6-kK_AoxFACoIvxiaiCwLbjR3tFzqxGh-qa2tRw"
+      },
+      "expected": {
+        "taken": true
+      },
+      "given": {
+        "account_connection": {
+          "connected_at": 1801475400
+        }
+      }
+    },
+    {
+      "id": "0017-4",
+      "of": "7, step 1",
+      "kind": "statement",
+      "name": "another type",
+      "input": {
+        "statement": "eyJ0eXAiOiJKV1QiLCJhbGciOiJFUzI1NiIsImtpZCI6Im9sZC0xIn0.eyJpc3MiOiJodHRwczovL29sZC5leGFtcGxlIiwic3ViIjoicGFpcndpc2Utc3ViamVjdC1hdC1vbGQiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJ0byI6ImFuYUBuZXcuZXhhbXBsZSIsImlhdCI6MTgwMTQ3NTk0MCwiZXhwIjoxODAyMDgwNzQwLCJqdGkiOiJ0LTEifQ.l-_zKLrzgJa_9V34zlvexd-4kDkJoQK0bWf5rO4lkssVHbIBqwI2T7eKEXYkej41zuPKns_BggIteiIvV4DcDg"
+      },
+      "expected": {
+        "taken": false,
+        "why": "type"
+      }
+    },
+    {
+      "id": "0017-5",
+      "of": "7, step 1",
+      "kind": "statement",
+      "name": "no algorithm",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoibm9uZSIsImtpZCI6Im9sZC0xIn0.eyJpc3MiOiJodHRwczovL29sZC5leGFtcGxlIiwic3ViIjoicGFpcndpc2Utc3ViamVjdC1hdC1vbGQiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJ0byI6ImFuYUBuZXcuZXhhbXBsZSIsImlhdCI6MTgwMTQ3NTk0MCwiZXhwIjoxODAyMDgwNzQwLCJqdGkiOiJ0LTIifQ."
+      },
+      "expected": {
+        "taken": false,
+        "why": "type"
+      }
+    },
+    {
+      "id": "0017-6",
+      "of": "7, step 1",
+      "kind": "statement",
+      "name": "a critical header that nobody knows",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJvbGQtMSIsImNyaXQiOlsieCJdLCJ4IjoxfQ.eyJpc3MiOiJodHRwczovL29sZC5leGFtcGxlIiwic3ViIjoicGFpcndpc2Utc3ViamVjdC1hdC1vbGQiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJ0byI6ImFuYUBuZXcuZXhhbXBsZSIsImlhdCI6MTgwMTQ3NTk0MCwiZXhwIjoxODAyMDgwNzQwLCJqdGkiOiJ0LTMifQ.AAAA"
+      },
+      "expected": {
+        "taken": false,
+        "why": "type"
+      }
+    },
+    {
+      "id": "0017-7",
+      "of": "7, step 1",
+      "kind": "statement",
+      "name": "not a JWS",
+      "input": {
+        "statement": "not.a statement"
+      },
+      "expected": {
+        "taken": false,
+        "why": "form"
+      }
+    },
+    {
+      "id": "0017-8",
+      "of": "7, step 1",
+      "kind": "statement",
+      "name": "no jti",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJvbGQtMSJ9.eyJpc3MiOiJodHRwczovL29sZC5leGFtcGxlIiwic3ViIjoicGFpcndpc2Utc3ViamVjdC1hdC1vbGQiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJ0byI6ImFuYUBuZXcuZXhhbXBsZSIsImlhdCI6MTgwMTQ3NTk0MCwiZXhwIjoxODAyMDgwNzQwfQ.kuw8a9biarJQOT1otB-pch1MkdDq6PjLf6YQ-yNNvaT0RSU9SIG7zdxyRF793UbxTdHqXb2qhwSUNymv-hjSZw"
+      },
+      "expected": {
+        "taken": false,
+        "why": "form"
+      }
+    },
+    {
+      "id": "0017-9",
+      "of": "7, step 1",
+      "kind": "statement",
+      "name": "an issuer with a path",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJvbGQtMSJ9.eyJpc3MiOiJodHRwczovL29sZC5leGFtcGxlL2FnZW50cyIsInN1YiI6InBhaXJ3aXNlLXN1YmplY3QtYXQtb2xkIiwiYXVkIjoiaHR0cHM6Ly9zaG9wLmV4YW1wbGUvLndlbGwta25vd24vYWdlbnQtY2xpZW50L2NsaWVudC5qc29uIiwidG8iOiJhbmFAbmV3LmV4YW1wbGUiLCJpYXQiOjE4MDE0NzU5NDAsImV4cCI6MTgwMjA4MDc0MCwianRpIjoiZi0xIn0.3pC_i5Lgqb8Umb310AjpXcxLEcfi-1QwdMjEm8RVF5y5rvUzu3i1D3bMLDaNrUW_VCYz1LpH-x9fvPljPC8mWw"
+      },
+      "expected": {
+        "taken": false,
+        "why": "form"
+      }
+    },
+    {
+      "id": "0017-10",
+      "of": "7, step 1",
+      "kind": "statement",
+      "name": "for another site",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJvbGQtMSJ9.eyJpc3MiOiJodHRwczovL29sZC5leGFtcGxlIiwic3ViIjoicGFpcndpc2Utc3ViamVjdC1hdC1vbGQiLCJhdWQiOiJodHRwczovL290aGVyLmV4YW1wbGUvLndlbGwta25vd24vYWdlbnQtY2xpZW50L2NsaWVudC5qc29uIiwidG8iOiJhbmFAbmV3LmV4YW1wbGUiLCJpYXQiOjE4MDE0NzU5NDAsImV4cCI6MTgwMjA4MDc0MCwianRpIjoiYS0xIn0.nwswV_DfTBGOSDwER4fZmd-nxTUpdI_kC5sNNI_a60aQVkx7wUTiGSVx5VHHODlJYxjkOBDlEUFCUlj075qifA"
+      },
+      "expected": {
+        "taken": false,
+        "why": "audience"
+      }
+    },
+    {
+      "id": "0017-11",
+      "of": "7, step 1",
+      "kind": "statement",
+      "name": "for several sites",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJvbGQtMSJ9.eyJpc3MiOiJodHRwczovL29sZC5leGFtcGxlIiwic3ViIjoicGFpcndpc2Utc3ViamVjdC1hdC1vbGQiLCJhdWQiOlsiaHR0cHM6Ly9zaG9wLmV4YW1wbGUvLndlbGwta25vd24vYWdlbnQtY2xpZW50L2NsaWVudC5qc29uIiwiaHR0cHM6Ly9vdGhlci5leGFtcGxlLy53ZWxsLWtub3duL2FnZW50LWNsaWVudC9jbGllbnQuanNvbiJdLCJ0byI6ImFuYUBuZXcuZXhhbXBsZSIsImlhdCI6MTgwMTQ3NTk0MCwiZXhwIjoxODAyMDgwNzQwLCJqdGkiOiJhLTIifQ.vSmmHwLpGChrPIRuZw6cYv5yTZ4goqglch6j1V_gklp0WlJKewwHM8O3oZm0SdMPVl_-DFFGmGiS_mg0ILboJA"
+      },
+      "expected": {
+        "taken": false,
+        "why": "audience"
+      }
+    },
+    {
+      "id": "0017-12",
+      "of": "7, step 1",
+      "kind": "statement",
+      "name": "of the provider that the agent is at now",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJvbGQtMSJ9.eyJpc3MiOiJodHRwczovL25ldy5leGFtcGxlIiwic3ViIjoicGFpcndpc2Utc3ViamVjdC1hdC1vbGQiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJ0byI6ImFuYUBuZXcuZXhhbXBsZSIsImlhdCI6MTgwMTQ3NTk0MCwiZXhwIjoxODAyMDgwNzQwLCJqdGkiOiJzLTEifQ.ozU3EaMB7ZO0FImib5E_ggWbNLtTaLKFDjBAeDeb8kAa6ksZHEKLZTzP3WZm0sKOmWg8QlTPCAY8qI29wDp8rA"
+      },
+      "expected": {
+        "taken": false,
+        "why": "same_provider"
+      }
+    },
+    {
+      "id": "0017-13",
+      "of": "7, step 2",
+      "kind": "statement",
+      "name": "for another address",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJvbGQtMSJ9.eyJpc3MiOiJodHRwczovL29sZC5leGFtcGxlIiwic3ViIjoicGFpcndpc2Utc3ViamVjdC1hdC1vbGQiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJ0byI6ImV2ZUBuZXcuZXhhbXBsZSIsImlhdCI6MTgwMTQ3NTk0MCwiZXhwIjoxODAyMDgwNzQwLCJqdGkiOiJkLTEifQ.UV3CYvRgPsSylXUlXAh5Y6J64SJYxGty8G9tUYF2vgD5RVWgVjYQAYwFh9UO2w4WqkdttmzTjSJSB-0jpzk7rA"
+      },
+      "expected": {
+        "taken": false,
+        "why": "address"
+      }
+    },
+    {
+      "id": "0017-14",
+      "of": "7, step 2",
+      "kind": "statement",
+      "name": "the address not normalized",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJvbGQtMSJ9.eyJpc3MiOiJodHRwczovL29sZC5leGFtcGxlIiwic3ViIjoicGFpcndpc2Utc3ViamVjdC1hdC1vbGQiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJ0byI6IkFuYUBOZXcuRXhhbXBsZSIsImlhdCI6MTgwMTQ3NTk0MCwiZXhwIjoxODAyMDgwNzQwLCJqdGkiOiJkLTIifQ.sKW2KnklFezv5_Z1AY8NYLQIsVLaE5s_5WsUWL6fHzhXHQhV7QtJDcAU0WkhXUCuUpPXBXeUZoKdnt4NofSpKQ"
+      },
+      "expected": {
+        "taken": false,
+        "why": "address"
+      }
+    },
+    {
+      "id": "0017-15",
+      "of": "7, step 1",
+      "kind": "statement",
+      "name": "longer than 7 days",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJvbGQtMSJ9.eyJpc3MiOiJodHRwczovL29sZC5leGFtcGxlIiwic3ViIjoicGFpcndpc2Utc3ViamVjdC1hdC1vbGQiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJ0byI6ImFuYUBuZXcuZXhhbXBsZSIsImlhdCI6MTgwMTQ3NTk0MCwiZXhwIjoxODAyMDgwNzQxLCJqdGkiOiJsLTEifQ.wX1Cv4WXKB4iM44MXcN01yrgT5yn10uwiqi1Km5yxygYZnsoNTLWj1SP4Pf0vuUsTDG5irlZmEen97JgLL4CBg"
+      },
+      "expected": {
+        "taken": false,
+        "why": "time"
+      }
+    },
+    {
+      "id": "0017-16",
+      "of": "7, step 1",
+      "kind": "statement",
+      "name": "signed in the future",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJvbGQtMSJ9.eyJpc3MiOiJodHRwczovL29sZC5leGFtcGxlIiwic3ViIjoicGFpcndpc2Utc3ViamVjdC1hdC1vbGQiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJ0byI6ImFuYUBuZXcuZXhhbXBsZSIsImlhdCI6MTgwMTQ3NjAzMSwiZXhwIjoxODAxNDc5NjAwLCJqdGkiOiJsLTIifQ.nYilMLLeLS65IH9VeO0g2GS41-OBF4m3XT4MpRgzI3Uhyd__Xcb1n8yn1Psd9mkNAR6yoAN2_SX05FwcpxmVgg"
+      },
+      "expected": {
+        "taken": false,
+        "why": "time"
+      }
+    },
+    {
+      "id": "0017-17",
+      "of": "7, step 1",
+      "kind": "statement",
+      "name": "signed 30 seconds ahead: clocks differ",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJvbGQtMSJ9.eyJpc3MiOiJodHRwczovL29sZC5leGFtcGxlIiwic3ViIjoicGFpcndpc2Utc3ViamVjdC1hdC1vbGQiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJ0byI6ImFuYUBuZXcuZXhhbXBsZSIsImlhdCI6MTgwMTQ3NjAzMCwiZXhwIjoxODAxNDc5NjAwLCJqdGkiOiJsLTMifQ.RzRMfoAvSvcg4QKWtbwE4pB6y9Rddzu1GMDbC8K0CZ0AK0BNi8aKjUl9g8Hvv7ViO_ZhWUhISc0IB2lqFjjKNg"
+      },
+      "expected": {
+        "taken": true
+      }
+    },
+    {
+      "id": "0017-18",
+      "of": "7, step 1",
+      "kind": "statement",
+      "name": "its time is over, to the second",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJvbGQtMSJ9.eyJpc3MiOiJodHRwczovL29sZC5leGFtcGxlIiwic3ViIjoicGFpcndpc2Utc3ViamVjdC1hdC1vbGQiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJ0byI6ImFuYUBuZXcuZXhhbXBsZSIsImlhdCI6MTgwMTQ3MjQwMCwiZXhwIjoxODAxNDc2MDAwLCJqdGkiOiJlLTEifQ.PIkqhhlpO-M1ZnwhpkzrR6ngDzHV6y7OQ6-Lh8OGCiGcxa5JYCWfCa7V73_hjfaq1EEhr_c9Xv-iDmc4w8n9Bg"
+      },
+      "expected": {
+        "taken": false,
+        "why": "expired"
+      }
+    },
+    {
+      "id": "0017-19",
+      "of": "7, step 3",
+      "kind": "statement",
+      "name": "about a connection that this account does not have",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJvbGQtMSJ9.eyJpc3MiOiJodHRwczovL29sZC5leGFtcGxlIiwic3ViIjoidGhlLWFnZW50LW9mLXNvbWVib2R5LWVsc2UiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJ0byI6ImFuYUBuZXcuZXhhbXBsZSIsImlhdCI6MTgwMTQ3NTk0MCwiZXhwIjoxODAyMDgwNzQwLCJqdGkiOiJjLTEifQ.dn6GdygCUJ_YSWWnolletntQOYzqttzpGU_sTj5GqOj9lIcx9yU5WSoCwlz0NO4RQrGMHkgN8sPVAtNF2Me8aw"
+      },
+      "expected": {
+        "taken": false,
+        "why": "connection"
+      }
+    },
+    {
+      "id": "0017-20",
+      "of": "7, step 3",
+      "kind": "statement",
+      "name": "of another provider than the one of the account's connection",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJvbGQtMSJ9.eyJpc3MiOiJodHRwczovL3RoaXJkLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0LWF0LW9sZCIsImF1ZCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlLy53ZWxsLWtub3duL2FnZW50LWNsaWVudC9jbGllbnQuanNvbiIsInRvIjoiYW5hQG5ldy5leGFtcGxlIiwiaWF0IjoxODAxNDc1OTQwLCJleHAiOjE4MDIwODA3NDAsImp0aSI6ImMtMiJ9.53u8ZfF2S8lfzjdwNyZPTPla9Guk4TFBJH2YchdnIDBkSjWr0ZCgsZ03gpMDsHfLo1Bi6jHZgw7PezVWhaXviw"
+      },
+      "expected": {
+        "taken": false,
+        "why": "connection"
+      }
+    },
+    {
+      "id": "0017-21",
+      "of": "7, step 4",
+      "kind": "statement",
+      "name": "signed before the old connection was last made",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJvbGQtMSJ9.eyJpc3MiOiJodHRwczovL29sZC5leGFtcGxlIiwic3ViIjoicGFpcndpc2Utc3ViamVjdC1hdC1vbGQiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJ0byI6ImFuYUBuZXcuZXhhbXBsZSIsImlhdCI6MTgwMTQ3NTM2OSwiZXhwIjoxODAxNDc5NjAwLCJqdGkiOiJnLTEifQ.v9eYEfN-7RpLyVUdRtHo3eyWE0sUeL4HwBFfiHUSpwZGoV2ftto2BNeHtWNqtoLgSNuvim1Z-FtaTP9Py8FmBA"
+      },
+      "expected": {
+        "taken": false,
+        "why": "connection"
+      },
+      "given": {
+        "account_connection": {
+          "connected_at": 1801475400
+        }
+      }
+    },
+    {
+      "id": "0017-22",
+      "of": "7, step 5",
+      "kind": "statement",
+      "name": "signed by another key under the same kid",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJvbGQtMSJ9.eyJpc3MiOiJodHRwczovL29sZC5leGFtcGxlIiwic3ViIjoicGFpcndpc2Utc3ViamVjdC1hdC1vbGQiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJ0byI6ImFuYUBuZXcuZXhhbXBsZSIsImlhdCI6MTgwMTQ3NTk0MCwiZXhwIjoxODAyMDgwNzQwLCJqdGkiOiJrLTEifQ.0m8xBA_CzzZ5woBbZxcmlPQpuz1tTx9MLunIf3dygICQIgttMFOEv_A28x-iWJ1jt2w-npOlvXeymSbGQAt8NQ"
+      },
+      "expected": {
+        "taken": false,
+        "why": "signature"
+      }
+    },
+    {
+      "id": "0017-23",
+      "of": "7, step 5",
+      "kind": "statement",
+      "name": "signed by a key that is not pinned",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJvbGQtMiJ9.eyJpc3MiOiJodHRwczovL29sZC5leGFtcGxlIiwic3ViIjoicGFpcndpc2Utc3ViamVjdC1hdC1vbGQiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJ0byI6ImFuYUBuZXcuZXhhbXBsZSIsImlhdCI6MTgwMTQ3NTk0MCwiZXhwIjoxODAyMDgwNzQwLCJqdGkiOiJrLTIifQ.A0tShkXOuu51eOheO3fuHoi5_9MdZkX9-M0pvz2XTvCiyd2NfaTvVC8YxjBhCPPIHgAUJZ5_Er_mzxEeyTqEWA"
+      },
+      "expected": {
+        "taken": false,
+        "why": "signature"
+      }
+    },
+    {
+      "id": "0017-24",
+      "of": "7, step 5",
+      "kind": "statement",
+      "name": "the payload changed after it was signed",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJvbGQtMSJ9.eyJpc3MiOiJodHRwczovL29sZC5leGFtcGxlIiwic3ViIjoicGFpcndpc2Utc3ViamVjdC1hdC1vbGQiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJ0byI6ImFuYUBuZXcuZXhhbXBsZSIsImlhdCI6MTgwMTQ3NTk0MCwiZXhwIjoxODAyMDgwNzQwLCJqdGkiOiJrLTMiLCJleHRyYSI6MX0.DMfxBjNY0PjcG5Se7PDiSEu3FAxI2p2ciH1OHHPS5KgNqhLXsoUNgqtCRstN6bzodso_FuNEEM8iU_L_TKtPOQ"
+      },
+      "expected": {
+        "taken": false,
+        "why": "signature"
+      }
+    },
+    {
+      "id": "0017-25",
+      "of": "7, step 6",
+      "kind": "statement",
+      "name": "taken before",
+      "input": {
+        "statement": "eyJ0eXAiOiJhZ2VudC1wcm92aWRlci1jaGFuZ2Urand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJvbGQtMSJ9.eyJpc3MiOiJodHRwczovL29sZC5leGFtcGxlIiwic3ViIjoicGFpcndpc2Utc3ViamVjdC1hdC1vbGQiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJ0byI6ImFuYUBuZXcuZXhhbXBsZSIsImlhdCI6MTgwMTQ3NTk0MCwiZXhwIjoxODAyMDgwNzQwLCJqdGkiOiJ1c2VkLWJlZm9yZSJ9.TbutLhhEUIN_Y21HMQ_tvxN688VG0Bn8TKSUG6m2CCtzeKE-3TeMJLgYRvGNB8olVgr7hFckRqlnZedNJoC9fg"
+      },
+      "expected": {
+        "taken": false,
+        "why": "used"
+      }
+    }
+  ]
+}

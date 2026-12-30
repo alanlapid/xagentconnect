@@ -27,7 +27,7 @@ test("E2: a deleted address stays deleted, also after everything about the perso
   const { c } = await w.ready(); await w.provider.eraseOwner("a"); passTo(w, "e"); w.people.e = w.people.b;
   assert.equal((await finger(w, "ana@agents.test")).status, 404); assert.equal(await w.provider.addresses.claim("e", "ana@agents.test"), false); assert.equal(await w.provider.addresses.free("ana@agents.test"), false); assert.equal((await say(w, c.access_token)).status, 401);
   assert.equal(await w.provider.addresses.free("eve@agents.test"), true); assert.equal(await w.provider.addresses.claim("e", "eve@agents.test"), true); passTo(w, "e", { handle: "eve@agents.test" }); assert.equal((await finger(w, "eve@agents.test")).status, 200, "a new name works");
-  assert.ok(marks.length >= 2 && marks.every(m => !/ana|agents\.test|"a"/.test(m)), "a mark names nobody");
+  assert.ok(marks.length >= 2 && marks.every(m => !/ana|agents\.test|"a"/.test(m.replace(/"[\w-]{43}"/g, '"mac"')) && !/ana@|agents\.test|"a"/.test(m)), "a mark names nobody"); // the 43 letters of a MAC may spell "ana"
 });
 test("E2: also when nobody ever looked at the address, and under 0.1, for the day that 0.2 is turned on", async () => {
   const w = world({ version: "0.1", catalogue: null }); await w.provider.eraseOwner("a"); passTo(w, "b"); assert.equal((await finger(w, "ana@agents.test")).status, 200, "0.1 is as it was"); w.restart({ experimental: { bell: true } }); assert.equal((await finger(w, "ana@agents.test")).status, 404);

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Proposal 0015, section 4. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "title": "What proposal 0015 adds to the provider metadata",
+  "type": "object",
+  "required": [
+    "issuer",
+    "jwks_uri",
+    "agent_people_card_url"
+  ],
+  "properties": {
+    "issuer": {
+      "type": "string",
+      "maxLength": 500,
+      "pattern": "^https://[^/?#@\\s]+[^?#\\s]*$"
+    },
+    "jwks_uri": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "agent_people_card_url": {
+      "type": "string",
+      "maxLength": 1000,
+      "pattern": "^https://[^/?#@\\s]+/[^?#\\s]*$"
+    }
+  }
+}

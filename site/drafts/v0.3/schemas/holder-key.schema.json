@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Registration of the key of a holder, decoded",
+  "$comment": "Proposal 0016, section 7.1. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "type": "object",
+  "required": [
+    "header",
+    "claims"
+  ],
+  "properties": {
+    "header": {
+      "type": "object",
+      "required": [
+        "typ",
+        "alg",
+        "jwk"
+      ],
+      "properties": {
+        "typ": {
+          "const": "agent-holder-key+jwt"
+        },
+        "alg": {
+          "const": "ES256"
+        },
+        "jwk": {
+          "type": "object",
+          "required": [
+            "kty",
+            "crv",
+            "x",
+            "y"
+          ],
+          "properties": {
+            "kty": {
+              "const": "EC"
+            },
+            "crv": {
+              "const": "P-256"
+            },
+            "x": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$"
+            },
+            "y": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "claims": {
+      "type": "object",
+      "required": [
+        "aud",
+        "iat",
+        "jti",
+        "code"
+      ],
+      "properties": {
+        "aud": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "iat": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "jti": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[A-HJKMNP-TV-Z2-9]{8}$"
+        }
+      }
+    }
+  }
+}

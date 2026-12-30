@@ -1,0 +1,260 @@
+{
+  "about": "Proposal 0016: section 4. Which module may work on a connection of which version, for an implementation that speaks 0.3. A draft: the proposal text prevails. The form of the file is in ../README.md, and conformance/test/mandate-vectors.test.mjs runs it.",
+  "module": "0016",
+  "given": {
+    "versions_spoken": [
+      "0.1",
+      "0.2",
+      "0.3"
+    ]
+  },
+  "cases": [
+    {
+      "id": "0016-v1",
+      "of": 38,
+      "kind": "module",
+      "name": "0001 on a connection of 0.3",
+      "input": {
+        "module": "0001",
+        "version": "0.3"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0016-v2",
+      "of": 38,
+      "kind": "module",
+      "name": "0002 on a connection of 0.3",
+      "input": {
+        "module": "0002",
+        "version": "0.3"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0016-v3",
+      "of": 38,
+      "kind": "module",
+      "name": "0003 on a connection of 0.3",
+      "input": {
+        "module": "0003",
+        "version": "0.3"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0016-v4",
+      "of": 38,
+      "kind": "module",
+      "name": "0004 on a connection of 0.3",
+      "input": {
+        "module": "0004",
+        "version": "0.3"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0016-v5",
+      "of": 38,
+      "kind": "module",
+      "name": "0005 on a connection of 0.3",
+      "input": {
+        "module": "0005",
+        "version": "0.3"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0016-v6",
+      "of": 38,
+      "kind": "module",
+      "name": "0007 on a connection of 0.3",
+      "input": {
+        "module": "0007",
+        "version": "0.3"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0016-v7",
+      "of": 38,
+      "kind": "module",
+      "name": "0009 on a connection of 0.3",
+      "input": {
+        "module": "0009",
+        "version": "0.3"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0016-v8",
+      "of": 38,
+      "kind": "module",
+      "name": "0010 on a connection of 0.3",
+      "input": {
+        "module": "0010",
+        "version": "0.3"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0016-v9",
+      "of": 38,
+      "kind": "module",
+      "name": "0012 on a connection of 0.3",
+      "input": {
+        "module": "0012",
+        "version": "0.3"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0016-v10",
+      "of": 38,
+      "kind": "module",
+      "name": "0014 on a connection of 0.1",
+      "input": {
+        "module": "0014",
+        "version": "0.1"
+      },
+      "expected": {
+        "works": false
+      }
+    },
+    {
+      "id": "0016-v11",
+      "of": 38,
+      "kind": "module",
+      "name": "0014 on a connection of 0.2",
+      "input": {
+        "module": "0014",
+        "version": "0.2"
+      },
+      "expected": {
+        "works": false
+      }
+    },
+    {
+      "id": "0016-v12",
+      "of": 38,
+      "kind": "module",
+      "name": "0014 on a connection of 0.3",
+      "input": {
+        "module": "0014",
+        "version": "0.3"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0016-v13",
+      "of": 38,
+      "kind": "module",
+      "name": "0014 on a connection of 0.4",
+      "input": {
+        "module": "0014",
+        "version": "0.4"
+      },
+      "expected": {
+        "works": false
+      }
+    },
+    {
+      "id": "0016-v14",
+      "of": 38,
+      "kind": "module",
+      "name": "0014 on a connection whose version nobody wrote down",
+      "input": {
+        "module": "0014",
+        "version": null
+      },
+      "expected": {
+        "works": false
+      }
+    },
+    {
+      "id": "0016-v15",
+      "of": 38,
+      "kind": "module",
+      "name": "0016 on a connection of 0.1",
+      "input": {
+        "module": "0016",
+        "version": "0.1"
+      },
+      "expected": {
+        "works": false
+      }
+    },
+    {
+      "id": "0016-v16",
+      "of": 38,
+      "kind": "module",
+      "name": "0016 on a connection of 0.2",
+      "input": {
+        "module": "0016",
+        "version": "0.2"
+      },
+      "expected": {
+        "works": false
+      }
+    },
+    {
+      "id": "0016-v17",
+      "of": 38,
+      "kind": "module",
+      "name": "0016 on a connection of 0.3",
+      "input": {
+        "module": "0016",
+        "version": "0.3"
+      },
+      "expected": {
+        "works": true
+      }
+    },
+    {
+      "id": "0016-v18",
+      "of": 38,
+      "kind": "module",
+      "name": "0016 on a connection of 0.4",
+      "input": {
+        "module": "0016",
+        "version": "0.4"
+      },
+      "expected": {
+        "works": false
+      }
+    },
+    {
+      "id": "0016-v19",
+      "of": 38,
+      "kind": "module",
+      "name": "0016 on a connection whose version nobody wrote down",
+      "input": {
+        "module": "0016",
+        "version": null
+      },
+      "expected": {
+        "works": false
+      }
+    }
+  ]
+}

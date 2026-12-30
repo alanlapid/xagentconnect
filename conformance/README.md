@@ -142,7 +142,7 @@ npm run demo -- --site https://your-site.example=http://localhost:3000 --save co
 
 If something is not there to sign with, the checks are `SKIP`, `missing` holds `mandates` or `delegates`, and the result is `INCOMPLETE`.
 
-**Not checked.** A delegation at a provider needs a second person: only what the provider publishes about it is read. The screens, the pauses, and anything that takes days are for you to look at. The report lists the rest.
+**Not checked.** A delegation at a provider needs a second person: only what the provider publishes about it is read. The other proposals for 0.3 are not looked at: small teams (0019), changing provider (0017), the data for one task (0008) and people (0015), which have [vectors](https://github.com/alanlapid/xagentconnect/tree/main/drafts) to run against your own code. The screens, the pauses, and anything that takes days are for you to look at. The report lists the rest.
 
 ## The result
 

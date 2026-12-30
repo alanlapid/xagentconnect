@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Use of a mandate, the statement that the holder signs",
+  "$comment": "Proposal 0016, section 6.3. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "type": "object",
+  "required": [
+    "type",
+    "mandate",
+    "aud",
+    "use_id",
+    "seq",
+    "tool",
+    "arguments",
+    "iat",
+    "exp"
+  ],
+  "properties": {
+    "type": {
+      "const": "urn:agent-handle:mandate-use:1"
+    },
+    "mandate": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$"
+    },
+    "aud": {
+      "type": "string",
+      "pattern": "^https://",
+      "maxLength": 1000
+    },
+    "use_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{22,64}$"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "tool": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+    },
+    "arguments": {
+      "type": "object"
+    },
+    "iat": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "exp": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "additionalProperties": false
+}

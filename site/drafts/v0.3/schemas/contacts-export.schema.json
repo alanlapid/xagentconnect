@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Proposal 0015, section 9. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "title": "The payload of the signed file with the contacts that a person takes to another provider",
+  "type": "object",
+  "required": [
+    "format",
+    "old_address",
+    "old_issuer",
+    "new_address",
+    "new_issuer",
+    "made_at",
+    "contacts"
+  ],
+  "properties": {
+    "format": {
+      "const": "agent-people-contacts-1"
+    },
+    "old_address": {
+      "type": "string",
+      "maxLength": 318,
+      "pattern": "^([a-z0-9._-]{1,64}@)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+    },
+    "old_issuer": {
+      "type": "string",
+      "maxLength": 500,
+      "pattern": "^https://[^/?#@\\s]+[^?#\\s]*$"
+    },
+    "new_address": {
+      "type": "string",
+      "maxLength": 318,
+      "pattern": "^([a-z0-9._-]{1,64}@)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+    },
+    "new_issuer": {
+      "type": "string",
+      "maxLength": 500,
+      "pattern": "^https://[^/?#@\\s]+[^?#\\s]*$"
+    },
+    "made_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"
+    },
+    "contacts": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "required": [
+          "contact",
+          "address",
+          "issuer",
+          "since"
+        ],
+        "properties": {
+          "contact": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{22,64}$"
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 318,
+            "pattern": "^([a-z0-9._-]{1,64}@)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+          },
+          "issuer": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^https://[^/?#@\\s]+[^?#\\s]*$"
+          },
+          "since": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"
+          }
+        }
+      }
+    },
+    "blocked": {
+      "type": "array",
+      "maxItems": 5000,
+      "items": {
+        "type": "string",
+        "maxLength": 318,
+        "pattern": "^([a-z0-9._-]{1,64}@)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+      }
+    },
+    "blocked_hosts": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "string",
+        "maxLength": 253,
+        "pattern": "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+      }
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Answer of the provider to a use",
+  "$comment": "Proposal 0016, section 7.3. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "type": "object",
+  "anyOf": [
+    {
+      "type": "object",
+      "required": [
+        "use_id",
+        "state"
+      ],
+      "properties": {
+        "use_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{22,64}$"
+        },
+        "state": {
+          "enum": [
+            "pending",
+            "answered",
+            "answered_with_error",
+            "not_run",
+            "unknown"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "enum": [
+            "invalid_request",
+            "invalid_signature",
+            "use_conflict",
+            "ended",
+            "paused",
+            "not_valid_now",
+            "busy",
+            "not_covered",
+            "limit",
+            "held",
+            "slow_down",
+            "temporarily_unavailable"
+          ]
+        }
+      }
+    }
+  ]
+}

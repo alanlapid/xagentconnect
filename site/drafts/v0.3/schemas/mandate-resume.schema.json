@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "What the owner signs to resume a mandate",
+  "$comment": "Proposal 0016, section 8.3. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "type": "object",
+  "required": [
+    "type",
+    "mandate",
+    "signals",
+    "iat",
+    "nonce"
+  ],
+  "properties": {
+    "type": {
+      "const": "urn:agent-handle:mandate-resume:1"
+    },
+    "mandate": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$"
+    },
+    "signals": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "enum": [
+          "idle",
+          "needs_person",
+          "receipt",
+          "recovery",
+          "refused",
+          "sequence",
+          "site_changed",
+          "unknown"
+        ]
+      }
+    },
+    "iat": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "nonce": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{22,200}$"
+    }
+  },
+  "additionalProperties": false
+}

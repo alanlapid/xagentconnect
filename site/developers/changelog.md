@@ -6,6 +6,11 @@ What changed in the specification, the schemas and the tools.
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+## On npm: provider kit 0.1.0-preview.16 and website kit 0.1.0-preview.8
+
+- Both were published on 30 December 2026, as `latest` and `preview`. They bring to npm what the sections below say of them, with checker 0.15.0 in the provider kit. Provider kit 0.1.0-preview.14 and 0.1.0-preview.15 and website kit 0.1.0-preview.6 and 0.1.0-preview.7 were not published on npm: these two have their changes. Still previews, not yet for production use.
+- The schemas and test vectors of the proposals for 0.3 are on the website and in its download as files: [drafts/v0.3](https://xagentconnect.com/drafts/v0.3/index.json), and those of changing provider in [drafts/later](https://xagentconnect.com/drafts/later/index.json). They are drafts and can change; v0.1 and the candidate of 0.2 are the same.
+
 ## Website kit 0.1.0-preview.8: a hold goes along with a change of provider
 
 For proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md), section 8. Only with `experimental.providerChange` and `experimental.field` together. With either one off, nothing changes.
