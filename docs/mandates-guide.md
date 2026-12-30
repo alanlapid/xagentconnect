@@ -211,7 +211,7 @@ Then, in the browser:
 node charger.mjs register CODE
 ```
 
-5. Type the six digits on the page that showed the code. A kit before `0.1.0-preview.15` has a link there first, **Type them here**. Under **Reserve a charger**, tick **north**, and give 15 to 30 minutes, at most 2 times in a day (24 hours), 5 in all, for 30 days. Check the page and sign.
+5. Type the six digits on the page that showed the code. A kit from npm before `0.1.0-preview.16` has a link there first, **Type them here**. Under **Reserve a charger**, tick **north**, and give 15 to 30 minutes, at most 2 times in a day (24 hours), 5 in all, for 30 days. Check the page and sign.
 
 Now the device works alone:
 

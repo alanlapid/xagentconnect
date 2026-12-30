@@ -1,0 +1,11 @@
+{
+  "status": "drafts of proposals for a version after 0.2, not a version",
+  "about": "https://xagentconnect.com/drafts/later/README.md",
+  "schemas": [
+    "https://xagentconnect.com/drafts/later/schemas/connection-list.schema.json",
+    "https://xagentconnect.com/drafts/later/schemas/provider-change-statement.schema.json"
+  ],
+  "vectors": [
+    "https://xagentconnect.com/drafts/later/vectors/provider-change-cases.json"
+  ]
+}

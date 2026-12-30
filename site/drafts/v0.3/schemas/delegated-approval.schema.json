@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Approval, the statement that the delegate signs",
+  "$comment": "Proposal 0014, section 7.1. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "type": "object",
+  "required": [
+    "type",
+    "iss",
+    "aud",
+    "sub",
+    "approval_id",
+    "delegation",
+    "tool",
+    "arguments",
+    "iat",
+    "exp",
+    "nonce"
+  ],
+  "properties": {
+    "type": {
+      "const": "urn:agent-handle:delegated-approval:1"
+    },
+    "iss": {
+      "type": "string",
+      "pattern": "^https://",
+      "maxLength": 1000
+    },
+    "aud": {
+      "type": "string",
+      "pattern": "^https://",
+      "maxLength": 1000
+    },
+    "sub": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "approval_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "delegation": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$"
+    },
+    "tool": {
+      "type": "object",
+      "required": [
+        "name",
+        "inputSchema"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+        },
+        "inputSchema": {
+          "type": "object"
+        }
+      }
+    },
+    "arguments": {
+      "type": "object"
+    },
+    "iat": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "exp": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "nonce": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{22,200}$"
+    }
+  },
+  "additionalProperties": false
+}

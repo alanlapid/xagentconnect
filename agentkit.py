@@ -69,15 +69,17 @@ def _copy(src, rel):
     shutil.copyfile(src, dst)
 
 DRAFT = "drafts/v0.2"
+PROPOSED = {"drafts/v0.3": "drafts of the proposals for 0.3, not a version", "drafts/later": "drafts of proposals for a version after 0.2, not a version"}
 HANDLES = "conformance/vectors/handles.json"  # where the specification says that they are (3.2)
 
 def _draft(origin):
-    """The candidate of 0.2 as files: the text, its table of cases, its schemas and vectors. Not a version: it is
-    not in spec/versions.json and has no address under /spec. Answers the files, for the zip."""
+    """The candidate of 0.2 as files: the text, its table of cases, its schemas and vectors. And the schemas and vectors
+    of the proposals after it. None is a version: they are not in spec/versions.json and have no address under /spec.
+    Answers the files, for the zip."""
     shutil.rmtree(OUT / "drafts", ignore_errors=True)
     shutil.rmtree(OUT / "conformance", ignore_errors=True)
     place = {"spec/xagentconnect-v0.2-candidate.md": f"{DRAFT}/spec.md", HANDLES: HANDLES}
-    for p in sorted((REPO / DRAFT).rglob("*")):
+    for p in sorted(p for d in (DRAFT, *PROPOSED) for p in (REPO / d).rglob("*")):
         if p.suffix in (".json", ".md") and p.name != "coverage.json":
             rel = p.relative_to(REPO).as_posix()
             place[rel] = rel
@@ -99,10 +101,13 @@ def _draft(origin):
         _copy(REPO / source, target)
         if target.endswith(".md"):
             (OUT / target).write_text(moved(source, target, (REPO / source).read_text(encoding="utf-8")), encoding="utf-8")
-    listed = lambda folder: [f"{origin}/{f}" for f in sorted(place.values()) if f.startswith(f"{DRAFT}/{folder}/") and f.endswith(".json")]
+    listed = lambda folder, draft=DRAFT: [f"{origin}/{f}" for f in sorted(place.values()) if f.startswith(f"{draft}/{folder}/") and f.endswith(".json")]
     (OUT / DRAFT / "index.json").write_text(json.dumps({"status": "candidate draft, not a version", "text": f"{origin}/{DRAFT}/spec.md", "cases": f"{origin}/{DRAFT}/COVERAGE.md",
         "schemas": listed("schemas"), "vectors": listed("vectors"), "handles": f"{origin}/{HANDLES}"}, indent=2) + "\n", encoding="utf-8")
-    return sorted([*place.values(), f"{DRAFT}/index.json"])
+    for d, status in PROPOSED.items():
+        (OUT / d / "index.json").write_text(json.dumps({"status": status, "about": f"{origin}/{d}/README.md",
+            "schemas": listed("schemas", d), "vectors": listed("vectors", d)}, indent=2) + "\n", encoding="utf-8")
+    return sorted([*place.values(), *(f"{d}/index.json" for d in (DRAFT, *PROPOSED))])
 
 def _bundle(origin, files, readme):
     """The whole center as files. Links between them are relative, so it reads offline."""
@@ -229,9 +234,11 @@ def build(origin, pages, spec, groups):
         f"- [Test vectors for handles]({origin}/{HANDLES}): input and expected result, for v0.1 (3.2) and 0.2",
         "- [What version 0.2 is](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md): proposal 0013, a draft; v0.1 plus optional modules, and which of them need a connection made under 0.2",
         "- [Mandates](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md) and [delegated approvers](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md): proposals 0016 and 0014, optional, drafts for v0.3, open for comments; a machine or an agent acts within limits that the owner signed once, or another person approves; in both starter kits, off by default",
+        "- [Small teams](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md): proposal 0019, optional, a draft for v0.3, open for comments; several people look after one account, on top of delegated approvers; in both starter kits, off by default",
         "- [Changing provider](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md): proposal 0017, optional, a draft for v0.3, open for comments; a person takes the list of their connected sites to a new provider and reconnects each one; in both starter kits, off by default",
         "- [The data for one task](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md): proposal 0008, optional, a draft for v0.3, open for comments; a site asks for the few things a task needs, and the person approves them once; in both starter kits, off by default",
         "- [People](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md): proposal 0015, optional, a draft for v0.3, open for comments; two people at different providers write to each other; in the provider starter kit, off by default and without screens",
+        f"- [The files of the proposals for 0.3]({origin}/drafts/v0.3/index.json): JSON Schemas and test vectors, drafts that can change; those of changing provider are at {origin}/drafts/later/index.json",
         "- [Connect Agent for WooCommerce](https://github.com/alanlapid/connect-agent-woocommerce): a plugin in preview, the website side of v0.1 for a WooCommerce shop, without writing code",
         "- [Try it](https://demo.xagentconnect.com/restaurant): a pretend restaurant that sends news, asks one thing and offers other tables, to a twoyoo agent (beta, testers admitted one by one)",
         f"- [Kit]({origin}/{KIT}): provider and website starter kits (previews, not yet for production use), checker, local provider and shop, tests", "",
@@ -265,6 +272,7 @@ Everything at {origin}/developers as files. Start with [the overview]({origin}/d
 - [llms.txt]({origin}/llms.txt): the index. [llms-full.txt]({origin}/llms-full.txt): every page in one file.
 - [Specification v0.1]({origin}/developers/specification.md)
 - [Candidate draft of 0.2]({origin}/{DRAFT}/spec.md): v0.1 plus optional modules. Open for comments, not a version: build on v0.1. Its [schemas and test vectors]({origin}/{DRAFT}/README.md) are here too.
+- [Drafts for 0.3]({origin}/drafts/v0.3/README.md) and [changing provider]({origin}/drafts/later/README.md): schemas and test vectors of proposals that are open for comments.
 - [Test vectors for handles]({origin}/{HANDLES}).
 - [Kit]({origin}/{KIT}): provider and website starter kits (previews, not yet for production use), checker, local provider and shop, tests.
 

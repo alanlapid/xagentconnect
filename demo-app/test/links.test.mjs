@@ -58,7 +58,13 @@ test("the candidate of 0.2 is on the site and in the zip, with links that lead s
   assert.match(index.status, /not a version/);
   assert.deepEqual([index.schemas.map(here), index.vectors.map(here), here(index.handles)], [names("schemas"), names("vectors"), "/conformance/vectors/handles.json"]);
   for (const f of [...index.schemas, ...index.vectors, index.handles].map(here)) assert.equal(read(f), repo(f.slice(1)), f);
-  const all = files.filter((f) => /^\/(drafts|conformance)\/.*\.\w+$/.test(f) && !/\/v0\.2$/.test(f)), problems = [];
+  for (const d of ["v0.3", "later"]) { // the proposals after it: every schema and vector, as in the repository
+    const list = JSON.parse(read(`/drafts/${d}/index.json`)), of = (folder) => readdirSync(new URL(`../../drafts/${d}/${folder}`, import.meta.url)).filter((f) => f.endsWith(".json")).sort().map((f) => `/drafts/${d}/${folder}/${f}`);
+    assert.match(list.status, /not a version/); assert.deepEqual([list.schemas.map(here), list.vectors.map(here)], [of("schemas"), of("vectors")]);
+    for (const f of [...list.schemas, ...list.vectors].map(here)) assert.equal(read(f), repo(f.slice(1)), f);
+    assert.ok(files.includes(here(list.about)), list.about);
+  }
+  const all = files.filter((f) => /^\/(drafts|conformance)\/.*\.\w+$/.test(f) && !/\/v0\.\d$/.test(f)), problems = [];
   for (const f of all) {
     assert.ok(zip.includes(`xagentconnect-docs${f}`), `${f} is not in the zip`);
     if (f.endsWith(".md")) for (const [, to] of read(f).matchAll(/\]\((?![a-z]+:|#)([^)\s]+)\)/g)) check(to, f, problems);

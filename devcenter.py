@@ -297,7 +297,7 @@ List the steps only I can do. Never ask me for a password or a secret in chat.""
             ['<a href="/ask.txt" download>ask.txt</a>', "Facts for an assistant that answers questions about xAgentConnect"],
             [f"<code>{MCP}</code>", link("/developers/mcp", "The setup server") + ", for agents that speak MCP"]], "For your agent")
         + '<h2>Code and data</h2>' + table(["File", "What it is"], [
-            [f'<a href="/{BUNDLE}" download>{BUNDLE}</a>', "All pages in Markdown, the text files, skill, schemas, examples, kit and the candidate draft of 0.2, with links that work offline"],
+            [f'<a href="/{BUNDLE}" download>{BUNDLE}</a>', "All pages in Markdown, the text files, skill, schemas, examples, kit, the candidate draft of 0.2 and the drafts for 0.3, with links that work offline"],
             [f'<a href="/{b.agentkit.KIT}" download>{b.agentkit.KIT}</a>', "Checker, provider and website starter kits (previews, not yet for production use), local provider and shop, tests, schemas, examples, the proposals, the candidate draft of 0.2 and the drafts for 0.3"],
             ['<a href="/schemas/index.json" download>schemas/index.json</a>', "The list of schemas and examples, for tools"],
             [f'<a href="/{b.agentkit.HANDLES}" download>handles.json</a>', "Test vectors for handles (3.2): what to accept, the result, and what to refuse"],
@@ -306,6 +306,10 @@ List the steps only I can do. Never ask me for a password or a secret in chat.""
             [f'<a href="/{b.agentkit.DRAFT}/spec.md" download>spec.md</a>', f'The text, in Markdown. <a href="{CANDIDATE}" rel="noopener noreferrer">On GitHub</a> you can read it in the browser'],
             [f'<a href="/{b.agentkit.DRAFT}/index.json" download>index.json</a>', "The list of its JSON Schemas and test vectors, with their addresses"],
             [f'<a href="/{b.agentkit.DRAFT}/COVERAGE.md" download>COVERAGE.md</a>', "Each case of each module, where it is tested, and which ones are not"]], "The candidate draft of 0.2")
+        + '<h2 id="drafts-03">The drafts for 0.3</h2><p>JSON Schemas and test vectors of the proposals for 0.3. They are open for comments until 12 January 2027 and can change.</p>' + table(["File", "What it is"], [
+            ['<a href="/drafts/v0.3/README.md" download>README.md</a>', "What each file is for, and how to read the vectors"],
+            ['<a href="/drafts/v0.3/index.json" download>index.json</a>', "The list for mandates, delegated approvers, small teams, the data for one task and people"],
+            ['<a href="/drafts/later/index.json" download>later/index.json</a>', "The list for changing provider"]], "The drafts for 0.3")
         + '<h2>Every page in Markdown</h2><p>Add <code>.md</code> to the address of any page here.</p><ul>'
         + "".join(f'<li><a href="{path(s)}.md" download>{t}</a></li>' for s, t in order if s != "downloads") + "</ul>"))
 

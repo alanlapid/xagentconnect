@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "List of connections, for a change of provider",
+  "$comment": "Proposal 0017, section 5.1. A first draft for a version after 0.2: it has no frozen address and can change. The proposal text prevails. Whoever reads a list believes nothing in it (section 6).",
+  "type": "object",
+  "required": ["format", "provider", "address", "to", "made_at", "expires_at", "connections"],
+  "properties": {
+    "format": { "const": "xagentconnect-connection-list-1" },
+    "provider": { "type": "string", "pattern": "^https://[^/?#]+$" },
+    "address": { "type": "string", "minLength": 3, "maxLength": 320, "pattern": "^[a-z0-9._@-]+$" },
+    "to": { "type": "string", "minLength": 3, "maxLength": 320, "pattern": "^[a-z0-9._@-]+$" },
+    "made_at": { "type": "string", "minLength": 20 },
+    "expires_at": { "type": "string", "minLength": 20 },
+    "connections": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": ["client_id"],
+        "properties": {
+          "client_id": { "type": "string", "maxLength": 500, "pattern": "^https://[^/?#]+/\\.well-known/agent-client/[^?#]+$" },
+          "scopes": { "type": "array", "items": { "type": "string" } },
+          "connected_at": { "type": "string", "minLength": 20 },
+          "statement": { "type": "string", "maxLength": 4096, "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$" }
+        }
+      }
+    }
+  }
+}

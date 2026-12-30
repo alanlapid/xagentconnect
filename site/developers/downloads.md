@@ -18,7 +18,7 @@ Everything here as files: for your agent, your editor or your archive.
 
 | File                                                                           | What it is                                                                                                                                                                                             |
 |--------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [xagentconnect-docs.zip](https://xagentconnect.com/xagentconnect-docs.zip)     | All pages in Markdown, the text files, skill, schemas, examples, kit and the candidate draft of 0.2, with links that work offline                                                                      |
+| [xagentconnect-docs.zip](https://xagentconnect.com/xagentconnect-docs.zip)     | All pages in Markdown, the text files, skill, schemas, examples, kit, the candidate draft of 0.2 and the drafts for 0.3, with links that work offline                                                  |
 | [xagentconnect-kit.tar.gz](https://xagentconnect.com/xagentconnect-kit.tar.gz) | Checker, provider and website starter kits (previews, not yet for production use), local provider and shop, tests, schemas, examples, the proposals, the candidate draft of 0.2 and the drafts for 0.3 |
 | [schemas/index.json](https://xagentconnect.com/schemas/index.json)             | The list of schemas and examples, for tools                                                                                                                                                            |
 | [handles.json](https://xagentconnect.com/conformance/vectors/handles.json)     | Test vectors for handles (3.2): what to accept, the result, and what to refuse                                                                                                                         |
@@ -35,6 +35,16 @@ v0.1, unchanged, plus optional modules. It is open for comments and not a versio
 | [spec.md](https://xagentconnect.com/drafts/v0.2/spec.md)         | The text, in Markdown. [On GitHub](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md) you can read it in the browser |
 | [index.json](https://xagentconnect.com/drafts/v0.2/index.json)   | The list of its JSON Schemas and test vectors, with their addresses                                                                                          |
 | [COVERAGE.md](https://xagentconnect.com/drafts/v0.2/COVERAGE.md) | Each case of each module, where it is tested, and which ones are not                                                                                         |
+
+## The drafts for 0.3
+
+JSON Schemas and test vectors of the proposals for 0.3. They are open for comments until 12 January 2027 and can change.
+
+| File                                                                  | What it is                                                                                |
+|-----------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| [README.md](https://xagentconnect.com/drafts/v0.3/README.md)          | What each file is for, and how to read the vectors                                        |
+| [index.json](https://xagentconnect.com/drafts/v0.3/index.json)        | The list for mandates, delegated approvers, small teams, the data for one task and people |
+| [later/index.json](https://xagentconnect.com/drafts/later/index.json) | The list for changing provider                                                            |
 
 ## Every page in Markdown
 

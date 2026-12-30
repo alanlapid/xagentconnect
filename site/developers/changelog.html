@@ -48,7 +48,8 @@
 <details class="kcmenu"><summary><span>Developers</span> Changelog</summary><nav aria-label="Developer pages"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button"><x-t><x-n translate="no">Connect Agent</x-n> button</x-t></a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/mandates">Mandates (0.3 draft)</a></li><li><a translate="no" href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog" aria-current="page">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></details>
 <nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button"><x-t><x-n translate="no">Connect Agent</x-n> button</x-t></a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/mandates">Mandates (0.3 draft)</a></li><li><a translate="no" href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog" aria-current="page">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
 <div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/changelog.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/changelog.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
-<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#website-kit-0-1-0-preview-8-a-hold-goes-along-with-a-change-">Website
+<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#on-npm-provider-kit-0-1-0-preview-16-and-website-kit-0-1-0-p">On
+npm: provider kit 0.1.0-preview.16 and website kit 0.1.0-preview.8</a></li><li><a href="#website-kit-0-1-0-preview-8-a-hold-goes-along-with-a-change-">Website
 kit 0.1.0-preview.8: a hold goes along with a change of provider</a></li><li><a href="#provider-kit-people-a-draft-for-version-03">Provider kit:
 people, a draft for version 0.3</a></li><li><a href="#both-kits-the-data-for-one-task-a-draft-for-version-03">Both
 kits: the data for one task, a draft for version 0.3</a></li><li><a href="#provider-kit-taking-everything-along-and-deleting-everything-2">Provider
@@ -88,6 +89,24 @@ three reviews, and corrected in both kits</a></li><li><a href="#a-site-hears-at-
 <p>The first edition, a draft open for comments. Its changes are dated
 below and in the specification (2.2). Once it is final, its text and
 schemas stay as they are (2.1).</p>
+<h2
+id="on-npm-provider-kit-010-preview16-and-website-kit-010-preview8" id="on-npm-provider-kit-0-1-0-preview-16-and-website-kit-0-1-0-p">On
+npm: provider kit 0.1.0-preview.16 and website kit 0.1.0-preview.8</h2>
+<ul>
+<li>Both were published on 30 December 2026, as <code translate="no">latest</code> and
+<code translate="no">preview</code>. They bring to npm what the sections below say of
+them, with checker 0.15.0 in the provider kit. Provider kit
+0.1.0-preview.14 and 0.1.0-preview.15 and website kit 0.1.0-preview.6
+and 0.1.0-preview.7 were not published on npm: these two have their
+changes. Still previews, not yet for production use.</li>
+<li>The schemas and test vectors of the proposals for 0.3 are on the
+website and in its download as files: <a
+href="https://xagentconnect.com/drafts/v0.3/index.json">drafts/v0.3</a>,
+and those of changing provider in <a
+href="https://xagentconnect.com/drafts/later/index.json">drafts/later</a>.
+They are drafts and can change; v0.1 and the candidate of 0.2 are the
+same.</li>
+</ul>
 <h2
 id="website-kit-010-preview8-a-hold-goes-along-with-a-change-of-provider" id="website-kit-0-1-0-preview-8-a-hold-goes-along-with-a-change-">Website
 kit 0.1.0-preview.8: a hold goes along with a change of provider</h2>
@@ -1490,7 +1509,8 @@ announces versions 0.1 and 0.2 (a draft).</li>
 </ul>
 </section>
 <nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/faq"><span>Previous</span>FAQ</a></nav></div>
-<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#website-kit-0-1-0-preview-8-a-hold-goes-along-with-a-change-">Website
+<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#on-npm-provider-kit-0-1-0-preview-16-and-website-kit-0-1-0-p">On
+npm: provider kit 0.1.0-preview.16 and website kit 0.1.0-preview.8</a></li><li><a href="#website-kit-0-1-0-preview-8-a-hold-goes-along-with-a-change-">Website
 kit 0.1.0-preview.8: a hold goes along with a change of provider</a></li><li><a href="#provider-kit-people-a-draft-for-version-03">Provider kit:
 people, a draft for version 0.3</a></li><li><a href="#both-kits-the-data-for-one-task-a-draft-for-version-03">Both
 kits: the data for one task, a draft for version 0.3</a></li><li><a href="#provider-kit-taking-everything-along-and-deleting-everything-2">Provider

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "One member of data: what was given for one item. Its value also has to be one of that item",
+  "$comment": "Proposal 0008, section 6. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "type": "object",
+  "required": [
+    "form",
+    "value"
+  ],
+  "properties": {
+    "form": {
+      "enum": [
+        "full",
+        "less"
+      ]
+    },
+    "value": {
+      "type": [
+        "string",
+        "integer",
+        "boolean"
+      ],
+      "maxLength": 200
+    }
+  },
+  "additionalProperties": false
+}

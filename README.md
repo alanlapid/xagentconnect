@@ -6,7 +6,7 @@ A connected site can send messages and offer actions. The specification requires
 
 > **v0.1 is open for review.** Be among the first to build on it. It is a draft: comments can still change it, and every change is dated in the text.
 >
-> **What comes next is written down.** The [candidate draft of 0.2](spec/xagentconnect-v0.2-candidate.md) is v0.1, unchanged, plus optional modules. It is open for comments and not a version: build on v0.1. Between them, the two starter kits have its modules to try, off by default. twoyoo announces several in its [live metadata](https://twoyoo.com/.well-known/oauth-authorization-server), among them the owner's passkey proof, receipts and standing replies. Two proposals for 0.3 are open for comments too, and in both kits, off by default: [mandates](proposals/0016-mandates.md) for machines and agents, and [delegated approvers](proposals/0014-delegated-approvers.md).
+> **What comes next is written down.** The [candidate draft of 0.2](spec/xagentconnect-v0.2-candidate.md) is v0.1, unchanged, plus optional modules. It is open for comments and not a version: build on v0.1. Between them, the two starter kits have its modules to try, off by default. twoyoo announces several in its [live metadata](https://twoyoo.com/.well-known/oauth-authorization-server), among them the owner's passkey proof, receipts and standing replies. Six proposals for 0.3 are open for comments too, until 12 January 2027: [mandates](proposals/0016-mandates.md) for machines and agents, [delegated approvers](proposals/0014-delegated-approvers.md), [small teams](proposals/0019-teams.md), [changing provider](proposals/0017-changing-provider.md), [the data for one task](proposals/0008-data-for-one-task.md) and [people](proposals/0015-people.md). The starter kits on npm have them to try, off by default (people in the provider kit alone, without screens).
 >
 > **First implementation: twoyoo.** On 24 December 2026 its live service passed the conformance checker with a real connection: 136 checks passed, none failed. The checker covers what software can observe from outside and is not a certification or a security audit; twoyoo and the checker are by the same author. [The result](conformance/README.md#first-result). It passed again on 28 December 2026 for its entry in the [provider directory](https://xagentconnect.com/directory). Testing between independent implementations comes next.
 
@@ -31,10 +31,12 @@ A connected site can send messages and offer actions. The specification requires
 | Read proposed changes | [proposals/](proposals/) |
 | Read the candidate draft of 0.2 (not a version) | [spec/xagentconnect-v0.2-candidate.md](spec/xagentconnect-v0.2-candidate.md) |
 | Try the drafts for v0.2 | [drafts/v0.2/](drafts/v0.2/README.md) |
-| Try the drafts for v0.3: mandates and delegated approvers | [drafts/v0.3/](drafts/v0.3/README.md), [examples/mandates/](examples/mandates/README.md) |
+| Try the drafts for v0.3: schemas, vectors and, for mandates and delegated approvers, an example | [drafts/v0.3/](drafts/v0.3/README.md), [examples/mandates/](examples/mandates/README.md) |
+| Look after one account with several people, a draft for v0.3 | [proposals/0019](proposals/0019-teams.md), [examples/teams/](examples/teams/README.md) |
 | Change provider, a draft for v0.3: take your list of sites and reconnect each one | [proposals/0017](proposals/0017-changing-provider.md) |
 | Ask for the data of one task, a draft for v0.3 | [proposals/0008](proposals/0008-data-for-one-task.md) |
 | Let people at different providers write to each other, a draft for v0.3 | [proposals/0015](proposals/0015-people.md) |
+| Share documents between two organizations, a draft for comments | [proposals/0018](proposals/0018-organizations.md), [examples/organizations/](examples/organizations/README.md) |
 | See how the rules were tested | [evidence/](evidence/) |
 | Read why it matters (position paper) | [The Front Door of the Agent Economy](https://doi.org/10.5281/zenodo.25609919) |
 | Read the design paper | [doi.org/10.5281/zenodo.25609142](https://doi.org/10.5281/zenodo.25609142) |

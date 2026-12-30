@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Members of the provider metadata for mandates",
+  "$comment": "Proposal 0016, section 4. A draft: it has no frozen address and can change. The proposal text prevails.",
+  "type": "object",
+  "required": [
+    "agent_mandates_supported",
+    "agent_mandate_endpoint",
+    "agent_profile_versions_supported"
+  ],
+  "properties": {
+    "agent_mandates_supported": {
+      "type": "array",
+      "contains": {
+        "const": "mandate-1"
+      }
+    },
+    "agent_mandate_endpoint": {
+      "type": "string",
+      "pattern": "^https://[^?#]*[^/?#]$"
+    },
+    "agent_profile_versions_supported": {
+      "type": "array",
+      "contains": {
+        "const": "0.3"
+      }
+    }
+  }
+}
