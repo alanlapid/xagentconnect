@@ -126,8 +126,13 @@ test("a thief of a session at the new provider plants a list: nothing connects, 
     const before = w.toSite.length; assert.equal(await w.b.open(0), `${SITE}/.well-known/agent-client/connect`);
     assert.ok(w.toSite.slice(before).every(p => !/[?]|ana|other\.test/.test(p)), "looking for the door says nothing about the person");
     for (let i = 1; i < sites.length; i++) assert.equal(await w.b.open(i), null, sites[i].host);
+    // A browser lets a form of these pages go to the provider alone, also in where its answer leads: no host of a list is ever in that policy.
+    const gone = await w.b.go("/connections/arrive/0/go", { form: { csrf: w.b.fields(page).csrf } }), only = /(^|; )form-action 'self'(;|$)/;
+    for (const csp of [(await w.b.go("/connections/arrive")).csp, gone.csp]) { assert.match(csp, only); assert.ok(!/shop|sh0p|example|127\.|169\.|localhost|::1/.test(csp), csp); }
+    assert.deepEqual([gone.status, gone.location, gone.refresh], [200, null, `0; url=${SITE}/.well-known/agent-client/connect`], "a page of the provider that goes on by itself, and not a redirect that the browser would stop");
+    assert.ok(!/evil\.test|user:pass|\/login|[?#]/.test(gone.refresh + [...gone.html.matchAll(/href="([^"]*)"/g)].map(m => m[1]).join(" ")), "and nothing of the list is in where it goes");
     const csrf = w.b.fields(page).csrf;
-    for (const index of ["-1", "1e0", "0x0", "00000", " 0", "all", "__proto__", "99"]) assert.notEqual((await w.b.go(`/connections/arrive/${encodeURIComponent(index)}/go`, { form: { csrf } })).status, 303, index);
+    for (const index of ["-1", "1e0", "0x0", "00000", " 0", "all", "__proto__", "99"]) { const r = await w.b.go(`/connections/arrive/${encodeURIComponent(index)}/go`, { form: { csrf } }); assert.deepEqual([r.status, r.location, r.refresh], [404, null, null], index); }
     assert.equal((await w.b.go("/connections/arrive/0/go", { form: { csrf: "x" } })).status, 403, "only from the person's own page");
     assert.equal((await w.b.go("/connections/arrive/0/go")).status, 404, "and never by a GET");
     // The site still has the agent of the provider before, and the person's account is as it was.
@@ -139,6 +144,6 @@ test("the button of a site on the list cannot be pressed without end", async () 
   const w = await changeWorld(); try {
     assert.equal((await w.connect(w.a, AT_A)).status, 303); const r = await w.a.leave(); assert.equal((await w.b.arrive(r.text)).status, 303);
     const csrf = w.b.fields((await w.b.go("/connections/arrive")).html).csrf, press = () => w.b.go("/connections/arrive/0/go", { form: { csrf } });
-    for (let n = 0; n < 60; n++) assert.equal((await press()).status, 303); assert.equal((await press()).status, 429);
+    for (let n = 0; n < 60; n++) assert.equal((await press()).status, 200); const late = await press(); assert.deepEqual([late.status, late.location, late.refresh], [429, null, null]);
   } finally { w.close(); }
 });

@@ -498,3 +498,19 @@ test("the guide: `local` as step 7 writes it is taken, and node:http serves your
   assert.deepEqual(await seen((q, s) => provider.node(q, s, () => s.end("my page"))), ["my page", 200, 200]); assert.deepEqual(await seen(provider.node), ["", 404, 200]);
   assert.deepEqual(await provider.connections.list("nobody"), []);
 });
+
+test("changing provider: the button of a site answers with a page of the provider that goes on by itself, because a browser stops a form's redirect to another origin", async () => {
+  const w = world({ experimental: { providerChange: true } }), list = JSON.stringify({ format: "xagentconnect-connection-list-1", provider: "https://old.example", to: "ana@agents.test", connections: [{ client_id: w.site.id, url: "https://evil.example/", redirect_uri: "https://evil.example/back" }] });
+  const first = await w.call("/connections/arrive", { who: "a" }), { csrf } = w.fields(await first.text()), only = /(^|; )form-action 'self'(;|$)/;
+  assert.equal((await w.call("/connections/arrive", { who: "a", form: { csrf, list } })).status, 303);
+  const listed = await w.call("/connections/arrive", { who: "a" }); assert.match(await listed.text(), /Open it to connect again/);
+  // Chromium applies form-action also to where the answer to a form leads. The policy names the provider alone, with a list or without.
+  for (const r of [first, listed]) { assert.match(r.headers.get("content-security-policy"), only); assert.ok(!r.headers.get("content-security-policy").includes("example")); }
+  const r = await w.call("/connections/arrive/0/go", { who: "a", form: { csrf } }), html = await r.text(), out = [...html.matchAll(/<a href="([^"]*)"/g)].map(m => unescape(m[1])).filter(h => !h.startsWith("/"));
+  assert.deepEqual([r.status, r.headers.get("location"), r.headers.get("refresh")], [200, null, "0; url=https://shop.example/"], "no redirect, and the front page of a site that has no door");
+  assert.deepEqual(out, ["https://shop.example/"], "the same address as a link, and no other way out"); assert.match(html, /rel="noreferrer"/); assert.ok(!html.includes("evil"));
+  assert.match(r.headers.get("content-security-policy"), only); assert.equal(r.headers.get("referrer-policy"), "same-origin"); assert.equal(r.headers.get("cache-control"), "no-store");
+  // Only the person's own press gets that page: not a GET, not another origin, not without their page, and not somebody else.
+  for (const [path, o] of [["/connections/arrive/0/go", { who: "a" }], ["/connections/arrive/0/go?csrf=" + csrf, { who: "a" }], ["/connections/arrive/0/go", { who: "a", form: { csrf }, origin: "https://evil.example" }], ["/connections/arrive/0/go", { who: "a", form: { csrf: "x" } }], ["/connections/arrive/0/go", { who: "b", form: { csrf } }], ["/connections/arrive/0/go", { form: { csrf } }]]) {
+    const no = await w.call(path, o); assert.ok(no.status !== 200 && no.headers.get("refresh") === null && !(no.headers.get("location") ?? "").includes("shop.example"), `${path} ${JSON.stringify(o)}: ${no.status}`); }
+});

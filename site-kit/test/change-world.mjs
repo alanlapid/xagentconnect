@@ -54,7 +54,7 @@ export async function changeWorld({ site = { providerChange: true, door: true, p
       auth: { owner: async r => { const s = /s=(\w+)/.exec(r.headers.get("cookie") ?? "")?.[1]; return s ? { id: s.startsWith("eve") ? "e" : "a", session: s } : null; }, signInUrl: () => "/login", passkeys: async id => [{ id: people[id].key[which].id, publicKey: people[id].key[which].publicKey }] },
       onEvent: e => { p.events.push(e); }, onError: (e, where) => p.errors.push(`${where}: ${e.message}`) });
     /** A page of the provider, as the browser of a person: session says who, and by whose passkey a form is signed. */
-    p.go = async (path, { form, session = "ana" } = {}) => { const u = new URL(path, issuer), r = await fetch(at[which] + u.pathname + u.search, { redirect: "manual", method: form ? "POST" : "GET", ...(form ? { body: new URLSearchParams(form).toString() } : {}), headers: { cookie: `s=${session}`, ...(form ? { origin: issuer, "content-type": "application/x-www-form-urlencoded" } : {}) } }); return { status: r.status, location: r.headers.get("location"), html: await r.text() }; };
+    p.go = async (path, { form, session = "ana" } = {}) => { const u = new URL(path, issuer), r = await fetch(at[which] + u.pathname + u.search, { redirect: "manual", method: form ? "POST" : "GET", ...(form ? { body: new URLSearchParams(form).toString() } : {}), headers: { cookie: `s=${session}`, ...(form ? { origin: issuer, "content-type": "application/x-www-form-urlencoded" } : {}) } }); return { status: r.status, location: r.headers.get("location"), refresh: r.headers.get("refresh"), csp: r.headers.get("content-security-policy"), html: await r.text() }; };
     p.fields = html => Object.fromEntries([...html.matchAll(/<input type="hidden" name="([^"]*)" value="([^"]*)"/g)].map(m => [m[1], unescape(m[2])]));
     p.signed = (html, by = "a") => { const f = [...html.matchAll(/<form method="post".*?<\/form>/gs)].map(m => m[0]).find(x => x.includes("data-passkey")); return { ...p.fields(f), decision: "approve", assertion: people[by].key[which].get(JSON.parse(unescape(/data-passkey="([^"]*)"/.exec(f)[1])), issuer) }; };
     /** The list for the new provider, through the pages and with the passkey. Answers { status, text }. */
@@ -64,8 +64,13 @@ export async function changeWorld({ site = { providerChange: true, door: true, p
     };
     /** Brings a list, as the person who pastes the file. */
     p.arrive = async (text, { session = "ana" } = {}) => p.go("/connections/arrive", { session, form: { csrf: p.fields((await p.go("/connections/arrive", { session })).html).csrf, list: text } });
-    /** Presses the button of a site on the list. Answers where the browser is sent. */
-    p.open = async (index = 0, { session = "ana" } = {}) => (await p.go(`/connections/arrive/${index}/go`, { session, form: { csrf: p.fields((await p.go("/connections/arrive", { session })).html).csrf } })).location;
+    /** Presses the button of a site on the list. Answers where the browser is sent: by the provider's own page, which goes on by itself and has the same address as a link. Never by a redirect. */
+    p.open = async (index = 0, { session = "ana" } = {}) => {
+      const r = await p.go(`/connections/arrive/${index}/go`, { session, form: { csrf: p.fields((await p.go("/connections/arrive", { session })).html).csrf } }); assert.equal(r.location, null, "a redirect to a site is stopped by the browser");
+      if (r.status !== 200) return null;
+      const to = /^0; url=(\S+)$/.exec(r.refresh)?.[1], links = [...r.html.matchAll(/<a href="([^"]*)"/g)].map(m => unescape(m[1])).filter(h => !h.startsWith("/"));
+      assert.ok(to, "the page goes on by itself"); assert.deepEqual(links, [to], "one link out, to the same place"); return to;
+    };
     p.connections = owner => p.provider.connections.list(owner ?? "a");
     /** The name that the site knows the person's agent by. */
     p.sub = async (owner = "a") => (await store.list("connection", owner, 100)).find(r => r.value.endedAt === undefined)?.value.sub;

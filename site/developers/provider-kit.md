@@ -443,7 +443,7 @@ standing: {
 
 ## Changing provider (proposal 0017, experimental)
 
-Off unless you pass `experimental: { providerChange: true }`. It adds two pages under `/connections`: `leave`, where the owner takes the list of their connected sites with their passkey, and `arrive`, where somebody who comes from another provider pastes that list and reconnects each site. No connection and no permission moves by itself. A draft for v0.3: [proposal 0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md).
+Off unless you pass `experimental: { providerChange: true }`. It adds two pages under `/connections`: `leave`, where the owner takes the list of their connected sites with their passkey, and `arrive`, where somebody who comes from another provider pastes that list and reconnects each site. No connection and no permission moves by itself. The button of a site on `arrive` answers with a page of yours that goes on to the site by itself, not with a redirect: a browser applies the page's `form-action 'self'` to a redirect too. If you put your own policy on these pages, it needs no site in it. A draft for v0.3: [proposal 0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md).
 
 ## Mandates and delegated approvers (proposals 0016 and 0014, experimental)
 

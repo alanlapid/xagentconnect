@@ -1122,7 +1122,11 @@ under <code translate="no">/connections</code>: <code translate="no">leave</code
 takes the list of their connected sites with their passkey, and
 <code translate="no">arrive</code>, where somebody who comes from another provider
 pastes that list and reconnects each site. No connection and no
-permission moves by itself. A draft for v0.3: <a
+permission moves by itself. The button of a site on <code translate="no">arrive</code>
+answers with a page of yours that goes on to the site by itself, not
+with a redirect: a browser applies the page's
+<code translate="no">form-action 'self'</code> to a redirect too. If you put your own
+policy on these pages, it needs no site in it. A draft for v0.3: <a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md">proposal
 0017</a>.</p>
 <h2
@@ -1469,7 +1473,7 @@ domain</a></li></ul></nav></div>
 </main>
 <footer><div class="wrap">
 <p><x-t><x-n translate="no">xAgentConnect</x-n>: an open specification for the agent web. Text CC BY 4.0, code and examples Apache-2.0.</x-t></p>
-<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-29">29 December 2026</time>.</p>
+<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-30">30 December 2026</time>.</p>
 <p class="foot"><a href="/developers/quickstart">Build with your AI</a> <a href="/llms.txt">llms.txt</a> <a href="/ask.txt">ask.txt</a> <a href="/governance">Governance</a> <a href="/trust">Trust</a> <a href="/articles">Articles</a> <a href="https://doi.org/10.5281/zenodo.25609919" rel="noopener noreferrer">Position paper</a> <a href="https://doi.org/10.5281/zenodo.25609142" rel="noopener noreferrer">Design paper</a> <a href="/directory">Providers</a> <a href="/developers/provider-kit.md">This page in Markdown</a></p>
 <p class="foot legalfoot" lang="en"><a href="/legal">Legal notice</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/cookies">Cookies</a> <a href="/trademarks">Trademarks</a> <a href="/licences">Licences</a> <a href="/report-vulnerability">Report a vulnerability</a></p>
 </div></footer>

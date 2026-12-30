@@ -51,7 +51,7 @@ export function readList(text, { issuer, now }) {
   return { from: v.provider, to, entries };
 }
 
-export function createChange({ store, issuer, name, now, keys, sites, connections, agents, pages, respond, verify, csrf, emit, limit, path, fetch, onError }) {
+export function createChange({ store, issuer, name, now, keys, sites, connections, agents, pages, respond, verify, csrf, emit, limit, path, fetch, local, onError }) {
   const inert = v => esc(visible(v)), iso = t => new Date(t).toISOString(), day = t => iso(t).slice(0, 10);
   const hidden = fields => Object.entries(fields).map(([k, v]) => `<input type="hidden" name="${esc(k)}" value="${esc(v)}">`).join("");
   const own = (owner, form) => { if (form.get("csrf") !== csrf(owner)) throw refuse(403, "That page was too old. Open it again."); };
@@ -139,7 +139,16 @@ ${w ? `<section><p>From <span class="host" translate="no">${inert(new URL(w.from
     const s = await sites.site(e.clientId, { by: owner.id }); let door = false;
     try { const r = await fetch(s.origin + DOOR, { timeout: 5000, limit: 5 * 1024, headers: { accept: "application/json" } }); door = r.status === 200 && r.json?.client_id === e.clientId; } catch { /* no door */ }
     // Nothing about the person goes along, not even the address: the page with the button takes none from a link (0012, sections 4 and 5).
-    return respond.redirect(door ? `${s.origin}${CONNECT}` : `${s.origin}/`);
+    const site = door ? `${s.origin}${CONNECT}` : `${s.origin}/`, to = local ? local.browser(site) : site;
+    // A page of this provider that goes on by itself, and not a redirect. A browser applies the `form-action` of the page
+    // with the button also to where the answer to its form leads, and that policy names this provider alone: a redirect to
+    // the site is stopped there, and the press does nothing. So the policy stays as it is, and no host of a list gets into
+    // one. The page is the answer to the person's own press only (their session and their page, by POST), so it is no
+    // address that somebody else can send them to, and where it goes is still read from the site and never from the list.
+    const page = respond.page(pages.layout("Opening the site", `<p>You are going to <span class="host" translate="no">${inert(s.host)}</span>, to connect your agent again there. Type the address of your agent yourself: <b translate="no">${inert(v.to)}</b>.</p>
+<p><a href="${esc(to)}" rel="noreferrer">Go to ${inert(s.host)}</a></p><p><a href="${path}/arrive">Back to your list</a></p>`));
+    page.headers.set("refresh", `0; url=${to}`);
+    return page;
   }
 
   /**

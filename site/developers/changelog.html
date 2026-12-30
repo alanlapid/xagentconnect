@@ -48,7 +48,9 @@
 <details class="kcmenu"><summary><span>Developers</span> Changelog</summary><nav aria-label="Developer pages"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button"><x-t><x-n translate="no">Connect Agent</x-n> button</x-t></a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/mandates">Mandates (0.3 draft)</a></li><li><a translate="no" href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog" aria-current="page">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></details>
 <nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button"><x-t><x-n translate="no">Connect Agent</x-n> button</x-t></a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/mandates">Mandates (0.3 draft)</a></li><li><a translate="no" href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog" aria-current="page">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
 <div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/changelog.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/changelog.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
-<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#on-npm-provider-kit-0-1-0-preview-16-and-website-kit-0-1-0-p">On
+<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#provider-kit-after-a-change-of-provider-the-button-of-a-site">Provider
+kit: after a change of provider, the button of a site opens the
+site</a></li><li><a href="#on-npm-provider-kit-0-1-0-preview-16-and-website-kit-0-1-0-p">On
 npm: provider kit 0.1.0-preview.16 and website kit 0.1.0-preview.8</a></li><li><a href="#website-kit-0-1-0-preview-8-a-hold-goes-along-with-a-change-">Website
 kit 0.1.0-preview.8: a hold goes along with a change of provider</a></li><li><a href="#provider-kit-people-a-draft-for-version-03">Provider kit:
 people, a draft for version 0.3</a></li><li><a href="#both-kits-the-data-for-one-task-a-draft-for-version-03">Both
@@ -89,6 +91,29 @@ three reviews, and corrected in both kits</a></li><li><a href="#a-site-hears-at-
 <p>The first edition, a draft open for comments. Its changes are dated
 below and in the specification (2.2). Once it is final, its text and
 schemas stay as they are (2.1).</p>
+<h2
+id="provider-kit-after-a-change-of-provider-the-button-of-a-site-opens-the-site" id="provider-kit-after-a-change-of-provider-the-button-of-a-site">Provider
+kit: after a change of provider, the button of a site opens the
+site</h2>
+<p>For proposal <a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md">0017</a>,
+section 6. Only with <code translate="no">experimental.providerChange</code>. In the
+repository, and not on npm yet.</p>
+<ul>
+<li><strong>Fixed: in Chrome and other Chromium browsers, "Open it to
+connect again" did nothing.</strong> The page allows its forms to go to
+the provider only (<code translate="no">form-action 'self'</code>), and those browsers
+apply that also to where the answer to a form leads, so the redirect to
+the site was stopped. The button now answers with a page of the provider
+that names the site and goes on to it by itself, with a link to the same
+address. The policy is as it was, and no site of a list is ever in it.
+The address is still the one that the provider reads from the site: its
+door, or its front page, with nothing about the person. Found in a
+rehearsal, and now tried in a real browser:
+<code translate="no">provider-kit/test/change-browser.mjs</code>.</li>
+<li>With <code translate="no">local.origins</code>, the button opens the site at its
+address on your machine, as the consent already did.</li>
+</ul>
 <h2
 id="on-npm-provider-kit-010-preview16-and-website-kit-010-preview8" id="on-npm-provider-kit-0-1-0-preview-16-and-website-kit-0-1-0-p">On
 npm: provider kit 0.1.0-preview.16 and website kit 0.1.0-preview.8</h2>
@@ -1509,7 +1534,9 @@ announces versions 0.1 and 0.2 (a draft).</li>
 </ul>
 </section>
 <nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/faq"><span>Previous</span>FAQ</a></nav></div>
-<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#on-npm-provider-kit-0-1-0-preview-16-and-website-kit-0-1-0-p">On
+<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#provider-kit-after-a-change-of-provider-the-button-of-a-site">Provider
+kit: after a change of provider, the button of a site opens the
+site</a></li><li><a href="#on-npm-provider-kit-0-1-0-preview-16-and-website-kit-0-1-0-p">On
 npm: provider kit 0.1.0-preview.16 and website kit 0.1.0-preview.8</a></li><li><a href="#website-kit-0-1-0-preview-8-a-hold-goes-along-with-a-change-">Website
 kit 0.1.0-preview.8: a hold goes along with a change of provider</a></li><li><a href="#provider-kit-people-a-draft-for-version-03">Provider kit:
 people, a draft for version 0.3</a></li><li><a href="#both-kits-the-data-for-one-task-a-draft-for-version-03">Both

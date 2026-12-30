@@ -6,6 +6,13 @@ What changed in the specification, the schemas and the tools.
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+## Provider kit: after a change of provider, the button of a site opens the site
+
+For proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md), section 6. Only with `experimental.providerChange`. In the repository, and not on npm yet.
+
+- **Fixed: in Chrome and other Chromium browsers, "Open it to connect again" did nothing.** The page allows its forms to go to the provider only (`form-action 'self'`), and those browsers apply that also to where the answer to a form leads, so the redirect to the site was stopped. The button now answers with a page of the provider that names the site and goes on to it by itself, with a link to the same address. The policy is as it was, and no site of a list is ever in it. The address is still the one that the provider reads from the site: its door, or its front page, with nothing about the person. Found in a rehearsal, and now tried in a real browser: `provider-kit/test/change-browser.mjs`.
+- With `local.origins`, the button opens the site at its address on your machine, as the consent already did.
+
 ## On npm: provider kit 0.1.0-preview.16 and website kit 0.1.0-preview.8
 
 - Both were published on 30 December 2026, as `latest` and `preview`. They bring to npm what the sections below say of them, with checker 0.15.0 in the provider kit. Provider kit 0.1.0-preview.14 and 0.1.0-preview.15 and website kit 0.1.0-preview.6 and 0.1.0-preview.7 were not published on npm: these two have their changes. Still previews, not yet for production use.
