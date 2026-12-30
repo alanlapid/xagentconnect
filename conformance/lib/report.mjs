@@ -1,5 +1,5 @@
 // The checker's machine-readable report. The format is described in ../README.md and in ../report.schema.json.
-export const REPORT_VERSION = 1, TOOL = { name: "xac-check", version: "0.15.0" };
+export const REPORT_VERSION = 1, TOOL = { name: "xac-check", version: "0.15.1" };
 
 /** A stable name for a check: its section and its words. Numbers of a list ("page 2") are left out. */
 export const resultId = (section, name) => `${section}/${name.toLowerCase().replace(/\b(endorsement|page) \d+/g, "$1").replace(/\([^)]*\)/g, m => /^\((should|ruled)/.test(m) ? "" : m).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 90)}`;

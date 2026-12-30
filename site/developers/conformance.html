@@ -100,11 +100,11 @@ is then <code translate="no">INCOMPLETE</code> at best.</p>
 <p><strong>With <code translate="no">--connect</code> it makes a real connection, and
 only that can give a <code translate="no">PASS</code>.</strong> The checker becomes a
 small website and prints a link. You follow it for a few minutes: allow
-four connections with your passkey, answer one message and approve one
-action. Five messages arrive: answer the newest, which begins "Please
-reply with this text"; the others, one "Length test", one "Size test"
-and two "Version test", need no answer. Meanwhile it checks codes and
-PKCE, client assertions, ID tokens, refresh and its repeats,
+four connections or more with your passkey, answer one message and
+approve one action. Five messages arrive: answer the newest, which
+begins "Please reply with this text"; the others, one "Length test", one
+"Size test" and two "Version test", need no answer. Meanwhile it checks
+codes and PKCE, client assertions, ID tokens, refresh and its repeats,
 reconnection, revocation (6), messages and replies (7), and the calls
 your provider signs, including what it does when an answer is lost (8).
 An inbox-only provider is not asked for the action.</p>
@@ -162,11 +162,13 @@ more connection, and the request without a verifier is the first use of
 that code. The next code is tried without a client assertion and with
 eight faulty ones, and then redeemed: that it still works shows that
 each refusal was about the assertion and not about a code already spent.
-A provider may spend a code at the first request it refuses. The check
-then asks you for two more connections, one to try a forged assertion on
-a new code and one for the tokens; the other seven faulty assertions are
-<code translate="no">SKIP</code> at the code exchange, and are tried on refresh
-requests as before.</p>
+A provider may spend a code at the first request it refuses. A refusal
+of a spent code shows nothing, so the check then asks you for nine more
+connections: one for each of the eight faulty assertions, on a new code,
+and one for the tokens. You can skip them: the assertions that are left
+are then <code translate="no">SKIP</code> at the code exchange, <code translate="no">missing</code>
+holds <code translate="no">connection.codes</code> and the result is
+<code translate="no">INCOMPLETE</code>.</p>
 <p>The agent's words belong in the Artifact of a reply and nowhere else
 (7.2): agent text in <code translate="no">history</code>, or a text part that also
 carries <code translate="no">url</code>, <code translate="no">raw</code>, <code translate="no">data</code> or
@@ -470,7 +472,7 @@ run it:</p>
 <pre translate="no" tabindex="0" role="region" aria-label="Example: The report (2)"><code translate="no">{
   &quot;report&quot;: &quot;xagentconnect-conformance&quot;,
   &quot;reportVersion&quot;: 1,
-  &quot;tool&quot;: { &quot;name&quot;: &quot;xac-check&quot;, &quot;version&quot;: &quot;0.15.0&quot; },
+  &quot;tool&quot;: { &quot;name&quot;: &quot;xac-check&quot;, &quot;version&quot;: &quot;0.15.1&quot; },
   &quot;specification&quot;: &quot;0.1&quot;,
   &quot;kind&quot;: &quot;provider&quot;,
   &quot;target&quot;: &quot;you@your-provider.example&quot;,

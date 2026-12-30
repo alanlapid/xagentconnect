@@ -6,9 +6,18 @@ What changed in the specification, the schemas and the tools.
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+## Checker 0.15.1, in provider kit 0.1.0-preview.17: every faulty client assertion on a code of its own
+
+Provider kit 0.1.0-preview.17 is not on npm yet. It carries this checker, which is in the repository and the kit download now, and the fix below for the button after a change of provider.
+
+- **Fixed: a faulty provider could get `pass`.** A provider may spend a code at the first request it refuses. With `--connect`, the checker then tried one of eight faulty client assertions on a good code and left the other seven as `SKIP`, with nothing in `missing`. So a provider that verified only the signature of an assertion at a code exchange passed. Now each of the eight gets a code of its own, and that provider fails.
+- **For a provider that spends codes this way, the person allows nine more connections** instead of two. They can be skipped: `missing` then holds `connection.codes` and the result is `incomplete`. A provider that keeps the code when it refuses a client assertion, as the starter kit does, is asked for no more connections than before.
+- If your provider spends codes this way and passed with an earlier version, run the check again.
+- Nothing in v0.1 changes, nor the identifiers of the checks or the form of the report. `npm test` runs the attack test that held this case.
+
 ## Provider kit: after a change of provider, the button of a site opens the site
 
-For proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md), section 6. Only with `experimental.providerChange`. In the repository, and not on npm yet.
+For proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md), section 6. Only with `experimental.providerChange`. In the repository, and not on npm yet: from provider kit 0.1.0-preview.17.
 
 - **Fixed: in Chrome and other Chromium browsers, "Open it to connect again" did nothing.** The page allows its forms to go to the provider only (`form-action 'self'`), and those browsers apply that also to where the answer to a form leads, so the redirect to the site was stopped. The button now answers with a page of the provider that names the site and goes on to it by itself, with a link to the same address. The policy is as it was, and no site of a list is ever in it. The address is still the one that the provider reads from the site: its door, or its front page, with nothing about the person. Found in a rehearsal, and now tried in a real browser: `provider-kit/test/change-browser.mjs`.
 - With `local.origins`, the button opens the site at its address on your machine, as the consent already did.
@@ -367,7 +376,7 @@ Somebody built a site and an arbiter from the text alone and wrote down where it
 - Checker `0.5.0`, after a third round of attacks. Nothing in v0.1 changes, and the examples and both starter kits pass as before.
   - Provider, with `--connect` (6.1): a code exchange without any `code_verifier` must be refused. Only a wrong verifier was tried, so a provider that compares the verifier only when one is sent passed. A provider that spends a code at a refused request is asked for one more connection.
   - No longer failed, because v0.1 allows it. Site (8.5): a `429` without `Retry-After` that goes on, also at the repeat of a finished call; the result is `incomplete` (`rate-limited`). A `429` that only the repeated `approval_id` gets, while another `tools/call` is answered, still fails. Provider (7.2): a text in `status.message` that is there before the owner replies and does not change is a warning, and the result is `incomplete` (`connection.notice`); one that carries the reply, or that comes or changes with it, still fails.
-  - Open: a provider that spends a code at a refused request and verifies only the signature of an assertion at a code exchange still passes. Seven of the eight faulty assertions are not tried on a good code there, and the report names nothing as missing. `conformance/test/attack3-connect.test.mjs` holds the case, and `npm test` runs the other two tests of that file.
+  - Open: a provider that spends a code at a refused request and verifies only the signature of an assertion at a code exchange still passes. Seven of the eight faulty assertions are not tried on a good code there, and the report names nothing as missing. `conformance/test/attack3-connect.test.mjs` holds the case, and `npm test` runs the other two tests of that file. Fixed in `0.15.1`.
 - Checker, WebFinger (4.1): agent-card and issuer links are counted by `rel`. The schemas of v0.1 did not change.
 - New, in the repository: [site starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit), the website side of v0.1 for a Node server. A preview, not yet for production use: tried only against the local providers of this repository, with no independent review. Not on npm.
 

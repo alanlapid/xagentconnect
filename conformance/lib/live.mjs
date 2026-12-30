@@ -224,7 +224,8 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
    * A connection whose code is redeemed, after the requests that must not redeem it (6.1, 6.4).
    * A refusal says something only about a code that was still good. The first request uses a new code, so its refusal
    * counts. The others count if the code is redeemed afterwards: it was good all along. A provider may instead spend a code
-   * at the first refused request. Then the person connects again: one more code for one more refusal, one for the tokens.
+   * at the first refused request. Then the person connects again: once for each refusal that is still to be shown, and once
+   * for the tokens. If the person stops before the last, what is left is SKIP and this step is named as missing: no pass.
    */
   async function redeemed(step, title, text) {
     let tx = await connect(step, title, text, CLIENT);
@@ -239,13 +240,26 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     // The code did not survive. A request that got tokens has failed whatever came before it; a refusal after the first proves nothing.
     for (let i = 1; i < tries.length; i++) if (!refusedWith(answers[i])) say(i);
     const again = "Your provider used up the last answer when it refused a request of this check, which it may. Allow the connection again.";
-    if (refusedWith(answers[1])) {
-      tx = await connect(undefined, "Connect once more", again, CLIENT);
-      const forged = await attempt(tx, faulty()[0][1]); c.ok(tries[1][0], tries[1][1], refusedWith(forged), told(forged));
-      r = await exchange(tx, CLIENT);
+    let left = tries.map((_, i) => i).slice(1).filter(i => refusedWith(answers[i]));
+    // Each time a new code, and the first assertion on it is the one that counts. The first of these codes gets them all: if
+    // it is redeemed afterwards, it was good at each, and the person is asked no more.
+    const total = left.length;
+    for (let first = true; left.length; first = false) {
+      try {
+        tx = first ? await connect(undefined, "Connect once more", again, CLIENT)
+          : await connect(undefined, `Connect for test ${total - left.length + 1} of ${total}`, `${again} It takes one connection for each faulty request that your provider has to refuse. If you skip this, the result is incomplete.`, CLIENT);
+      } catch (e) {
+        if (!(e instanceof Skipped) || e instanceof Unusable) throw e;
+        for (const i of left) c.skip(tries[i][0], tries[i][1], `this provider spends a code at a refused request, so this needs a connection of its own: ${e.message}. It was tried on refresh requests only`);
+        c.lacks("connection.codes"); break;
+      }
+      const made = faulty(), now = []; for (const i of first ? left : left.slice(0, 1)) { answers[i] = await attempt(tx, made[i - 1][1]); now.push(i); }
+      r = await exchange(tx, CLIENT); const good = r.status === 200 && !!r.json?.access_token;
+      const shown = now.filter((i, n) => n === 0 || good || !refusedWith(answers[i])); for (const i of shown) say(i);
+      left = left.filter(i => !shown.includes(i));
+      if (good && !left.length) return { tx, r }; // it does not spend a code for that after all
+      if (good && r.json.refresh_token) await post(meta.revocation_endpoint, { token: r.json.refresh_token, ...auth(CLIENT) }).catch(() => {}); // leave nothing behind
     }
-    for (let i = 2; i < tries.length; i++) if (refusedWith(answers[i])) c.skip(tries[i][0], tries[i][1], "this provider spends a code at the first refused request, so one code shows one refusal. This one was tried on refresh requests only");
-    if (r.status === 200 && r.json?.access_token) return { tx, r }; // it does not spend a code for that after all
     tx = await connect(undefined, "Connect again, for the tokens", again, CLIENT);
     return { tx, r: await exchange(tx, CLIENT) };
   }
