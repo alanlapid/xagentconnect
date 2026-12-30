@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.2/approval-statement.schema.json",
+  "title": "Statement the owner's passkey signs",
+  "$comment": "Proposal 0001, 6.1. The text of 0.2 prevails.",
+  "type": "object",
+  "required": [
+    "type",
+    "iss",
+    "aud",
+    "sub",
+    "approval_id",
+    "tool",
+    "arguments",
+    "iat",
+    "exp",
+    "nonce"
+  ],
+  "properties": {
+    "type": {
+      "const": "urn:agent-handle:approval:1"
+    },
+    "iss": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "aud": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "sub": {
+      "type": "string",
+      "minLength": 1
+    },
+    "approval_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tool": {
+      "type": "object",
+      "required": [
+        "name",
+        "inputSchema"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "inputSchema": {
+          "type": "object"
+        }
+      }
+    },
+    "arguments": {
+      "type": "object"
+    },
+    "iat": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "exp": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "nonce": {
+      "type": "string",
+      "minLength": 22
+    }
+  }
+}

@@ -1,0 +1,399 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.2/field-rules.schema.json",
+  "$comment": "Proposal 0010, section 4. The text of 0.2 prevails.",
+  "title": "The rules file of a field",
+  "type": "object",
+  "required": [
+    "rules_version",
+    "client_id",
+    "valid_from",
+    "rules",
+    "exit_tools",
+    "exit_url"
+  ],
+  "properties": {
+    "rules_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "client_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^https://[^/?#@]+/\\.well-known/agent-client/[^?#]+$"
+    },
+    "valid_from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "rules": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "tools",
+          "text",
+          "then"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,40}$"
+          },
+          "tools": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "per": {
+            "enum": [
+              "connection",
+              "provider"
+            ]
+          },
+          "window_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "then": {
+            "enum": [
+              "refuse",
+              "hold"
+            ]
+          },
+          "max_hold_hours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 336
+          },
+          "kind": {
+            "enum": [
+              "rate",
+              "quantity",
+              "repeat",
+              "form",
+              "conduct"
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "limit",
+                  "per",
+                  "window_seconds"
+                ],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "rate",
+                      "repeat"
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "limit",
+                  "per"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "quantity"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "form",
+                      "conduct"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "then": {
+                    "const": "refuse"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "max_hold_hours"
+                ],
+                "properties": {
+                  "then": {
+                    "const": "hold"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "exit_tools": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "exit_url": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^https://[^?#@]+$"
+    },
+    "appeal_url": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^https://[^?#@]+$"
+    },
+    "arbiter": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "url",
+        "jwks"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^https://[^/?#@]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^https://"
+        },
+        "jwks": {
+          "type": "object",
+          "required": [
+            "keys"
+          ],
+          "properties": {
+            "keys": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 10,
+              "items": {
+                "type": "object",
+                "required": [
+                  "kty",
+                  "crv",
+                  "x",
+                  "y",
+                  "kid"
+                ],
+                "properties": {
+                  "kty": {
+                    "const": "EC"
+                  },
+                  "crv": {
+                    "const": "P-256"
+                  },
+                  "x": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{43}$"
+                  },
+                  "y": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{43}$"
+                  },
+                  "kid": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "use": {
+                    "const": "sig"
+                  },
+                  "alg": {
+                    "const": "ES256"
+                  }
+                },
+                "not": {
+                  "required": [
+                    "d"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "interest": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^\\r\\n]*$"
+        },
+        "files_url": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^https://[^?#@]+$"
+        }
+      }
+    },
+    "signers": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "jwks",
+          "may",
+          "until"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^https://[^/?#@]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "jwks": {
+            "type": "object",
+            "required": [
+              "keys"
+            ],
+            "properties": {
+              "keys": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 10,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "kty",
+                    "crv",
+                    "x",
+                    "y",
+                    "kid"
+                  ],
+                  "properties": {
+                    "kty": {
+                      "const": "EC"
+                    },
+                    "crv": {
+                      "const": "P-256"
+                    },
+                    "x": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{43}$"
+                    },
+                    "y": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{43}$"
+                    },
+                    "kid": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "use": {
+                      "const": "sig"
+                    },
+                    "alg": {
+                      "const": "ES256"
+                    }
+                  },
+                  "not": {
+                    "required": [
+                      "d"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "may": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,40}$"
+            }
+          },
+          "until": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        }
+      }
+    },
+    "earlier": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "rules_version",
+          "s256",
+          "url",
+          "valid_until"
+        ],
+        "properties": {
+          "rules_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "s256": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^https://[^?#@]+$"
+          },
+          "valid_until": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        }
+      }
+    }
+  }
+}

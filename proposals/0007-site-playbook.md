@@ -2,6 +2,8 @@
 
 **Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1: under v0.1 a site message never creates a proposal. **It works only on a connection made under version 0.2** (v0.1, 2.1). An optional extension offered alongside v0.1. A first implementation of both sides is in this repository, off by default (`experimental.playbook` in the provider starter kit and in the site starter kit); twoyoo, in beta, reads playbooks. Changed on 28 December 2026, while open for comments: `propose` may offer a single action, answered yes or no, at a provider that says that it takes one (sections 5 and 8).
 
+**In version 0.2:** its normative sections are in the [final text of 0.2](../spec/xagentconnect-v0.2.md), by a written [decision](decision-0.2.md) taken before the comments closed. They stay open until 10 January 2027 and can reopen it. What 0.2 says does not change: another rule needs another version number.
+
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 10 January 2027.
 
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.

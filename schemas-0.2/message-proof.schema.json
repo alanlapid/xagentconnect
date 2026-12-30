@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.2/message-proof.schema.json",
+  "$comment": "Proposal 0011, section 4. The text of 0.2 prevails.",
+  "title": "The proof of a site's message: header and claims of an agent-message+jwt",
+  "type": "object",
+  "required": [
+    "header",
+    "claims"
+  ],
+  "properties": {
+    "header": {
+      "type": "object",
+      "required": [
+        "typ",
+        "alg",
+        "kid"
+      ],
+      "properties": {
+        "typ": {
+          "const": "agent-message+jwt"
+        },
+        "alg": {
+          "const": "ES256"
+        },
+        "kid": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "not": {
+        "required": [
+          "crit"
+        ]
+      }
+    },
+    "claims": {
+      "type": "object",
+      "required": [
+        "iss",
+        "aud",
+        "sub",
+        "iat",
+        "message_id",
+        "content_sha256"
+      ],
+      "properties": {
+        "iss": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^https://[^/?#@]+/\\.well-known/agent-client/[^?#]+$"
+        },
+        "aud": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^https://"
+        },
+        "sub": {
+          "type": "string",
+          "minLength": 1
+        },
+        "iat": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "message_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "content_sha256": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{43}$"
+        }
+      }
+    }
+  }
+}

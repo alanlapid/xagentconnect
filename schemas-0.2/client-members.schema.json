@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.2/client-members.schema.json",
+  "title": "The members that version 0.2 adds to the client metadata of a site",
+  "$comment": "Proposals 0001, 0002, 0003, 0004, 0007, 0009, 0010 and 0011. Every one is optional, and is checked beside the schema of v0.1. That an address has the origin of client_id and is in its normal form, and that an event is listed once, cannot be expressed here. The text of 0.2 prevails.",
+  "type": "object",
+  "required": [],
+  "properties": {
+    "agent_approval_proof": {
+      "enum": [
+        "requested",
+        "required"
+      ]
+    },
+    "agent_standing_replies": {
+      "const": "accepted"
+    },
+    "agent_events_url": {
+      "type": "string",
+      "pattern": "^https://[^/?#@\\\\]+/[^?#]*$"
+    },
+    "agent_events_accepted": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "agent_revocation_url": {
+      "type": "string",
+      "pattern": "^https://[^/?#@\\\\]+/[^?#]*$"
+    },
+    "agent_execution_receipts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "contains": {
+        "const": "execution-1"
+      }
+    },
+    "agent_playbook_url": {
+      "type": "string",
+      "pattern": "^https://[^/?#@\\\\]+/[^?#]*$"
+    },
+    "agent_rules_url": {
+      "type": "string",
+      "pattern": "^https://[^/?#@\\\\]+/[^?#]*$"
+    },
+    "agent_message_proofs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "contains": {
+        "const": "message-1"
+      }
+    },
+    "agent_retired_keys_url": {
+      "type": "string",
+      "pattern": "^https://[^/?#@\\\\]+/[^?#]*$"
+    }
+  }
+}

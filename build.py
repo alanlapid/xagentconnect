@@ -28,8 +28,9 @@ PUBLISH = True
 # The two papers on Zenodo: the position paper and the design paper for version 0.1.
 POSITION = "https://doi.org/10.5281/zenodo.25609919"
 PAPER = "https://doi.org/10.5281/zenodo.25609142"
-# The draft of the next version. A text to read and comment on, never listed as a version (spec/versions.json).
-CANDIDATE = "https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md"
+# Version 0.2, with an address of its own (spec/versions.json), and the written decision about it.
+V02 = "/spec/0.2/"
+DECISION = "https://github.com/alanlapid/xagentconnect/blob/main/proposals/decision-0.2.md"
 # Launch switch: True once anyone can open the repository. Until then the governance page says how to send a proposal by email.
 PROPOSALS_OPEN = True
 ORIGIN = "https://xagentconnect.com"
@@ -604,8 +605,8 @@ STAGES = [
       "A demo to finish with a passkey, and a kit that runs both sides on your machine", "Starter kits for providers and for websites, in preview, and a checker"]),
     ("Next", "Both directions",
      "You and your agent knock on the doors of shops and brands, too.",
-     ["Your agent starts the conversation, and the shop or brand decides who comes in", "Receipts that both sides keep: a module of the draft of 0.2, to try today",
-      "Automatic replies under rules you sign once and can pause whenever you like: a module of that draft, to try today",
+     ["Your agent starts the conversation, and the shop or brand decides who comes in", "Receipts that both sides keep: a module of version 0.2, to try today",
+      "Automatic replies under rules you sign once and can pause whenever you like: a module of 0.2, to try today",
       "Plugins that need no code: the <a href=\"https://github.com/alanlapid/connect-agent-woocommerce\" rel=\"noopener noreferrer\">first one, for WooCommerce</a>, is out in preview. WordPress sites without a shop, Shopify and other platforms come after", "Limits you set on spending and time, and one tap that disconnects everything"]),
     ("Then", "Agent to agent, and devices and machines",
      "Your agent settles things with someone else’s agent. Devices and machines get an address of their own.",
@@ -622,11 +623,11 @@ def stage(when, who, what, items):
 ROADMAP = (intro("Roadmap.", "Everyone with everyone, in a safe setting: people, agents, websites, shops, brands, devices and robots. This is the order in which the doors open.")
  + '<section class="wrap prose">'
  + '<p><b>Working today: the first stage.</b> It is what version 0.1 specifies, and you can <a href="demo.html">try it</a> now. The later stages are where we are heading, in order and without dates. Details may change as people build and tell us what they learn.</p>'
- + f'<p id="next-version"><b>The next version has a text you can read.</b> The <a href="{CANDIDATE}" rel="noopener noreferrer">candidate draft of 0.2</a> is v0.1 plus optional modules, among them receipts, standing replies and approvals that a site can verify. It is a draft open for comments, not a version. Between them, the two starter kits have its modules to try, off by default. twoyoo, a provider in beta by the initiator of xAgentConnect, announces several in its live metadata, among them approval proofs, receipts and standing replies.</p>'
+ + f'<p id="next-version"><b>Version 0.2 is final.</b> <a href="{V02}">Its text</a> is v0.1 plus optional modules, among them receipts, standing replies and approvals that a site can verify. The <a href="{DECISION}" rel="noopener noreferrer">decision</a> was taken before its comments closed: they stay open until 9 to 11 January 2027, and can lead to a version with another number. There are not yet two independent implementations. Between them, the two starter kits have its modules to try, off by default. twoyoo, a provider in beta by the initiator of xAgentConnect, announces several in its live metadata, among them approval proofs, receipts and standing replies.</p>'
  + '<p><b>Six proposals for 0.3 are open too</b>, until 12 January 2027. With a <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md" rel="noopener noreferrer">mandate</a>, you sign once what a machine or an agent may do at one site, within limits and until a date. With a <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md" rel="noopener noreferrer">delegated approver</a>, somebody you name approves some actions for you, with a passkey of their own. With <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md" rel="noopener noreferrer">changing provider</a>, you take the list of your connected sites to a new provider and reconnect each one. With <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md" rel="noopener noreferrer">the data for one task</a>, a site asks for the few things that a task needs, and you see each one and approve them once. With <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md" rel="noopener noreferrer">small teams</a>, several people look after one account. With <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md" rel="noopener noreferrer">people</a>, two people whose agents are at different providers write to each other. The starter kits have them to try, off by default: people is in the provider kit alone, without screens yet.</p>'
  + '<ol class="stages">' + "".join(stage(*s) for s in STAGES) + "</ol>"
  + '<h2 id="rules">Four things that hold at every stage</h2><p>Whoever connects, a person, a shop or a robot, needs the same four.</p>' + rows(RULES)
- + '<p>In 0.1, a person has an address at a provider and a website is known by its own domain. The person grants each connection and can end it at any time. Every approved action carries one number that both sides know. Receipts that both sides keep are not part of 0.1: they are an optional module of the draft of 0.2.</p>'
+ + '<p>In 0.1, a person has an address at a provider and a website is known by its own domain. The person grants each connection and can end it at any time. Every approved action carries one number that both sides know. Receipts that both sides keep are not part of 0.1: they are an optional module of version 0.2.</p>'
  + '<h2 id="physical">Actions in the physical world</h2><p>Opening a lock or moving a machine is not the same as sending a message. Those actions will need stronger approval than a message does, and a person or organisation that answers for the device. Version 0.1 does not cover them.</p>'
  + '<h2 id="discussion">Also in discussion</h2><p>News of how an action turned out later, and websites without a server. Both are in the <a href="spec.html#14-open-questions">open questions</a>. Tell us what you would open first: <a href="mailto:legal@xagentconnect.com">legal@xagentconnect.com</a>.</p>'
  + '<p id="payments"><b>Payments are in design.</b> You would approve each one, and xAgentConnect would never hold your money or your card data. The <a href="' + providerdir.REPO_URL + '/blob/main/proposals/0006-owner-approved-payments.md" rel="noopener noreferrer">proposal</a> is open for comments until 9 January 2027.</p>'
@@ -788,7 +789,7 @@ SITES = (intro("What a website builds.",
     ("Untrusted input", "Treat agent replies as input from a stranger."),
     ("Honest labels", "Never describe a call as signed or cryptographically approved by the user.")])
  + CALL
- + '<h2 id="start">Let your site start something</h2><p>With <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md">proposal 0007</a>, an optional extension in draft for v0.2, your site can write first in a form the person answers with one decision. It is not part of v0.1. Today twoyoo, in beta, reads it, and so does the provider starter kit when its option is on. It works on connections made under 0.2.</p>' + rows([
+ + '<h2 id="start">Let your site start something</h2><p>With <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md">proposal 0007</a>, an optional module of v0.2, your site can write first in a form the person answers with one decision. It is not part of v0.1. Today twoyoo, in beta, reads it, and so does the provider starter kit when its option is on. It works on connections made under 0.2.</p>' + rows([
     ("Publish a playbook", "What your site may start, in public: news, one question, or one to three of your own actions. Name it in <code>agent_playbook_url</code> in your client metadata. A single action, answered yes or no, needs a provider that announces <code>agent_playbook_single_option_supported</code>."),
     ("The person turns it on", "Everything starts off. They turn on each part, for your site, at their provider."),
     ("Nothing changes alone", "Every action and every datum takes their approval. Your text is never an instruction to their agent."),
@@ -808,7 +809,7 @@ PROVIDERS = (intro("What a provider builds.",
     ("Approval", "Every action is approved on your screen, with every argument shown. Sensitive ones need fresh user verification. In doubt, it is sensitive."),
     ("Replies", "Nothing is sent without the owner’s tap."),
     ("Revocation", "The owner ends any connection, effective at once.")])
- + '<h2>What comes next</h2><p>The <a href="https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md">candidate draft of 0.2</a>, open for comments and not a version, has verifiable approval, signed receipts and standing replies as optional modules. For 0.3, <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md">mandates</a> and <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md">delegated approvers</a> are open for comments. The starter kit has them all, off by default. Outcome notifications and sites without a server are still open. The <a href="roadmap.html">roadmap</a> has the order; weigh in on the <a href="spec.html#14-open-questions">open questions</a>.</p>'
+ + '<h2>What comes next</h2><p><a href="/spec/0.2/">Version 0.2</a> has verifiable approval, signed receipts and standing replies as optional modules. For 0.3, <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md">mandates</a> and <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md">delegated approvers</a> are open for comments. The starter kit has them all, off by default. Outcome notifications and sites without a server are still open. The <a href="roadmap.html">roadmap</a> has the order; weigh in on the <a href="spec.html#14-open-questions">open questions</a>.</p>'
  + '<h2>Be found (optional)</h2><p>A provider that passes the checks, with a real connection, can appear in the public <a href="/directory">provider directory</a>. Agents connect without it.</p>'
  + PROVIDERS_FIX + '<p class="actions"><a class="btn" href="spec.html#12-conformance">Open the provider checklist</a></p></section>')
 
@@ -849,9 +850,11 @@ def spec_page(source=SPEC, version="0.1"):
     body = body.replace('<ul class="task-list">', '<ul class="check">')
     body = body.replace("<table", '<div class="scroll" tabindex="0" role="region" aria-label="Table"><table').replace("</table>", "</table></div>")
     body = body.replace("<pre", '<pre tabindex="0" role="region" aria-label="Example"')
+    published = devcenter.VERSIONS["versions"][version].get("published")
+    state = "Open for review." if not published else f'Final since {published}. <a href="{DECISION}" rel="noopener noreferrer">How it was decided</a>. Its <a href="/schemas/{version}/index.json">schemas</a>.'
     toc = "".join(f'<li><a href="#{i}">{re.sub("<[^>]+>", "", t)}</a></li>'
                   for i, t in re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', body, flags=re.S))
-    return (f'<article class="wrap"><h1>xAgentConnect v{version}</h1><p class="small">Open for review.</p>'
+    return (f'<article class="wrap"><h1>xAgentConnect v{version}</h1><p class="small">{state}</p>'
             f'<details class="toc"><summary>Contents</summary><ul>{toc}</ul></details>{body}</article>')
 
 page("index.html", f"xAgentConnect: {HEADLINE}",

@@ -12,7 +12,7 @@ ROOT = pathlib.Path(__file__).resolve().parent
 MOVED = json.loads((ROOT / "demo-app" / "src" / "moved.json").read_text(encoding="utf-8"))
 VERSIONS = json.loads((ROOT / "spec" / "versions.json").read_text(encoding="utf-8"))
 LATEST = VERSIONS["latest"]
-CANDIDATE = "https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md"  # the draft of the next version: linked, never listed as a version
+V02 = "/spec/0.2/"  # the text of version 0.2: v0.1 and the modules. These pages explain v0.1, which it has unchanged
 BUNDLE = "xagentconnect-docs.zip"
 TWOYOO_MCP = "https://twoyoo.com/api/mcp/owner"
 _OLD = "|".join(map(re.escape, MOVED))
@@ -85,9 +85,9 @@ def build(b):
 
     # ---- the specification comes first: the other pages link into it by section number ----
     spec = re.sub(r'<details class="toc">.*?</details>', "", b.spec_page(), count=1, flags=re.S)
-    draft = f'<a href="{CANDIDATE}" rel="noopener noreferrer">candidate draft of 0.2</a>'
+    second = f'<a href="{V02}">version 0.2</a>'
     assert '<p class="small">Open for review.</p>' in spec
-    spec = spec.replace('<p class="small">Open for review.</p>', f'<p class="small">Open for review. This is the version to build on. What may come next is in the {draft}: this text, unchanged, plus optional modules. It is open for comments and not a version. Its text, schemas and test vectors are in the <a href="/developers/downloads#next">downloads</a>.</p>', 1)
+    spec = spec.replace('<p class="small">Open for review.</p>', f'<p class="small">Open for review. This is v0.1, the base of every connection. There is also {second}, final: this text, unchanged, plus optional modules. Announce it when you turn on a module that needs it. Its text, schemas and test vectors are in the <a href="/developers/downloads#next">downloads</a>.</p>', 1)
     anchors = {n: i for i, n in re.findall(r'<h[234] id="([^"]+)">\s*([\d.]+?)\.?\s', spec)}
     def section(n):
         return ", ".join(link(f"/developers/specification#{anchors[one]}", one) for one in n.split(", "))
@@ -259,15 +259,15 @@ List the steps only I can do. Never ask me for a password or a secret in chat.""
             ("How is this different from MCP or A2A?", "It uses both. MCP describes and runs actions, A2A carries messages. xAgentConnect fixes how a site finds a person’s agent, gets permission and keeps the person in charge."),
             ("Is it related to AgentConnect?", "No, that is another project. " + link(f"/developers/specification#{anchors['1.1']}", "Related work") + ".")])
         + '<h2>Approval and safety</h2>' + problems([
-            ("Can a site act without the person?", "No. v0.1 requires the owner’s approval for every reply and every action, and a provider that conforms sends nothing without it. In the draft of 0.2 every action still needs it, and the owner may sign a standing permission for a few fixed replies. A proposal for 0.3 lets the owner sign once for a few reviewed actions of a machine or an agent, within limits, and end it in one step."),
-            ("What comes after v0.1?", f'Version 0.2: v0.1 plus optional modules. The {draft} is published for comments and is not a version yet. Six proposals for 0.3 are open for comments: <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md" rel="noopener noreferrer">mandates</a> for machines and agents, <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md" rel="noopener noreferrer">delegated approvers</a>, <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md" rel="noopener noreferrer">changing provider</a>, <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md" rel="noopener noreferrer">the data for one task</a>, <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md" rel="noopener noreferrer">small teams</a>, and <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md" rel="noopener noreferrer">people</a> at different providers who write to each other. On the way are both directions, then agent to agent, devices and machines. The '
+            ("Can a site act without the person?", "No. v0.1 requires the owner’s approval for every reply and every action, and a provider that conforms sends nothing without it. In version 0.2 every action still needs it, and the owner may sign a standing permission for a few fixed replies. A proposal for 0.3 lets the owner sign once for a few reviewed actions of a machine or an agent, within limits, and end it in one step."),
+            ("What comes after v0.1?", f'Version 0.2, which is final: v0.1 plus optional modules, in {second.replace('version 0.2', 'one text')}. Six proposals for 0.3 are open for comments: <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md" rel="noopener noreferrer">mandates</a> for machines and agents, <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md" rel="noopener noreferrer">delegated approvers</a>, <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md" rel="noopener noreferrer">changing provider</a>, <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md" rel="noopener noreferrer">the data for one task</a>, <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md" rel="noopener noreferrer">small teams</a>, and <a href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md" rel="noopener noreferrer">people</a> at different providers who write to each other. On the way are both directions, then agent to agent, devices and machines. The '
                 '<a href="/roadmap">roadmap</a> has the order.'),
-            ("Can my site verify that the person approved?", 'In v0.1 it can verify that the provider sent that exact call. The approval is the provider’s word, so keep your own permissions, and confirm anything irreversible yourself. ' + link(f"/developers/specification#{anchors['9']}", "Section 9") + f". An optional module in the {draft} lets the owner’s passkey sign the call for your site."),
+            ("Can my site verify that the person approved?", 'In v0.1 it can verify that the provider sent that exact call. The approval is the provider’s word, so keep your own permissions, and confirm anything irreversible yourself. ' + link(f"/developers/specification#{anchors['9']}", "Section 9") + f". An optional module of {second} lets the owner’s passkey sign the call for your site."),
             ("What does a site learn about the person?", "The handle, an identifier made for that site and what the person approves."),
             ("Are payments covered?", "No. They are outside v0.1.")])
         + '<h2>Using and changing it</h2>' + problems([
             ("What may I do with the text and code?", "The specification is CC BY 4.0. Code, schemas and examples are Apache-2.0."),
-            ("Is it stable?", "v0.1 is a draft open for comments. Its changes are few and dated, in the text and in the changelog, and it stays as it is once final. A site and a provider use the highest version both speak. 0.2 is a " + draft.replace("candidate draft of 0.2", "candidate draft") + ", and it leaves v0.1 as it is. See the " + link("/developers/changelog", "changelog") + "."),
+            ("Is it stable?", "v0.1 is a draft open for comments. Its changes are few and dated, in the text and in the changelog, and it stays as it is once final. A site and a provider use the highest version both speak. 0.2 is final and does not change: " + second.replace("version 0.2", "its text") + " is v0.1 as it is, plus optional modules. Comments on it are open until 9 to 11 January 2027, and can lead to a version with another number. See the " + link("/developers/changelog", "changelog") + "."),
             ("How do I report a problem or suggest a change?", 'Open an <a href="https://github.com/alanlapid/xagentconnect/issues/new/choose" rel="noopener noreferrer">issue on GitHub</a>, or write to <a href="mailto:legal@xagentconnect.com">legal@xagentconnect.com</a>, with the section and the change you suggest. Report a security weakness <a href="/report-vulnerability">in private</a>. <a href="/governance">Governance</a> says how a change is decided. The ' + link(f"/developers/specification#{anchors['14']}", "open questions") + " are a good place to begin.")])))
 
     # the website's own changes stay in the repository's file
@@ -297,15 +297,16 @@ List the steps only I can do. Never ask me for a password or a secret in chat.""
             ['<a href="/ask.txt" download>ask.txt</a>', "Facts for an assistant that answers questions about xAgentConnect"],
             [f"<code>{MCP}</code>", link("/developers/mcp", "The setup server") + ", for agents that speak MCP"]], "For your agent")
         + '<h2>Code and data</h2>' + table(["File", "What it is"], [
-            [f'<a href="/{BUNDLE}" download>{BUNDLE}</a>', "All pages in Markdown, the text files, skill, schemas, examples, kit, the candidate draft of 0.2 and the drafts for 0.3, with links that work offline"],
-            [f'<a href="/{b.agentkit.KIT}" download>{b.agentkit.KIT}</a>', "Checker, provider and website starter kits (previews, not yet for production use), local provider and shop, tests, schemas, examples, the proposals, the candidate draft of 0.2 and the drafts for 0.3"],
+            [f'<a href="/{BUNDLE}" download>{BUNDLE}</a>', "All pages in Markdown, the text files, skill, schemas, examples, kit, version 0.2 and the drafts for 0.3, with links that work offline"],
+            [f'<a href="/{b.agentkit.KIT}" download>{b.agentkit.KIT}</a>', "Checker, provider and website starter kits (previews, not yet for production use), local provider and shop, tests, schemas, examples, the proposals, version 0.2 and the drafts for 0.3"],
             ['<a href="/schemas/index.json" download>schemas/index.json</a>', "The list of schemas and examples, for tools"],
             [f'<a href="/{b.agentkit.HANDLES}" download>handles.json</a>', "Test vectors for handles (3.2): what to accept, the result, and what to refuse"],
             *[[f'<a href="/examples/connect-agent/{f}" download>{f}</a>', d] for f, d in [("server.mjs", "Link twoyoo, complete in one file"), ("package.json", "Its dependencies"), ("env.example", "Its settings")]]], "Code and data")
-        + '<h2 id="next">The candidate draft of 0.2</h2><p>v0.1, unchanged, plus optional modules. It is open for comments and not a version: build on v0.1.</p>' + table(["File", "What it is"], [
-            [f'<a href="/{b.agentkit.DRAFT}/spec.md" download>spec.md</a>', f'The text, in Markdown. <a href="{CANDIDATE}" rel="noopener noreferrer">On GitHub</a> you can read it in the browser'],
-            [f'<a href="/{b.agentkit.DRAFT}/index.json" download>index.json</a>', "The list of its JSON Schemas and test vectors, with their addresses"],
-            [f'<a href="/{b.agentkit.DRAFT}/COVERAGE.md" download>COVERAGE.md</a>', "Each case of each module, where it is tested, and which ones are not"]], "The candidate draft of 0.2")
+        + '<h2 id="next">Version 0.2</h2><p>v0.1, unchanged, plus optional modules. Final. There are not yet two independent implementations of it.</p>' + table(["File", "What it is"], [
+            ['<a href="/spec/0.2/spec.md" download>spec.md</a>', f'The text, in Markdown. <a href="{V02}">Read it here</a>'],
+            ['<a href="/schemas/0.2/index.json" download>schemas/0.2/index.json</a>', "The list of its JSON Schemas, with their addresses"],
+            [f'<a href="/{b.agentkit.VECTORS}/index.json" download>vectors</a>', "The list of its test vectors, to run your own code against"],
+            [f'<a href="/{b.agentkit.DRAFT}/COVERAGE.md" download>COVERAGE.md</a>', "Each case of each module, and where it is tested"]], "Version 0.2")
         + '<h2 id="drafts-03">The drafts for 0.3</h2><p>JSON Schemas and test vectors of the proposals for 0.3. They are open for comments until 12 January 2027 and can change.</p>' + table(["File", "What it is"], [
             ['<a href="/drafts/v0.3/README.md" download>README.md</a>', "What each file is for, and how to read the vectors"],
             ['<a href="/drafts/v0.3/index.json" download>index.json</a>', "The list for mandates, delegated approvers, small teams, the data for one task and people"],
@@ -321,7 +322,7 @@ List the steps only I can do. Never ask me for a password or a secret in chat.""
         + b.START_STEPS
         + '<h2>What is ready</h2>' + rows([
             ("Specification", link("/developers/specification", "v0.1") + ", open for review, with " + link("/developers/schemas", "schemas and an example") + " for every message."),
-            ("The next version", f"The {draft}: v0.1, unchanged, plus optional modules. Open for comments, not a version. Build on v0.1."),
+            ("Version 0.2", f'{second[:-len("version 0.2</a>")]}Its text</a> is final: v0.1, unchanged, plus optional modules. Start with v0.1, and announce 0.2 when you turn on a module that needs it.'),
             ("Something to run", "A " + link("/developers/kit", "kit") + " with a local provider, a shop and a checker. Node 20, no dependencies, no account."),
             ("Something to ship", "The standard " + link("/developers/button", "Connect Agent button") + ", for agents at every conforming provider. For twoyoo agents today, " + link("/developers/connect-with-twoyoo", "Link twoyoo") + ", in beta."),
             ("A say in it", "Who decides, and how to propose a change: " + link("/governance", "governance") + "."),

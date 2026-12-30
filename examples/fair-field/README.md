@@ -1,6 +1,6 @@
 # A fair field
 
-A restaurant with a rule, and a person who breaks it by mistake. It shows [proposal 0010](../../proposals/0010-field-rules-and-holds.md) (rules in public, holds, appeals) and [0011](../../proposals/0011-signed-site-messages.md) (signed messages), drafts for v0.2, with both starter kits on this machine. Not production-safe.
+A restaurant with a rule, and a person who breaks it by mistake. It shows [proposal 0010](../../proposals/0010-field-rules-and-holds.md) (rules in public, holds, appeals) and [0011](../../proposals/0011-signed-site-messages.md) (signed messages), modules of v0.2, with both starter kits on this machine. Not production-safe.
 
 ```sh
 npm ci --prefix provider-kit                     # once

@@ -2,6 +2,8 @@
 
 **Status:** proposal for v0.2, open for comments. Optional, and not part of v0.1. **The bell works only on a connection made under version 0.2** (v0.1, 2.1): under 0.1 it is silent. Nothing here changes v0.1. It is implemented in both starter kits, off by default.
 
+**In version 0.2:** its normative sections are in the [final text of 0.2](../spec/xagentconnect-v0.2.md), by a written [decision](decision-0.2.md) taken before the comments closed. They stay open until 11 January 2027 and can reopen it. What 0.2 says does not change: another rule needs another version number.
+
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 11 January 2027. Comments: [issue 12](https://github.com/alanlapid/xagentconnect/issues/12).
 
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.

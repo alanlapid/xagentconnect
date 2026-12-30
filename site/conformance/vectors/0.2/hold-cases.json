@@ -1,0 +1,378 @@
+{
+  "about": "Proposal 0010, sections 4 to 7, as inputs and expected results. The text of 0.2 prevails.",
+  "connection": {
+    "iss": "https://shop.example/.well-known/agent-client/client.json",
+    "aud": "https://provider.example",
+    "sub": "pairwise-subject"
+  },
+  "site_keys": [
+    {
+      "kty": "EC",
+      "crv": "P-256",
+      "x": "Hvc-2x89KGAyOCT-PoH9JwKxAMnnvyXNQ5uao9lVFYA",
+      "y": "du7h8ynsqDJjk-m2WLtc09B7bL1Tv1yJiN6v19fYsJo",
+      "kid": "site-1",
+      "use": "sig",
+      "alg": "ES256"
+    }
+  ],
+  "rules_file": "{\n \"rules_version\": 3,\n \"client_id\": \"https://shop.example/.well-known/agent-client/client.json\",\n \"valid_from\": \"2027-01-15T00:00:00Z\",\n \"rules\": [\n  {\n   \"id\": \"open-bookings\",\n   \"kind\": \"quantity\",\n   \"tools\": [\n    \"book_table\"\n   ],\n   \"limit\": 2,\n   \"per\": \"connection\",\n   \"text\": \"At most two open bookings for each connection.\",\n   \"then\": \"hold\",\n   \"max_hold_hours\": 72\n  },\n  {\n   \"id\": \"pace\",\n   \"kind\": \"rate\",\n   \"tools\": [\n    \"book_table\",\n    \"move_booking\"\n   ],\n   \"limit\": 10,\n   \"per\": \"connection\",\n   \"window_seconds\": 3600,\n   \"text\": \"At most ten changes an hour.\",\n   \"then\": \"refuse\"\n  },\n  {\n   \"id\": \"respect\",\n   \"kind\": \"conduct\",\n   \"tools\": [\n    \"book_table\"\n   ],\n   \"text\": \"No bookings made only to keep others out.\",\n   \"then\": \"hold\",\n   \"max_hold_hours\": 72\n  },\n  {\n   \"id\": \"signups\",\n   \"kind\": \"rate\",\n   \"tools\": [\n    \"book_table\"\n   ],\n   \"limit\": 100,\n   \"per\": \"provider\",\n   \"window_seconds\": 3600,\n   \"text\": \"At most a hundred new connections an hour from one provider.\",\n   \"then\": \"hold\",\n   \"max_hold_hours\": 48\n  }\n ],\n \"exit_tools\": [\n  \"cancel_booking\"\n ],\n \"exit_url\": \"https://shop.example/bookings\",\n \"appeal_url\": \"https://shop.example/agent-appeals\",\n \"arbiter\": {\n  \"id\": \"https://arbiter.example\",\n  \"name\": \"Example Chamber of Commerce\",\n  \"url\": \"https://arbiter.example/shop\",\n  \"jwks\": {\n   \"keys\": [\n    {\n     \"kty\": \"EC\",\n     \"crv\": \"P-256\",\n     \"x\": \"TfFFVn-8WPybJwVsFVMP33UwGGej8DQcbHi1pZ9fdCc\",\n     \"y\": \"PjwUa6hOjmrpC8ahePVzsYopGE9HZzfgPGa1L13FhIs\",\n     \"kid\": \"arbiter-1\",\n     \"use\": \"sig\",\n     \"alg\": \"ES256\"\n    }\n   ]\n  }\n },\n \"signers\": [\n  {\n   \"id\": \"https://holds.example\",\n   \"name\": \"Example Holds\",\n   \"jwks\": {\n    \"keys\": [\n     {\n      \"kty\": \"EC\",\n      \"crv\": \"P-256\",\n      \"x\": \"6tQ-2pujlQwmHMMv5a0FLqzRJ9hdDfjR8L_1DpLDL5o\",\n      \"y\": \"GI1m4ZFiGyOVGcGHJ1ov5hRgpw8dcKCECH4bWDPPu6o\",\n      \"kid\": \"holds-1\",\n      \"use\": \"sig\",\n      \"alg\": \"ES256\"\n     }\n    ]\n   },\n   \"may\": [\n    \"open-bookings\"\n   ],\n   \"until\": \"2027-06-30T00:00:00Z\"\n  }\n ],\n \"earlier\": []\n}",
+  "rules_s256": "gyVnSXjTpvjyWr7q6vOmAv29ujtv1BtCeQ-JSCkuq-4",
+  "bad_rules_files": [
+    {
+      "of": 5,
+      "name": "a rule about an action for leaving",
+      "file": "{\"rules_version\":3,\"client_id\":\"https://shop.example/.well-known/agent-client/client.json\",\"valid_from\":\"2027-01-15T00:00:00Z\",\"rules\":[{\"id\":\"open-bookings\",\"kind\":\"quantity\",\"tools\":[\"book_table\",\"cancel_booking\"],\"limit\":2,\"per\":\"connection\",\"text\":\"At most two open bookings for each connection.\",\"then\":\"hold\",\"max_hold_hours\":72},{\"id\":\"pace\",\"kind\":\"rate\",\"tools\":[\"book_table\",\"move_booking\"],\"limit\":10,\"per\":\"connection\",\"window_seconds\":3600,\"text\":\"At most ten changes an hour.\",\"then\":\"refuse\"},{\"id\":\"respect\",\"kind\":\"conduct\",\"tools\":[\"book_table\"],\"text\":\"No bookings made only to keep others out.\",\"then\":\"hold\",\"max_hold_hours\":72},{\"id\":\"signups\",\"kind\":\"rate\",\"tools\":[\"book_table\"],\"limit\":100,\"per\":\"provider\",\"window_seconds\":3600,\"text\":\"At most a hundred new connections an hour from one provider.\",\"then\":\"hold\",\"max_hold_hours\":48}],\"exit_tools\":[\"cancel_booking\"],\"exit_url\":\"https://shop.example/bookings\",\"appeal_url\":\"https://shop.example/agent-appeals\",\"arbiter\":{\"id\":\"https://arbiter.example\",\"name\":\"Example Chamber of Commerce\",\"url\":\"https://arbiter.example/shop\",\"jwks\":{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"TfFFVn-8WPybJwVsFVMP33UwGGej8DQcbHi1pZ9fdCc\",\"y\":\"PjwUa6hOjmrpC8ahePVzsYopGE9HZzfgPGa1L13FhIs\",\"kid\":\"arbiter-1\",\"use\":\"sig\",\"alg\":\"ES256\"}]}},\"signers\":[{\"id\":\"https://holds.example\",\"name\":\"Example Holds\",\"jwks\":{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"6tQ-2pujlQwmHMMv5a0FLqzRJ9hdDfjR8L_1DpLDL5o\",\"y\":\"GI1m4ZFiGyOVGcGHJ1ov5hRgpw8dcKCECH4bWDPPu6o\",\"kid\":\"holds-1\",\"use\":\"sig\",\"alg\":\"ES256\"}]},\"may\":[\"open-bookings\"],\"until\":\"2027-06-30T00:00:00Z\"}],\"earlier\":[]}"
+    },
+    {
+      "of": 12,
+      "name": "the client_id of another site",
+      "file": "{\"rules_version\":3,\"client_id\":\"https://other.example/.well-known/agent-client/client.json\",\"valid_from\":\"2027-01-15T00:00:00Z\",\"rules\":[{\"id\":\"open-bookings\",\"kind\":\"quantity\",\"tools\":[\"book_table\"],\"limit\":2,\"per\":\"connection\",\"text\":\"At most two open bookings for each connection.\",\"then\":\"hold\",\"max_hold_hours\":72},{\"id\":\"pace\",\"kind\":\"rate\",\"tools\":[\"book_table\",\"move_booking\"],\"limit\":10,\"per\":\"connection\",\"window_seconds\":3600,\"text\":\"At most ten changes an hour.\",\"then\":\"refuse\"},{\"id\":\"respect\",\"kind\":\"conduct\",\"tools\":[\"book_table\"],\"text\":\"No bookings made only to keep others out.\",\"then\":\"hold\",\"max_hold_hours\":72},{\"id\":\"signups\",\"kind\":\"rate\",\"tools\":[\"book_table\"],\"limit\":100,\"per\":\"provider\",\"window_seconds\":3600,\"text\":\"At most a hundred new connections an hour from one provider.\",\"then\":\"hold\",\"max_hold_hours\":48}],\"exit_tools\":[\"cancel_booking\"],\"exit_url\":\"https://shop.example/bookings\",\"appeal_url\":\"https://shop.example/agent-appeals\",\"arbiter\":{\"id\":\"https://arbiter.example\",\"name\":\"Example Chamber of Commerce\",\"url\":\"https://arbiter.example/shop\",\"jwks\":{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"TfFFVn-8WPybJwVsFVMP33UwGGej8DQcbHi1pZ9fdCc\",\"y\":\"PjwUa6hOjmrpC8ahePVzsYopGE9HZzfgPGa1L13FhIs\",\"kid\":\"arbiter-1\",\"use\":\"sig\",\"alg\":\"ES256\"}]}},\"signers\":[{\"id\":\"https://holds.example\",\"name\":\"Example Holds\",\"jwks\":{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"6tQ-2pujlQwmHMMv5a0FLqzRJ9hdDfjR8L_1DpLDL5o\",\"y\":\"GI1m4ZFiGyOVGcGHJ1ov5hRgpw8dcKCECH4bWDPPu6o\",\"kid\":\"holds-1\",\"use\":\"sig\",\"alg\":\"ES256\"}]},\"may\":[\"open-bookings\"],\"until\":\"2027-06-30T00:00:00Z\"}],\"earlier\":[]}"
+    },
+    {
+      "of": 12,
+      "name": "an address on another origin",
+      "file": "{\"rules_version\":3,\"client_id\":\"https://shop.example/.well-known/agent-client/client.json\",\"valid_from\":\"2027-01-15T00:00:00Z\",\"rules\":[{\"id\":\"open-bookings\",\"kind\":\"quantity\",\"tools\":[\"book_table\"],\"limit\":2,\"per\":\"connection\",\"text\":\"At most two open bookings for each connection.\",\"then\":\"hold\",\"max_hold_hours\":72},{\"id\":\"pace\",\"kind\":\"rate\",\"tools\":[\"book_table\",\"move_booking\"],\"limit\":10,\"per\":\"connection\",\"window_seconds\":3600,\"text\":\"At most ten changes an hour.\",\"then\":\"refuse\"},{\"id\":\"respect\",\"kind\":\"conduct\",\"tools\":[\"book_table\"],\"text\":\"No bookings made only to keep others out.\",\"then\":\"hold\",\"max_hold_hours\":72},{\"id\":\"signups\",\"kind\":\"rate\",\"tools\":[\"book_table\"],\"limit\":100,\"per\":\"provider\",\"window_seconds\":3600,\"text\":\"At most a hundred new connections an hour from one provider.\",\"then\":\"hold\",\"max_hold_hours\":48}],\"exit_tools\":[\"cancel_booking\"],\"exit_url\":\"https://other.example/x\",\"appeal_url\":\"https://shop.example/agent-appeals\",\"arbiter\":{\"id\":\"https://arbiter.example\",\"name\":\"Example Chamber of Commerce\",\"url\":\"https://arbiter.example/shop\",\"jwks\":{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"TfFFVn-8WPybJwVsFVMP33UwGGej8DQcbHi1pZ9fdCc\",\"y\":\"PjwUa6hOjmrpC8ahePVzsYopGE9HZzfgPGa1L13FhIs\",\"kid\":\"arbiter-1\",\"use\":\"sig\",\"alg\":\"ES256\"}]}},\"signers\":[{\"id\":\"https://holds.example\",\"name\":\"Example Holds\",\"jwks\":{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"6tQ-2pujlQwmHMMv5a0FLqzRJ9hdDfjR8L_1DpLDL5o\",\"y\":\"GI1m4ZFiGyOVGcGHJ1ov5hRgpw8dcKCECH4bWDPPu6o\",\"kid\":\"holds-1\",\"use\":\"sig\",\"alg\":\"ES256\"}]},\"may\":[\"open-bookings\"],\"until\":\"2027-06-30T00:00:00Z\"}],\"earlier\":[]}"
+    },
+    {
+      "of": 12,
+      "name": "two rules with one id",
+      "file": "{\"rules_version\":3,\"client_id\":\"https://shop.example/.well-known/agent-client/client.json\",\"valid_from\":\"2027-01-15T00:00:00Z\",\"rules\":[{\"id\":\"open-bookings\",\"kind\":\"quantity\",\"tools\":[\"book_table\"],\"limit\":2,\"per\":\"connection\",\"text\":\"At most two open bookings for each connection.\",\"then\":\"hold\",\"max_hold_hours\":72},{\"id\":\"open-bookings\",\"kind\":\"rate\",\"tools\":[\"book_table\",\"move_booking\"],\"limit\":10,\"per\":\"connection\",\"window_seconds\":3600,\"text\":\"At most ten changes an hour.\",\"then\":\"refuse\"},{\"id\":\"respect\",\"kind\":\"conduct\",\"tools\":[\"book_table\"],\"text\":\"No bookings made only to keep others out.\",\"then\":\"hold\",\"max_hold_hours\":72},{\"id\":\"signups\",\"kind\":\"rate\",\"tools\":[\"book_table\"],\"limit\":100,\"per\":\"provider\",\"window_seconds\":3600,\"text\":\"At most a hundred new connections an hour from one provider.\",\"then\":\"hold\",\"max_hold_hours\":48}],\"exit_tools\":[\"cancel_booking\"],\"exit_url\":\"https://shop.example/bookings\",\"appeal_url\":\"https://shop.example/agent-appeals\",\"arbiter\":{\"id\":\"https://arbiter.example\",\"name\":\"Example Chamber of Commerce\",\"url\":\"https://arbiter.example/shop\",\"jwks\":{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"TfFFVn-8WPybJwVsFVMP33UwGGej8DQcbHi1pZ9fdCc\",\"y\":\"PjwUa6hOjmrpC8ahePVzsYopGE9HZzfgPGa1L13FhIs\",\"kid\":\"arbiter-1\",\"use\":\"sig\",\"alg\":\"ES256\"}]}},\"signers\":[{\"id\":\"https://holds.example\",\"name\":\"Example Holds\",\"jwks\":{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"6tQ-2pujlQwmHMMv5a0FLqzRJ9hdDfjR8L_1DpLDL5o\",\"y\":\"GI1m4ZFiGyOVGcGHJ1ov5hRgpw8dcKCECH4bWDPPu6o\",\"kid\":\"holds-1\",\"use\":\"sig\",\"alg\":\"ES256\"}]},\"may\":[\"open-bookings\"],\"until\":\"2027-06-30T00:00:00Z\"}],\"earlier\":[]}"
+    },
+    {
+      "of": 12,
+      "name": "a hold without an appeal",
+      "file": "{\"rules_version\":3,\"client_id\":\"https://shop.example/.well-known/agent-client/client.json\",\"valid_from\":\"2027-01-15T00:00:00Z\",\"rules\":[{\"id\":\"open-bookings\",\"kind\":\"quantity\",\"tools\":[\"book_table\"],\"limit\":2,\"per\":\"connection\",\"text\":\"At most two open bookings for each connection.\",\"then\":\"hold\",\"max_hold_hours\":72},{\"id\":\"pace\",\"kind\":\"rate\",\"tools\":[\"book_table\",\"move_booking\"],\"limit\":10,\"per\":\"connection\",\"window_seconds\":3600,\"text\":\"At most ten changes an hour.\",\"then\":\"refuse\"},{\"id\":\"respect\",\"kind\":\"conduct\",\"tools\":[\"book_table\"],\"text\":\"No bookings made only to keep others out.\",\"then\":\"hold\",\"max_hold_hours\":72},{\"id\":\"signups\",\"kind\":\"rate\",\"tools\":[\"book_table\"],\"limit\":100,\"per\":\"provider\",\"window_seconds\":3600,\"text\":\"At most a hundred new connections an hour from one provider.\",\"then\":\"hold\",\"max_hold_hours\":48}],\"exit_tools\":[\"cancel_booking\"],\"exit_url\":\"https://shop.example/bookings\",\"arbiter\":{\"id\":\"https://arbiter.example\",\"name\":\"Example Chamber of Commerce\",\"url\":\"https://arbiter.example/shop\",\"jwks\":{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"TfFFVn-8WPybJwVsFVMP33UwGGej8DQcbHi1pZ9fdCc\",\"y\":\"PjwUa6hOjmrpC8ahePVzsYopGE9HZzfgPGa1L13FhIs\",\"kid\":\"arbiter-1\",\"use\":\"sig\",\"alg\":\"ES256\"}]}},\"signers\":[{\"id\":\"https://holds.example\",\"name\":\"Example Holds\",\"jwks\":{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"6tQ-2pujlQwmHMMv5a0FLqzRJ9hdDfjR8L_1DpLDL5o\",\"y\":\"GI1m4ZFiGyOVGcGHJ1ov5hRgpw8dcKCECH4bWDPPu6o\",\"kid\":\"holds-1\",\"use\":\"sig\",\"alg\":\"ES256\"}]},\"may\":[\"open-bookings\"],\"until\":\"2027-06-30T00:00:00Z\"}],\"earlier\":[]}"
+    },
+    {
+      "of": 12,
+      "name": "a hold without its longest time",
+      "file": "{\"rules_version\":3,\"client_id\":\"https://shop.example/.well-known/agent-client/client.json\",\"valid_from\":\"2027-01-15T00:00:00Z\",\"rules\":[{\"id\":\"open-bookings\",\"kind\":\"quantity\",\"tools\":[\"book_table\"],\"limit\":2,\"per\":\"connection\",\"text\":\"At most two open bookings for each connection.\",\"then\":\"hold\"},{\"id\":\"pace\",\"kind\":\"rate\",\"tools\":[\"book_table\",\"move_booking\"],\"limit\":10,\"per\":\"connection\",\"window_seconds\":3600,\"text\":\"At most ten changes an hour.\",\"then\":\"refuse\"},{\"id\":\"respect\",\"kind\":\"conduct\",\"tools\":[\"book_table\"],\"text\":\"No bookings made only to keep others out.\",\"then\":\"hold\",\"max_hold_hours\":72},{\"id\":\"signups\",\"kind\":\"rate\",\"tools\":[\"book_table\"],\"limit\":100,\"per\":\"provider\",\"window_seconds\":3600,\"text\":\"At most a hundred new connections an hour from one provider.\",\"then\":\"hold\",\"max_hold_hours\":48}],\"exit_tools\":[\"cancel_booking\"],\"exit_url\":\"https://shop.example/bookings\",\"appeal_url\":\"https://shop.example/agent-appeals\",\"arbiter\":{\"id\":\"https://arbiter.example\",\"name\":\"Example Chamber of Commerce\",\"url\":\"https://arbiter.example/shop\",\"jwks\":{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"TfFFVn-8WPybJwVsFVMP33UwGGej8DQcbHi1pZ9fdCc\",\"y\":\"PjwUa6hOjmrpC8ahePVzsYopGE9HZzfgPGa1L13FhIs\",\"kid\":\"arbiter-1\",\"use\":\"sig\",\"alg\":\"ES256\"}]}},\"signers\":[{\"id\":\"https://holds.example\",\"name\":\"Example Holds\",\"jwks\":{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"6tQ-2pujlQwmHMMv5a0FLqzRJ9hdDfjR8L_1DpLDL5o\",\"y\":\"GI1m4ZFiGyOVGcGHJ1ov5hRgpw8dcKCECH4bWDPPu6o\",\"kid\":\"holds-1\",\"use\":\"sig\",\"alg\":\"ES256\"}]},\"may\":[\"open-bookings\"],\"until\":\"2027-06-30T00:00:00Z\"}],\"earlier\":[]}"
+    },
+    {
+      "of": 12,
+      "name": "no way to leave",
+      "file": "{\"rules_version\":3,\"client_id\":\"https://shop.example/.well-known/agent-client/client.json\",\"valid_from\":\"2027-01-15T00:00:00Z\",\"rules\":[{\"id\":\"open-bookings\",\"kind\":\"quantity\",\"tools\":[\"book_table\"],\"limit\":2,\"per\":\"connection\",\"text\":\"At most two open bookings for each connection.\",\"then\":\"hold\",\"max_hold_hours\":72},{\"id\":\"pace\",\"kind\":\"rate\",\"tools\":[\"book_table\",\"move_booking\"],\"limit\":10,\"per\":\"connection\",\"window_seconds\":3600,\"text\":\"At most ten changes an hour.\",\"then\":\"refuse\"},{\"id\":\"respect\",\"kind\":\"conduct\",\"tools\":[\"book_table\"],\"text\":\"No bookings made only to keep others out.\",\"then\":\"hold\",\"max_hold_hours\":72},{\"id\":\"signups\",\"kind\":\"rate\",\"tools\":[\"book_table\"],\"limit\":100,\"per\":\"provider\",\"window_seconds\":3600,\"text\":\"At most a hundred new connections an hour from one provider.\",\"then\":\"hold\",\"max_hold_hours\":48}],\"exit_tools\":[\"cancel_booking\"],\"appeal_url\":\"https://shop.example/agent-appeals\",\"arbiter\":{\"id\":\"https://arbiter.example\",\"name\":\"Example Chamber of Commerce\",\"url\":\"https://arbiter.example/shop\",\"jwks\":{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"TfFFVn-8WPybJwVsFVMP33UwGGej8DQcbHi1pZ9fdCc\",\"y\":\"PjwUa6hOjmrpC8ahePVzsYopGE9HZzfgPGa1L13FhIs\",\"kid\":\"arbiter-1\",\"use\":\"sig\",\"alg\":\"ES256\"}]}},\"signers\":[{\"id\":\"https://holds.example\",\"name\":\"Example Holds\",\"jwks\":{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"6tQ-2pujlQwmHMMv5a0FLqzRJ9hdDfjR8L_1DpLDL5o\",\"y\":\"GI1m4ZFiGyOVGcGHJ1ov5hRgpw8dcKCECH4bWDPPu6o\",\"kid\":\"holds-1\",\"use\":\"sig\",\"alg\":\"ES256\"}]},\"may\":[\"open-bookings\"],\"until\":\"2027-06-30T00:00:00Z\"}],\"earlier\":[]}"
+    },
+    {
+      "of": 12,
+      "name": "a signer with a private key in the file",
+      "file": "{\"rules_version\":3,\"client_id\":\"https://shop.example/.well-known/agent-client/client.json\",\"valid_from\":\"2027-01-15T00:00:00Z\",\"rules\":[{\"id\":\"open-bookings\",\"kind\":\"quantity\",\"tools\":[\"book_table\"],\"limit\":2,\"per\":\"connection\",\"text\":\"At most two open bookings for each connection.\",\"then\":\"hold\",\"max_hold_hours\":72},{\"id\":\"pace\",\"kind\":\"rate\",\"tools\":[\"book_table\",\"move_booking\"],\"limit\":10,\"per\":\"connection\",\"window_seconds\":3600,\"text\":\"At most ten changes an hour.\",\"then\":\"refuse\"},{\"id\":\"respect\",\"kind\":\"conduct\",\"tools\":[\"book_table\"],\"text\":\"No bookings made only to keep others out.\",\"then\":\"hold\",\"max_hold_hours\":72},{\"id\":\"signups\",\"kind\":\"rate\",\"tools\":[\"book_table\"],\"limit\":100,\"per\":\"provider\",\"window_seconds\":3600,\"text\":\"At most a hundred new connections an hour from one provider.\",\"then\":\"hold\",\"max_hold_hours\":48}],\"exit_tools\":[\"cancel_booking\"],\"exit_url\":\"https://shop.example/bookings\",\"appeal_url\":\"https://shop.example/agent-appeals\",\"arbiter\":{\"id\":\"https://arbiter.example\",\"name\":\"Example Chamber of Commerce\",\"url\":\"https://arbiter.example/shop\",\"jwks\":{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"TfFFVn-8WPybJwVsFVMP33UwGGej8DQcbHi1pZ9fdCc\",\"y\":\"PjwUa6hOjmrpC8ahePVzsYopGE9HZzfgPGa1L13FhIs\",\"kid\":\"arbiter-1\",\"use\":\"sig\",\"alg\":\"ES256\"}]}},\"signers\":[{\"id\":\"https://holds.example\",\"name\":\"Example Holds\",\"jwks\":{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"6tQ-2pujlQwmHMMv5a0FLqzRJ9hdDfjR8L_1DpLDL5o\",\"y\":\"GI1m4ZFiGyOVGcGHJ1ov5hRgpw8dcKCECH4bWDPPu6o\",\"kid\":\"holds-1\",\"use\":\"sig\",\"alg\":\"ES256\",\"d\":\"x\"}]},\"may\":[\"open-bookings\"],\"until\":\"2027-06-30T00:00:00Z\"}],\"earlier\":[]}"
+    },
+    {
+      "of": 12,
+      "name": "a duplicate key",
+      "file": "{\"rules_version\":2,\"rules_version\":3,\"client_id\":\"https://shop.example/.well-known/agent-client/client.json\",\"valid_from\":\"2027-01-15T00:00:00Z\",\"rules\":[{\"id\":\"open-bookings\",\"kind\":\"quantity\",\"tools\":[\"book_table\"],\"limit\":2,\"per\":\"connection\",\"text\":\"At most two open bookings for each connection.\",\"then\":\"hold\",\"max_hold_hours\":72},{\"id\":\"pace\",\"kind\":\"rate\",\"tools\":[\"book_table\",\"move_booking\"],\"limit\":10,\"per\":\"connection\",\"window_seconds\":3600,\"text\":\"At most ten changes an hour.\",\"then\":\"refuse\"},{\"id\":\"respect\",\"kind\":\"conduct\",\"tools\":[\"book_table\"],\"text\":\"No bookings made only to keep others out.\",\"then\":\"hold\",\"max_hold_hours\":72},{\"id\":\"signups\",\"kind\":\"rate\",\"tools\":[\"book_table\"],\"limit\":100,\"per\":\"provider\",\"window_seconds\":3600,\"text\":\"At most a hundred new connections an hour from one provider.\",\"then\":\"hold\",\"max_hold_hours\":48}],\"exit_tools\":[\"cancel_booking\"],\"exit_url\":\"https://shop.example/bookings\",\"appeal_url\":\"https://shop.example/agent-appeals\",\"arbiter\":{\"id\":\"https://arbiter.example\",\"name\":\"Example Chamber of Commerce\",\"url\":\"https://arbiter.example/shop\",\"jwks\":{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"TfFFVn-8WPybJwVsFVMP33UwGGej8DQcbHi1pZ9fdCc\",\"y\":\"PjwUa6hOjmrpC8ahePVzsYopGE9HZzfgPGa1L13FhIs\",\"kid\":\"arbiter-1\",\"use\":\"sig\",\"alg\":\"ES256\"}]}},\"signers\":[{\"id\":\"https://holds.example\",\"name\":\"Example Holds\",\"jwks\":{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"6tQ-2pujlQwmHMMv5a0FLqzRJ9hdDfjR8L_1DpLDL5o\",\"y\":\"GI1m4ZFiGyOVGcGHJ1ov5hRgpw8dcKCECH4bWDPPu6o\",\"kid\":\"holds-1\",\"use\":\"sig\",\"alg\":\"ES256\"}]},\"may\":[\"open-bookings\"],\"until\":\"2027-06-30T00:00:00Z\"}],\"earlier\":[]}"
+    }
+  ],
+  "cases": [
+    {
+      "id": "0",
+      "of": 1,
+      "name": "a good notice",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJxdWFudGl0eSIsImxpbWl0IjoyLCJjb3VudCI6MywiZnJvbSI6MTgwMDk5MDAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6ImNhbGwiLCJpZCI6ImI3YzIiLCJzMjU2IjoidTJZenJXeEFfbEd5dTZJNzZGYTJUR09rVmgxQkJadGNoUzlyV1Z3cUtkTSJ9XSwiZGVjaWRlZF9ieSI6InJ1bGUiLCJjb25maXJtZWQiOmZhbHNlLCJ1bnRpbCI6MTgwMTA4NjQwMCwiYXBwZWFsX3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2FnZW50LWFwcGVhbHMiLCJleGl0X3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2Jvb2tpbmdzIn0._0iGdY2VEPuBv4HPUcSeLgkzbRCnBLqbYqPvcQvBXvvaZxvzZQeK_E8dfakmRo60UhM6Qtu6wh7KCEYTkAVEQA",
+      "now": 1801000060,
+      "expected": "shown"
+    },
+    {
+      "id": "1",
+      "of": 1,
+      "name": "a person decided, and a second one confirmed 72 hours",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJxdWFudGl0eSIsImxpbWl0IjoyLCJjb3VudCI6MywiZnJvbSI6MTgwMDk5MDAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6ImNhbGwiLCJpZCI6ImI3YzIiLCJzMjU2IjoidTJZenJXeEFfbEd5dTZJNzZGYTJUR09rVmgxQkJadGNoUzlyV1Z3cUtkTSJ9XSwiZGVjaWRlZF9ieSI6InBlcnNvbiIsImNvbmZpcm1lZCI6dHJ1ZSwidW50aWwiOjE4MDEyNTkyMDAsImFwcGVhbF91cmwiOiJodHRwczovL3Nob3AuZXhhbXBsZS9hZ2VudC1hcHBlYWxzIiwiZXhpdF91cmwiOiJodHRwczovL3Nob3AuZXhhbXBsZS9ib29raW5ncyJ9.yZ_Gj9Eem0DKYBU7ui6ykvZbcrtLtjZAlgrilr3tQwlIoN3ibjyhP1d4NuPPLjwTQZVfDRSOqZuX0QPsD8NxBQ",
+      "now": 1801000060,
+      "expected": "shown"
+    },
+    {
+      "id": "2",
+      "of": 1,
+      "name": "conduct, decided by a person",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoicmVzcGVjdCIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJjb25kdWN0IiwiZnJvbSI6MTgwMDk5MTAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6Im93bl9yZWNvcmQifV0sImRlY2lkZWRfYnkiOiJwZXJzb24iLCJjb25maXJtZWQiOmZhbHNlLCJ1bnRpbCI6MTgwMTA4NjQwMCwiYXBwZWFsX3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2FnZW50LWFwcGVhbHMiLCJleGl0X3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2Jvb2tpbmdzIn0.DjRuV6kHRewV-N2zH5BeZlRfASmQ14FYKKysXyYffnPyc0rHvYfTofEVDGdI0N3m5zB25sQXiYCCSj9msr7FUA",
+      "now": 1801000060,
+      "expected": "shown"
+    },
+    {
+      "id": "3",
+      "of": 8,
+      "name": "72 hours, and nobody confirmed it",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJxdWFudGl0eSIsImxpbWl0IjoyLCJjb3VudCI6MywiZnJvbSI6MTgwMDk5MDAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6ImNhbGwiLCJpZCI6ImI3YzIiLCJzMjU2IjoidTJZenJXeEFfbEd5dTZJNzZGYTJUR09rVmgxQkJadGNoUzlyV1Z3cUtkTSJ9XSwiZGVjaWRlZF9ieSI6InBlcnNvbiIsImNvbmZpcm1lZCI6ZmFsc2UsInVudGlsIjoxODAxMjU5MjAwLCJhcHBlYWxfdXJsIjoiaHR0cHM6Ly9zaG9wLmV4YW1wbGUvYWdlbnQtYXBwZWFscyIsImV4aXRfdXJsIjoiaHR0cHM6Ly9zaG9wLmV4YW1wbGUvYm9va2luZ3MifQ.i3tOoYuZab13Y22rNJCvqlv8HaKg-RjuDx0u1Wq-3tksoKnzlgFisAfmjR7FXC4sa5wPRb0swh9R7rWQ7JFrwQ",
+      "now": 1801000060,
+      "expected": "against_the_rules"
+    },
+    {
+      "id": "4",
+      "of": 8,
+      "name": "72 hours, decided by a rule",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJxdWFudGl0eSIsImxpbWl0IjoyLCJjb3VudCI6MywiZnJvbSI6MTgwMDk5MDAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6ImNhbGwiLCJpZCI6ImI3YzIiLCJzMjU2IjoidTJZenJXeEFfbEd5dTZJNzZGYTJUR09rVmgxQkJadGNoUzlyV1Z3cUtkTSJ9XSwiZGVjaWRlZF9ieSI6InJ1bGUiLCJjb25maXJtZWQiOnRydWUsInVudGlsIjoxODAxMjU5MjAwLCJhcHBlYWxfdXJsIjoiaHR0cHM6Ly9zaG9wLmV4YW1wbGUvYWdlbnQtYXBwZWFscyIsImV4aXRfdXJsIjoiaHR0cHM6Ly9zaG9wLmV4YW1wbGUvYm9va2luZ3MifQ.xNaUKZ9MqUCAjajoF7vEjxJ-sqWbOO37noTfJdAwr6I0HAX6EYEZfWs8Mcc-kAAPWyF_VCmejwJ07ChvoMP2Sg",
+      "now": 1801000060,
+      "expected": "against_the_rules"
+    },
+    {
+      "id": "5",
+      "of": 8,
+      "name": "longer than the rule allows",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJxdWFudGl0eSIsImxpbWl0IjoyLCJjb3VudCI6MywiZnJvbSI6MTgwMDk5MDAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6ImNhbGwiLCJpZCI6ImI3YzIiLCJzMjU2IjoidTJZenJXeEFfbEd5dTZJNzZGYTJUR09rVmgxQkJadGNoUzlyV1Z3cUtkTSJ9XSwiZGVjaWRlZF9ieSI6InBlcnNvbiIsImNvbmZpcm1lZCI6dHJ1ZSwidW50aWwiOjE4MDEyNjI4MDAsImFwcGVhbF91cmwiOiJodHRwczovL3Nob3AuZXhhbXBsZS9hZ2VudC1hcHBlYWxzIiwiZXhpdF91cmwiOiJodHRwczovL3Nob3AuZXhhbXBsZS9ib29raW5ncyJ9.tA7wg9xV2PVzJdD9ApUgcRiAdc-ZgM1wToJE367MBMtL0vIvu5xqEXDM09KK70p8yw9yYUt0am_Iams6BQSeig",
+      "now": 1801000060,
+      "expected": "against_the_rules"
+    },
+    {
+      "id": "6",
+      "of": 9,
+      "name": "conduct, decided by a rule",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoicmVzcGVjdCIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJjb25kdWN0IiwiZnJvbSI6MTgwMDk5MTAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6Im93bl9yZWNvcmQifV0sImRlY2lkZWRfYnkiOiJydWxlIiwiY29uZmlybWVkIjpmYWxzZSwidW50aWwiOjE4MDEwODY0MDAsImFwcGVhbF91cmwiOiJodHRwczovL3Nob3AuZXhhbXBsZS9hZ2VudC1hcHBlYWxzIiwiZXhpdF91cmwiOiJodHRwczovL3Nob3AuZXhhbXBsZS9ib29raW5ncyJ9.QMpaXVgEpbQcZmoKG5rMDQa7zMimTgFtj9VGR5C_jmgx-zwi-TOr0m13ZTluDFb4ggnwEJN2EXIESKt1i0kwGw",
+      "now": 1801000060,
+      "expected": "against_the_rules"
+    },
+    {
+      "id": "7",
+      "of": 10,
+      "name": "the hash of another file",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJya1NLeUd4T2prM3NaRmNwY0k3MEdIT3VlY2JmLUU3X2N6WUppVWhfQ09VIn0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJxdWFudGl0eSIsImxpbWl0IjoyLCJjb3VudCI6MywiZnJvbSI6MTgwMDk5MDAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6ImNhbGwiLCJpZCI6ImI3YzIiLCJzMjU2IjoidTJZenJXeEFfbEd5dTZJNzZGYTJUR09rVmgxQkJadGNoUzlyV1Z3cUtkTSJ9XSwiZGVjaWRlZF9ieSI6InJ1bGUiLCJjb25maXJtZWQiOmZhbHNlLCJ1bnRpbCI6MTgwMTA4NjQwMCwiYXBwZWFsX3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2FnZW50LWFwcGVhbHMiLCJleGl0X3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2Jvb2tpbmdzIn0.WMrj3ypkTS4pGvFG-vDofXJ9gDsLWuDCm821o0_WPNIPuZby-8wPHo9C2Fmmy5X2JIR154DzwZPjbiXyz34Blg",
+      "now": 1801000060,
+      "expected": "against_the_rules"
+    },
+    {
+      "id": "8",
+      "of": 10,
+      "name": "facts from before the rule was in force",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJxdWFudGl0eSIsImxpbWl0IjoyLCJjb3VudCI6MywiZnJvbSI6MTc5OTkwMDAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6ImNhbGwiLCJpZCI6ImI3YzIiLCJzMjU2IjoidTJZenJXeEFfbEd5dTZJNzZGYTJUR09rVmgxQkJadGNoUzlyV1Z3cUtkTSJ9XSwiZGVjaWRlZF9ieSI6InJ1bGUiLCJjb25maXJtZWQiOmZhbHNlLCJ1bnRpbCI6MTgwMTA4NjQwMCwiYXBwZWFsX3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2FnZW50LWFwcGVhbHMiLCJleGl0X3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2Jvb2tpbmdzIn0.uGbCqL-D1du5d2IczRpj_eN1jOmMbB33pfRYG49ZPj_a96OerBHzQHybR7bW3FR_zN7utYY_aaYJPNENau9ong",
+      "now": 1801000060,
+      "expected": "against_the_rules"
+    },
+    {
+      "id": "9",
+      "of": 10,
+      "name": "a rule that only refuses",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoicGFjZSIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJyYXRlIiwibGltaXQiOjEwLCJjb3VudCI6MTEsIndpbmRvd19zZWNvbmRzIjozNjAwLCJmcm9tIjoxODAwOTk2NDAwLCJ0byI6MTgwMDk5OTk5MH0sImV2aWRlbmNlIjpbeyJraW5kIjoiY2FsbCIsImlkIjoiYjdjMiIsInMyNTYiOiJ1Mll6cld4QV9sR3l1Nkk3NkZhMlRHT2tWaDFCQlp0Y2hTOXJXVndxS2RNIn1dLCJkZWNpZGVkX2J5IjoicnVsZSIsImNvbmZpcm1lZCI6ZmFsc2UsInVudGlsIjoxODAxMDg2NDAwLCJhcHBlYWxfdXJsIjoiaHR0cHM6Ly9zaG9wLmV4YW1wbGUvYWdlbnQtYXBwZWFscyIsImV4aXRfdXJsIjoiaHR0cHM6Ly9zaG9wLmV4YW1wbGUvYm9va2luZ3MifQ.kTmT-agwMyDSVEkhhq0uRKAO8P1sWmgCXyY5xSiYoH5VLRFsw5r9jtHTq6cG88XCfVqgWo61cWI_LAjdmJQRug",
+      "now": 1801000060,
+      "expected": "against_the_rules"
+    },
+    {
+      "id": "10",
+      "of": 10,
+      "name": "a rule that does not exist",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoibm9uZSIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJxdWFudGl0eSIsImxpbWl0IjoyLCJjb3VudCI6MywiZnJvbSI6MTgwMDk5MDAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6ImNhbGwiLCJpZCI6ImI3YzIiLCJzMjU2IjoidTJZenJXeEFfbEd5dTZJNzZGYTJUR09rVmgxQkJadGNoUzlyV1Z3cUtkTSJ9XSwiZGVjaWRlZF9ieSI6InJ1bGUiLCJjb25maXJtZWQiOmZhbHNlLCJ1bnRpbCI6MTgwMTA4NjQwMCwiYXBwZWFsX3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2FnZW50LWFwcGVhbHMiLCJleGl0X3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2Jvb2tpbmdzIn0.M_pHGbN7TCTB0kMXckH0fF732EBwcFaHNteh5IlZkSzPzmdeRVr-1uwO8TD39pRSkd2i3XCDUEycPDCmk6IdPw",
+      "now": 1801000060,
+      "expected": "against_the_rules"
+    },
+    {
+      "id": "11",
+      "of": 4,
+      "name": "it holds an action for leaving",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIiwiY2FuY2VsX2Jvb2tpbmciXSwiZmFjdHMiOnsia2luZCI6InF1YW50aXR5IiwibGltaXQiOjIsImNvdW50IjozLCJmcm9tIjoxODAwOTkwMDAwLCJ0byI6MTgwMDk5OTk5MH0sImV2aWRlbmNlIjpbeyJraW5kIjoiY2FsbCIsImlkIjoiYjdjMiIsInMyNTYiOiJ1Mll6cld4QV9sR3l1Nkk3NkZhMlRHT2tWaDFCQlp0Y2hTOXJXVndxS2RNIn1dLCJkZWNpZGVkX2J5IjoicnVsZSIsImNvbmZpcm1lZCI6ZmFsc2UsInVudGlsIjoxODAxMDg2NDAwLCJhcHBlYWxfdXJsIjoiaHR0cHM6Ly9zaG9wLmV4YW1wbGUvYWdlbnQtYXBwZWFscyIsImV4aXRfdXJsIjoiaHR0cHM6Ly9zaG9wLmV4YW1wbGUvYm9va2luZ3MifQ.2OEJBQxytqfLd5D6XwPq-AaaDhv0kE-itvAN31KCm2HW12pc57txq2rtJrRCE-X1JpRmvwYXQBO__NeMkEoRxA",
+      "now": 1801000060,
+      "expected": "against_the_rules"
+    },
+    {
+      "id": "12",
+      "of": 4,
+      "name": "it holds an action that the rule is not about",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJtb3ZlX2Jvb2tpbmciXSwiZmFjdHMiOnsia2luZCI6InF1YW50aXR5IiwibGltaXQiOjIsImNvdW50IjozLCJmcm9tIjoxODAwOTkwMDAwLCJ0byI6MTgwMDk5OTk5MH0sImV2aWRlbmNlIjpbeyJraW5kIjoiY2FsbCIsImlkIjoiYjdjMiIsInMyNTYiOiJ1Mll6cld4QV9sR3l1Nkk3NkZhMlRHT2tWaDFCQlp0Y2hTOXJXVndxS2RNIn1dLCJkZWNpZGVkX2J5IjoicnVsZSIsImNvbmZpcm1lZCI6ZmFsc2UsInVudGlsIjoxODAxMDg2NDAwLCJhcHBlYWxfdXJsIjoiaHR0cHM6Ly9zaG9wLmV4YW1wbGUvYWdlbnQtYXBwZWFscyIsImV4aXRfdXJsIjoiaHR0cHM6Ly9zaG9wLmV4YW1wbGUvYm9va2luZ3MifQ.lNuamW-YxDSFbB1LyIdo7vscAR4aICKKBHUufQNOrNG8ZvxsOh8LLEcZTUHT7UoyW47hdRJa88rQSMvFb_O6jQ",
+      "now": 1801000060,
+      "expected": "against_the_rules"
+    },
+    {
+      "id": "13",
+      "of": 11,
+      "name": "another key under the same kid",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJxdWFudGl0eSIsImxpbWl0IjoyLCJjb3VudCI6MywiZnJvbSI6MTgwMDk5MDAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6ImNhbGwiLCJpZCI6ImI3YzIiLCJzMjU2IjoidTJZenJXeEFfbEd5dTZJNzZGYTJUR09rVmgxQkJadGNoUzlyV1Z3cUtkTSJ9XSwiZGVjaWRlZF9ieSI6InJ1bGUiLCJjb25maXJtZWQiOmZhbHNlLCJ1bnRpbCI6MTgwMTA4NjQwMCwiYXBwZWFsX3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2FnZW50LWFwcGVhbHMiLCJleGl0X3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2Jvb2tpbmdzIn0.HMq1zLaE5TxwQ_MXEZ-SBku1UA7Hbae2IPeO4cnm6l8VKfx10fe5sltvc2CCVUuu2fmNXeHZIH8v12eYuDkfZw",
+      "now": 1801000060,
+      "expected": "no_valid_reason"
+    },
+    {
+      "id": "14",
+      "of": 11,
+      "name": "for another person",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJzb21lYm9keS1lbHNlIiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJxdWFudGl0eSIsImxpbWl0IjoyLCJjb3VudCI6MywiZnJvbSI6MTgwMDk5MDAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6ImNhbGwiLCJpZCI6ImI3YzIiLCJzMjU2IjoidTJZenJXeEFfbEd5dTZJNzZGYTJUR09rVmgxQkJadGNoUzlyV1Z3cUtkTSJ9XSwiZGVjaWRlZF9ieSI6InJ1bGUiLCJjb25maXJtZWQiOmZhbHNlLCJ1bnRpbCI6MTgwMTA4NjQwMCwiYXBwZWFsX3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2FnZW50LWFwcGVhbHMiLCJleGl0X3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2Jvb2tpbmdzIn0._7njOYdaDibPX5Z1NOo0WVGOvQZbF2-uSj6h24kUNy1LiC1VRyvW5GiWJOEDh71-wSBiTpcebuGHe-S8gKVi_A",
+      "now": 1801000060,
+      "expected": "no_valid_reason"
+    },
+    {
+      "id": "15",
+      "of": 11,
+      "name": "for another provider",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL290aGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJxdWFudGl0eSIsImxpbWl0IjoyLCJjb3VudCI6MywiZnJvbSI6MTgwMDk5MDAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6ImNhbGwiLCJpZCI6ImI3YzIiLCJzMjU2IjoidTJZenJXeEFfbEd5dTZJNzZGYTJUR09rVmgxQkJadGNoUzlyV1Z3cUtkTSJ9XSwiZGVjaWRlZF9ieSI6InJ1bGUiLCJjb25maXJtZWQiOmZhbHNlLCJ1bnRpbCI6MTgwMTA4NjQwMCwiYXBwZWFsX3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2FnZW50LWFwcGVhbHMiLCJleGl0X3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2Jvb2tpbmdzIn0.evRyszJXnpHJ4fSQQe8WHBsQ-0U6DZak2kChVY7v5U2y9cJ8KRUjsHr9QDyj1KqvFeENfUxtSK4eYb4keooWZQ",
+      "now": 1801000060,
+      "expected": "no_valid_reason"
+    },
+    {
+      "id": "16",
+      "of": 11,
+      "name": "it ended",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJxdWFudGl0eSIsImxpbWl0IjoyLCJjb3VudCI6MywiZnJvbSI6MTgwMDk5MDAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6ImNhbGwiLCJpZCI6ImI3YzIiLCJzMjU2IjoidTJZenJXeEFfbEd5dTZJNzZGYTJUR09rVmgxQkJadGNoUzlyV1Z3cUtkTSJ9XSwiZGVjaWRlZF9ieSI6InJ1bGUiLCJjb25maXJtZWQiOmZhbHNlLCJ1bnRpbCI6MTgwMTA4NjQwMCwiYXBwZWFsX3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2FnZW50LWFwcGVhbHMiLCJleGl0X3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2Jvb2tpbmdzIn0.zPtiOClqejBUIW-gIseeWj0Y8K3r_YIot2UlrfeFxNyq1p5O2zrnHORpvrz0oYrBdCoZqiCykqzE7SjmtFQobA",
+      "now": 1801090000,
+      "expected": "no_valid_reason"
+    },
+    {
+      "id": "17",
+      "of": 11,
+      "name": "the type of a receipt",
+      "notice": "eyJ0eXAiOiJhZ2VudC1yZWNlaXB0K2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJxdWFudGl0eSIsImxpbWl0IjoyLCJjb3VudCI6MywiZnJvbSI6MTgwMDk5MDAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6ImNhbGwiLCJpZCI6ImI3YzIiLCJzMjU2IjoidTJZenJXeEFfbEd5dTZJNzZGYTJUR09rVmgxQkJadGNoUzlyV1Z3cUtkTSJ9XSwiZGVjaWRlZF9ieSI6InJ1bGUiLCJjb25maXJtZWQiOmZhbHNlLCJ1bnRpbCI6MTgwMTA4NjQwMCwiYXBwZWFsX3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2FnZW50LWFwcGVhbHMiLCJleGl0X3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2Jvb2tpbmdzIn0.kK38wh3ABlDivnawueXaX-ZDOME0vGw9sJ1dcyRxZVKPpVNU52rnEC5kdpRZbwKgoqGKTzoWgq5CWg2htOvG5g",
+      "now": 1801000060,
+      "expected": "no_valid_reason"
+    },
+    {
+      "id": "18",
+      "of": 11,
+      "name": "a crit member",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIiwiY3JpdCI6WyJ4Il0sIngiOjF9.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJxdWFudGl0eSIsImxpbWl0IjoyLCJjb3VudCI6MywiZnJvbSI6MTgwMDk5MDAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6ImNhbGwiLCJpZCI6ImI3YzIiLCJzMjU2IjoidTJZenJXeEFfbEd5dTZJNzZGYTJUR09rVmgxQkJadGNoUzlyV1Z3cUtkTSJ9XSwiZGVjaWRlZF9ieSI6InJ1bGUiLCJjb25maXJtZWQiOmZhbHNlLCJ1bnRpbCI6MTgwMTA4NjQwMCwiYXBwZWFsX3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2FnZW50LWFwcGVhbHMiLCJleGl0X3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2Jvb2tpbmdzIn0.FOk65o0b4aUFrGzxkUDBHOHkLKemhPeiaGfIt-kqxe--eujOweDwAbJ4zPOufuVvYtlCftiDGJXJj59ZjE7c8w",
+      "now": 1801000060,
+      "expected": "no_valid_reason"
+    },
+    {
+      "id": "19",
+      "of": 18,
+      "name": "no new connections from a provider",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJpYXQiOjE4MDEwMDAwMDAsImp0aSI6Im5vdGljZS0xIiwiY2FzZV9pZCI6ImMtN0ptMnFrMVlWMGJIM3hUOSIsInJ1bGUiOnsiaWQiOiJzaWdudXBzIiwicnVsZXNfdmVyc2lvbiI6MywiczI1NiI6Imd5Vm5TWGpUcHZqeVdyN3E2dk9tQXYyOXVqdHYxQnRDZVEtSlNDa3VxLTQifSwic2NvcGUiOiJuZXdfY29ubmVjdGlvbnMiLCJmYWN0cyI6eyJraW5kIjoicmF0ZSIsImxpbWl0IjoxMDAsImNvdW50IjoxODAsIndpbmRvd19zZWNvbmRzIjozNjAwLCJmcm9tIjoxODAwOTk2NDAwLCJ0byI6MTgwMDk5OTk5MH0sImV2aWRlbmNlIjpbeyJraW5kIjoib3duX3JlY29yZCJ9XSwiZGVjaWRlZF9ieSI6InJ1bGUiLCJjb25maXJtZWQiOmZhbHNlLCJ1bnRpbCI6MTgwMTA4NjQwMCwiYXBwZWFsX3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2FnZW50LWFwcGVhbHMiLCJleGl0X3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2Jvb2tpbmdzIn0.dZ5GTEUU00E2sqiHohxwx_-2F6yRPEpR4Zxk54e6nUuaiGWu93yRDj-UTJ4VP1Lqy-N0A5kKJ7nkRIBHGaIiSg",
+      "now": 1801000060,
+      "expected": "shown"
+    },
+    {
+      "id": "20",
+      "of": 26,
+      "name": "a rule about a whole provider, for one connection",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoic2lnbnVwcyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJyYXRlIiwibGltaXQiOjEwMCwiY291bnQiOjE4MCwid2luZG93X3NlY29uZHMiOjM2MDAsImZyb20iOjE4MDA5OTY0MDAsInRvIjoxODAwOTk5OTkwfSwiZXZpZGVuY2UiOlt7ImtpbmQiOiJjYWxsIiwiaWQiOiJiN2MyIiwiczI1NiI6InUyWXpyV3hBX2xHeXU2STc2RmEyVEdPa1ZoMUJCWnRjaFM5cldWd3FLZE0ifV0sImRlY2lkZWRfYnkiOiJydWxlIiwiY29uZmlybWVkIjpmYWxzZSwidW50aWwiOjE4MDEwODY0MDAsImFwcGVhbF91cmwiOiJodHRwczovL3Nob3AuZXhhbXBsZS9hZ2VudC1hcHBlYWxzIiwiZXhpdF91cmwiOiJodHRwczovL3Nob3AuZXhhbXBsZS9ib29raW5ncyJ9.SVINZMLeuJWX1c4VbVutyu1906aidiAo69Nep7i6woIc8b8K1yS9xMyj1-TTqySDh5FxAD0I0GpaoUPrrQkkpw",
+      "now": 1801000060,
+      "expected": "against_the_rules"
+    },
+    {
+      "id": "21",
+      "of": 22,
+      "name": "the scope holder, which is only reserved",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoiaG9sZGVyIiwidG9vbHMiOlsiYm9va190YWJsZSJdLCJmYWN0cyI6eyJraW5kIjoicXVhbnRpdHkiLCJsaW1pdCI6MiwiY291bnQiOjMsImZyb20iOjE4MDA5OTAwMDAsInRvIjoxODAwOTk5OTkwfSwiZXZpZGVuY2UiOlt7ImtpbmQiOiJjYWxsIiwiaWQiOiJiN2MyIiwiczI1NiI6InUyWXpyV3hBX2xHeXU2STc2RmEyVEdPa1ZoMUJCWnRjaFM5cldWd3FLZE0ifV0sImRlY2lkZWRfYnkiOiJydWxlIiwiY29uZmlybWVkIjpmYWxzZSwidW50aWwiOjE4MDEwODY0MDAsImFwcGVhbF91cmwiOiJodHRwczovL3Nob3AuZXhhbXBsZS9hZ2VudC1hcHBlYWxzIiwiZXhpdF91cmwiOiJodHRwczovL3Nob3AuZXhhbXBsZS9ib29raW5ncyIsImhvbGRlciI6ImNhci0xIn0.qpmPPJLiHy14X1e92rHYc5-ZAb4AhwJYqRv9I9XCdWNu1mQH-zULRBT0cupdNF6EkvKMsJjMrGtha5cgbIcjpw",
+      "now": 1801000060,
+      "expected": "no_valid_reason"
+    },
+    {
+      "id": "22",
+      "of": 22,
+      "name": "a scope that nobody knows",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoiY29ubmVjdGlvbiIsInRvb2xzIjpbImJvb2tfdGFibGUiXSwiZmFjdHMiOnsia2luZCI6InF1YW50aXR5IiwibGltaXQiOjIsImNvdW50IjozLCJmcm9tIjoxODAwOTkwMDAwLCJ0byI6MTgwMDk5OTk5MH0sImV2aWRlbmNlIjpbeyJraW5kIjoiY2FsbCIsImlkIjoiYjdjMiIsInMyNTYiOiJ1Mll6cld4QV9sR3l1Nkk3NkZhMlRHT2tWaDFCQlp0Y2hTOXJXVndxS2RNIn1dLCJkZWNpZGVkX2J5IjoicnVsZSIsImNvbmZpcm1lZCI6ZmFsc2UsInVudGlsIjoxODAxMDg2NDAwLCJhcHBlYWxfdXJsIjoiaHR0cHM6Ly9zaG9wLmV4YW1wbGUvYWdlbnQtYXBwZWFscyIsImV4aXRfdXJsIjoiaHR0cHM6Ly9zaG9wLmV4YW1wbGUvYm9va2luZ3MifQ.j2yU09Ws62pcGPjOBtavYrvH0klkZVc9csLPAl93mgKc5oJcPzmy2a0nR7fA7CZxvOe2XvNw6qke7Q09r-UFGQ",
+      "now": 1801000060,
+      "expected": "no_valid_reason"
+    },
+    {
+      "id": "23",
+      "of": 23,
+      "name": "signed by a listed signer",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkLWRlbGVnYXRlZCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6ImhvbGRzLTEifQ.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJxdWFudGl0eSIsImxpbWl0IjoyLCJjb3VudCI6MywiZnJvbSI6MTgwMDk5MDAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6ImNhbGwiLCJpZCI6ImI3YzIiLCJzMjU2IjoidTJZenJXeEFfbEd5dTZJNzZGYTJUR09rVmgxQkJadGNoUzlyV1Z3cUtkTSJ9XSwiZGVjaWRlZF9ieSI6InJ1bGUiLCJjb25maXJtZWQiOmZhbHNlLCJ1bnRpbCI6MTgwMTA4NjQwMCwiYXBwZWFsX3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2FnZW50LWFwcGVhbHMiLCJleGl0X3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2Jvb2tpbmdzIiwic2lnbmVyIjoiaHR0cHM6Ly9ob2xkcy5leGFtcGxlIn0.SQZhnZcVFIYqscZQl_DmXFFmQ1BDxkcvQSq0CgrLitUkBxNRk5I1d7mjGv-m6LiquQdPRSBmj6i9uUR6cHzJoA",
+      "now": 1801000060,
+      "expected": "shown"
+    },
+    {
+      "id": "24",
+      "of": 23,
+      "name": "for a rule that it may not apply",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkLWRlbGVnYXRlZCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6ImhvbGRzLTEifQ.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoicmVzcGVjdCIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJjb25kdWN0IiwiZnJvbSI6MTgwMDk5MTAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6Im93bl9yZWNvcmQifV0sImRlY2lkZWRfYnkiOiJwZXJzb24iLCJjb25maXJtZWQiOmZhbHNlLCJ1bnRpbCI6MTgwMTA4NjQwMCwiYXBwZWFsX3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2FnZW50LWFwcGVhbHMiLCJleGl0X3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2Jvb2tpbmdzIiwic2lnbmVyIjoiaHR0cHM6Ly9ob2xkcy5leGFtcGxlIn0.pwC8I3wtymuKsLQnU8s6l2ihdUwgFPNjQ3gaMOksf3iPhE2Q5xBSADCBGjSvtgaD6pV8rDy3Z200FxiMLXMxHQ",
+      "now": 1801000060,
+      "expected": "against_the_rules"
+    },
+    {
+      "id": "25",
+      "of": 23,
+      "name": "without signer",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkLWRlbGVnYXRlZCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6ImhvbGRzLTEifQ.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJxdWFudGl0eSIsImxpbWl0IjoyLCJjb3VudCI6MywiZnJvbSI6MTgwMDk5MDAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6ImNhbGwiLCJpZCI6ImI3YzIiLCJzMjU2IjoidTJZenJXeEFfbEd5dTZJNzZGYTJUR09rVmgxQkJadGNoUzlyV1Z3cUtkTSJ9XSwiZGVjaWRlZF9ieSI6InJ1bGUiLCJjb25maXJtZWQiOmZhbHNlLCJ1bnRpbCI6MTgwMTA4NjQwMCwiYXBwZWFsX3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2FnZW50LWFwcGVhbHMiLCJleGl0X3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2Jvb2tpbmdzIn0.76jkEUhboam2Img8N0XZ3pfbqjsoLhv-sX6_euNfzGQs--J4NZTnRcEUeRxemyVMErye22DCgCo7TV8rfmMYHQ",
+      "now": 1801000060,
+      "expected": "no_valid_reason"
+    },
+    {
+      "id": "26",
+      "of": 23,
+      "name": "a signer that is not listed",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkLWRlbGVnYXRlZCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6ImhvbGRzLTEifQ.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJxdWFudGl0eSIsImxpbWl0IjoyLCJjb3VudCI6MywiZnJvbSI6MTgwMDk5MDAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6ImNhbGwiLCJpZCI6ImI3YzIiLCJzMjU2IjoidTJZenJXeEFfbEd5dTZJNzZGYTJUR09rVmgxQkJadGNoUzlyV1Z3cUtkTSJ9XSwiZGVjaWRlZF9ieSI6InJ1bGUiLCJjb25maXJtZWQiOmZhbHNlLCJ1bnRpbCI6MTgwMTA4NjQwMCwiYXBwZWFsX3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2FnZW50LWFwcGVhbHMiLCJleGl0X3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2Jvb2tpbmdzIiwic2lnbmVyIjoiaHR0cHM6Ly9vdGhlci5leGFtcGxlIn0.lUZiwwaT8M20JwXD7WitmYUKDvFkDQOkdmUoaPJx_yiIirNxoBJWZtutE06aayCRTHId7cZZGG-z3C6aRx3BnQ",
+      "now": 1801000060,
+      "expected": "no_valid_reason"
+    },
+    {
+      "id": "27",
+      "of": 23,
+      "name": "delegated, with the key of the site",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkLWRlbGVnYXRlZCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InNpdGUtMSJ9.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJxdWFudGl0eSIsImxpbWl0IjoyLCJjb3VudCI6MywiZnJvbSI6MTgwMDk5MDAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6ImNhbGwiLCJpZCI6ImI3YzIiLCJzMjU2IjoidTJZenJXeEFfbEd5dTZJNzZGYTJUR09rVmgxQkJadGNoUzlyV1Z3cUtkTSJ9XSwiZGVjaWRlZF9ieSI6InJ1bGUiLCJjb25maXJtZWQiOmZhbHNlLCJ1bnRpbCI6MTgwMTA4NjQwMCwiYXBwZWFsX3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2FnZW50LWFwcGVhbHMiLCJleGl0X3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2Jvb2tpbmdzIiwic2lnbmVyIjoiaHR0cHM6Ly9ob2xkcy5leGFtcGxlIn0.CUnj411HmPvvqFMOgV9ZuO25p0dkg41LjLwQSdl_h5wP_BKJdHXvZQ0LPnYv3PB4V0fGGyX-WskYVio9W2EHlQ",
+      "now": 1801000060,
+      "expected": "no_valid_reason"
+    },
+    {
+      "id": "28",
+      "of": 23,
+      "name": "signer as one more member of the ordinary notice",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJxdWFudGl0eSIsImxpbWl0IjoyLCJjb3VudCI6MywiZnJvbSI6MTgwMDk5MDAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6ImNhbGwiLCJpZCI6ImI3YzIiLCJzMjU2IjoidTJZenJXeEFfbEd5dTZJNzZGYTJUR09rVmgxQkJadGNoUzlyV1Z3cUtkTSJ9XSwiZGVjaWRlZF9ieSI6InJ1bGUiLCJjb25maXJtZWQiOmZhbHNlLCJ1bnRpbCI6MTgwMTA4NjQwMCwiYXBwZWFsX3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2FnZW50LWFwcGVhbHMiLCJleGl0X3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2Jvb2tpbmdzIiwic2lnbmVyIjoiaHR0cHM6Ly9ob2xkcy5leGFtcGxlIn0.V--vTFfl4QtepbNP9XpEleCGziG2ekwmbPOJ6L3Y6sZRIsa4fzELTc0w3Jqwx5vu3_hw5XXz0cV0diKUIO28gg",
+      "now": 1801000060,
+      "expected": "no_valid_reason"
+    },
+    {
+      "id": "29",
+      "of": 24,
+      "name": "an ordinary notice with the key of a signer",
+      "notice": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoiaG9sZHMtMSJ9.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDAwMDAwLCJqdGkiOiJub3RpY2UtMSIsImNhc2VfaWQiOiJjLTdKbTJxazFZVjBiSDN4VDkiLCJydWxlIjp7ImlkIjoib3Blbi1ib29raW5ncyIsInJ1bGVzX3ZlcnNpb24iOjMsInMyNTYiOiJneVZuU1hqVHB2anlXcjdxNnZPbUF2Mjl1anR2MUJ0Q2VRLUpTQ2t1cS00In0sInNjb3BlIjoidG9vbHMiLCJ0b29scyI6WyJib29rX3RhYmxlIl0sImZhY3RzIjp7ImtpbmQiOiJxdWFudGl0eSIsImxpbWl0IjoyLCJjb3VudCI6MywiZnJvbSI6MTgwMDk5MDAwMCwidG8iOjE4MDA5OTk5OTB9LCJldmlkZW5jZSI6W3sia2luZCI6ImNhbGwiLCJpZCI6ImI3YzIiLCJzMjU2IjoidTJZenJXeEFfbEd5dTZJNzZGYTJUR09rVmgxQkJadGNoUzlyV1Z3cUtkTSJ9XSwiZGVjaWRlZF9ieSI6InJ1bGUiLCJjb25maXJtZWQiOmZhbHNlLCJ1bnRpbCI6MTgwMTA4NjQwMCwiYXBwZWFsX3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2FnZW50LWFwcGVhbHMiLCJleGl0X3VybCI6Imh0dHBzOi8vc2hvcC5leGFtcGxlL2Jvb2tpbmdzIn0.JpeZ_Z_6_RJNYOCPESL8ReS3v4O8VruI2lCNwEkaBiaE-Rmc0go_NczAq7dTDcDwBG844sEIqTqkYU3jnRa_fw",
+      "now": 1801000060,
+      "expected": "no_valid_reason"
+    }
+  ],
+  "decisions": {
+    "of_case": "c-7Jm2qk1YV0bH3xT9",
+    "cases": [
+      {
+        "id": "0",
+        "of": 25,
+        "name": "of the site",
+        "decision": "eyJ0eXAiOiJhZ2VudC1ob2xkLWRlY2lzaW9uK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDA1MDAwLCJqdGkiOiJkZWNpc2lvbi0xIiwiY2FzZV9pZCI6ImMtN0ptMnFrMVlWMGJIM3hUOSIsIm91dGNvbWUiOiJsaWZ0ZWQiLCJyZWFzb24iOiJUaGUgdGhpcmQgYm9va2luZyB3YXMgYSBjaGFuZ2Ugb2YgdGhlIHNlY29uZCBvbmUuIn0.ezBlVR8pJBhtnQTwPu55ZK2o36lGFaWK1lqdxYXzg0uxteRm46loZwnvyT1KxYhvxfHcH85guX0yxgDz8scxqg",
+        "expected": {
+          "holds": true
+        }
+      },
+      {
+        "id": "1",
+        "of": 25,
+        "name": "of the arbiter",
+        "decision": "eyJ0eXAiOiJhZ2VudC1ob2xkLWRlY2lzaW9uK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoiYXJiaXRlci0xIn0.eyJpc3MiOiJodHRwczovL2FyYml0ZXIuZXhhbXBsZSIsImF1ZCI6Imh0dHBzOi8vcHJvdmlkZXIuZXhhbXBsZSIsInN1YiI6InBhaXJ3aXNlLXN1YmplY3QiLCJpYXQiOjE4MDEwMDUwMDAsImp0aSI6ImRlY2lzaW9uLTEiLCJjYXNlX2lkIjoiYy03Sm0ycWsxWVYwYkgzeFQ5Iiwib3V0Y29tZSI6InVwaGVsZCIsInJlYXNvbiI6IlRocmVlIGJvb2tpbmdzIHdlcmUgb3Blbi4ifQ.GfEmAYG1mxT163bvB7MlbVQPN1g6eQVkkNmCtCq3grzzm6gC3u_WvVjXZDqbxEChEkRfMmoWxw4HYeBxRa9NsA",
+        "expected": {
+          "holds": true
+        }
+      },
+      {
+        "id": "2",
+        "of": 25,
+        "name": "of the arbiter, with a key of the site",
+        "decision": "eyJ0eXAiOiJhZ2VudC1ob2xkLWRlY2lzaW9uK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL2FyYml0ZXIuZXhhbXBsZSIsImF1ZCI6Imh0dHBzOi8vcHJvdmlkZXIuZXhhbXBsZSIsInN1YiI6InBhaXJ3aXNlLXN1YmplY3QiLCJpYXQiOjE4MDEwMDUwMDAsImp0aSI6ImRlY2lzaW9uLTEiLCJjYXNlX2lkIjoiYy03Sm0ycWsxWVYwYkgzeFQ5Iiwib3V0Y29tZSI6ImxpZnRlZCIsInJlYXNvbiI6IlRoZSB0aGlyZCBib29raW5nIHdhcyBhIGNoYW5nZSBvZiB0aGUgc2Vjb25kIG9uZS4ifQ.szrUoz2ol80dcPvmEKALOfMif8x1mEE2c-pp-Sjt_yxuACiFAHLqX1XUS3HWXtvI_jrDHhUDX7-vzB52ybcE7g",
+        "expected": {
+          "holds": false
+        }
+      },
+      {
+        "id": "3",
+        "of": 25,
+        "name": "of the site, with the key of the arbiter",
+        "decision": "eyJ0eXAiOiJhZ2VudC1ob2xkLWRlY2lzaW9uK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoiYXJiaXRlci0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDA1MDAwLCJqdGkiOiJkZWNpc2lvbi0xIiwiY2FzZV9pZCI6ImMtN0ptMnFrMVlWMGJIM3hUOSIsIm91dGNvbWUiOiJsaWZ0ZWQiLCJyZWFzb24iOiJUaGUgdGhpcmQgYm9va2luZyB3YXMgYSBjaGFuZ2Ugb2YgdGhlIHNlY29uZCBvbmUuIn0.fY_zyqRR25iwhmMervXXN_jVaAdeS8mBlIdisFxQu5k1QTP8Xe3hVwBnZ8sNE2sGsJVtZlUpaWu_EJyOzf74dw",
+        "expected": {
+          "holds": false
+        }
+      },
+      {
+        "id": "4",
+        "of": 25,
+        "name": "about another case",
+        "decision": "eyJ0eXAiOiJhZ2VudC1ob2xkLWRlY2lzaW9uK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDA1MDAwLCJqdGkiOiJkZWNpc2lvbi0xIiwiY2FzZV9pZCI6ImMtMDAwMDAwMDAwMDAwMDAwMDAwIiwib3V0Y29tZSI6ImxpZnRlZCIsInJlYXNvbiI6IlRoZSB0aGlyZCBib29raW5nIHdhcyBhIGNoYW5nZSBvZiB0aGUgc2Vjb25kIG9uZS4ifQ.uglSIyV_mCrBsfdrWGJaJJGvrQyT7klIjM_IbCb15AfsSQjnJamUsGRYRbatmj4zn86XBtFeV0gGuhaNcfve9Q",
+        "expected": {
+          "holds": false
+        }
+      },
+      {
+        "id": "5",
+        "of": 25,
+        "name": "of a stranger",
+        "decision": "eyJ0eXAiOiJhZ2VudC1ob2xkLWRlY2lzaW9uK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoiYXJiaXRlci0xIn0.eyJpc3MiOiJodHRwczovL290aGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDA1MDAwLCJqdGkiOiJkZWNpc2lvbi0xIiwiY2FzZV9pZCI6ImMtN0ptMnFrMVlWMGJIM3hUOSIsIm91dGNvbWUiOiJsaWZ0ZWQiLCJyZWFzb24iOiJUaGUgdGhpcmQgYm9va2luZyB3YXMgYSBjaGFuZ2Ugb2YgdGhlIHNlY29uZCBvbmUuIn0.nIQf891SW062SWRiBoueSv8vQR7HbG5HMRpiyV_r1iVaygOUpXeMyc6YTxiuxEhSA1KPsTgxhcxVxkqM_p8aqw",
+        "expected": {
+          "holds": false
+        }
+      },
+      {
+        "id": "6",
+        "of": 25,
+        "name": "the type of a notice",
+        "decision": "eyJ0eXAiOiJhZ2VudC1ob2xkK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoic2l0ZS0xIn0.eyJpc3MiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxODAxMDA1MDAwLCJqdGkiOiJkZWNpc2lvbi0xIiwiY2FzZV9pZCI6ImMtN0ptMnFrMVlWMGJIM3hUOSIsIm91dGNvbWUiOiJsaWZ0ZWQiLCJyZWFzb24iOiJUaGUgdGhpcmQgYm9va2luZyB3YXMgYSBjaGFuZ2Ugb2YgdGhlIHNlY29uZCBvbmUuIn0.UHxhTvyFcWDGl-z5A1LeWkBqdw3R_E9X58TO1mY5EsuCTSjgO1IXh2aUHfZiBS2-d13uzuMr6JoWxSVit8_MMA",
+        "expected": {
+          "holds": false
+        }
+      }
+    ]
+  }
+}

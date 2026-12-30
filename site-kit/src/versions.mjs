@@ -1,4 +1,4 @@
-// The versions of the specification that this kit speaks (2.1). "0.2" is v0.1 plus optional modules, and is a draft: proposal 0013.
+// The versions of the specification that this kit speaks (2.1). "0.2" is v0.1 plus optional modules, and is final: proposal 0013.
 // "0.3" is 0.2 and two modules, mandates and delegated approvers: proposals 0016 and 0014.
 
 /**

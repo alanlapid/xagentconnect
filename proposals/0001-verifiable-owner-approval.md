@@ -2,6 +2,8 @@
 
 **Status:** proposal for v0.2, open for comments. Optional, and not part of v0.1. A first implementation of both sides is in this repository, off by default: the provider starter kit (`experimental.approvalProofs`) and [drafts/v0.2](../drafts/v0.2/README.md).
 
+**In version 0.2:** its normative sections are in the [final text of 0.2](../spec/xagentconnect-v0.2.md), by a written [decision](decision-0.2.md) taken before the comments closed. They stay open until 9 January 2027 and can reopen it. What 0.2 says does not change: another rule needs another version number.
+
 **Comments:** 14 days, under [GOVERNANCE.md](../GOVERNANCE.md), counted from 26 December 2026, when this date was added. Closing date: 9 January 2027. Changed on 28 December 2026, while open for comments, with what was not said: connecting without proofs (section 4), the form of the signature (6.2) and the answer to a bad proof (7). Discussion and decision: [issue 4](https://github.com/alanlapid/xagentconnect/issues/4).
 
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.

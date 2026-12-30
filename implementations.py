@@ -17,12 +17,12 @@ _SAY = {
     "curious": ("the first websites and providers are still to come. twoyoo, one agent provider, has its own integration in beta, built separately.",
                 "the first provider, twoyoo, is in beta. The first independent websites and providers are still to come."),
     "exists": ("It is built separately from the specification. As a provider, twoyoo also declares version 0.1 of the specification; the check with a real connection is still ahead:",
-               "It is built separately from the specification. twoyoo is also the first implementation of the specification itself, as a provider: it passed the partial checker with a real connection, most recently on 28 December 2026, and announces versions 0.1 and 0.2 (a draft). Its own integration:"),
+               "It is built separately from the specification. twoyoo is also the first implementation of the specification itself, as a provider: it passed the partial checker with a real connection, most recently on 28 December 2026, and announces versions 0.1 and 0.2. Its own integration:"),
     "missing": ("No conforming implementation is known, and interoperability has not been tested between independent implementations.",
                 "An independent implementation: the first one, twoyoo, is by the initiator of the specification. Interoperability has not been tested between independent implementations."),
     "any_provider": ("Open to its first providers. A local one is in the ", "First implementation: twoyoo, in beta. A local one is in the "),
     "stands": ("Closed beta; testers are admitted one by one. Link twoyoo is built separately from the specification. As a provider, twoyoo also declares version 0.1 of the specification; the check with a real connection is still ahead.",
-               "Closed beta; testers are admitted one by one. First implementation of the specification: its provider side passed the partial checker with a real connection, most recently on 28 December 2026. It announces versions 0.1 and 0.2, which is a draft. Link twoyoo is a separate integration."),
+               "Closed beta; testers are admitted one by one. First implementation of the specification: its provider side passed the partial checker with a real connection, most recently on 28 December 2026. It announces versions 0.1 and 0.2. Link twoyoo is a separate integration."),
 }
 def say(key):
     return _SAY[key][TWOYOO_PASSED]

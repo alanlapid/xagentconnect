@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.2/case-request.schema.json",
+  "$comment": "Proposal 0010, section 8.3. The text of 0.2 prevails. It is closed, and at most 4 KB as it is signed.",
+  "title": "The request of an arbiter for the file of a site: header and claims",
+  "type": "object",
+  "required": [
+    "header",
+    "claims"
+  ],
+  "properties": {
+    "header": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "typ",
+        "alg",
+        "kid"
+      ],
+      "properties": {
+        "typ": {
+          "const": "agent-case-request+jwt"
+        },
+        "alg": {
+          "const": "ES256"
+        },
+        "kid": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:+/=~-]{1,200}$"
+        }
+      }
+    },
+    "claims": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "iss",
+        "aud",
+        "iat",
+        "jti",
+        "case_id"
+      ],
+      "properties": {
+        "iss": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^https://[^/?#@]+$"
+        },
+        "aud": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^https://[^/?#@]+/\\.well-known/agent-client/[^?#]+$"
+        },
+        "iat": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "jti": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:+/=~-]{1,200}$"
+        },
+        "case_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]{16,100}$"
+        }
+      }
+    }
+  }
+}

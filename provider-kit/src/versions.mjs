@@ -1,6 +1,6 @@
 // The versions of the specification that this kit speaks, and what depends on the one a connection was made under (2.1).
-// "0.2" is v0.1 plus optional modules, and is a draft: proposal 0013. "0.3" is 0.2 plus mandates (0016) and delegated
-// approvers (0014), and is a draft too: 0016, section 4.
+// "0.2" is v0.1 plus optional modules, and is final: proposal 0013. "0.3" is 0.2 plus mandates (0016) and delegated
+// approvers (0014), and is a draft: 0016, section 4.
 
 /**
  * What a provider announces and accepts. 0.2 only when a module that needs it is on: 0.2 by itself adds nothing, and a

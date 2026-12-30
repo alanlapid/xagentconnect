@@ -46,15 +46,15 @@ No, that is another project. [Related work](https://xagentconnect.com/developers
 
 ### Can a site act without the person?
 
-No. v0.1 requires the owner’s approval for every reply and every action, and a provider that conforms sends nothing without it. In the draft of 0.2 every action still needs it, and the owner may sign a standing permission for a few fixed replies. A proposal for 0.3 lets the owner sign once for a few reviewed actions of a machine or an agent, within limits, and end it in one step.
+No. v0.1 requires the owner’s approval for every reply and every action, and a provider that conforms sends nothing without it. In version 0.2 every action still needs it, and the owner may sign a standing permission for a few fixed replies. A proposal for 0.3 lets the owner sign once for a few reviewed actions of a machine or an agent, within limits, and end it in one step.
 
 ### What comes after v0.1?
 
-Version 0.2: v0.1 plus optional modules. The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md) is published for comments and is not a version yet. Six proposals for 0.3 are open for comments: [mandates](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md) for machines and agents, [delegated approvers](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md), [changing provider](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md), [the data for one task](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md), [small teams](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md), and [people](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md) at different providers who write to each other. On the way are both directions, then agent to agent, devices and machines. The [roadmap](https://xagentconnect.com/roadmap.md) has the order.
+Version 0.2, which is final: v0.1 plus optional modules, in [one text](https://xagentconnect.com/spec/0.2/). Six proposals for 0.3 are open for comments: [mandates](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md) for machines and agents, [delegated approvers](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md), [changing provider](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md), [the data for one task](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md), [small teams](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md), and [people](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md) at different providers who write to each other. On the way are both directions, then agent to agent, devices and machines. The [roadmap](https://xagentconnect.com/roadmap.md) has the order.
 
 ### Can my site verify that the person approved?
 
-In v0.1 it can verify that the provider sent that exact call. The approval is the provider’s word, so keep your own permissions, and confirm anything irreversible yourself. [Section 9](https://xagentconnect.com/developers/specification.md). An optional module in the [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md) lets the owner’s passkey sign the call for your site.
+In v0.1 it can verify that the provider sent that exact call. The approval is the provider’s word, so keep your own permissions, and confirm anything irreversible yourself. [Section 9](https://xagentconnect.com/developers/specification.md). An optional module of [version 0.2](https://xagentconnect.com/spec/0.2/) lets the owner’s passkey sign the call for your site.
 
 ### What does a site learn about the person?
 
@@ -72,7 +72,7 @@ The specification is CC BY 4.0. Code, schemas and examples are Apache-2.0.
 
 ### Is it stable?
 
-v0.1 is a draft open for comments. Its changes are few and dated, in the text and in the changelog, and it stays as it is once final. A site and a provider use the highest version both speak. 0.2 is a [candidate draft](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md), and it leaves v0.1 as it is. See the [changelog](https://xagentconnect.com/developers/changelog.md).
+v0.1 is a draft open for comments. Its changes are few and dated, in the text and in the changelog, and it stays as it is once final. A site and a provider use the highest version both speak. 0.2 is final and does not change: [its text](https://xagentconnect.com/spec/0.2/) is v0.1 as it is, plus optional modules. Comments on it are open until 9 to 11 January 2027, and can lead to a version with another number. See the [changelog](https://xagentconnect.com/developers/changelog.md).
 
 ### How do I report a problem or suggest a change?
 

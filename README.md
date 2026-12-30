@@ -6,7 +6,7 @@ A connected site can send messages and offer actions. The specification requires
 
 > **v0.1 is open for review.** Be among the first to build on it. It is a draft: comments can still change it, and every change is dated in the text.
 >
-> **What comes next is written down.** The [candidate draft of 0.2](spec/xagentconnect-v0.2-candidate.md) is v0.1, unchanged, plus optional modules. It is open for comments and not a version: build on v0.1. Between them, the two starter kits have its modules to try, off by default. twoyoo announces several in its [live metadata](https://twoyoo.com/.well-known/oauth-authorization-server), among them the owner's passkey proof, receipts and standing replies. Six proposals for 0.3 are open for comments too, until 12 January 2027: [mandates](proposals/0016-mandates.md) for machines and agents, [delegated approvers](proposals/0014-delegated-approvers.md), [small teams](proposals/0019-teams.md), [changing provider](proposals/0017-changing-provider.md), [the data for one task](proposals/0008-data-for-one-task.md) and [people](proposals/0015-people.md). The starter kits on npm have them to try, off by default (people in the provider kit alone, without screens).
+> **Version 0.2 is final.** [Its text](spec/xagentconnect-v0.2.md) is v0.1, unchanged, plus optional modules. It was [decided](proposals/decision-0.2.md) before its comments closed: they stay open until 9 to 11 January 2027 and can lead to a version with another number. There are not yet two independent implementations. Start with v0.1, and announce 0.2 when you turn on a module that needs it. Between them, the two starter kits have its modules to try, off by default. twoyoo announces several in its [live metadata](https://twoyoo.com/.well-known/oauth-authorization-server), among them the owner's passkey proof, receipts and standing replies. Six proposals for 0.3 are open for comments too, until 12 January 2027: [mandates](proposals/0016-mandates.md) for machines and agents, [delegated approvers](proposals/0014-delegated-approvers.md), [small teams](proposals/0019-teams.md), [changing provider](proposals/0017-changing-provider.md), [the data for one task](proposals/0008-data-for-one-task.md) and [people](proposals/0015-people.md). The starter kits on npm have them to try, off by default (people in the provider kit alone, without screens).
 >
 > **First implementation: twoyoo.** On 24 December 2026 its live service passed the conformance checker with a real connection: 136 checks passed, none failed. The checker covers what software can observe from outside and is not a certification or a security audit; twoyoo and the checker are by the same author. [The result](conformance/README.md#first-result). It passed again on 28 December 2026 for its entry in the [provider directory](https://xagentconnect.com/directory). Testing between independent implementations comes next.
 
@@ -29,8 +29,8 @@ A connected site can send messages and offer actions. The specification requires
 | List your provider (optional) | [directory/](directory/README.md) |
 | See what comes next | [Roadmap](https://xagentconnect.com/roadmap) |
 | Read proposed changes | [proposals/](proposals/) |
-| Read the candidate draft of 0.2 (not a version) | [spec/xagentconnect-v0.2-candidate.md](spec/xagentconnect-v0.2-candidate.md) |
-| Try the drafts for v0.2 | [drafts/v0.2/](drafts/v0.2/README.md) |
+| Read version 0.2, and why it was decided | [spec/xagentconnect-v0.2.md](spec/xagentconnect-v0.2.md), [proposals/decision-0.2.md](proposals/decision-0.2.md) |
+| Try the modules of v0.2 | [drafts/v0.2/](drafts/v0.2/README.md) |
 | Try the drafts for v0.3: schemas, vectors and, for mandates and delegated approvers, an example | [drafts/v0.3/](drafts/v0.3/README.md), [examples/mandates/](examples/mandates/README.md) |
 | Look after one account with several people, a draft for v0.3 | [proposals/0019](proposals/0019-teams.md), [examples/teams/](examples/teams/README.md) |
 | Change provider, a draft for v0.3: take your list of sites and reconnect each one | [proposals/0017](proposals/0017-changing-provider.md) |
@@ -51,7 +51,7 @@ A connected site can send messages and offer actions. The specification requires
 3. The site sends messages (A2A). A reply leaves only after the owner approves it.
 4. The owner may ask the agent to act. The provider shows the exact call, the owner approves, and the site receives a signed call (MCP and JWT).
 
-In v0.1 a site cannot verify that the owner really approved: that is the provider's word. See section 9 of the specification. [Proposal 0001](proposals/0001-verifiable-owner-approval.md), a draft for 0.2, is about that.
+In v0.1 a site cannot verify that the owner really approved: that is the provider's word. See section 9 of the specification. [Proposal 0001](proposals/0001-verifiable-owner-approval.md), a module of 0.2, is about that.
 
 ## Run the tests
 

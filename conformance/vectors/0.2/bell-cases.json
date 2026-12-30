@@ -1,0 +1,951 @@
+{
+  "about": "Proposal 0009: sections 2, 3 and 4. The text of 0.2 prevails. The form of the file is in README.md, and conformance/module-vectors.mjs runs it.",
+  "module": "0009",
+  "given": {
+    "client_id": "https://shop.example/.well-known/agent-client/client.json",
+    "site_takes": [
+      "urn:agent-handle:event:task-updated"
+    ],
+    "provider": {
+      "issuer": "https://provider.example",
+      "keys": [
+        {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "VXynbZxCeA8LSTOciRkkIu1N1coPmBHs5vh9XIprGPg",
+          "y": "TnqQ90KhXoXgvA0dFSH9GqdPWnOSsD6HO6-NrV25mrI",
+          "kid": "provider-1",
+          "use": "sig",
+          "alg": "ES256"
+        }
+      ]
+    },
+    "connections": [
+      {
+        "iss": "https://provider.example",
+        "sub": "pairwise-subject",
+        "version": "0.2"
+      },
+      {
+        "iss": "https://provider.example",
+        "sub": "subject-of-0.1",
+        "version": "0.1"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "0009-1",
+      "of": 1,
+      "kind": "ring",
+      "name": "a good ring",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InByb3ZpZGVyLTEifQ.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MTk5OTk1LCJqdGkiOiJGcmwwV0RGVl9jc1ItMmd5bzN2Z25CIiwiZXZlbnRzIjp7InVybjphZ2VudC1oYW5kbGU6ZXZlbnQ6dGFzay11cGRhdGVkIjp7InRhc2siOiJ0YXNrLTEyMyJ9fX0.wF9LC-l1mfxv5HYc8Xl-aFJh0phbDtnDR2dZteDeHW54ndGzMdLNxybAJGvJfGPth-RVbHQFzFTsL5ri0mJC9g",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 202,
+        "task": "task-123"
+      }
+    },
+    {
+      "id": "0009-2",
+      "of": 1,
+      "kind": "ring",
+      "name": "a media type with a parameter",
+      "input": {
+        "content_type": "application/secevent+jwt; charset=utf-8",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InByb3ZpZGVyLTEifQ.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MTk5OTk1LCJqdGkiOiJGcmwwV0RGVl9jc1ItMmd5bzN2Z25CIiwiZXZlbnRzIjp7InVybjphZ2VudC1oYW5kbGU6ZXZlbnQ6dGFzay11cGRhdGVkIjp7InRhc2siOiJ0YXNrLTEyMyJ9fX0.dZnq2eYpm1NgjF_wTMXs98BHSne7BT-xOZrzAyjLp1Eg0vye-NtBcPjI8dnBXrPoIFRmVaK6Ol9B25s8YfmxMg",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 202,
+        "task": "task-123"
+      }
+    },
+    {
+      "id": "0009-3",
+      "of": "4",
+      "kind": "ring",
+      "name": "90 seconds old",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InByb3ZpZGVyLTEifQ.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MTk5OTEwLCJqdGkiOiJGcmwwV0RGVl9jc1ItMmd5bzN2Z25CIiwiZXZlbnRzIjp7InVybjphZ2VudC1oYW5kbGU6ZXZlbnQ6dGFzay11cGRhdGVkIjp7InRhc2siOiJ0YXNrLTEyMyJ9fX0.sM43Va6wQRiPbJMkhXDpkdy4WXy1hXGx_4nL14fcr1fhsxqOYIYNJ4B0znmFLMWckwQNblzQB0zOFgzwaygDYw",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 202,
+        "task": "task-123"
+      }
+    },
+    {
+      "id": "0009-4",
+      "of": "4",
+      "kind": "ring",
+      "name": "30 seconds ahead",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InByb3ZpZGVyLTEifQ.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDMwLCJqdGkiOiJGcmwwV0RGVl9jc1ItMmd5bzN2Z25CIiwiZXZlbnRzIjp7InVybjphZ2VudC1oYW5kbGU6ZXZlbnQ6dGFzay11cGRhdGVkIjp7InRhc2siOiJ0YXNrLTEyMyJ9fX0.aQO6zJghFoa7yrVI2a567CEmwKTUHXD5YYbCjYnxwYFhaR6ycdhfu4AYB3ibS_jGVYQVHR3LvAqNgamh-PaCJA",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 202,
+        "task": "task-123"
+      }
+    },
+    {
+      "id": "0009-5",
+      "of": 4,
+      "kind": "ring",
+      "name": "for a connection of 0.1",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InByb3ZpZGVyLTEifQ.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJzdWJqZWN0LW9mLTAuMSIsImlhdCI6MTc5ODE5OTk5NSwianRpIjoiRnJsMFdERlZfY3NSLTJneW8zdmduQiIsImV2ZW50cyI6eyJ1cm46YWdlbnQtaGFuZGxlOmV2ZW50OnRhc2stdXBkYXRlZCI6eyJ0YXNrIjoidGFzay0xMjMifX19.LUK0S_3MpZVtPPG-t1HmYAJhv-UsCCdvKh1uLq_FVsE9Db7biAx9-9DdcFWorKTMtcnqmFTf81YWev0eKcmpLg",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-6",
+      "of": 5,
+      "kind": "ring",
+      "name": "a jti that was used",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InByb3ZpZGVyLTEifQ.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MTk5OTk1LCJqdGkiOiJGcmwwV0RGVl9jc1ItMmd5bzN2Z25CIiwiZXZlbnRzIjp7InVybjphZ2VudC1oYW5kbGU6ZXZlbnQ6dGFzay11cGRhdGVkIjp7InRhc2siOiJ0YXNrLTEyMyJ9fX0.DYYnTTLCY9alUfPXhvFAsDfWChzbWfnOeZ9HQX-O7LGcZtVR7-cW-nXDxPZINEP6OlI1qy_1c-mSS1Bg3DcAhw",
+        "used_jti": [
+          "Frl0WDFV_csR-2gyo3vgnB"
+        ],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-7",
+      "of": 5,
+      "kind": "ring",
+      "name": "signed by another key under the same kid",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InByb3ZpZGVyLTEifQ.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MTk5OTk1LCJqdGkiOiJGcmwwV0RGVl9jc1ItMmd5bzN2Z25CIiwiZXZlbnRzIjp7InVybjphZ2VudC1oYW5kbGU6ZXZlbnQ6dGFzay11cGRhdGVkIjp7InRhc2siOiJ0YXNrLTEyMyJ9fX0.cn9B-No4tXU9z0T65UCpqE4LSIFGwCjwe1M9AToeg7bVrORGcCEOim1UI1FV8wT9B0xMySnte0TjiCg0RK6nXQ",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-8",
+      "of": 5,
+      "kind": "ring",
+      "name": "signed by nobody",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJub25lIn0.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MTk5OTk1LCJqdGkiOiJGcmwwV0RGVl9jc1ItMmd5bzN2Z25CIiwiZXZlbnRzIjp7InVybjphZ2VudC1oYW5kbGU6ZXZlbnQ6dGFzay11cGRhdGVkIjp7InRhc2siOiJ0YXNrLTEyMyJ9fX0.",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-9",
+      "of": 5,
+      "kind": "ring",
+      "name": "a kid that nobody knows",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InByb3ZpZGVyLTkifQ.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MTk5OTk1LCJqdGkiOiJGcmwwV0RGVl9jc1ItMmd5bzN2Z25CIiwiZXZlbnRzIjp7InVybjphZ2VudC1oYW5kbGU6ZXZlbnQ6dGFzay11cGRhdGVkIjp7InRhc2siOiJ0YXNrLTEyMyJ9fX0.lA5i9oLMhUB8NGub4VD0ed1Af5FGn6a8QSBvsicmxTynL_Njc3vJNWdNJNGc9rUhPSTvPcbf6HtTFxu4vUeLUQ",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-10",
+      "of": 5,
+      "kind": "ring",
+      "name": "with the typ of a call token",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJhZ2VudC1jYWxsK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoicHJvdmlkZXItMSJ9.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MTk5OTk1LCJqdGkiOiJGcmwwV0RGVl9jc1ItMmd5bzN2Z25CIiwiZXZlbnRzIjp7InVybjphZ2VudC1oYW5kbGU6ZXZlbnQ6dGFzay11cGRhdGVkIjp7InRhc2siOiJ0YXNrLTEyMyJ9fX0.2rnkUExILkrLXPCL0XwTFSWk5z9VTnT3rP_m17Y2DUFhsbS8CthRt57nXw_CKvcVWHKndr2DHMG4WkmpajJOmA",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-11",
+      "of": 5,
+      "kind": "ring",
+      "name": "with the typ of the earlier draft",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJhZ2VudC1iZWxsK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoicHJvdmlkZXItMSJ9.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MTk5OTk1LCJqdGkiOiJGcmwwV0RGVl9jc1ItMmd5bzN2Z25CIiwiZXZlbnRzIjp7InVybjphZ2VudC1oYW5kbGU6ZXZlbnQ6dGFzay11cGRhdGVkIjp7InRhc2siOiJ0YXNrLTEyMyJ9fX0.QuREsa4hqVcdXEhAnheHuYrvei47cLquhq7Nu6YO3TkitM6z3oBj92M66buCQQI1-T29kySY5R5t6qABGqNhBg",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-12",
+      "of": "4",
+      "kind": "ring",
+      "name": "with crit",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InByb3ZpZGVyLTEiLCJjcml0IjpbIngiXSwieCI6MX0.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MTk5OTk1LCJqdGkiOiJGcmwwV0RGVl9jc1ItMmd5bzN2Z25CIiwiZXZlbnRzIjp7InVybjphZ2VudC1oYW5kbGU6ZXZlbnQ6dGFzay11cGRhdGVkIjp7InRhc2siOiJ0YXNrLTEyMyJ9fX0.PaolKwNNWWgWgz9H1Hz-kcsbIvztkWSycROPqidQ1jsTINgK_YSQRv6aWQBXIexTtFLeNC3ehJdrU8N9rX3GfA",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-13",
+      "of": 5,
+      "kind": "ring",
+      "name": "for another site",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InByb3ZpZGVyLTEifQ.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL290aGVyLmV4YW1wbGUvLndlbGwta25vd24vYWdlbnQtY2xpZW50L2NsaWVudC5qc29uIiwic3ViIjoicGFpcndpc2Utc3ViamVjdCIsImlhdCI6MTc5ODE5OTk5NSwianRpIjoiRnJsMFdERlZfY3NSLTJneW8zdmduQiIsImV2ZW50cyI6eyJ1cm46YWdlbnQtaGFuZGxlOmV2ZW50OnRhc2stdXBkYXRlZCI6eyJ0YXNrIjoidGFzay0xMjMifX19.YHz3SlByK69V7hDyz1qHWp_3kBL_6KjE99Z1NQ04C_C89_ScuE0VTEGNG4Nkn4YCq3KCy_FlPzr5MDPSdamPVA",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-14",
+      "of": "4",
+      "kind": "ring",
+      "name": "for a list of sites",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InByb3ZpZGVyLTEifQ.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOlsiaHR0cHM6Ly9zaG9wLmV4YW1wbGUvLndlbGwta25vd24vYWdlbnQtY2xpZW50L2NsaWVudC5qc29uIl0sInN1YiI6InBhaXJ3aXNlLXN1YmplY3QiLCJpYXQiOjE3OTgxOTk5OTUsImp0aSI6IkZybDBXREZWX2NzUi0yZ3lvM3ZnbkIiLCJldmVudHMiOnsidXJuOmFnZW50LWhhbmRsZTpldmVudDp0YXNrLXVwZGF0ZWQiOnsidGFzayI6InRhc2stMTIzIn19fQ.fPb-NsVfFDw8N6Z1a8bKn690q7pD3cH7X04GwHhrpynN2PpU3ta1D2pau5uEBwK3YAOnJqGZ1-BrrOhetAdNbA",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-15",
+      "of": 5,
+      "kind": "ring",
+      "name": "about somebody the site does not know",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InByb3ZpZGVyLTEifQ.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJzb21lYm9keS1lbHNlIiwiaWF0IjoxNzk4MTk5OTk1LCJqdGkiOiJGcmwwV0RGVl9jc1ItMmd5bzN2Z25CIiwiZXZlbnRzIjp7InVybjphZ2VudC1oYW5kbGU6ZXZlbnQ6dGFzay11cGRhdGVkIjp7InRhc2siOiJ0YXNrLTEyMyJ9fX0.tnOnGAvBwhUSY-XGChvqKMYMZCSdsG0mQBmIXZJM1caQIi4ZkyPvmSoIML72uRGc-pvh8aT2JRia4mS9p2G-sQ",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-16",
+      "of": "4",
+      "kind": "ring",
+      "name": "of another provider",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InByb3ZpZGVyLTEifQ.eyJpc3MiOiJodHRwczovL290aGVyLXByb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MTk5OTk1LCJqdGkiOiJGcmwwV0RGVl9jc1ItMmd5bzN2Z25CIiwiZXZlbnRzIjp7InVybjphZ2VudC1oYW5kbGU6ZXZlbnQ6dGFzay11cGRhdGVkIjp7InRhc2siOiJ0YXNrLTEyMyJ9fX0.T8QZx8RXRxrbriup5Hzc1VN_HW2Y3lj1N-OF4N8Qrtflf8qAVk3iQpkqRXtiXmxJV3uMyDQ1JxlvC5Yak8AAWA",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-17",
+      "of": 5,
+      "kind": "ring",
+      "name": "91 seconds old",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InByb3ZpZGVyLTEifQ.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MTk5OTA5LCJqdGkiOiJGcmwwV0RGVl9jc1ItMmd5bzN2Z25CIiwiZXZlbnRzIjp7InVybjphZ2VudC1oYW5kbGU6ZXZlbnQ6dGFzay11cGRhdGVkIjp7InRhc2siOiJ0YXNrLTEyMyJ9fX0.IyonoT4vcdwErY0Z7DdP-IotQH1q0JGdnXFYZdpKl5wWB-K_HaQbXyaj0VFl-Er28rfnhDegAtYCv9DdA449NA",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-18",
+      "of": "4",
+      "kind": "ring",
+      "name": "31 seconds ahead",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InByb3ZpZGVyLTEifQ.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MjAwMDMxLCJqdGkiOiJGcmwwV0RGVl9jc1ItMmd5bzN2Z25CIiwiZXZlbnRzIjp7InVybjphZ2VudC1oYW5kbGU6ZXZlbnQ6dGFzay11cGRhdGVkIjp7InRhc2siOiJ0YXNrLTEyMyJ9fX0.CyxbelafSie7K3bLS0roSsvSTTRnpvFPUExi_16kbi1jO3CXHwSU6K4J2eBtV5e6Cwg-BsTdkGBVwB-X7492nQ",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-19",
+      "of": 5,
+      "kind": "ring",
+      "name": "without an event",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InByb3ZpZGVyLTEifQ.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MTk5OTk1LCJqdGkiOiJGcmwwV0RGVl9jc1ItMmd5bzN2Z25CIiwiZXZlbnRzIjp7fX0.jiShgp-aOWLsniUdG0q-KxLYuIDPgGY3zS7bGjWCwuXxhUN8e8Y281O4pAWTG_X7547En1J9_SRxFcKzAV-IVg",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-20",
+      "of": 5,
+      "kind": "ring",
+      "name": "two events",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InByb3ZpZGVyLTEifQ.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MTk5OTk1LCJqdGkiOiJGcmwwV0RGVl9jc1ItMmd5bzN2Z25CIiwiZXZlbnRzIjp7InVybjphZ2VudC1oYW5kbGU6ZXZlbnQ6dGFzay11cGRhdGVkIjp7InRhc2siOiJ0YXNrLTEyMyJ9LCJ1cm46YWdlbnQtaGFuZGxlOmV2ZW50OnN0YW5kaW5nLXBlcm1pc3Npb24tdGVybWluYXRlZCI6eyJzMjU2IjoiQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQSIsInRlcm1pbmF0aW9uX3JlYXNvbiI6InJldm9rZWQifX19.F_m5skW2YUt1zCTAQ64I7E11u5xwJXUgDdOB4nKWBrt1Rbc4jzRVqCELHMFZ1lfM4BNRe6Mu1hx4jC2TE8Ys-g",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-21",
+      "of": 5,
+      "kind": "ring",
+      "name": "an event that the site does not list",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InByb3ZpZGVyLTEifQ.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MTk5OTk1LCJqdGkiOiJGcmwwV0RGVl9jc1ItMmd5bzN2Z25CIiwiZXZlbnRzIjp7InVybjphZ2VudC1oYW5kbGU6ZXZlbnQ6Y29ubmVjdGlvbi1yZXZva2VkIjp7ImNvbm5lY3Rpb24iOiJjIiwicmV2b2NhdGlvbl9pZCI6InIiLCJyZXZva2VkX2F0IjoxNzk4MjAwMDAwLCJhcHByb3ZhbHMiOltdfX19.z-z-EEI56XbSVxgeOVBhbIYLH_HCbvGuubo_bC4GMkRPqIha3oTrujwKosNZkK7SYuBExPCgaju16fNAMrelkA",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-22",
+      "of": "4",
+      "kind": "ring",
+      "name": "without a Task",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InByb3ZpZGVyLTEifQ.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MTk5OTk1LCJqdGkiOiJGcmwwV0RGVl9jc1ItMmd5bzN2Z25CIiwiZXZlbnRzIjp7InVybjphZ2VudC1oYW5kbGU6ZXZlbnQ6dGFzay11cGRhdGVkIjp7fX19.PsyFdWyB4koZjUEQo1eXEc2qnlsFFj06-qUS6zztT3DQ2dFDzRDXqZe-qyFDsZOtf8IORAgbBy8hQ8mu7yztNQ",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-23",
+      "of": "4",
+      "kind": "ring",
+      "name": "without jti",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InByb3ZpZGVyLTEifQ.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MTk5OTk1LCJldmVudHMiOnsidXJuOmFnZW50LWhhbmRsZTpldmVudDp0YXNrLXVwZGF0ZWQiOnsidGFzayI6InRhc2stMTIzIn19fQ.DoZCM33y5V3UjI_XpIX6DOH7jYI6iX-w3wfyvZ-yJ2c8afao8dGjEKFL0BRYuSAvxJBcZOqZHSHIh8zldWpCzg",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-24",
+      "of": 5,
+      "kind": "ring",
+      "name": "changed after it was signed",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InByb3ZpZGVyLTEifQ.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MTk5OTk1LCJqdGkiOiJGcmwwV0RGVl9jc1ItMmd5bzN2Z25CIiwiZXZlbnRzIjp7InVybjphZ2VudC1oYW5kbGU6ZXZlbnQ6dGFzay11cGRhdGVkIjp7InRhc2siOiJ0YXNrLTk5OSJ9fX0.jje72F5p-P9KyvBE78bptqbU-nyI9OlwpQg9HO1In1o5mHwVrVpqkK3GX0q55vsBV5j447TgoS7ri_Df87UIHQ",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-25",
+      "of": 5,
+      "kind": "ring",
+      "name": "another content type",
+      "input": {
+        "content_type": "application/json",
+        "body": "eyJ0eXAiOiJzZWNldmVudCtqd3QiLCJhbGciOiJFUzI1NiIsImtpZCI6InByb3ZpZGVyLTEifQ.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL3Nob3AuZXhhbXBsZS8ud2VsbC1rbm93bi9hZ2VudC1jbGllbnQvY2xpZW50Lmpzb24iLCJzdWIiOiJwYWlyd2lzZS1zdWJqZWN0IiwiaWF0IjoxNzk4MTk5OTk1LCJqdGkiOiJGcmwwV0RGVl9jc1ItMmd5bzN2Z25CIiwiZXZlbnRzIjp7InVybjphZ2VudC1oYW5kbGU6ZXZlbnQ6dGFzay11cGRhdGVkIjp7InRhc2siOiJ0YXNrLTEyMyJ9fX0.QJXFL3DQiDBKpSVkqGjIcs7PWRsGkySYL5eOWL7gWF2OV9yH3Mv7awpmfyLOAdvKdWMnE_BXmJXfyrQaUx9HkQ",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-26",
+      "of": 5,
+      "kind": "ring",
+      "name": "not a token",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "not-a-token",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-27",
+      "of": 5,
+      "kind": "ring",
+      "name": "an empty body",
+      "input": {
+        "content_type": "application/secevent+jwt",
+        "body": "",
+        "used_jti": [],
+        "now": 1798200000
+      },
+      "expected": {
+        "status": 400,
+        "task": null
+      }
+    },
+    {
+      "id": "0009-28",
+      "of": "3",
+      "kind": "address",
+      "name": "all three events",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_events_url": "https://shop.example/agent/events",
+          "agent_events_accepted": [
+            "urn:agent-handle:event:task-updated",
+            "urn:agent-handle:event:connection-revoked",
+            "urn:agent-handle:event:standing-permission-terminated"
+          ]
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": "https://shop.example/agent/events",
+        "urn:agent-handle:event:connection-revoked": "https://shop.example/agent/events",
+        "urn:agent-handle:event:standing-permission-terminated": "https://shop.example/agent/events"
+      }
+    },
+    {
+      "id": "0009-29",
+      "of": 6,
+      "kind": "address",
+      "name": "only task-updated",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_events_url": "https://shop.example/agent/events",
+          "agent_events_accepted": [
+            "urn:agent-handle:event:task-updated"
+          ]
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": "https://shop.example/agent/events",
+        "urn:agent-handle:event:connection-revoked": null,
+        "urn:agent-handle:event:standing-permission-terminated": null
+      }
+    },
+    {
+      "id": "0009-30",
+      "of": 7,
+      "kind": "address",
+      "name": "an address without a list: what proposal 0002 gave it",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_events_url": "https://shop.example/agent/events"
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": null,
+        "urn:agent-handle:event:connection-revoked": null,
+        "urn:agent-handle:event:standing-permission-terminated": "https://shop.example/agent/events"
+      }
+    },
+    {
+      "id": "0009-31",
+      "of": 8,
+      "kind": "address",
+      "name": "both addresses: one notice, at the first",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_events_url": "https://shop.example/agent/events",
+          "agent_events_accepted": [
+            "urn:agent-handle:event:connection-revoked"
+          ],
+          "agent_revocation_url": "https://shop.example/agent/ended"
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": null,
+        "urn:agent-handle:event:connection-revoked": "https://shop.example/agent/events",
+        "urn:agent-handle:event:standing-permission-terminated": null
+      }
+    },
+    {
+      "id": "0009-32",
+      "of": 9,
+      "kind": "address",
+      "name": "only the address of 0003",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_revocation_url": "https://shop.example/agent/ended"
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": null,
+        "urn:agent-handle:event:connection-revoked": "https://shop.example/agent/ended",
+        "urn:agent-handle:event:standing-permission-terminated": null
+      }
+    },
+    {
+      "id": "0009-33",
+      "of": "3",
+      "kind": "address",
+      "name": "the list does not have connection-revoked: the older address gets it",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_events_url": "https://shop.example/agent/events",
+          "agent_events_accepted": [
+            "urn:agent-handle:event:task-updated"
+          ],
+          "agent_revocation_url": "https://shop.example/agent/ended"
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": "https://shop.example/agent/events",
+        "urn:agent-handle:event:connection-revoked": "https://shop.example/agent/ended",
+        "urn:agent-handle:event:standing-permission-terminated": null
+      }
+    },
+    {
+      "id": "0009-34",
+      "of": "3",
+      "kind": "address",
+      "name": "an empty list takes nothing",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_events_url": "https://shop.example/agent/events",
+          "agent_events_accepted": []
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": null,
+        "urn:agent-handle:event:connection-revoked": null,
+        "urn:agent-handle:event:standing-permission-terminated": null
+      }
+    },
+    {
+      "id": "0009-35",
+      "of": "3",
+      "kind": "address",
+      "name": "a list with an event twice takes nothing",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_events_url": "https://shop.example/agent/events",
+          "agent_events_accepted": [
+            "urn:agent-handle:event:task-updated",
+            "urn:agent-handle:event:task-updated"
+          ]
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": null,
+        "urn:agent-handle:event:connection-revoked": null,
+        "urn:agent-handle:event:standing-permission-terminated": null
+      }
+    },
+    {
+      "id": "0009-36",
+      "of": "3",
+      "kind": "address",
+      "name": "a text in place of a list takes nothing",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_events_url": "https://shop.example/agent/events",
+          "agent_events_accepted": "urn:agent-handle:event:task-updated"
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": null,
+        "urn:agent-handle:event:connection-revoked": null,
+        "urn:agent-handle:event:standing-permission-terminated": null
+      }
+    },
+    {
+      "id": "0009-37",
+      "of": "3",
+      "kind": "address",
+      "name": "a list with a number takes nothing",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_events_url": "https://shop.example/agent/events",
+          "agent_events_accepted": [
+            "urn:agent-handle:event:task-updated",
+            7
+          ]
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": null,
+        "urn:agent-handle:event:connection-revoked": null,
+        "urn:agent-handle:event:standing-permission-terminated": null
+      }
+    },
+    {
+      "id": "0009-38",
+      "of": "3",
+      "kind": "address",
+      "name": "a list without an address",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_events_accepted": [
+            "urn:agent-handle:event:task-updated"
+          ]
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": null,
+        "urn:agent-handle:event:connection-revoked": null,
+        "urn:agent-handle:event:standing-permission-terminated": null
+      }
+    },
+    {
+      "id": "0009-39",
+      "of": 10,
+      "kind": "address",
+      "name": "treated as absent: another origin",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_events_url": "https://other.example/e",
+          "agent_events_accepted": [
+            "urn:agent-handle:event:task-updated",
+            "urn:agent-handle:event:connection-revoked",
+            "urn:agent-handle:event:standing-permission-terminated"
+          ]
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": null,
+        "urn:agent-handle:event:connection-revoked": null,
+        "urn:agent-handle:event:standing-permission-terminated": null
+      }
+    },
+    {
+      "id": "0009-40",
+      "of": 10,
+      "kind": "address",
+      "name": "treated as absent: another port",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_events_url": "https://shop.example:8443/e",
+          "agent_events_accepted": [
+            "urn:agent-handle:event:task-updated",
+            "urn:agent-handle:event:connection-revoked",
+            "urn:agent-handle:event:standing-permission-terminated"
+          ]
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": null,
+        "urn:agent-handle:event:connection-revoked": null,
+        "urn:agent-handle:event:standing-permission-terminated": null
+      }
+    },
+    {
+      "id": "0009-41",
+      "of": 10,
+      "kind": "address",
+      "name": "treated as absent: a query",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_events_url": "https://shop.example/agent/events?x=1",
+          "agent_events_accepted": [
+            "urn:agent-handle:event:task-updated",
+            "urn:agent-handle:event:connection-revoked",
+            "urn:agent-handle:event:standing-permission-terminated"
+          ]
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": null,
+        "urn:agent-handle:event:connection-revoked": null,
+        "urn:agent-handle:event:standing-permission-terminated": null
+      }
+    },
+    {
+      "id": "0009-42",
+      "of": 10,
+      "kind": "address",
+      "name": "treated as absent: an empty query",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_events_url": "https://shop.example/agent/events?",
+          "agent_events_accepted": [
+            "urn:agent-handle:event:task-updated",
+            "urn:agent-handle:event:connection-revoked",
+            "urn:agent-handle:event:standing-permission-terminated"
+          ]
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": null,
+        "urn:agent-handle:event:connection-revoked": null,
+        "urn:agent-handle:event:standing-permission-terminated": null
+      }
+    },
+    {
+      "id": "0009-43",
+      "of": 10,
+      "kind": "address",
+      "name": "treated as absent: a fragment",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_events_url": "https://shop.example/agent/events#x",
+          "agent_events_accepted": [
+            "urn:agent-handle:event:task-updated",
+            "urn:agent-handle:event:connection-revoked",
+            "urn:agent-handle:event:standing-permission-terminated"
+          ]
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": null,
+        "urn:agent-handle:event:connection-revoked": null,
+        "urn:agent-handle:event:standing-permission-terminated": null
+      }
+    },
+    {
+      "id": "0009-44",
+      "of": 10,
+      "kind": "address",
+      "name": "treated as absent: credentials",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_events_url": "https://user:pass@shop.example/e",
+          "agent_events_accepted": [
+            "urn:agent-handle:event:task-updated",
+            "urn:agent-handle:event:connection-revoked",
+            "urn:agent-handle:event:standing-permission-terminated"
+          ]
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": null,
+        "urn:agent-handle:event:connection-revoked": null,
+        "urn:agent-handle:event:standing-permission-terminated": null
+      }
+    },
+    {
+      "id": "0009-45",
+      "of": 10,
+      "kind": "address",
+      "name": "treated as absent: http",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_events_url": "http://shop.example/e",
+          "agent_events_accepted": [
+            "urn:agent-handle:event:task-updated",
+            "urn:agent-handle:event:connection-revoked",
+            "urn:agent-handle:event:standing-permission-terminated"
+          ]
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": null,
+        "urn:agent-handle:event:connection-revoked": null,
+        "urn:agent-handle:event:standing-permission-terminated": null
+      }
+    },
+    {
+      "id": "0009-46",
+      "of": 10,
+      "kind": "address",
+      "name": "treated as absent: an address that parsers read in two ways",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_events_url": "https://shop.example\\@other.example/e",
+          "agent_events_accepted": [
+            "urn:agent-handle:event:task-updated",
+            "urn:agent-handle:event:connection-revoked",
+            "urn:agent-handle:event:standing-permission-terminated"
+          ]
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": null,
+        "urn:agent-handle:event:connection-revoked": null,
+        "urn:agent-handle:event:standing-permission-terminated": null
+      }
+    },
+    {
+      "id": "0009-47",
+      "of": 10,
+      "kind": "address",
+      "name": "treated as absent: a host in capital letters",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_events_url": "https://SHOP.example/e",
+          "agent_events_accepted": [
+            "urn:agent-handle:event:task-updated",
+            "urn:agent-handle:event:connection-revoked",
+            "urn:agent-handle:event:standing-permission-terminated"
+          ]
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": null,
+        "urn:agent-handle:event:connection-revoked": null,
+        "urn:agent-handle:event:standing-permission-terminated": null
+      }
+    },
+    {
+      "id": "0009-48",
+      "of": 10,
+      "kind": "address",
+      "name": "treated as absent: the default port written out",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_events_url": "https://shop.example:443/e",
+          "agent_events_accepted": [
+            "urn:agent-handle:event:task-updated",
+            "urn:agent-handle:event:connection-revoked",
+            "urn:agent-handle:event:standing-permission-terminated"
+          ]
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": null,
+        "urn:agent-handle:event:connection-revoked": null,
+        "urn:agent-handle:event:standing-permission-terminated": null
+      }
+    },
+    {
+      "id": "0009-49",
+      "of": 10,
+      "kind": "address",
+      "name": "treated as absent: dot segments",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_events_url": "https://shop.example/a/../e",
+          "agent_events_accepted": [
+            "urn:agent-handle:event:task-updated",
+            "urn:agent-handle:event:connection-revoked",
+            "urn:agent-handle:event:standing-permission-terminated"
+          ]
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": null,
+        "urn:agent-handle:event:connection-revoked": null,
+        "urn:agent-handle:event:standing-permission-terminated": null
+      }
+    },
+    {
+      "id": "0009-50",
+      "of": 10,
+      "kind": "address",
+      "name": "treated as absent: not a text",
+      "input": {
+        "client_metadata": {
+          "client_id": "https://shop.example/.well-known/agent-client/client.json",
+          "agent_events_url": 7,
+          "agent_events_accepted": [
+            "urn:agent-handle:event:task-updated",
+            "urn:agent-handle:event:connection-revoked",
+            "urn:agent-handle:event:standing-permission-terminated"
+          ]
+        }
+      },
+      "expected": {
+        "urn:agent-handle:event:task-updated": null,
+        "urn:agent-handle:event:connection-revoked": null,
+        "urn:agent-handle:event:standing-permission-terminated": null
+      }
+    }
+  ]
+}

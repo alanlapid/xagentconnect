@@ -22,7 +22,7 @@ twoyoo gives a person one @ designed to bring their channels and assistants unde
 
 **On your site.** Its own integration, Link twoyoo: a button that names twoyoo, identity, messages and approved actions, with an SDK for Node.
 
-**Where it stands.** Closed beta; testers are admitted one by one. First implementation of the specification: its provider side passed the partial checker with a real connection, most recently on 28 December 2026. It announces versions 0.1 and 0.2, which is a draft. Link twoyoo is a separate integration.
+**Where it stands.** Closed beta; testers are admitted one by one. First implementation of the specification: its provider side passed the partial checker with a real connection, most recently on 28 December 2026. It announces versions 0.1 and 0.2. Link twoyoo is a separate integration.
 
 ## What keeps the choice open
 

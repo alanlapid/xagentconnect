@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.2/task-members.schema.json",
+  "title": "The members that version 0.2 adds to a Task and its Artifacts",
+  "$comment": "Proposals 0002 (section 8.1) and 0007 (sections 5 and 7). agent_lent_datum has a schema of its own, lent-datum. Every member is optional, and is checked beside the schemas of v0.1. The text of 0.2 prevails.",
+  "type": "object",
+  "required": [],
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "agent_standing_permission": {
+          "type": "object",
+          "required": [
+            "s256",
+            "status"
+          ],
+          "properties": {
+            "s256": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$"
+            },
+            "status": {
+              "enum": [
+                "active",
+                "terminated"
+              ]
+            },
+            "termination_reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "expires_at": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d{1,9})?(Z|[+-]\\d\\d:\\d\\d)$"
+            }
+          },
+          "anyOf": [
+            {
+              "properties": {
+                "status": {
+                  "const": "active"
+                }
+              },
+              "not": {
+                "required": [
+                  "termination_reason"
+                ]
+              }
+            },
+            {
+              "properties": {
+                "status": {
+                  "const": "terminated"
+                }
+              },
+              "required": [
+                "termination_reason"
+              ]
+            }
+          ]
+        },
+        "agent_move_state": {
+          "const": "received"
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "metadata": {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "agent_approval": {
+                "type": "object",
+                "required": [
+                  "approver",
+                  "approved_at",
+                  "reference"
+                ],
+                "properties": {
+                  "approver": {
+                    "enum": [
+                      "agent",
+                      "user"
+                    ]
+                  },
+                  "approved_at": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "reference": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "agent_lent_datum": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -2,7 +2,9 @@
 
 **Status:** proposal for v0.2, a draft for comments. Nothing here changes v0.1. Both starter kits implement it. Changed on 28 December 2026, while open for comments: sections 6 and 9 are new, two rules for whoever announces 0.2: an address is given out once, and which schemas of actions every provider takes. Sections 1 and 3 say more exactly what 0011 changes.
 
-**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 11 January 2027. Comments: [issue 16](https://github.com/alanlapid/xagentconnect/issues/16).
+**In version 0.2:** its normative sections are in the [final text of 0.2](../spec/xagentconnect-v0.2.md), by a written [decision](decision-0.2.md) taken before the comments closed. They stay open until 11 January 2027 and can reopen it. What 0.2 says does not change: another rule needs another version number. One paragraph here is not in it, because it is only about a later version: “A later version that has the rules of 0.2” (section 2).
+
+**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 11 January 2027. Changed on 29 December 2026, while open for comments: what a later version says of these modules (section 2). Comments: [issue 16](https://github.com/alanlapid/xagentconnect/issues/16).
 
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.
 
@@ -37,11 +39,11 @@ The number exists for one reason: some modules allow what v0.1 forbids. A side t
 
 ## 3. Announcing it
 
-- A side SHOULD announce `0.2` only when a module that needs it is on. The announcement costs something: once both sides announce it, every new connection is made under it, and a draft can still change.
+- A side SHOULD announce `0.2` only when a module that needs it is on. The announcement costs something: once both sides announce it, every new connection is made under it.
 - **0011 alone.** Its duty to sign and its rule on a repeated `messageId` hold only under 0.2, so a side whose only such module is 0011 MAY announce `0.2` for it, and need not: under `0.1` its proofs are still checked and kept. The starter kits announce it only for another module.
 - A side that announces `0.2` MUST go on announcing `0.1`.
 - The highest version in common is used (v0.1, 2.1), and it belongs to the connection. Turning a module on later does not change the connections that exist: **the person has to connect that site again.**
-- When the text of 0.2 is final and differs from what a side implemented, that side MUST ask for the connections made under the draft to be made again, or go on treating them as the draft it knows.
+- Where the final text of 0.2 differs from the draft that a side implemented, that side MUST ask for the connections made under the draft to be made again, or go on treating them as the draft it knows.
 
 **The order of a deployment.** A site that turns a module on before its provider speaks 0.2 cannot use it. This order avoids it:
 

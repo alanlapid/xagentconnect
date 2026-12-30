@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.2/lent-datum.schema.json",
+  "title": "A datum the owner lent to a site, in the metadata of an Artifact",
+  "$comment": "Proposal 0007, section 7: metadata.agent_lent_datum of an Artifact of the Task. The text of 0.2 prevails.",
+  "type": "object",
+  "required": [
+    "operation_id",
+    "revision",
+    "datum",
+    "form",
+    "value",
+    "keep_until"
+  ],
+  "properties": {
+    "operation_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "datum": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{1,40}$"
+    },
+    "form": {
+      "enum": [
+        "full",
+        "less"
+      ]
+    },
+    "value": {
+      "type": [
+        "string",
+        "integer",
+        "boolean"
+      ]
+    },
+    "keep_until": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d{1,9})?(Z|[+-]\\d\\d:\\d\\d)$"
+    }
+  }
+}

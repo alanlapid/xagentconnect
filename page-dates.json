@@ -1,15 +1,15 @@
 {
   "index.html": {
-    "text": "29f752a8d11e6777",
-    "updated": "2026-12-27"
+    "text": "d38d3998213fda1d",
+    "updated": "2026-12-30"
   },
   "demo.html": {
     "text": "4e55f994fcd635f8",
     "updated": "2026-12-25"
   },
   "roadmap.html": {
-    "text": "a38ec2454255b96c",
-    "updated": "2026-12-29"
+    "text": "f2d5267f307e5f7a",
+    "updated": "2026-12-30"
   },
   "governance.html": {
     "text": "1a090ac2474e0ea8",
@@ -28,16 +28,16 @@
     "updated": "2026-12-26"
   },
   "developers.html": {
-    "text": "56894e51cb2ce64a",
-    "updated": "2026-12-28"
+    "text": "c15fb6e3b2621104",
+    "updated": "2026-12-30"
   },
   "developers/quickstart.html": {
     "text": "0840bfd6dad229b9",
     "updated": "2026-12-24"
   },
   "developers/agents.html": {
-    "text": "7a4ad5e88a9e8804",
-    "updated": "2026-12-28"
+    "text": "9140ddbb5a371f94",
+    "updated": "2026-12-30"
   },
   "developers/how-it-works.html": {
     "text": "db1f465e65c8dd8f",
@@ -48,15 +48,15 @@
     "updated": "2026-12-28"
   },
   "developers/website.html": {
-    "text": "adbde418a7f0a76b",
-    "updated": "2026-12-29"
+    "text": "3190cfc20e2f7b2b",
+    "updated": "2026-12-30"
   },
   "developers/provider.html": {
-    "text": "a296ba3d8b2b7b45",
-    "updated": "2026-12-29"
+    "text": "a6b0fce9869c74ce",
+    "updated": "2026-12-30"
   },
   "developers/provider-kit.html": {
-    "text": "ee8debed349aaa71",
+    "text": "1ed8c5931cb7cfc7",
     "updated": "2026-12-30"
   },
   "developers/self-hosted.html": {
@@ -64,7 +64,7 @@
     "updated": "2026-12-28"
   },
   "developers/multi-agent.html": {
-    "text": "7124a95f162ddb41",
+    "text": "7715075c13fcb86a",
     "updated": "2026-12-30"
   },
   "developers/mandates.html": {
@@ -80,8 +80,8 @@
     "updated": "2026-12-24"
   },
   "developers/specification.html": {
-    "text": "faa7a2681b9d34a7",
-    "updated": "2026-12-28"
+    "text": "0b11e9fba2b340d5",
+    "updated": "2026-12-30"
   },
   "developers/schemas.html": {
     "text": "5970d0f2e58b3ca9",
@@ -100,7 +100,7 @@
     "updated": "2026-12-24"
   },
   "developers/conformance.html": {
-    "text": "29616d621f77fe8e",
+    "text": "6c9731f3fecd34aa",
     "updated": "2026-12-30"
   },
   "developers/kit.html": {
@@ -108,15 +108,15 @@
     "updated": "2026-12-28"
   },
   "developers/downloads.html": {
-    "text": "9f8f1008dbcf987a",
+    "text": "7cc2bce779778d13",
     "updated": "2026-12-30"
   },
   "developers/faq.html": {
-    "text": "6a72b2c15d01a5fc",
-    "updated": "2026-12-29"
+    "text": "695c83aae766e10e",
+    "updated": "2026-12-30"
   },
   "developers/changelog.html": {
-    "text": "740534963dd000bb",
+    "text": "4a3f59b88f4bc69f",
     "updated": "2026-12-30"
   }
 }

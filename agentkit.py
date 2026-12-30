@@ -16,7 +16,7 @@ KIT = "xagentconnect-kit.tar.gz"
 SPEC_PAGE = "developers/specification.html"
 # What the download holds. Everything listed is public once the site is deployed.
 KIT_PARTS = ["LICENSE", "LICENSE-APACHE-2.0", "LICENSE-CC-BY-4.0", "PATENTS.md", "SCHEMAS.md", "package.json",
-             "conformance", "provider-kit", "site-kit", "brand/button/releases.json", "brand/button/releases", "schemas", "examples", "proposals", "spec", "drafts", "evidence", "docs/mandates-guide.md"]
+             "conformance", "provider-kit", "site-kit", "brand/button/releases.json", "brand/button/releases", "schemas", "schemas-0.2", "examples", "proposals", "spec", "drafts", "evidence", "docs/mandates-guide.md"]
 
 def _language(src):
     """So that code arrives fenced and labelled."""
@@ -68,18 +68,20 @@ def _copy(src, rel):
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(src, dst)
 
-DRAFT = "drafts/v0.2"
+DRAFT = "drafts/v0.2"  # where 0.2 was a draft: those addresses go on working
+VECTORS = "conformance/vectors/0.2"
 PROPOSED = {"drafts/v0.3": "drafts of the proposals for 0.3, not a version", "drafts/later": "drafts of proposals for a version after 0.2, not a version"}
 HANDLES = "conformance/vectors/handles.json"  # where the specification says that they are (3.2)
 
 def _draft(origin):
-    """The candidate of 0.2 as files: the text, its table of cases, its schemas and vectors. And the schemas and vectors
-    of the proposals after it. None is a version: they are not in spec/versions.json and have no address under /spec.
+    """The vectors of 0.2, its table of cases, and the addresses that its draft had: the schemas and vectors stay there, and
+    its text says where the final one is. The text and schemas of 0.2 itself are made like those of every version (build).
+    And the schemas and vectors of the proposals after it, which are not a version.
     Answers the files, for the zip."""
     shutil.rmtree(OUT / "drafts", ignore_errors=True)
     shutil.rmtree(OUT / "conformance", ignore_errors=True)
     place = {"spec/xagentconnect-v0.2-candidate.md": f"{DRAFT}/spec.md", HANDLES: HANDLES}
-    for p in sorted(p for d in (DRAFT, *PROPOSED) for p in (REPO / d).rglob("*")):
+    for p in sorted([*(p for d in (DRAFT, *PROPOSED) for p in (REPO / d).rglob("*")), *(REPO / VECTORS).iterdir()]):
         if p.suffix in (".json", ".md") and p.name != "coverage.json":
             rel = p.relative_to(REPO).as_posix()
             place[rel] = rel
@@ -91,6 +93,8 @@ def _draft(origin):
             path, frag = os.path.normpath(os.path.join(os.path.dirname(source), path)), "#" + frag if frag else ""
             if path == "spec/xagentconnect-v0.1.md":
                 return f"]({origin}/developers/specification.md{frag})"
+            if path == "spec/xagentconnect-v0.2.md":
+                return f"]({origin}/spec/0.2/spec.md{frag})"
             if path in place:
                 return f"]({os.path.relpath(place[path], os.path.dirname(target))}{frag})"
             if not (REPO / path).exists():
@@ -101,13 +105,14 @@ def _draft(origin):
         _copy(REPO / source, target)
         if target.endswith(".md"):
             (OUT / target).write_text(moved(source, target, (REPO / source).read_text(encoding="utf-8")), encoding="utf-8")
-    listed = lambda folder, draft=DRAFT: [f"{origin}/{f}" for f in sorted(place.values()) if f.startswith(f"{draft}/{folder}/") and f.endswith(".json")]
-    (OUT / DRAFT / "index.json").write_text(json.dumps({"status": "candidate draft, not a version", "text": f"{origin}/{DRAFT}/spec.md", "cases": f"{origin}/{DRAFT}/COVERAGE.md",
-        "schemas": listed("schemas"), "vectors": listed("vectors"), "handles": f"{origin}/{HANDLES}"}, indent=2) + "\n", encoding="utf-8")
+    listed = lambda folder: [f"{origin}/{f}" for f in sorted(place.values()) if f.startswith(f"{folder}/") and f.endswith(".json")]
+    (OUT / DRAFT / "index.json").write_text(json.dumps({"status": "a draft that became version 0.2: use that", "version": f"{origin}/spec/0.2/spec.md", "text": f"{origin}/{DRAFT}/spec.md", "cases": f"{origin}/{DRAFT}/COVERAGE.md",
+        "schemas": listed(f"{DRAFT}/schemas"), "vectors": listed(f"{DRAFT}/vectors"), "handles": f"{origin}/{HANDLES}"}, indent=2) + "\n", encoding="utf-8")
+    (OUT / VECTORS / "index.json").write_text(json.dumps({"version": "0.2", "spec": f"{origin}/spec/0.2/spec.md", "vectors": listed(VECTORS), "handles": f"{origin}/{HANDLES}"}, indent=2) + "\n", encoding="utf-8")
     for d, status in PROPOSED.items():
         (OUT / d / "index.json").write_text(json.dumps({"status": status, "about": f"{origin}/{d}/README.md",
-            "schemas": listed("schemas", d), "vectors": listed("vectors", d)}, indent=2) + "\n", encoding="utf-8")
-    return sorted([*place.values(), *(f"{d}/index.json" for d in (DRAFT, *PROPOSED))])
+            "schemas": listed(f"{d}/schemas"), "vectors": listed(f"{d}/vectors")}, indent=2) + "\n", encoding="utf-8")
+    return sorted([*place.values(), *(f"{d}/index.json" for d in (DRAFT, *PROPOSED)), f"{VECTORS}/index.json", "spec/0.2/spec.md"])
 
 def _bundle(origin, files, readme):
     """The whole center as files. Links between them are relative, so it reads offline."""
@@ -160,8 +165,8 @@ Both are previews to build and test on, not yet for production use. Code, schema
             p = REPO / part
             for f in ([p] if p.is_file() else sorted(x for x in p.rglob("*") if x.is_file() and not {"node_modules", "dist"} & set(x.parts))):
                 data = f.read_bytes()
-                if part == "package.json":  # the directory, the site kit and the checks of the candidate's text need the whole repository: they are not the download's
-                    data = data.replace(b" directory/test/*.test.mjs", b"").replace(b" site-kit/test/*.test.mjs", b"").replace(b" lookup/test/*.test.mjs", b"").replace(b" conformance/test/candidate.test.mjs", b"")
+                if part == "package.json":  # the directory, the site kit and the checks of the text of 0.2 need the whole repository: they are not the download's
+                    data = data.replace(b" directory/test/*.test.mjs", b"").replace(b" site-kit/test/*.test.mjs", b"").replace(b" lookup/test/*.test.mjs", b"").replace(b" conformance/test/version-0.2.test.mjs", b"")
                 add(f.relative_to(REPO).as_posix(), data)
     (OUT / KIT).write_bytes(gzip.compress(buf.getvalue(), mtime=0))
 
@@ -188,7 +193,7 @@ def build(origin, pages, spec, groups):
     for schema in sorted((REPO / "schemas").glob("*.schema.json")):
         name = schema.name.removesuffix(".schema.json")
         _copy(schema, f"schemas/{schema.name}")
-        entry = {"name": name, "schema": f"{origin}/schemas/{devcenter.LATEST}/{schema.name}"}
+        entry = {"name": name, "schema": f"{origin}/schemas/0.1/{schema.name}"}
         for ex in sorted((REPO / "examples" / "wire").glob(name + ".*")):
             _copy(ex, f"examples/wire/{ex.name}")
             entry.setdefault("examples", []).append(f"{origin}/examples/wire/{ex.name}")
@@ -209,7 +214,7 @@ def build(origin, pages, spec, groups):
         return f"- [{title.split(' · ')[0]}]({origin}/{name[:-5]}.md): {desc}"
     llms = "\n".join([
         "# xAgentConnect", "",
-        "> xAgentConnect is an open protocol built on proven web standards. Its specification (v0.1, open for review) lets any website connect to a person's own AI agent, at any conforming provider, found by the person's handle. The specification requires the owner's approval for every reply and action. An optional extension in draft for v0.2 (proposal 0007) also lets a connected site start something: news, one question, or a choice of its actions, each part turned on by the owner. Connect Agent is the specification's button, reserved for sites that accept a handle at any conforming provider: those two words only, in several colours and shapes (Appendix A, button.md); the demo on this site uses a demo provider. Link twoyoo is a separate integration for twoyoo agents only, under twoyoo's own name, live in beta, built separately and not claiming conformance to the specification.", "",
+        "> xAgentConnect is an open protocol built on proven web standards. Its specification (v0.1, open for review) lets any website connect to a person's own AI agent, at any conforming provider, found by the person's handle. The specification requires the owner's approval for every reply and action. An optional module of v0.2 (proposal 0007) also lets a connected site start something: news, one question, or a choice of its actions, each part turned on by the owner. Connect Agent is the specification's button, reserved for sites that accept a handle at any conforming provider: those two words only, in several colours and shapes (Appendix A, button.md); the demo on this site uses a demo provider. Link twoyoo is a separate integration for twoyoo agents only, under twoyoo's own name, live in beta, built separately and not claiming conformance to the specification.", "",
         "Start with the skill file. It asks which of the two the user wants and says how to verify the result.", "",
         "## Start here", "",
         f"- [Skill file]({origin}/{SKILL}): questions to ask, exact commands, done criteria",
@@ -226,13 +231,13 @@ def build(origin, pages, spec, groups):
         f"- [Link twoyoo example, env.example]({origin}/examples/connect-agent/env.example)",
         f"- [Schemas and example payloads]({origin}/schemas/index.json): one JSON Schema and example per wire format",
         "- [Website starter kit](https://github.com/alanlapid/xagentconnect/tree/main/site-kit): the website side for a Node server, on npm (`npm install xagentconnect-site-kit@preview`) and in the kit download (preview, not yet for production use)",
-        "- [Sites that start something](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md): proposal 0007, optional, a draft for v0.2; in both starter kits and in twoyoo (beta), on 0.2 connections only",
-        "- [Hear at once](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md): proposal 0009, optional, a draft for v0.2; the provider rings the site when a reply is ready; in both starter kits",
-        "- [An agent finds your site](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0012-door-without-button.md): proposal 0012, optional, a draft for v0.2; a small public file that leads a person's agent to your page with the button; in the website starter kit",
-        f"- [Candidate draft of 0.2]({devcenter.CANDIDATE}): v0.1, unchanged, plus the optional modules in one text. Open for comments, not a version: build on v0.1, and adopt a module only if you want to try it",
-        f"- [The same draft as files]({origin}/{DRAFT}/index.json): the text in Markdown ({origin}/{DRAFT}/spec.md), its JSON Schemas, its test vectors and the table of cases",
+        "- [Sites that start something](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md): proposal 0007, optional, a module of v0.2; in both starter kits and in twoyoo (beta), on 0.2 connections only",
+        "- [Hear at once](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md): proposal 0009, optional, a module of v0.2; the provider rings the site when a reply is ready; in both starter kits",
+        "- [An agent finds your site](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0012-door-without-button.md): proposal 0012, optional, a module of v0.2; a small public file that leads a person's agent to your page with the button; in the website starter kit",
+        f"- [Version 0.2]({origin}/spec/0.2/spec.md): final. v0.1, unchanged, plus the optional modules in one text. Start with v0.1, and announce 0.2 when you turn on a module that needs it",
+        f"- [Schemas]({origin}/schemas/0.2/index.json) and [test vectors]({origin}/{VECTORS}/index.json) of 0.2, and the [table of its cases]({origin}/{DRAFT}/COVERAGE.md)",
         f"- [Test vectors for handles]({origin}/{HANDLES}): input and expected result, for v0.1 (3.2) and 0.2",
-        "- [What version 0.2 is](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md): proposal 0013, a draft; v0.1 plus optional modules, and which of them need a connection made under 0.2",
+        "- [What version 0.2 is](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md): proposal 0013; v0.1 plus optional modules, and which of them need a connection made under 0.2",
         "- [Mandates](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md) and [delegated approvers](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md): proposals 0016 and 0014, optional, drafts for v0.3, open for comments; a machine or an agent acts within limits that the owner signed once, or another person approves; in both starter kits, off by default",
         "- [Small teams](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md): proposal 0019, optional, a draft for v0.3, open for comments; several people look after one account, on top of delegated approvers; in both starter kits, off by default",
         "- [Changing provider](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md): proposal 0017, optional, a draft for v0.3, open for comments; a person takes the list of their connected sites to a new provider and reconnects each one; in both starter kits, off by default",
@@ -271,7 +276,7 @@ Everything at {origin}/developers as files. Start with [the overview]({origin}/d
 
 - [llms.txt]({origin}/llms.txt): the index. [llms-full.txt]({origin}/llms-full.txt): every page in one file.
 - [Specification v0.1]({origin}/developers/specification.md)
-- [Candidate draft of 0.2]({origin}/{DRAFT}/spec.md): v0.1 plus optional modules. Open for comments, not a version: build on v0.1. Its [schemas and test vectors]({origin}/{DRAFT}/README.md) are here too.
+- [Version 0.2]({origin}/spec/0.2/spec.md): v0.1 plus optional modules, final. Its [schemas]({origin}/schemas/0.2/index.json) and [test vectors]({origin}/{VECTORS}/README.md) are here too.
 - [Drafts for 0.3]({origin}/drafts/v0.3/README.md) and [changing provider]({origin}/drafts/later/README.md): schemas and test vectors of proposals that are open for comments.
 - [Test vectors for handles]({origin}/{HANDLES}).
 - [Kit]({origin}/{KIT}): provider and website starter kits (previews, not yet for production use), checker, local provider and shop, tests.

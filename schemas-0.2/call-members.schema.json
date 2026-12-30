@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.2/call-members.schema.json",
+  "title": "The members that version 0.2 adds to _meta of a call of the provider and of its answer",
+  "$comment": "Proposals 0001 (section 6.3), 0004 (sections 3 and 4) and 0010 (section 5.2). Every one is optional. The nonce has at least 128 random bits. The sizes in bytes, and which member goes in which message, cannot be expressed here. The text of 0.2 prevails.",
+  "type": "object",
+  "required": [],
+  "properties": {
+    "com.xagentconnect/approval-proof": {
+      "type": "object"
+    },
+    "com.xagentconnect/receipt-request": {
+      "const": "execution-1"
+    },
+    "com.xagentconnect/nonce": {
+      "type": "string",
+      "minLength": 22
+    },
+    "com.xagentconnect/receipt": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+    },
+    "com.xagentconnect/hold": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+    },
+    "com.xagentconnect/holds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+      }
+    },
+    "com.xagentconnect/hold-decisions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+      }
+    }
+  }
+}

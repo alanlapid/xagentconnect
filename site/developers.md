@@ -67,7 +67,7 @@ Claude Code, Cursor, Codex, ChatGPT, Claude, twoyoo or any other: you choose.
 
 **Specification.** [v0.1](https://xagentconnect.com/developers/specification.md), open for review, with [schemas and an example](https://xagentconnect.com/developers/schemas.md) for every message.
 
-**The next version.** The [candidate draft of 0.2](https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md): v0.1, unchanged, plus optional modules. Open for comments, not a version. Build on v0.1.
+**Version 0.2.** [Its text](https://xagentconnect.com/spec/0.2/) is final: v0.1, unchanged, plus optional modules. Start with v0.1, and announce 0.2 when you turn on a module that needs it.
 
 **Something to run.** A [kit](https://xagentconnect.com/developers/kit.md) with a local provider, a shop and a checker. Node 20, no dependencies, no account.
 

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.2/approval-proof.schema.json",
+  "title": "Approval proof in params._meta of tools/call",
+  "$comment": "Proposal 0001, 6.3. The text of 0.2 prevails.",
+  "type": "object",
+  "required": [
+    "type",
+    "statement",
+    "authenticatorData",
+    "clientDataJSON",
+    "signature"
+  ],
+  "properties": {
+    "type": {
+      "const": "webauthn-1"
+    },
+    "statement": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "authenticatorData": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "clientDataJSON": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$"
+    }
+  }
+}

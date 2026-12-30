@@ -1,6 +1,8 @@
-# Drafts for v0.2: the site's side
+# The modules of v0.2: the site's side
 
-Running code for ten proposals and one claim of another, with schemas and vectors. They are optional, can still change, and are not part of [v0.1](https://xagentconnect.com/developers/specification.md).
+Running code for ten proposals and one claim of another, with schemas and vectors. They are optional and not part of [v0.1](https://xagentconnect.com/developers/specification.md).
+
+**[Version 0.2](https://xagentconnect.com/spec/0.2/spec.md) is final**, with its own [schemas](https://github.com/alanlapid/xagentconnect/blob/main/schemas-0.2) and [vectors](../../conformance/vectors/0.2/README.md): use those. This folder is where it was a draft. Its copies of both stay, because the programs and tests of this repository read them and links lead here, and `npm test` fails if they differ from the final ones in more than their address and the word “draft”.
 
 **Version 0.2 is v0.1 plus optional modules, one for each proposal, and two rules that are not optional:** a provider that announces 0.2 gives each address out once (0013, section 6) and takes every action whose schema is in the common set (0013, section 9). [Proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md) is its text: which modules there are, which of them need a connection of 0.2, how to announce it and in which order to deploy. A side that has such a module on announces `0.1` and `0.2`, the site takes the highest version both speak, and the version belongs to the connection (v0.1, 2.1). What relaxes a rule of v0.1 works only on a connection made under 0.2: [0002](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0002-standing-permissions.md), [0005](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0005-agent-started-proposals.md), 0007 and 0009. A person who connected before has to connect that site again. 0001, 0003, 0004, 0010 and 0012 relax none, and work on both.
 
@@ -22,7 +24,7 @@ Running code for ten proposals and one claim of another, with schemas and vector
 
 The drafts for 0.3 are in [drafts/v0.3](../v0.3/README.md).
 
-**0007, 0009, 0010 and 0011 are not in `site.mjs`.** Their site side is, in the repository and in the kit download, in the [site starter kit](https://github.com/alanlapid/xagentconnect/blob/main/site-kit/README.md#a-playbook-proposal-0007-a-draft). On the wire, all optional:
+**0007, 0009, 0010 and 0011 are not in `site.mjs`.** Their site side is, in the repository and in the kit download, in the [site starter kit](https://github.com/alanlapid/xagentconnect/blob/main/site-kit/README.md#a-playbook-proposal-0007). On the wire, all optional:
 
 | Where | Member | Schema |
 |---|---|---|
@@ -44,11 +46,11 @@ The drafts for 0.3 are in [drafts/v0.3](../v0.3/README.md).
 
 A ready playbook for reservations: [`site-kit/playbooks/reservations.json`](https://github.com/alanlapid/xagentconnect/blob/main/site-kit/playbooks/reservations.json).
 
-The checker reads a published playbook (checks `0007/…`) and the address for events (`0009/…`): the documents only. With `--connect` it also checks that a connection of 0.1 does not apply 0007; `--profile-version 0.2` makes the connection with the draft.
+The checker reads a published playbook (checks `0007/…`) and the address for events (`0009/…`): the documents only. With `--connect` it also checks that a connection of 0.1 does not apply 0007; `--profile-version 0.2` makes the connection under it.
 
 `schemas/` holds the shape of each new object, and [`vectors/`](vectors/README.md) holds cases to run your own code against. Beside the objects there is one schema for what each module adds to something of v0.1: [client metadata](schemas/client-members.schema.json), [provider metadata](schemas/provider-members.schema.json), [ID token](schemas/id-token-members.schema.json), [Task and Artifact](schemas/task-members.schema.json) and [`_meta` of a call](schemas/call-members.schema.json).
 
-**One text, and what is tested.** [The candidate draft of 0.2](spec.md) has v0.1 unchanged, the modules of the closed list, and clarifications to v0.1 that add no obligation, in one file. It is not a version: the proposals are open for comments and prevail over it. [COVERAGE.md](COVERAGE.md) says for each case of each module where it is tested, and which ones are not.
+**One text, and what is tested.** [The text of 0.2](https://xagentconnect.com/spec/0.2/spec.md) has v0.1 unchanged, the modules of the closed list, and clarifications to v0.1 that add no obligation, in one file. [COVERAGE.md](COVERAGE.md) says for each case of each module where it is tested, and which ones are not.
 
 **Say it accurately.** "Signed with the passkey registered for this connection" is right. The signature does not prove that the owner saw or read the text, and a receipt or an acknowledgement is the site's own statement.
 
@@ -67,6 +69,6 @@ node --test site-kit/test/together.test.mjs   # 0005, 0010 and 0013 at the same 
 node --test conformance/test/versions.test.mjs
 node --test conformance/test/draft-vectors.test.mjs   # 0010, 0011 and 0012
 node --test conformance/test/module-vectors.test.mjs   # the vectors of 0002, 0003, 0007, 0009 and 0013
-node --test conformance/test/candidate.test.mjs   # the candidate text, and the table of cases
+node --test conformance/test/version-0.2.test.mjs   # the text of 0.2, its files, and the table of cases
 PLAYWRIGHT=$(npm root -g)/playwright/index.mjs node provider-kit/test/drafts-browser.mjs   # optional, real Chrome
 ```

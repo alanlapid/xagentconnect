@@ -1,0 +1,18 @@
+{
+  "version": "0.2",
+  "spec": "https://xagentconnect.com/spec/0.2/spec.md",
+  "vectors": [
+    "https://xagentconnect.com/conformance/vectors/0.2/bell-cases.json",
+    "https://xagentconnect.com/conformance/vectors/0.2/case-cases.json",
+    "https://xagentconnect.com/conformance/vectors/0.2/door-cases.json",
+    "https://xagentconnect.com/conformance/vectors/0.2/hold-cases.json",
+    "https://xagentconnect.com/conformance/vectors/0.2/message-proof-cases.json",
+    "https://xagentconnect.com/conformance/vectors/0.2/playbook-cases.json",
+    "https://xagentconnect.com/conformance/vectors/0.2/receipt-cases.json",
+    "https://xagentconnect.com/conformance/vectors/0.2/revocation-cases.json",
+    "https://xagentconnect.com/conformance/vectors/0.2/standing-cases.json",
+    "https://xagentconnect.com/conformance/vectors/0.2/start-cases.json",
+    "https://xagentconnect.com/conformance/vectors/0.2/version-cases.json"
+  ],
+  "handles": "https://xagentconnect.com/conformance/vectors/handles.json"
+}

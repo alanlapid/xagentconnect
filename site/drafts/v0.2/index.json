@@ -1,5 +1,6 @@
 {
-  "status": "candidate draft, not a version",
+  "status": "a draft that became version 0.2: use that",
+  "version": "https://xagentconnect.com/spec/0.2/spec.md",
   "text": "https://xagentconnect.com/drafts/v0.2/spec.md",
   "cases": "https://xagentconnect.com/drafts/v0.2/COVERAGE.md",
   "schemas": [

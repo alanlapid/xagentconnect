@@ -4,7 +4,7 @@
 //   node drafts/v0.2/coverage.mjs --check    exit code 1 if it is not what the sources give now
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { fileOf, readProposal } from "../../spec/candidate.mjs";
+import { fileOf, readProposal } from "../../spec/build-0.2.mjs";
 
 const root = new URL("../../", import.meta.url), read = p => readFileSync(new URL(p, root), "utf8"), PAGE = "drafts/v0.2/COVERAGE.md";
 export const VECTORS = { "0002": ["standing"], "0003": ["revocation"], "0004": ["receipt"], "0005": ["start"], "0007": ["playbook"], "0009": ["bell"], "0010": ["hold", "case"], "0011": ["message-proof"], "0012": ["door"], "0013": ["version"] };

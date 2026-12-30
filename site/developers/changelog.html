@@ -48,7 +48,7 @@
 <details class="kcmenu"><summary><span>Developers</span> Changelog</summary><nav aria-label="Developer pages"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button"><x-t><x-n translate="no">Connect Agent</x-n> button</x-t></a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/mandates">Mandates (0.3 draft)</a></li><li><a translate="no" href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog" aria-current="page">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></details>
 <nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button"><x-t><x-n translate="no">Connect Agent</x-n> button</x-t></a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/mandates">Mandates (0.3 draft)</a></li><li><a translate="no" href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog" aria-current="page">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
 <div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/changelog.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/changelog.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
-<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#checker-0-15-1-in-provider-kit-0-1-0-preview-17-every-faulty">Checker
+<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#02-final">0.2: final</a></li><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#checker-0-15-1-in-provider-kit-0-1-0-preview-17-every-faulty">Checker
 0.15.1, in provider kit 0.1.0-preview.17: every faulty client assertion
 on a code of its own</a></li><li><a href="#provider-kit-after-a-change-of-provider-the-button-of-a-site">Provider
 kit: after a change of provider, the button of a site opens the
@@ -89,7 +89,44 @@ by three more reviews, of the holds and of the agents that ask</a></li><li><a hr
 that somebody else can read (proposal 0010, a draft)</a></li><li><a href="#found-by-a-second-review-of-the-holds">Found by a second review
 of the holds</a></li><li><a href="#found-by-three-reviews-and-corrected-in-both-kits">Found by
 three reviews, and corrected in both kits</a></li><li><a href="#a-site-hears-at-once-optional-draft">A site hears at once
-(optional, draft)</a></li><li><a href="#changes-of-27-december-2026">Changes of 27 December 2026</a></li><li><a href="#changes-of-26-december-2026">Changes of 26 December 2026</a></li><li><a href="#changes-of-25-december-2026">Changes of 25 December 2026</a></li><li><a href="#changes-of-24-december-2026">Changes of 24 December 2026</a></li><li><a href="#specification">Specification</a></li><li><a href="#schemas-and-tools">Schemas and tools</a></li><li><a href="#implementations">Implementations</a></li></ul></nav></details><section class="hero slim wrap"><h1>Changelog.</h1><p class="lead">What changed in the specification, the schemas and the tools.</p></section><section class="wrap prose"><h2 id="01-open-for-review">0.1: open for review</h2>
+(optional, draft)</a></li><li><a href="#changes-of-27-december-2026">Changes of 27 December 2026</a></li><li><a href="#changes-of-26-december-2026">Changes of 26 December 2026</a></li><li><a href="#changes-of-25-december-2026">Changes of 25 December 2026</a></li><li><a href="#changes-of-24-december-2026">Changes of 24 December 2026</a></li><li><a href="#specification">Specification</a></li><li><a href="#schemas-and-tools">Schemas and tools</a></li><li><a href="#implementations">Implementations</a></li></ul></nav></details><section class="hero slim wrap"><h1>Changelog.</h1><p class="lead">What changed in the specification, the schemas and the tools.</p></section><section class="wrap prose"><h2 id="02-final">0.2: final</h2>
+<p><a href="https://xagentconnect.com/spec/0.2/">The text</a> is v0.1,
+unchanged, plus eleven proposals: ten optional modules and two rules for
+whoever announces 0.2. The <a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/decision-0.2.md">decision</a>
+has the reasons, for and against.</p>
+<ul>
+<li><strong>It was decided before its comments closed.</strong> They
+stay open until 9, 10 or 11 January 2027 and can reopen the decision. A
+change comes out as a version with another number, because a final one
+stays as it is.</li>
+<li><strong>There are not yet two independent implementations.</strong><x-t>
+Both starter kits, the site reference and <x-n translate="no">twoyoo</x-n> are by the author of
+the text.</x-t></li>
+<li><strong>Its own schemas and vectors</strong>, with addresses that
+stay: <a
+href="https://xagentconnect.com/schemas/0.2/index.json">schemas</a> and
+<a
+href="https://xagentconnect.com/conformance/vectors/0.2/index.json">vectors</a>.
+The addresses of the draft go on working.</li>
+<li><strong>Against the last draft, no requirement of 0.2, schema rule
+or identifier of a module changed.</strong> What was only about 0.3 is
+not in the final text and stays in the proposals: a paragraph and half a
+paragraph of 0003, one paragraph of 0013, and the exception of 0010,
+section 5, for a change of provider (0017). So in 0.2 no hold follows
+the person to a connection with another provider or another
+(<code translate="no">iss</code>, <code translate="no">sub</code>); after connecting again with the
+same pair it goes on (0010.5). Part 3 has one more clarification, C.24:
+a change of tariff moves money, so it stays out of scope, also when the
+site asks for its own confirmation. It was added when the version was
+closed, and comments on it go to <a
+href="https://github.com/alanlapid/xagentconnect/issues/16">issue 16</a>
+until 11 January 2027.</li>
+<li><strong>Open for a later version:</strong> types for amounts of
+money and for times with a zone, and a way to say in the file of a case
+that the outcome of a call is unknown.</li>
+</ul>
+<h2 id="01-open-for-review">0.1: open for review</h2>
 <p>The first edition, a draft open for comments. Its changes are dated
 below and in the specification (2.2). Once it is final, its text and
 schemas stay as they are (2.1).</p>
@@ -186,8 +223,8 @@ December 2026</strong>, by a decision of the initiator and open to
 comment: a hold goes on against the new connection when a site takes the
 statement of a change of provider. Before, it said that no hold follows
 the person to another connection, and 0017 asked for the opposite. The
-candidate of 0.2 copies that section and says under "What is still open"
-that 0017 is not part of 0.2. No schema changes.</li>
+final text of 0.2 leaves the exception out, because it rests on a draft.
+No schema changes.</li>
 <li><strong>Fixed: enough cases that were over could take a hold
 away.</strong> A ledger names 60 cases, and the oldest went first, also
 one still in force. Now a hold in force is never left out for one that
@@ -1565,7 +1602,7 @@ announces versions 0.1 and 0.2 (a draft).</li>
 </ul>
 </section>
 <nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/faq"><span>Previous</span>FAQ</a></nav></div>
-<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#checker-0-15-1-in-provider-kit-0-1-0-preview-17-every-faulty">Checker
+<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#02-final">0.2: final</a></li><li><a href="#01-open-for-review">0.1: open for review</a></li><li><a href="#checker-0-15-1-in-provider-kit-0-1-0-preview-17-every-faulty">Checker
 0.15.1, in provider kit 0.1.0-preview.17: every faulty client assertion
 on a code of its own</a></li><li><a href="#provider-kit-after-a-change-of-provider-the-button-of-a-site">Provider
 kit: after a change of provider, the button of a site opens the

@@ -191,7 +191,7 @@ npx xac-check --provider agents.example --handle you@agents.example \
 | `allowTool({ host, tool })` | all; answer `false` for what you refuse, such as payments |
 | `limits` | per minute: 20 messages for each connection, 100 for each owner, 1,200 for each site's domain. A message is accepted up to 64 KB, as v0.1 asks, and a larger one only if it has at most 20,000 characters, so shorten what you give to a model |
 | `development` | `false`. With `true` the kit accepts the memory store and `local` ([its form](#7-check-it)), for work on your machine. Never with `NODE_ENV=production` |
-| `experimental` | all off: see [Drafts for v0.2](#drafts-for-v02) |
+| `experimental` | all off: see [Modules of v0.2](#modules-of-v02) |
 | `keepDays` | messages are deleted 30 days after they close |
 | `recordDays` | approved actions, with the approval and the receipt, are deleted 30 days after they end. 30 to 3650: choose what you tell people |
 | `starts` | no agent can ask for an action: see [Agents that ask](#agents-that-ask-proposal-0005-experimental) |
@@ -211,11 +211,11 @@ The same call notes which messages each connection has, so that no other site ca
 
 **What it cannot cover:** connections that ended more than 30 days before the call, and people you erased with the earlier kit. Nothing is left that says whose they were, so if their agent id passes to somebody else, sites take the new person for the one before. Only the rule above protects them: never give an `id` to somebody else.
 
-## Drafts for v0.2
+## Modules of v0.2
 
-Optional additions to the protocol, to try and to comment on. They can still change. Each is off until you turn it on, and a site that does not know them notices nothing.
+Optional additions to the protocol, in [version 0.2](https://xagentconnect.com/spec/0.2/). Each is off until you turn it on, and a site that does not know them notices nothing.
 
-**Two versions.** The kit announces `agent_profile_versions_supported: ["0.1"]`, and `["0.1", "0.2"]` once you turn on `playbook`, `bell`, `standing` or `starts`. With [`mandates` or `delegates`](#mandates-and-delegated-approvers-proposals-0016-and-0014-experimental) it announces `["0.1", "0.2", "0.3"]`: `0.3` is `0.2` plus those two, also a draft. The site takes the highest version it shares, and it holds for that connection until the person connects again. `0.2` is v0.1 plus optional modules, still a draft: [proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md) says which. The ID token of a connection of `0.2` names it, so that nobody on the way can change it. Turn the modules on here before sites do.
+**Two versions.** The kit announces `agent_profile_versions_supported: ["0.1"]`, and `["0.1", "0.2"]` once you turn on `playbook`, `bell`, `standing` or `starts`. With [`mandates` or `delegates`](#mandates-and-delegated-approvers-proposals-0016-and-0014-experimental) it announces `["0.1", "0.2", "0.3"]`: `0.3` is `0.2` plus those two, and is a draft. The site takes the highest version it shares, and it holds for that connection until the person connects again. `0.2` is v0.1 plus optional modules: [proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md) says which. The ID token of a connection of `0.2` names it, so that nobody on the way can change it. Turn the modules on here before sites do.
 
 - `playbook`, `bell` and [`standing`](#standing-replies-proposal-0002-experimental) relax a rule of v0.1, so they work only on connections made under `0.2`, or under `0.3`, which has every rule of it. Under `0.1` a message that carries a move is an ordinary message, with the ordinary answer: nothing is prepared, no switch can be turned on, and the bell does not ring.
 - `approvalProofs`, `receipts`, `revocationNotices`, `checkTime` and `field` work under both. `messageProofs` checks under both, and refuses a message only under `0.2`. None of them announces `0.2`.

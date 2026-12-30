@@ -2,6 +2,8 @@
 
 **Status:** proposal for v0.2, open for comments. Optional, and not part of v0.1. Nothing here permits an automatic reply under v0.1. **It works only on a connection made under version 0.2** (v0.1, 2.1); a person who connected before has to connect that site again.
 
+**In version 0.2:** its normative sections are in the [final text of 0.2](../spec/xagentconnect-v0.2.md), by a written [decision](decision-0.2.md) taken before the comments closed. They stay open until 9 January 2027 and can reopen it. What 0.2 says does not change: another rule needs another version number.
+
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 9 January 2027. Discussion and decision: [issue 5](https://github.com/alanlapid/xagentconnect/issues/5).
 
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.

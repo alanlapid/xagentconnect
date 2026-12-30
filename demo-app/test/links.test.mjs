@@ -51,11 +51,11 @@ test("addresses in Markdown and text, and search results", () => {
   assert.deepEqual(problems, []);
 });
 
-test("the candidate of 0.2 is on the site and in the zip, with links that lead somewhere, and is no version", () => {
+test("0.2 is on the site and in the zip as a version, the addresses of its draft still work, and every link leads somewhere", () => {
   const repo = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), "utf8"), zip = readFileSync(`${site}/xagentconnect-docs.zip`).toString("latin1");
   const index = JSON.parse(read("/drafts/v0.2/index.json")), here = (u) => new URL(u).pathname;
   const names = (folder) => readdirSync(new URL(`../../drafts/v0.2/${folder}`, import.meta.url)).filter((f) => f.endsWith(".json")).sort().map((f) => `/drafts/v0.2/${folder}/${f}`);
-  assert.match(index.status, /not a version/);
+  assert.match(index.status, /became version 0\.2/); assert.equal(here(index.version), "/spec/0.2/spec.md");
   assert.deepEqual([index.schemas.map(here), index.vectors.map(here), here(index.handles)], [names("schemas"), names("vectors"), "/conformance/vectors/handles.json"]);
   for (const f of [...index.schemas, ...index.vectors, index.handles].map(here)) assert.equal(read(f), repo(f.slice(1)), f);
   for (const d of ["v0.3", "later"]) { // the proposals after it: every schema and vector, as in the repository
@@ -70,8 +70,16 @@ test("the candidate of 0.2 is on the site and in the zip, with links that lead s
     if (f.endsWith(".md")) for (const [, to] of read(f).matchAll(/\]\((?![a-z]+:|#)([^)\s]+)\)/g)) check(to, f, problems);
   }
   assert.deepEqual(problems, []);
-  assert.ok(read(here(index.text)).includes("candidate, not a version"));
-  assert.ok(!files.some((f) => /^\/spec\/.*0\.2/.test(f)) && !("0.2" in JSON.parse(repo("spec/versions.json")).versions));
+  assert.ok(read(here(index.text)).includes(`${"https://xagentconnect.com"}/spec/0.2/spec.md`) || read(here(index.text)).includes("/spec/0.2/spec.md"));
+  // The version itself: what is served is what the repository has, byte for byte, and all of it is in the zip.
+  const { latest, versions } = JSON.parse(repo("spec/versions.json")), v = versions["0.2"], schemas = JSON.parse(read("/schemas/0.2/index.json")), vectors = JSON.parse(read("/conformance/vectors/0.2/index.json"));
+  assert.equal(latest, "0.2"); for (const at of ["0.2", "latest"]) assert.equal(read(`/spec/${at}/spec.md`), repo(v.spec)); assert.equal(read("/spec/0.1/spec.md"), repo(versions["0.1"].spec));
+  assert.ok(read("/spec/0.2/index.html").includes(`Final since ${v.published}.`)); assert.ok(read("/spec/0.1/index.html").includes("Open for review."));
+  for (const [list, folder] of [[schemas.schemas, v.schemas], [vectors.vectors, v.vectors]]) {
+    assert.deepEqual(list.map((u) => here(u).split("/").at(-1)), readdirSync(new URL(`../../${folder}`, import.meta.url)).filter((f) => f.endsWith(".json")).sort());
+    for (const f of list.map(here)) { assert.equal(read(f), repo(`${folder}/${f.split("/").at(-1)}`), f); assert.ok(zip.includes(`xagentconnect-docs${f}`), `${f} is not in the zip`); }
+  }
+  assert.ok(zip.includes("xagentconnect-docs/spec/0.2/spec.md"));
 });
 
 test("old addresses", () => {
@@ -88,7 +96,7 @@ test("old addresses", () => {
     for (const old of [`/${p}.html`, `/${p}/`]) assert.deepEqual(route(old), { location: `/${p}` });
   }
   assert.deepEqual(route("/index.html"), { location: "/" });
-  for (const p of ["/spec/0.1/", "/spec/0.1"]) assert.deepEqual(route(p), { path: "/spec/0.1/index.html" });
+  for (const n of ["0.1", "0.2"]) for (const p of [`/spec/${n}/`, `/spec/${n}`]) assert.deepEqual(route(p), { path: `/spec/${n}/index.html` });
   assert.deepEqual(route("/spec/latest/spec.md"), { path: "/spec/latest/spec.md" });
   for (const p of ["/button", "/button.html"]) assert.deepEqual(route(p), { location: "/developers/button" });
   for (const f of files.filter((f) => f.endsWith(".html"))) assert.doesNotMatch(read(f), /href="(?:https:\/\/xagentconnect\.com)?\/?[a-z-]+\.html/, `${f}: clean addresses only`);

@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.2/provider-members.schema.json",
+  "title": "The members that version 0.2 adds to the provider metadata",
+  "$comment": "Proposals 0001, 0002, 0003, 0004, 0007, 0009, 0010 and 0011. Every one is optional, and is checked beside the schema of v0.1. That an address has the origin of the issuer cannot be expressed here. The text of 0.2 prevails.",
+  "type": "object",
+  "required": [],
+  "properties": {
+    "agent_approval_proofs_supported": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "contains": {
+        "const": "webauthn-1"
+      }
+    },
+    "agent_standing_replies_supported": {
+      "type": "boolean"
+    },
+    "agent_revocation_notices_supported": {
+      "type": "boolean"
+    },
+    "agent_execution_receipts_supported": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "contains": {
+        "const": "execution-1"
+      }
+    },
+    "agent_playbook_versions_supported": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "contains": {
+        "const": "1"
+      }
+    },
+    "agent_playbook_single_option_supported": {
+      "type": "boolean"
+    },
+    "agent_bell_supported": {
+      "type": "boolean"
+    },
+    "agent_message_proofs_supported": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "contains": {
+        "const": "message-1"
+      }
+    },
+    "agent_contact": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+        "type": "string",
+        "pattern": "^(mailto:[^\\s@?]+@[^\\s@?]+|https://\\S+)$"
+      }
+    },
+    "agent_decisions_url": {
+      "type": "string",
+      "pattern": "^https://[^/?#@\\\\]+/[^?#]*$"
+    },
+    "agent_retired_keys_url": {
+      "type": "string",
+      "pattern": "^https://[^/?#@\\\\]+/[^?#]*$"
+    }
+  }
+}

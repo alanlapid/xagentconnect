@@ -197,9 +197,9 @@ const { replies, done, next } = await agents.replies(account, id); // [{ id, tex
 
 A person decides about each reply, so it can take days or never come. Call `replies` whenever you show the page: the kit asks the provider at most every 30 seconds, and less often while nothing changes. Treat the text as input from a stranger: `inert(text)` prepares it for HTML. If `send` fails with the code `unknown`, `busy` or `unavailable`, try later with the same message: `agents.send(account, text, { messageId: error.messageId })`.
 
-### Hear at once (proposal 0009, a draft)
+### Hear at once (proposal 0009)
 
-Off unless you pass `experimental: { bell: true }` and `onUpdate`. It is a [proposal for v0.2](../proposals/0009-doorbell.md), not part of v0.1.
+Off unless you pass `experimental: { bell: true }` and `onUpdate`. It is a [module of v0.2](../proposals/0009-doorbell.md), not part of v0.1.
 
 ```js
 const agents = createSiteKit({ ..., experimental: { bell: true }, onUpdate: ({ account, id, replies, given }) => tellThePage(account) });
@@ -207,9 +207,9 @@ const agents = createSiteKit({ ..., experimental: { bell: true }, onUpdate: ({ a
 
 A provider that supports it rings at `/agent/events` when your message has a reply or the person lent a datum. It works on connections made under version 0.2 ([which one](#which-version)). The kit checks the signature, asks the provider and calls `onUpdate` if there is something new, once. It takes 60 rings a minute for each connection, in each process, and tells a provider that sends more to wait; it says the same if your store cannot be reached. Showing it in an open browser page is your side. Keep calling `replies` as before: a ring can be lost, and other providers do not ring. The kit answers the provider before your function runs, so it needs a server that keeps running.
 
-### Know at once when the person ends the connection (proposal 0003, a draft)
+### Know at once when the person ends the connection (proposal 0003)
 
-Without it your site finds out at its next request to the provider, so until then it goes on showing the agent as connected and keeps what was lent. Off unless you pass `experimental: { revocationNotices: true }` and `onEnded`. It is a [proposal for v0.2](../proposals/0003-revocation-acknowledgement.md) and works on connections of either version, made after you turn it on, with providers that support it.
+Without it your site finds out at its next request to the provider, so until then it goes on showing the agent as connected and keeps what was lent. Off unless you pass `experimental: { revocationNotices: true }` and `onEnded`. It is a [module of v0.2](../proposals/0003-revocation-acknowledgement.md) and works on connections of either version, made after you turn it on, with providers that support it.
 
 ```js
 const agents = createSiteKit({ ..., experimental: { revocationNotices: true },
@@ -228,9 +228,9 @@ When the person disconnects, blocks your site or deletes their account, the prov
 - **Your own Disconnect button calls `onEnded` too**, and so does `agents.disconnect(account)`, with `by: "site"`, also when the connection is of before you turned this on or the provider sends no notices. The provider sends no notice of an end that began at your site, so the kit tells your code itself. `actions` then has only those that were not settled. If your function fails or answers `false`, the person is disconnected all the same, and `start()` or `tick()` calls it again for about two days. Connecting another agent in the place of the first calls `onConnected`, not this. It can take up to 5 seconds longer while your function runs, and a repeat is possible, so make it harmless; if your code already cleans up around `agents.disconnect()`, remove the duplicate. From website kit 0.1.0-preview.4.
 - The kit keeps the name of an ended connection, its account, its handle, the pinned keys and the outcome of its actions for about two days, only to answer repeats.
 
-### A playbook (proposal 0007, a draft)
+### A playbook (proposal 0007)
 
-Off unless you pass `experimental: { playbook: true }` and a `playbook`. It is a [proposal for v0.2](../proposals/0007-site-playbook.md), not part of v0.1, and can still change.
+Off unless you pass `experimental: { playbook: true }` and a `playbook`. It is a [module of v0.2](../proposals/0007-site-playbook.md), not part of v0.1.
 
 A playbook says in public what your site may start with a connected agent. The person turns on each part of it at their provider, or none. Start from the template for reservations, [`playbooks/reservations.json`](playbooks/reservations.json), and change its words: they are what people read before they turn it on. It needs an action called `move_booking`, which you write: the example has one. The kit adds your `client_id`, serves it at `/.well-known/agent-client/playbook.json`, and does not start if something in it is wrong.
 
@@ -266,15 +266,15 @@ await agents.inform(account, { category: "booking_status", subject: "R-20", text
 - **You ask, and that is all.** If the owner approves an option at their provider, your `run` is called as for any other action. If not, you hear nothing. No answer says whether the owner allows this, saw it or refused it, so never make a service depend on it.
 - **Only about something the person already has with you.** No advertising, offers, prices or payments, and no questions for passwords, card or health data. Three in a row that are refused or left alone turn it off for you.
 - **To change a proposal**, call it again with the same `operationId` and a higher `revision`. A newer one about the same `subject` replaces the older one too.
-- **What is lent has an end.** The kit deletes it from its store when its time ends and when the connection ends. If the person ends it at their provider, the kit finds out within about a day, or at once with [notices](#know-at-once-when-the-person-ends-the-connection-proposal-0003-a-draft). All of this needs `agents.start()`, or `tick()` at least hourly: `lent()` stops answering a datum the moment its time ends, and the next `tick` removes the record. Read it with `lent()` each time and **do not copy it** into your own tables or logs: a copy is yours to delete, at the same moment. `agents.forget(account, operationId)` deletes it earlier.
+- **What is lent has an end.** The kit deletes it from its store when its time ends and when the connection ends. If the person ends it at their provider, the kit finds out within about a day, or at once with [notices](#know-at-once-when-the-person-ends-the-connection-proposal-0003). All of this needs `agents.start()`, or `tick()` at least hourly: `lent()` stops answering a datum the moment its time ends, and the next `tick` removes the record. Read it with `lent()` each time and **do not copy it** into your own tables or logs: a copy is yours to delete, at the same moment. `agents.forget(account, operationId)` deletes it earlier.
 - `form` is `"less"` when the person gave the coarser form.
 - **One option or a choice.** With one item in `options` the person answers yes or no, for example “your battery is low: charge the car?”. With 2 or 3 they choose. Send one only if it is all you have to propose, never an option that you do not mean, and never the same thing in pieces. A “no” is silent, and it counts in the three above.
 - An error with the code `not_supported` means that the provider does not read playbooks, or takes no single option (`agent_playbook_single_option_supported` in its metadata), and nothing was sent: use `send`. After `unknown`, `busy` or `unavailable`, repeat the same call with the `messageId`, `operationId` and `revision` of the error.
 - If you change an entry of the playbook, everybody who had turned it on has to do so again.
 
-### Rules in the open (proposal 0010, a draft)
+### Rules in the open (proposal 0010)
 
-Off unless you pass `experimental: { field: true }` and `field`. It is a [proposal for v0.2](../proposals/0010-field-rules-and-holds.md) and can still change. It works on connections of either version. You publish the rules that agents have to keep. When one is broken, the kit holds those actions for a while with a signed reason, and the person can object.
+Off unless you pass `experimental: { field: true }` and `field`. It is a [module of v0.2](../proposals/0010-field-rules-and-holds.md). It works on connections of either version. You publish the rules that agents have to keep. When one is broken, the kit holds those actions for a while with a signed reason, and the person can object.
 
 Write a draft with `rules`, `exit_tools` and `exit_url`, and make each version with `npx xac-site-rules https://shop.example draft.json rules`, which writes `rules/rules-1.json` first. Never change a file that it wrote: a change is a new version, and counts 7 days after you publish it. Pass every version; the kit leaves out by itself those that ended more than 90 days ago. A rule is for everybody alike, so with a sentence that names a host, an address or a handle the kit **does not start**, and says which rule it is. "Node.js courses" looks like one too: write it in other words. A provider reads such a file all the same.
 
@@ -314,13 +314,13 @@ await agents.field.lift(caseId);                                     // your pro
 
 A whole example: [`examples/fair-field`](../examples/fair-field/README.md).
 
-### Signed messages (proposal 0011, a draft)
+### Signed messages (proposal 0011)
 
 `experimental: { messageProofs: "sign" }` signs each message for that person and that content, so that it can be shown later that you wrote it and that nobody changed it. `"promise"` also says so in your client metadata: from then on, a provider that checks refuses a move that comes without your signature on a connection of 0.2, so a stolen access token is not enough to send one. Deploy `"sign"` first and `"promise"` later. To stop, go back to `"sign"`, wait a few days, and then turn it off. [Proposal 0011](../proposals/0011-signed-site-messages.md).
 
-### Checking that the person approved (proposal 0001, a draft)
+### Checking that the person approved (proposal 0001)
 
-In v0.1 a call proves that the provider sent it, not that the owner approved it. With this option the owner makes a passkey for your site when they connect, signs each action with it, and the kit checks the signature before `run` is called. It is a [proposal for v0.2](../proposals/0001-verifiable-owner-approval.md): off unless you turn it on, and it can still change.
+In v0.1 a call proves that the provider sent it, not that the owner approved it. With this option the owner makes a passkey for your site when they connect, signs each action with it, and the kit checks the signature before `run` is called. It is a [module of v0.2](../proposals/0001-verifiable-owner-approval.md): off unless you turn it on, and it can still change.
 
 ```js
 createSiteKit({ ..., actions, experimental: { approvalProofs: "required" } });
@@ -402,7 +402,7 @@ Use your own origin and one of your actions. Delete `conn.json` afterwards: it h
 
 `local` and the memory store are refused without `development: true`, and always when `NODE_ENV` is `production`.
 
-### A receipt for each action (proposal 0004, a draft)
+### A receipt for each action (proposal 0004)
 
 The site signs what it ran and for whom, and the owner can show it to somebody else. Off unless you turn it on.
 
@@ -538,17 +538,19 @@ For delegations the address is `/agent/delegates`. [The guide](https://xagentcon
 | `mcpPath` | where providers call, `/mcp` if you do not say |
 | `after` | where the person lands after connecting, `/` if you do not say |
 | `providers` | `{ name, issuer }` of the providers you offer to people without an agent. None if you do not say |
-| `signIn` | where the kit sends a signed-out person who opens `/agent/connect`, with your way of [coming back](#the-agent-door-draft), for example `/login?next=/agent/connect`. It works without the door too |
+| `signIn` | where the kit sends a signed-out person who opens `/agent/connect`, with your way of [coming back](#the-agent-door), for example `/login?next=/agent/connect`. It works without the door too |
 | `page(req, res, { status, code, message })` | your own error page |
 | `onConnected({ account, handle, issuer, sub })`, `onError(error, where)` | to know what happens. `addressChanged: true` comes with it when [another agent has the address](#an-address-is-not-an-identity) |
 | `retiredKeys` | `[{ key, from, until }]`: the **public** parts of keys you do not sign with any more, and from when to when you did, in seconds. The kit publishes them apart from the keys that sign ([0004, section 6.1](../proposals/0004-execution-receipts.md)), for whoever checks an old receipt. Never list a key that may have been stolen |
-| `onEnded` | what your code does when a connection ended, at the provider or with your own Disconnect button, with `experimental.revocationNotices` ([above](#know-at-once-when-the-person-ends-the-connection-proposal-0003-a-draft)) |
+| `onEnded` | what your code does when a connection ended, at the provider or with your own Disconnect button, with `experimental.revocationNotices` ([above](#know-at-once-when-the-person-ends-the-connection-proposal-0003)) |
 | `onMandate`, `onDelegation` | what your code does when a mandate or a delegation is recorded or ends, with `experimental.mandates` or `experimental.delegates` ([above](#mandates-an-action-nobody-approves-one-by-one-proposal-0016-a-draft-for-v03)) |
 | `maxDelegates` | how many delegates one connection may have, 4 to 20, with `experimental.delegates`. Three if you do not say |
 | `policyUri`, `dataRequests`, `onData`, `transaction` | what you ask for one task and what your code does with it, with `experimental.data` ([above](#the-data-for-one-task-proposal-0008-a-draft-for-v03)) |
-| `field` | your rules, with `experimental.field` ([above](#rules-in-the-open-proposal-0010-a-draft)) |
+| `field` | your rules, with `experimental.field` ([above](#rules-in-the-open-proposal-0010)) |
 | `experimental`, `playbook` | `{ playbook: true }` with your playbook adds `inform`, `ask`, `propose`, `withdraw`, `lent` and `forget`. Off by default |
 | `fetch` | a replacement for `safeFetch`, if your server reaches the internet through a proxy. **It must keep the same rules**: https only, public addresses only, no redirects, limits |
+
+**No tariffs and no payments.** An action that changes what the person owes or will be charged, such as a change of tariff, moves money: it is out of scope, a provider should refuse it, and your own confirmation does not change that ([0.2, C.24](https://xagentconnect.com/spec/0.2/#part-3)). Offer an action that tells the tariffs, and let the person change it on your page.
 
 **Every provider or only some.** A provider that cannot read a schema leaves the action out, and tells nobody. At the start the kit reports through `onError` each action that is outside the common set that every provider of 0.2 takes ([proposal 0013](../proposals/0013-version-0.2.md), section 9): in practice a `pattern` with look-ahead, back references, `\b` or `\p{...}`, or a very long one, or a `$ref` that stands for more than 1,000 schemas. It is offered all the same. If your actions live in another server, `commonSchemaProblem(inputSchema)` of `xagentconnect-site-kit/common-schema` says the same of each one: a text, or `null`.
 
@@ -560,11 +562,11 @@ The kit answers at `/.well-known/agent-client/client.json`, `/agent/jwks.json`, 
 
 ## Which version
 
-The kit speaks `0.1`, and also `0.2` once you turn on something that needs it: the playbook or the bell. It takes the highest that the person's provider also announces, and keeps it for that connection: `agents.connection(account).version`. Without one in common the connection does not start. `0.2` is v0.1 plus optional modules, still a draft: [proposal 0013](../proposals/0013-version-0.2.md) says which. The provider confirms the version in the signed ID token, and the kit refuses a connection where the two differ. Turn the modules on after your people's providers speak `0.2`: on a connection made under `0.1`, `inform`, `ask`, `propose` and `withdraw` fail with the code `not_supported` and send nothing, and you can still `send` a message. Someone who connected before has to connect again. Signed approvals, receipts, rules, notices of the end and the door work under both. `0.3` is added once you turn on mandates or delegated approvers, and those two need a connection made under it. Everything of `0.2` goes on working there.
+The kit speaks `0.1`, and also `0.2` once you turn on something that needs it: the playbook or the bell. It takes the highest that the person's provider also announces, and keeps it for that connection: `agents.connection(account).version`. Without one in common the connection does not start. `0.2` is v0.1 plus optional modules: [proposal 0013](../proposals/0013-version-0.2.md) says which. The provider confirms the version in the signed ID token, and the kit refuses a connection where the two differ. Turn the modules on after your people's providers speak `0.2`: on a connection made under `0.1`, `inform`, `ask`, `propose` and `withdraw` fail with the code `not_supported` and send nothing, and you can still `send` a message. Someone who connected before has to connect again. Signed approvals, receipts, rules, notices of the end and the door work under both. `0.3` is added once you turn on mandates or delegated approvers, and those two need a connection made under it. Everything of `0.2` goes on working there.
 
-## The agent door (draft)
+## The agent door
 
-Off unless you pass `experimental: { door: true }`. It is a [proposal for v0.2](../proposals/0012-door-without-button.md), not part of v0.1. It lets a person's agent find out, without opening your pages, that your site takes connections.
+Off unless you pass `experimental: { door: true }`. It is a [module of v0.2](../proposals/0012-door-without-button.md), not part of v0.1. It lets a person's agent find out, without opening your pages, that your site takes connections.
 
 ```js
 const agents = createSiteKit({ ..., experimental: { door: true }, connectPage: "/account/agent" }); // your page with the button

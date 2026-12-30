@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xagentconnect.com/schemas/0.2/hold-decision.schema.json",
+  "$comment": "Proposal 0010, section 7.1. The text of 0.2 prevails. It is closed, like the notice, and at most 4 KB as it is signed.",
+  "title": "The decision about a hold: header and claims, signed by the site or by the arbiter that its rules file names",
+  "type": "object",
+  "required": [
+    "header",
+    "claims"
+  ],
+  "properties": {
+    "header": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "typ",
+        "alg",
+        "kid"
+      ],
+      "properties": {
+        "typ": {
+          "const": "agent-hold-decision+jwt"
+        },
+        "alg": {
+          "const": "ES256"
+        },
+        "kid": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:+/=~-]{1,200}$"
+        }
+      }
+    },
+    "claims": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "iss",
+        "aud",
+        "iat",
+        "jti",
+        "case_id",
+        "outcome",
+        "reason"
+      ],
+      "properties": {
+        "iss": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^https://[^/?#@]+/\\.well-known/agent-client/[^?#]+$"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^https://[^/?#@]+$"
+            }
+          ]
+        },
+        "aud": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^https://"
+        },
+        "sub": {
+          "type": "string",
+          "minLength": 1
+        },
+        "iat": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "jti": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:+/=~-]{1,200}$"
+        },
+        "case_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]{16,100}$"
+        },
+        "outcome": {
+          "enum": [
+            "upheld",
+            "lifted"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^\\r\\n]*$"
+        },
+        "decided_by": {
+          "const": "person"
+        },
+        "until": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

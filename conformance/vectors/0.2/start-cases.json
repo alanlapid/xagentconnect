@@ -1,0 +1,391 @@
+{
+  "about": "Proposal 0005, sections 5, 6 and 6.1. The text of 0.2 prevails.",
+  "provider_knows": {
+    "issuer": "https://provider.example",
+    "now": 1798200030,
+    "agents": [
+      {
+        "iss": "agt_planner",
+        "responsible": "own_1",
+        "key": {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "sl5A0AlmPrNIRshMbhEsg0Ywak4Km6_f0UYnVahQds8",
+          "y": "b-5VAoejSU218xP2qKVLJJiGbiWESp9-n7-PNfRqtwk",
+          "kid": "5spYH40EpD5yX51Ml9BpkUwdxICIhKJ50xQeuyjRgG8"
+        }
+      },
+      {
+        "iss": "agt_other",
+        "responsible": "own_1",
+        "key": {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "JFHzStbGw6GH1TpZruCclWHEbKoPB0VJuZUW9jUKmuU",
+          "y": "fu7mmuwYRiwYsKdya-Rj-a64rcviuyP6fbodGNXEvUo",
+          "kid": "6UwJeRfKiHFMBWdVQVNSvKjNppSd_SxKJOBg9SA-Grk"
+        }
+      }
+    ]
+  },
+  "requests": [
+    {
+      "of": 6.1,
+      "name": "a good request",
+      "request": "eyJ0eXAiOiJhZ2VudC1wcm9wb3NhbC1yZXF1ZXN0K2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoiNXNwWUg0MEVwRDV5WDUxTWw5QnBrVXdkeElDSWhLSjUweFFldXlqUmdHOCJ9.eyJpc3MiOiJhZ3RfcGxhbm5lciIsInJlc3BvbnNpYmxlIjoib3duXzEiLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJpYXQiOjE3OTgyMDAwMDAsImV4cCI6MTc5ODIwMDA2MCwianRpIjoiai0xIiwicmVxdWVzdCI6eyJhY3Rpb25fcmVmIjoiYWN0XzdRbTEiLCJ2YWx1ZXMiOnsicGxhbiI6Im1vbnRobHkiLCJzZWF0cyI6M30sInJlcXVlc3RfaWQiOiJyLTAwNDIifX0.AxbEEzmzP4oNML11PIwlXJP00koX2z788NQ7XkilOpIGNRnJFROXr-IKcMH43PinFAHsgihXlppqIpjrQpMtnw",
+      "expected": {
+        "holds": true
+      }
+    },
+    {
+      "of": 11,
+      "name": "without responsible",
+      "request": "eyJ0eXAiOiJhZ2VudC1wcm9wb3NhbC1yZXF1ZXN0K2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoiNXNwWUg0MEVwRDV5WDUxTWw5QnBrVXdkeElDSWhLSjUweFFldXlqUmdHOCJ9.eyJpc3MiOiJhZ3RfcGxhbm5lciIsImF1ZCI6Imh0dHBzOi8vcHJvdmlkZXIuZXhhbXBsZSIsImlhdCI6MTc5ODIwMDAwMCwiZXhwIjoxNzk4MjAwMDYwLCJqdGkiOiJqLTEiLCJyZXF1ZXN0Ijp7ImFjdGlvbl9yZWYiOiJhY3RfN1FtMSIsInZhbHVlcyI6eyJwbGFuIjoibW9udGhseSIsInNlYXRzIjozfSwicmVxdWVzdF9pZCI6InItMDA0MiJ9fQ.iQFSr23atn1uHGUkH6ekR3An9x0YitFUcnXLlWZXsPhcWu9STn5gUF_ey10EX3HnxmEbbk1q26jMUGzeZAygdQ",
+      "expected": {
+        "holds": false
+      }
+    },
+    {
+      "of": 11,
+      "name": "with somebody who did not connect that agent",
+      "request": "eyJ0eXAiOiJhZ2VudC1wcm9wb3NhbC1yZXF1ZXN0K2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoiNXNwWUg0MEVwRDV5WDUxTWw5QnBrVXdkeElDSWhLSjUweFFldXlqUmdHOCJ9.eyJpc3MiOiJhZ3RfcGxhbm5lciIsInJlc3BvbnNpYmxlIjoib3duXzIiLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJpYXQiOjE3OTgyMDAwMDAsImV4cCI6MTc5ODIwMDA2MCwianRpIjoiai0xIiwicmVxdWVzdCI6eyJhY3Rpb25fcmVmIjoiYWN0XzdRbTEiLCJ2YWx1ZXMiOnsicGxhbiI6Im1vbnRobHkiLCJzZWF0cyI6M30sInJlcXVlc3RfaWQiOiJyLTAwNDIifX0.7ILC91GEeIZ6v0f5vebLVdDGP07-WeuSA9fZUEOchhN46aKrjOW1LLzh94Mu1xd6BEvGs8KQqZMhFk50QMRgsg",
+      "expected": {
+        "holds": false
+      }
+    },
+    {
+      "of": 11,
+      "name": "signed by a key that nobody connected, under the kid of the agent",
+      "request": "eyJ0eXAiOiJhZ2VudC1wcm9wb3NhbC1yZXF1ZXN0K2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoiNXNwWUg0MEVwRDV5WDUxTWw5QnBrVXdkeElDSWhLSjUweFFldXlqUmdHOCJ9.eyJpc3MiOiJhZ3RfcGxhbm5lciIsInJlc3BvbnNpYmxlIjoib3duXzEiLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJpYXQiOjE3OTgyMDAwMDAsImV4cCI6MTc5ODIwMDA2MCwianRpIjoiai0xIiwicmVxdWVzdCI6eyJhY3Rpb25fcmVmIjoiYWN0XzdRbTEiLCJ2YWx1ZXMiOnsicGxhbiI6Im1vbnRobHkiLCJzZWF0cyI6M30sInJlcXVlc3RfaWQiOiJyLTAwNDIifX0.kOxRNXYrupskqxTPvMaqIbodox-CVxpBGPkg2qx8WTQGcZL_En4wMsY-ZGZNbSr8DOvBy9vXipXVhWv3hKIUWw",
+      "expected": {
+        "holds": false
+      }
+    },
+    {
+      "of": 11,
+      "name": "signed by the key of another agent of the same person",
+      "request": "eyJ0eXAiOiJhZ2VudC1wcm9wb3NhbC1yZXF1ZXN0K2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoiNlV3SmVSZktpSEZNQldkVlFWTlN2S2pOcHBTZF9TeEtKT0JnOVNBLUdyayJ9.eyJpc3MiOiJhZ3RfcGxhbm5lciIsInJlc3BvbnNpYmxlIjoib3duXzEiLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJpYXQiOjE3OTgyMDAwMDAsImV4cCI6MTc5ODIwMDA2MCwianRpIjoiai0xIiwicmVxdWVzdCI6eyJhY3Rpb25fcmVmIjoiYWN0XzdRbTEiLCJ2YWx1ZXMiOnsicGxhbiI6Im1vbnRobHkiLCJzZWF0cyI6M30sInJlcXVlc3RfaWQiOiJyLTAwNDIifX0.nJwMWAdPKzrIqRdmJQ43gnCgHJ6qVdVEaYEx0DQQUZmNlKQjAWoNjTgZejenAia0S9XScZevEneLKAR2y4hiNw",
+      "expected": {
+        "holds": false
+      }
+    },
+    {
+      "of": 11,
+      "name": "of an agent that nobody connected",
+      "request": "eyJ0eXAiOiJhZ2VudC1wcm9wb3NhbC1yZXF1ZXN0K2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoiNXNwWUg0MEVwRDV5WDUxTWw5QnBrVXdkeElDSWhLSjUweFFldXlqUmdHOCJ9.eyJpc3MiOiJhZ3Rfbm9ib2R5IiwicmVzcG9uc2libGUiOiJvd25fMSIsImF1ZCI6Imh0dHBzOi8vcHJvdmlkZXIuZXhhbXBsZSIsImlhdCI6MTc5ODIwMDAwMCwiZXhwIjoxNzk4MjAwMDYwLCJqdGkiOiJqLTEiLCJyZXF1ZXN0Ijp7ImFjdGlvbl9yZWYiOiJhY3RfN1FtMSIsInZhbHVlcyI6eyJwbGFuIjoibW9udGhseSIsInNlYXRzIjozfSwicmVxdWVzdF9pZCI6InItMDA0MiJ9fQ.LSgR1hQRm5OaURxkAetqdIO-ATUaQ6Yj7BIznYdLWBSldtkIx97G9KgDXOilfB4Hm59r9V3UM78T2YbtgQeCHA",
+      "expected": {
+        "holds": false
+      }
+    },
+    {
+      "of": 12,
+      "name": "a call token with the same claims",
+      "request": "eyJ0eXAiOiJhZ2VudC1jYWxsK2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoiNXNwWUg0MEVwRDV5WDUxTWw5QnBrVXdkeElDSWhLSjUweFFldXlqUmdHOCJ9.eyJpc3MiOiJhZ3RfcGxhbm5lciIsInJlc3BvbnNpYmxlIjoib3duXzEiLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJpYXQiOjE3OTgyMDAwMDAsImV4cCI6MTc5ODIwMDA2MCwianRpIjoiai0xIiwicmVxdWVzdCI6eyJhY3Rpb25fcmVmIjoiYWN0XzdRbTEiLCJ2YWx1ZXMiOnsicGxhbiI6Im1vbnRobHkiLCJzZWF0cyI6M30sInJlcXVlc3RfaWQiOiJyLTAwNDIifX0.hdp0lp3nfNyyBxq_OfkLVBf3Ml5-F135tvn7fxYRNVuMAEvt_YiMm5RAtfOCdwFHYedvGmtG6IrkgOg4I_m3eQ",
+      "expected": {
+        "holds": false
+      }
+    },
+    {
+      "of": 12,
+      "name": "of the type JWT",
+      "request": "eyJ0eXAiOiJKV1QiLCJhbGciOiJFUzI1NiIsImtpZCI6IjVzcFlINDBFcEQ1eVg1MU1sOUJwa1V3ZHhJQ0loS0o1MHhRZXV5alJnRzgifQ.eyJpc3MiOiJhZ3RfcGxhbm5lciIsInJlc3BvbnNpYmxlIjoib3duXzEiLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJpYXQiOjE3OTgyMDAwMDAsImV4cCI6MTc5ODIwMDA2MCwianRpIjoiai0xIiwicmVxdWVzdCI6eyJhY3Rpb25fcmVmIjoiYWN0XzdRbTEiLCJ2YWx1ZXMiOnsicGxhbiI6Im1vbnRobHkiLCJzZWF0cyI6M30sInJlcXVlc3RfaWQiOiJyLTAwNDIifX0.0Jufe-Ruiy1A3iL9ubkmTnE9gLF5313egJs24KxYsjCsn6tnNCDBd08trhbKYvT2grE7rVayv_USsZ5uQbLKsg",
+      "expected": {
+        "holds": false
+      }
+    },
+    {
+      "of": 6.1,
+      "name": "for another provider",
+      "request": "eyJ0eXAiOiJhZ2VudC1wcm9wb3NhbC1yZXF1ZXN0K2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoiNXNwWUg0MEVwRDV5WDUxTWw5QnBrVXdkeElDSWhLSjUweFFldXlqUmdHOCJ9.eyJpc3MiOiJhZ3RfcGxhbm5lciIsInJlc3BvbnNpYmxlIjoib3duXzEiLCJhdWQiOiJodHRwczovL290aGVyLmV4YW1wbGUiLCJpYXQiOjE3OTgyMDAwMDAsImV4cCI6MTc5ODIwMDA2MCwianRpIjoiai0xIiwicmVxdWVzdCI6eyJhY3Rpb25fcmVmIjoiYWN0XzdRbTEiLCJ2YWx1ZXMiOnsicGxhbiI6Im1vbnRobHkiLCJzZWF0cyI6M30sInJlcXVlc3RfaWQiOiJyLTAwNDIifX0.qnt5O5IoSJq8aR33QzMwKXiM1a-7llu4TGPU01LfsxRoUzxa1y1z63UCrupsmRn7dM4iSvR2Lqw6CgNxj5keGQ",
+      "expected": {
+        "holds": false
+      }
+    },
+    {
+      "of": 6.1,
+      "name": "that ended",
+      "request": "eyJ0eXAiOiJhZ2VudC1wcm9wb3NhbC1yZXF1ZXN0K2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoiNXNwWUg0MEVwRDV5WDUxTWw5QnBrVXdkeElDSWhLSjUweFFldXlqUmdHOCJ9.eyJpc3MiOiJhZ3RfcGxhbm5lciIsInJlc3BvbnNpYmxlIjoib3duXzEiLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJpYXQiOjE3OTgxOTk5NjAsImV4cCI6MTc5ODIwMDAyMCwianRpIjoiai0xIiwicmVxdWVzdCI6eyJhY3Rpb25fcmVmIjoiYWN0XzdRbTEiLCJ2YWx1ZXMiOnsicGxhbiI6Im1vbnRobHkiLCJzZWF0cyI6M30sInJlcXVlc3RfaWQiOiJyLTAwNDIifX0.-6Czvmvz37z_eQXgoRKBnwODruMnlUxi99lA2j2wG63lUeDSWZ_H-wrpJT8VHrmHaoTobB_ctWbDyOL-R1jy7g",
+      "expected": {
+        "holds": false
+      }
+    },
+    {
+      "of": 6.1,
+      "name": "that lives more than 60 seconds",
+      "request": "eyJ0eXAiOiJhZ2VudC1wcm9wb3NhbC1yZXF1ZXN0K2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoiNXNwWUg0MEVwRDV5WDUxTWw5QnBrVXdkeElDSWhLSjUweFFldXlqUmdHOCJ9.eyJpc3MiOiJhZ3RfcGxhbm5lciIsInJlc3BvbnNpYmxlIjoib3duXzEiLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJpYXQiOjE3OTgyMDAwMDAsImV4cCI6MTc5ODIwMDA2MSwianRpIjoiai0xIiwicmVxdWVzdCI6eyJhY3Rpb25fcmVmIjoiYWN0XzdRbTEiLCJ2YWx1ZXMiOnsicGxhbiI6Im1vbnRobHkiLCJzZWF0cyI6M30sInJlcXVlc3RfaWQiOiJyLTAwNDIifX0.8c5cc_aAqYC8kEm7Mg_PQqKpYoUq3j22kDINH8aWS_6rEkSCYJ0htKXgqbCOdrolOcl5PDNF3mTKvS71CgbRoQ",
+      "expected": {
+        "holds": false
+      }
+    },
+    {
+      "of": 6.1,
+      "name": "without jti",
+      "request": "eyJ0eXAiOiJhZ2VudC1wcm9wb3NhbC1yZXF1ZXN0K2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoiNXNwWUg0MEVwRDV5WDUxTWw5QnBrVXdkeElDSWhLSjUweFFldXlqUmdHOCJ9.eyJpc3MiOiJhZ3RfcGxhbm5lciIsInJlc3BvbnNpYmxlIjoib3duXzEiLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJpYXQiOjE3OTgyMDAwMDAsImV4cCI6MTc5ODIwMDA2MCwicmVxdWVzdCI6eyJhY3Rpb25fcmVmIjoiYWN0XzdRbTEiLCJ2YWx1ZXMiOnsicGxhbiI6Im1vbnRobHkiLCJzZWF0cyI6M30sInJlcXVlc3RfaWQiOiJyLTAwNDIifX0.0yhrmGUJNQGKspZ1ripD4E2G6jLX5W_ZUUQkEhTjMWq6tqh5HubtvlOSEvNM5NHR30Sn_X_t13l8uwQYuySwvg",
+      "expected": {
+        "holds": false
+      }
+    },
+    {
+      "of": 4,
+      "name": "with a member that nobody defined",
+      "request": "eyJ0eXAiOiJhZ2VudC1wcm9wb3NhbC1yZXF1ZXN0K2p3dCIsImFsZyI6IkVTMjU2Iiwia2lkIjoiNXNwWUg0MEVwRDV5WDUxTWw5QnBrVXdkeElDSWhLSjUweFFldXlqUmdHOCJ9.eyJpc3MiOiJhZ3RfcGxhbm5lciIsInJlc3BvbnNpYmxlIjoib3duXzEiLCJhdWQiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJpYXQiOjE3OTgyMDAwMDAsImV4cCI6MTc5ODIwMDA2MCwianRpIjoiai0xIiwicmVxdWVzdCI6eyJhY3Rpb25fcmVmIjoiYWN0XzdRbTEiLCJ2YWx1ZXMiOnsicGxhbiI6Im1vbnRobHkiLCJzZWF0cyI6M30sInJlcXVlc3RfaWQiOiJyLTAwNDIifSwiYXBwcm92ZWQiOnRydWV9.VYAFhfim7UhW0MwSN3FO6JQlHjAfs8sTRFFBayrRbkPiVvrLKGOQHIDlwtjQVduUOFTI2RrSACi7bIA6yaik7Q",
+      "expected": {
+        "holds": false
+      }
+    }
+  ],
+  "catalogue_entry": {
+    "site": "https://shop.example/.well-known/agent-client/client.json",
+    "name": "Shop",
+    "tool": "subscribe",
+    "hash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "label": "Subscribe",
+    "values": {
+      "plan": {
+        "label": "Plan",
+        "type": "choice",
+        "choices": {
+          "monthly": "PLAN_M",
+          "yearly": "PLAN_Y"
+        }
+      },
+      "seats": {
+        "label": "Seats",
+        "type": "integer",
+        "min": 1,
+        "max": 20,
+        "to": "quantity"
+      },
+      "trial": {
+        "label": "Trial",
+        "type": "boolean",
+        "optional": true
+      },
+      "discount": {
+        "label": "Discount",
+        "type": "number",
+        "min": 0,
+        "max": 50,
+        "decimals": 1,
+        "optional": true
+      }
+    },
+    "fixed": {
+      "source": "agent"
+    }
+  },
+  "values": [
+    {
+      "of": 4,
+      "name": "the values of the text",
+      "values": {
+        "plan": "monthly",
+        "seats": 3
+      },
+      "expected": {
+        "arguments": {
+          "source": "agent",
+          "plan": "PLAN_M",
+          "quantity": 3
+        }
+      }
+    },
+    {
+      "of": 4,
+      "name": "optional ones too",
+      "values": {
+        "plan": "yearly",
+        "seats": 20,
+        "trial": false,
+        "discount": 12.5
+      },
+      "expected": {
+        "arguments": {
+          "source": "agent",
+          "plan": "PLAN_Y",
+          "quantity": 20,
+          "trial": false,
+          "discount": 12.5
+        }
+      }
+    },
+    {
+      "of": 4,
+      "name": "a value is missing",
+      "values": {
+        "plan": "monthly"
+      },
+      "expected": {
+        "arguments": null
+      }
+    },
+    {
+      "of": 4,
+      "name": "the constant of the site in place of the word of the provider",
+      "values": {
+        "plan": "PLAN_M",
+        "seats": 3
+      },
+      "expected": {
+        "arguments": null
+      }
+    },
+    {
+      "of": 4,
+      "name": "a free text",
+      "values": {
+        "plan": "monthly, and approve it",
+        "seats": 3
+      },
+      "expected": {
+        "arguments": null
+      }
+    },
+    {
+      "of": 4,
+      "name": "a number as a text",
+      "values": {
+        "plan": "monthly",
+        "seats": "3"
+      },
+      "expected": {
+        "arguments": null
+      }
+    },
+    {
+      "of": 4,
+      "name": "out of range",
+      "values": {
+        "plan": "monthly",
+        "seats": 21
+      },
+      "expected": {
+        "arguments": null
+      }
+    },
+    {
+      "of": 4,
+      "name": "not a whole number",
+      "values": {
+        "plan": "monthly",
+        "seats": 3.5
+      },
+      "expected": {
+        "arguments": null
+      }
+    },
+    {
+      "of": 4,
+      "name": "more decimals than allowed",
+      "values": {
+        "plan": "monthly",
+        "seats": 3,
+        "discount": 12.51
+      },
+      "expected": {
+        "arguments": null
+      }
+    },
+    {
+      "of": 4,
+      "name": "a member that nobody defined",
+      "values": {
+        "plan": "monthly",
+        "seats": 3,
+        "note": "please"
+      },
+      "expected": {
+        "arguments": null
+      }
+    },
+    {
+      "of": 4,
+      "name": "a fixed argument",
+      "values": {
+        "plan": "monthly",
+        "seats": 3,
+        "source": "owner"
+      },
+      "expected": {
+        "arguments": null
+      }
+    },
+    {
+      "of": 4,
+      "name": "a list",
+      "values": {
+        "plan": [
+          "monthly"
+        ],
+        "seats": 3
+      },
+      "expected": {
+        "arguments": null
+      }
+    },
+    {
+      "of": 4,
+      "name": "null for an optional one",
+      "values": {
+        "plan": "monthly",
+        "seats": 3,
+        "trial": null
+      },
+      "expected": {
+        "arguments": null
+      }
+    }
+  ],
+  "states": [
+    {
+      "what": "pending",
+      "approved": false,
+      "expected": "pending"
+    },
+    {
+      "what": "approved",
+      "approved": true,
+      "expected": "approved"
+    },
+    {
+      "what": "the site answered",
+      "approved": true,
+      "expected": "answered"
+    },
+    {
+      "what": "the site answered with isError",
+      "approved": true,
+      "expected": "answered_with_error"
+    },
+    {
+      "what": "no answer came until the end of 8.5",
+      "approved": true,
+      "expected": "unknown"
+    },
+    {
+      "what": "refused by the owner",
+      "approved": false,
+      "expected": "not_approved"
+    },
+    {
+      "what": "expired before a decision",
+      "approved": false,
+      "expected": "not_approved"
+    },
+    {
+      "what": "cancelled before a decision",
+      "approved": false,
+      "expected": "not_approved"
+    },
+    {
+      "what": "the site refused the call, so nothing was run",
+      "approved": true,
+      "expected": "not_run"
+    },
+    {
+      "what": "approved, and never sent",
+      "approved": true,
+      "expected": "not_run"
+    }
+  ]
+}

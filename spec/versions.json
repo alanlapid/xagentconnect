@@ -1,9 +1,16 @@
 {
-  "latest": "0.1",
+  "latest": "0.2",
   "versions": {
     "0.1": {
       "spec": "spec/xagentconnect-v0.1.md",
       "schemas": "schemas"
+    },
+    "0.2": {
+      "spec": "spec/xagentconnect-v0.2.md",
+      "schemas": "schemas-0.2",
+      "vectors": "conformance/vectors/0.2",
+      "published": "2026-12-31",
+      "sha256": "076f9a7ec0c7180ffb59210cb2c7e8a862e76d826cda423e612aec144e7863a7"
     }
   }
 }

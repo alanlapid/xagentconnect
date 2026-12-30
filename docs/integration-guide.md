@@ -193,7 +193,7 @@ These are JavaScript functions in the provider's process. From `0.1.0-preview.3`
 | Can a sub-agent pass its reach on? | No. Make another key, as narrow as you need. Keys have no children |
 | Does the person see which agent asks? | Yes, on the approval screen: "Prepared by your agent orders" |
 | Does the site see it? | No. A site knows one agent, the person's |
-| Can an agent start an action by itself? | Not in v0.1: it starts with words that the person typed, and one instruction gives one action. The draft of 0.2 lets an agent ask (proposal 0005), and the person still approves each action |
+| Can an agent start an action by itself? | Not in v0.1: it starts with words that the person typed, and one instruction gives one action. Version 0.2 lets an agent ask (proposal 0005), and the person still approves each action |
 | Can my permission system say yes for the person? | No. It can only say no |
 | Can a scheduled job act overnight? | It can prepare what the person already asked for. The yes waits for the person |
 
@@ -241,14 +241,14 @@ Your agents can also be the ones who write. An A2A agent that takes messages fro
 | **Preview** | Provider kit, with messages and actions. Program for [one person on their own domain](../provider-kit/standalone/README.md), messages only unless you turn more on |
 | **Preview, from `0.1.0-preview.3`** | Local API with a key for each agent. In the program for one person: several agents, actions and that API, all off by default |
 | **Yours to build** | The isolated model calls, sending events to your orchestrator, account recovery, monitoring |
-| **Experimental, from `0.1.0-preview.4`** | **Standing permissions** (proposal 0002, a draft for v0.2), in the kit and off by default. They work only on a connection made under 0.2, which both sides must have turned on. The person signs, with a passkey, up to three answers they wrote, for one site and at most 7 days. They start each run of up to 8 hours with one tap, and can end it at any time |
-| **Experimental, in `0.1.0-preview.8`** | Drafts for v0.2, each off by default: [approval that a site can verify](../proposals/0001-verifiable-owner-approval.md) (0001), [receipts signed by the site](../proposals/0004-execution-receipts.md) (0004), and [an action that one of your agents asks for](../proposals/0005-agent-started-proposals.md) and the person approves (0005) |
+| **Experimental, from `0.1.0-preview.4`** | **Standing permissions** (proposal 0002, a module of v0.2), in the kit and off by default. They work only on a connection made under 0.2, which both sides must have turned on. The person signs, with a passkey, up to three answers they wrote, for one site and at most 7 days. They start each run of up to 8 hours with one tap, and can end it at any time |
+| **Experimental, in `0.1.0-preview.8`** | Modules of v0.2, each off by default: [approval that a site can verify](../proposals/0001-verifiable-owner-approval.md) (0001), [receipts signed by the site](../proposals/0004-execution-receipts.md) (0004), and [an action that one of your agents asks for](../proposals/0005-agent-started-proposals.md) and the person approves (0005) |
 | **Experimental, from `0.1.0-preview.13`** | Drafts for v0.3, each off by default: [mandates](../proposals/0016-mandates.md) (0016), which let one of your agents or machines repeat a reviewed action within limits that the person signed once, and [delegated approvers](../proposals/0014-delegated-approvers.md) (0014). They work only on a connection made under 0.3, at a site that takes them |
 | **Experimental, from `0.1.0-preview.16`** | More drafts for v0.3, each off by default: [small teams](../proposals/0019-teams.md) (0019), [changing provider](../proposals/0017-changing-provider.md) (0017), [the data for one task](../proposals/0008-data-for-one-task.md) (0008), and [people](../proposals/0015-people.md) at different providers who write to each other (0015), without screens |
-| **Open for comments** | The [candidate draft of 0.2](../spec/xagentconnect-v0.2-candidate.md): v0.1 plus these and other optional modules, in one text. It is not a version |
+| **Version 0.2, final** | [Its text](../spec/xagentconnect-v0.2.md): v0.1 plus these and other optional modules |
 | **On the roadmap** | [Both directions, then agent to agent](https://xagentconnect.com/roadmap) |
 
-Version 0.1 has no automatic replies or actions. Standing permissions are a draft for v0.2, and their design can still change. They cover replies only, and let your permission system veto each one. Mandates are a draft for v0.3.
+Version 0.1 has no automatic replies or actions. Standing permissions are a module of v0.2. They cover replies only, and let your permission system veto each one. Mandates are a draft for v0.3.
 
 ## Before real people use it
 
@@ -257,4 +257,4 @@ Version 0.1 has no automatic replies or actions. Standing permissions are a draf
 - Back up the store and the secrets, and rehearse a key rotation.
 - Publish your privacy notice and how long you keep messages.
 
-The first implementation to pass the checker comes from the initiator of the protocol. Independent ones come next. Yours can be among the first, and help decide [what v0.2 looks like](../GOVERNANCE.md).
+The first implementation to pass the checker comes from the initiator of the protocol. Independent ones come next. Yours can be among the first, and help decide [what the next version looks like](../GOVERNANCE.md).

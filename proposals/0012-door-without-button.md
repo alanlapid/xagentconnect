@@ -2,6 +2,8 @@
 
 **Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1. It relaxes no rule of v0.1 and starts no connection by itself, so it does not depend on the version of a connection. The website starter kit publishes it, off by default (`experimental.door`).
 
+**In version 0.2:** its normative sections are in the [final text of 0.2](../spec/xagentconnect-v0.2.md), by a written [decision](decision-0.2.md) taken before the comments closed. They stay open until 11 January 2027 and can reopen it. What 0.2 says does not change: another rule needs another version number.
+
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 11 January 2027. Comments: [issue 15](https://github.com/alanlapid/xagentconnect/issues/15).
 
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.

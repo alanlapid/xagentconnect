@@ -2,7 +2,9 @@
 
 **Status:** proposal for v0.2, open for comments. Optional, and not part of v0.1. It relaxes no rule of v0.1, so it works on connections made under 0.1 and under 0.2. A first implementation of both sides is in this repository, off by default (section 11).
 
-**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 9 January 2027. Discussion and decision: [issue 6](https://github.com/alanlapid/xagentconnect/issues/6).
+**In version 0.2:** its normative sections are in the [final text of 0.2](../spec/xagentconnect-v0.2.md), by a written [decision](decision-0.2.md) taken before the comments closed. They stay open until 9 January 2027 and can reopen it. What 0.2 says does not change: another rule needs another version number. One paragraph here is not in it, because it is only about a later version: “A longer time for some connections” (section 7).
+
+**Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 9 January 2027. Changed on 29 December 2026, while open for comments: a site that may have deleted a record answers `received` (sections 3 and 6), and a later proposal may ask for a longer time to repeat (section 7). Discussion and decision: [issue 6](https://github.com/alanlapid/xagentconnect/issues/6).
 
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.
 

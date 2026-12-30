@@ -2,6 +2,8 @@
 
 **Status:** proposal for v0.2, a draft for comments. Optional, and not part of v0.1. Both starter kits implement it behind an option that is off by default. Changed on 28 December 2026, while open for comments: a provider need not keep the proof of a repeat, and looks at the key again when a proof is used, not when a message is opened; and section 5 says that the rule about another content under one `messageId` is also for messages without a proof; section 4 says when a number is an integer.
 
+**In version 0.2:** its normative sections are in the [final text of 0.2](../spec/xagentconnect-v0.2.md), by a written [decision](decision-0.2.md) taken before the comments closed. They stay open until 11 January 2027 and can reopen it. What 0.2 says does not change: another rule needs another version number.
+
 **Comments:** 14 days from publication, under [GOVERNANCE.md](../GOVERNANCE.md). Closing date: 11 January 2027. Comments: [issue 14](https://github.com/alanlapid/xagentconnect/issues/14).
 
 **Licence:** text under CC BY 4.0, examples under Apache-2.0, as for the specification.
