@@ -6,26 +6,25 @@ The charger site of [`examples/mandates`](../mandates/), made to run on the inte
 |---|---|
 | `site.mjs` | The site: a random account for each browser, one page, the limits, and the actions of `examples/mandates/charger.mjs` with the same names, descriptions and schemas |
 | `blob-store.mjs` | The [store of the kit](../../site-kit/README.md#5-give-it-a-store) on a private Vercel Blob store. Each write has a condition that the storage itself decides: only if nothing is there, or only if it is still the version that was read. Reads go to the storage and never to a cache |
-| `vercel-function.mjs`, `build.mjs`, `vercel.json` | The deployment: one function, and a cron job every hour that does what `agents.start()` does on a server that keeps running |
+| `signing-key.mjs` | The site's signing key. The first start makes it inside the server and keeps it in the same private store, only if none is there: of many first starts at once, one key stays |
+| `vercel-function.mjs`, `build.mjs`, `vercel.json` | The deployment: one function. Once an hour at most, a request that comes in also starts what `agents.start()` does on a server that keeps running, after its answer |
 
 ## Deploy it
 
-It needs a private Blob store connected to the project, and in the environment:
+It needs a private Blob store connected to the project. **There is no secret to make or to paste.** In the environment:
 
 | Variable | |
 |---|---|
-| `LAB_KEYS` | the content of the file that `node site-kit/bin/keys.mjs create` makes. Sensitive. A preview can do without: its build then makes keys that end with it |
-| `CRON_SECRET` | a random text of 32 characters or more. Sensitive. The same goes for a preview |
 | `LAB_ORIGIN` | in production, the https origin of the site. A preview uses its own address |
 | `LAB_COMMIT` | only if this folder is deployed by itself: the commit of this repository whose kit is served |
 
-Records of previews and of production are kept apart in the store.
+Records and signing key of previews are kept apart from those of production, under another name in the same store. Whoever can read that store, or deploy to the project, can get at the key: it is as private as they are. If the key is deleted, the next start makes another one, and people have to connect their agents again.
 
 ## What it does not do
 
 - **It is not a model for a shop.** Whoever has the cookie has the account, and nobody can recover one.
 - **Its limits are small**, and a stranger can use up those of a day. They are in `LIMITS`. Those for one network address are counted in memory, in each instance.
-- **It retries once an hour** what a server that keeps running would retry after a minute, such as telling a provider that a connection ended.
+- **It retries once an hour, and only if somebody visits,** what a server that keeps running would retry after a minute, such as telling a provider that a connection ended. Without visits, what is old is deleted later.
 
 ```sh
 node --test examples/lab-charger/test/*.test.mjs

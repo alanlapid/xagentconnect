@@ -2,11 +2,11 @@
 // The actions are those of that example, word for word. What is different is what a public site needs: a visitor gets a
 // random account instead of a name, everything is kept in a store that lasts, and there are limits on what anybody can write.
 import { AsyncLocalStorage } from "node:async_hooks";
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { ActionRefused, createSiteKit, inert, rulesFile } from "../../site-kit/src/index.mjs";
 import { ACTIONS } from "../mandates/charger.mjs";
 
-const DAY = 86400_000, MINUTE = 60_000;
+const DAY = 86400_000, HOUR = 3600_000, MINUTE = 60_000;
 /** Of the whole site in a day; of one account; of one address on the network, kept in memory only, in each instance. */
 export const LIMITS = { connectionsADay: 200, callsADay: 3000, connections: 400, reservations: 20, actionsADay: 50, pagesAMinute: 60, connectsAMinute: 6, serverCallsAMinute: 300 };
 const RULES_FROM = "2026-12-30T00:00:00.000Z", KEPT = 30 * DAY, ACCOUNT = 100 * DAY;
@@ -15,12 +15,13 @@ const STYLE = `:root{color-scheme:light}body{margin:0 auto;max-width:44rem;paddi
 const STYLED = `style-src 'sha256-${createHash("sha256").update(STYLE).digest("base64")}'`;
 
 /**
- * origin: the https origin where it is served. keys: the site's signing keys. store: see blob-store.mjs. cronSecret: who may
- * call /lab/cron. Everything else is for the tests: local as in the kit, and limits.
+ * origin: the https origin where it is served. keys: the site's signing keys. store: see blob-store.mjs. background: gets
+ * the promise of work that goes on after an answer, and keeps the instance alive for it. Everything else is for the tests: local
+ * as in the kit, and limits.
  */
-export function createLab({ origin, keys, store, cronSecret, now = Date.now, local, limits = LIMITS, onError = (e, where) => console.error(`[lab] ${where}: ${e.message}`) }) {
+export function createLab({ origin, keys, store, background, now = Date.now, local, limits = LIMITS, onError = (e, where) => console.error(`[lab] ${where}: ${e.message}`) }) {
   const L = { ...LIMITS, ...limits }, cookieName = local ? "lab-visitor" : "__Host-lab-visitor", inCall = new AsyncLocalStorage(), pageOrigin = local?.browserOrigin ?? origin;
-  if (!local && !(typeof cronSecret === "string" && cronSecret.length >= 32)) throw new Error("cronSecret: a random text of 32 characters or more");
+  if (!local && typeof background !== "function") throw new Error("background: a function that keeps the instance alive for a promise");
 
   // --- records of this site, changed one at a time -------------------------------------------------------------
   /** fn changes a copy and answers what change() answers. If it throws, nothing is written. */
@@ -108,13 +109,16 @@ export function createLab({ origin, keys, store, cronSecret, now = Date.now, loc
   }
   const later = (res, seconds, message) => say(res, 429, "Too many for this test site", `<p>${message}</p><p><a href="/">Back</a></p>`, { "retry-after": String(seconds) });
 
-  // --- what a timer calls: the kit's own work, and deleting what is old -------------------------------------------------
-  async function cron(req, res) {
-    if (!timingSafeEqual(createHash("sha256").update(String(req.headers.authorization ?? "")).digest(), createHash("sha256").update(`Bearer ${cronSecret}`).digest()) || !cronSecret) return res.writeHead(401).end();
-    const until = now() + 40_000, looked = await agents.tick(50);
+  // --- what a timer would do: the kit's own work, and deleting what is old ------------------------------------------------
+  let nextLook = 0;
+  /** With the requests, once an hour for all instances together: whoever moves the time in the store does it. Nobody can ask for it. */
+  async function work() {
+    if (now() < nextLook) return; nextLook = now() + MINUTE; // if the store fails, not again with every request
+    const { mine, at } = await change("lab-work", "next", { at: 0 }, now() + 2 * DAY, v => { const mine = v.at <= now(); if (mine) v.at = now() + HOUR; return { mine, at: v.at }; });
+    nextLook = at; if (!mine) return;
+    const until = now() + 40_000; await agents.tick(50);
     const connections = await store.count?.("connection") ?? 0; await change("lab-day", "full", {}, now() + 2 * DAY, v => { v.full = connections >= L.connections; });
-    const deleted = await store.sweep?.({ until }) ?? 0;
-    res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify({ looked, connections, deleted }));
+    await store.sweep?.({ until });
   }
 
   /** The kit's own pages are plain. Here they get the style of this site, and nothing else changes in them. */
@@ -126,7 +130,6 @@ export function createLab({ origin, keys, store, cronSecret, now = Date.now, loc
 
   async function handle(req, res) {
     const { pathname: path } = new URL(req.url, origin), get = req.method === "GET" || req.method === "HEAD";
-    if (path === "/lab/cron" && req.method === "GET") return cron(req, res);
     // What providers ask for, from few addresses.
     if (["/mcp", "/agent/events", "/agent/jwks.json"].includes(path) || path.startsWith("/.well-known/")) { if (tooMany(req, "server", L.serverCallsAMinute)) return res.writeHead(429, { "retry-after": "30" }).end(); return path === "/mcp" ? inCall.run(true, () => agents.node(req, res)) : agents.node(req, res); }
     if (tooMany(req, "page", L.pagesAMinute)) return later(res, 60, "Wait a minute and try again.");
@@ -144,6 +147,7 @@ export function createLab({ origin, keys, store, cronSecret, now = Date.now, loc
     }
     dress(res); if (!await agents.node(req, res)) say(res, 404, "Not found", '<p><a href="/">Back</a></p>');
   }
-  const listener = async (req, res) => { try { await handle(req, res); } catch (e) { onError(e, `${req.method} ${String(req.url).split("?")[0].slice(0, 100)}`); if (!res.headersSent) res.writeHead(503, { "content-type": "text/plain", "retry-after": "10", "cache-control": "no-store" }); res.end("Something went wrong. Try again in a moment."); } };
+  const answer = async (req, res) => { try { await handle(req, res); } catch (e) { onError(e, `${req.method} ${String(req.url).split("?")[0].slice(0, 100)}`); if (!res.headersSent) res.writeHead(503, { "content-type": "text/plain", "retry-after": "10", "cache-control": "no-store" }); res.end("Something went wrong. Try again in a moment."); } };
+  const listener = (req, res) => { const answered = answer(req, res); background?.(answered.then(work).catch(e => onError(e, "work"))); return answered; };
   return { listener, agents, store };
 }

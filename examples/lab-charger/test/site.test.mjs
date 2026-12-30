@@ -8,13 +8,13 @@ import { ACTIONS, served } from "../../mandates/charger.mjs";
 import { ORIGIN, startWorld, TOOL } from "../../mandates/world.mjs";
 import { createBlobStore } from "../blob-store.mjs";
 import { createLab } from "../site.mjs";
+import { KEY_PATH, siteKeys, whenReady } from "../signing-key.mjs";
 import { memoryBucket } from "./bucket.mjs";
 
-const SECRET = "a cron secret that only this test knows";
 /** Listens like the charger of examples/mandates, so that the people and the car of its world can use it. */
-async function startLab({ port = 0, providers = {}, now = Date.now, bucket = memoryBucket({ now }), store = createBlobStore(bucket, { now }), keys = [newKey()], onError, wrap = x => x, limits, cronSecret = SECRET }) {
+async function startLab({ port = 0, providers = {}, now = Date.now, bucket = memoryBucket({ now }), store = createBlobStore(bucket, { now }), keys = [newKey()], onError, wrap = x => x, limits, background }) {
   let listener; const server = http.createServer((req, res) => listener(req, res)); await new Promise(done => server.listen(port, "127.0.0.1", done)); const browserOrigin = `http://localhost:${server.address().port}`;
-  const lab = createLab({ origin: ORIGIN, keys, store, now, cronSecret, limits, onError, local: { browserOrigin, origins: providers } }); listener = wrap(lab.listener);
+  const lab = createLab({ origin: ORIGIN, keys, store, now, background, limits, onError, local: { browserOrigin, origins: providers } }); listener = wrap(lab.listener);
   return { ...lab, bucket, browserOrigin, close: () => { server.closeAllConnections(); return new Promise(done => server.close(done)); } };
 }
 const cookieOf = r => r.headers.get("set-cookie").split(";")[0];
@@ -53,11 +53,11 @@ test("the page: a random account, a plain word that it is a test, one name on th
   const own = await fetch(`${at}/agent/callback`, { headers: { cookie: cookieOf(a) } }); assert.match(await own.text(), /<style>/); assert.match(own.headers.get("content-security-policy"), /default-src 'none'.*style-src 'sha256-/); assert.equal((await fetch(`${at}/nothing`)).status, 404);
 }));
 
-test("limits: connections of a day and of the whole site, one address, and nothing from another site", () => alone({ limits: { connectionsADay: 2, connectsAMinute: 4, connections: 0 } }, async (s, at) => {
+test("limits: connections of a day and of the whole site, one address, and nothing from another site", () => alone({ limits: { connectionsADay: 2, connectsAMinute: 4 } }, async (s, at) => {
   const cookie = cookieOf(await fetch(`${at}/`)), send = (path, origin = at) => fetch(at + path, { method: "POST", redirect: "manual", headers: { cookie, origin, "content-type": "application/x-www-form-urlencoded" }, body: "handle=a@nobody.invalid" });
   assert.equal((await send("/agent/connect", "https://evil.example")).status, 403); assert.equal((await send("/lab/forget", "https://evil.example")).status, 403);
   for (let n = 0; n < 2; n++) assert.notEqual((await send("/agent/connect")).status, 429); assert.match(await (await send("/agent/connect")).text(), /in a day/);
-  assert.equal((await fetch(`${at}/lab/cron`)).status, 401); const r = await (await fetch(`${at}/lab/cron`, { headers: { authorization: `Bearer ${SECRET}` } })).json(); assert.deepEqual(r, { looked: 0, connections: 0, deleted: 0 });
+  assert.equal((await fetch(`${at}/lab/cron`)).status, 404); await s.store.create("lab-day", "full", { full: true });
   assert.match(await (await send("/agent/connect")).text(), /as many connections as it takes/); assert.match(await (await send("/agent/connect")).text(), /Wait a minute/);
 }));
 
@@ -71,4 +71,44 @@ test("limits: the actions of an account, and the calls of a day", async () => {
   } finally { await w.close(); }
 });
 
-test("it does not start half configured", () => { assert.throws(() => createLab({ origin: ORIGIN, keys: [newKey()], store: createBlobStore(memoryBucket()) }), /cronSecret/); assert.throws(() => createLab({ origin: ORIGIN, keys: [], store: createBlobStore(memoryBucket()), cronSecret: SECRET }), /keys/); });
+test("it does not start half configured", () => { assert.throws(() => createLab({ origin: ORIGIN, keys: [newKey()], store: createBlobStore(memoryBucket()) }), /background/); assert.throws(() => createLab({ origin: ORIGIN, keys: [], store: createBlobStore(memoryBucket()), background() {} }), /keys/); });
+
+test("the periodic work goes with the requests: once an hour for all instances, and a failure does not touch the answer", async () => {
+  let t = Date.parse("2027-01-10T10:00:00Z"); const now = () => t, bucket = memoryBucket({ now }), works = [], errors = [], keys = [newKey()], one = { now, bucket, keys, limits: { connections: 1 }, background: p => works.push(p), onError: (e, where) => errors.push(where) }, done = () => Promise.all(works.splice(0)), full = async s => (await s.store.get("lab-day", "full"))?.value.full;
+  await alone(one, (a, atA) => alone(one, async (b, atB) => {
+    let ticks = 0; const { list } = bucket; bucket.list = (start, cursor) => { if (start === "due/connection/" && !cursor) ticks++; return list(start, cursor); };
+    await a.store.create("jti", "old", {}, { expiresAt: t + 1000 }); t += 2 * 86400_000; const old = [...bucket.files.keys()][0];
+    assert.ok((await Promise.all(Array.from({ length: 12 }, (_, n) => fetch(n % 2 ? atA : atB)))).every(r => r.status === 200)); await done(); assert.equal(ticks, 1); assert.equal(await full(a), false); assert.equal(bucket.files.has(old), false);
+    await a.store.create("connection", "x", { account: "nobody" }); t += 3599_000; await fetch(atA); await fetch(atB); await done(); assert.equal(ticks, 1); t += 2000; await fetch(atB); await fetch(atA); await done(); assert.equal(ticks, 2); assert.equal(await full(b), true); assert.deepEqual(errors, []);
+    t += 3600_000; const { write } = bucket; bucket.write = async () => { throw new Error("down"); }; assert.equal((await fetch(atA)).status, 200); await fetch(atA); await done(); assert.deepEqual(errors, ["work"]);
+    bucket.write = write; t += 61_000; await fetch(atA); await done(); assert.equal(ticks, 3);
+  }));
+});
+
+test("the signing key: many first starts at once end with one, also if answers are lost, and the next start finds it", async () => {
+  for (const lose of [null, () => true]) for (let n = 0; n < 10; n++) {
+    const bucket = Object.assign(memoryBucket(), { lose }), all = await Promise.all(Array.from({ length: 16 }, () => siteKeys(bucket)));
+    assert.equal(new Set(all.map(k => JSON.stringify(k))).size, 1); assert.equal(bucket.writes, 1); assert.deepEqual(await siteKeys(bucket), all[0]); assert.deepEqual([...bucket.files.keys()], [KEY_PATH]);
+  }
+  // Deleting what is old never comes across it.
+  let t = 1e12; const bucket = memoryBucket({ now: () => t }), key = await siteKeys(bucket); t += 1000 * 86400_000; await createBlobStore(bucket, { now: () => t }).sweep(); assert.deepEqual(await siteKeys(bucket), key);
+});
+
+test("the signing key: one that cannot be used is an error that quotes nothing, and is not replaced; nothing starts without a store", async () => {
+  const k = newKey();
+  for (const text of [`{"keys":[{"d":"${k.d}"`, k.d, "null", "{}", '{"keys":[]}', '{"keys":{"length":0}}', JSON.stringify({ keys: [{ ...k, d: undefined }] }), JSON.stringify({ keys: [{ ...k, x: newKey().x }] })]) {
+    const bucket = memoryBucket(); await bucket.write(KEY_PATH, text); await assert.rejects(siteKeys(bucket), e => e.message === "the signing key in the store cannot be used" && !e.cause); assert.equal((await bucket.read(KEY_PATH)).text, text); assert.equal(bucket.writes, 1);
+  }
+  const down = memoryBucket(); down.write = async () => { throw new Error("down"); }; await assert.rejects(siteKeys(down), /down/);
+});
+
+test("the function starts with the first request, once; the private part of the key is in no answer and no log", async () => {
+  const bucket = memoryBucket(), read = bucket.read, logged = [], shown = []; let made = 0, down = true; bucket.read = path => down ? Promise.reject(new Error("down")) : read(path);
+  const make = async () => { const keys = await siteKeys(bucket); made++; return createLab({ origin: ORIGIN, keys, store: createBlobStore(bucket), background() {} }).listener; }, listener = whenReady(make, e => logged.push(e.message));
+  const server = http.createServer(listener); await new Promise(done => server.listen(0, "127.0.0.1", done)); const at = `http://127.0.0.1:${server.address().port}`, saved = {}; for (const m of ["log", "info", "warn", "error"]) { saved[m] = console[m]; console[m] = (...a) => logged.push(a.join(" ")); }
+  try {
+    assert.equal((await fetch(at)).status, 503); assert.deepEqual(logged, ["down"]); down = false; assert.ok((await Promise.all(Array.from({ length: 8 }, () => fetch(at)))).every(r => r.status === 200)); assert.equal(made, 1);
+    const [key] = await siteKeys(bucket), set = await (await fetch(`${at}/agent/jwks.json`)).json(); assert.deepEqual(set.keys.map(k => [k.kid, k.d]), [[key.kid, undefined]]);
+    for (const path of ["/", "/agent/jwks.json", "/.well-known/agent-client/client.json", `/${KEY_PATH}`, `/production/${KEY_PATH}`, "/lab/cron", "/mcp"]) shown.push(await (await fetch(at + path)).text()); assert.ok(![...shown, ...logged].some(x => x.includes(key.d)));
+  } finally { Object.assign(console, saved); server.closeAllConnections(); server.close(); }
+});
