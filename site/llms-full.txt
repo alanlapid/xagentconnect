@@ -154,7 +154,7 @@ Website side: https://xagentconnect.com/developers/website.md
 The standard Connect Agent button, its script and what it posts to your server: https://xagentconnect.com/developers/button.md
 Provider side: https://xagentconnect.com/developers/provider.md
 
-Build on v0.1. The candidate draft of 0.2 (v0.1 plus optional modules) is open for comments and not a version, so use a module of it only if the user asks for one: https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md The same goes for the six proposals for 0.3: mandates (0016), delegated approvers (0014), small teams (0019), changing provider (0017), the data for one task (0008) and people (0015). Their schemas and test vectors: https://xagentconnect.com/drafts/v0.3/index.json
+Build on v0.1. The candidate draft of 0.2 (v0.1 plus optional modules) is open for comments and not a version, so use a module of it only if the user asks for one: https://github.com/alanlapid/xagentconnect/blob/main/spec/xagentconnect-v0.2-candidate.md The same goes for the six proposals for 0.3: mandates (0016), delegated approvers (0014), small teams (0019), changing provider (0017), the data for one task (0008) and people (0015). Their schemas and test vectors: https://xagentconnect.com/drafts/v0.3/index.json and, for changing provider, https://xagentconnect.com/drafts/later/index.json
 
 Checker, local demo, both starter kits and tests in one download. The checker and the demo need Node 20 or later and have no dependencies; the kit's own tests need Node 22:
 
