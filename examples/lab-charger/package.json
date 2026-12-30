@@ -1,0 +1,10 @@
+{
+  "name": "xac-lab-charger",
+  "private": true,
+  "description": "A public test site for xAgentConnect 0.3, a draft. Nothing real is behind it",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=22" },
+  "scripts": { "build": "node build.mjs", "test": "node --test test/*.test.mjs" },
+  "dependencies": { "@vercel/blob": "3.0.1" }
+}

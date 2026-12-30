@@ -15,8 +15,8 @@ const b64 = v => Buffer.from(v).toString("base64url");
 const hidden = html => Object.fromEntries([...html.matchAll(/<input type="hidden" name="([^"]*)" value="([^"]*)"/g)].map(m => [m[1], unescape(m[2])]));
 const ok = (page, what) => { if (page.status !== 200) throw new Error(`${what}: ${page.status} ${page.text.replace(/<[^>]+>/g, " ").trim().slice(0, 300)}`); return page; };
 
-/** ids: who has an account at the provider. The first ones are those of this example; examples/teams has more. */
-export async function startWorld({ provider: P = {}, site: S = {}, ids = ["ana", "bo", "cleo"] } = {}) {
+/** ids: who has an account at the provider. The first ones are those of this example; examples/teams has more. start: another site in the place of the charger, such as that of examples/lab-charger. */
+export async function startWorld({ provider: P = {}, site: S = {}, ids = ["ana", "bo", "cleo"], start = startCharger } = {}) {
   let clock = 0; const now = () => Date.now() + clock, errors = [], at = { provider: await freePort(), site: await freePort() }, sent = [];
   const people = Object.fromEntries(ids.map(id => { const key = passkey(); return [id, { key, handle: `${id}@provider.example`, passkeys: [{ id: key.id, publicKey: key.publicKey }] }]; }));
   const provider = await startProvider({ port: at.provider, people, now, sites: { [ORIGIN]: `http://localhost:${at.site}` }, onError: (e, where) => errors.push(`provider, ${where}: ${e.message}`), ...P });
@@ -27,7 +27,7 @@ export async function startWorld({ provider: P = {}, site: S = {}, ids = ["ana",
     if (w.lose?.(req, text)) { res.write = () => true; res.end = () => { res.destroy(); return res; }; } // it does its work, and nobody hears what came of it
     return next(req, res);
   };
-  const same = { store: createMemoryStore({ now }), keys: [newKey()] }, open = more => startCharger({ port: at.site, now, providers: { [ISSUER]: `http://localhost:${at.provider}` }, onError: (e, where) => errors.push(`site, ${where}: ${e.message}`), wrap: seen, ...same, ...S, ...more });
+  const same = { store: createMemoryStore({ now }), keys: [newKey()] }, open = more => start({ port: at.site, now, providers: { [ISSUER]: `http://localhost:${at.provider}` }, onError: (e, where) => errors.push(`site, ${where}: ${e.message}`), wrap: seen, ...same, ...S, ...more });
   const site = await open().catch(async e => { await provider.close(); throw e; });
   const w = { provider, site, people, errors, sent, now, P: `${provider.browserOrigin}/connections`, S: site.browserOrigin, skip: ms => { clock += ms; }, close: async () => { await w.site.close(); await provider.close(); } };
   /** Days go by with both servers running: each does what its timer would do meanwhile, such as renewing its tokens. */

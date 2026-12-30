@@ -7,6 +7,7 @@ To build a provider, start from [../provider-kit/](../provider-kit/). What is he
 - `multi-agent/`: an orchestrator with three agents beside the starter kit, over its local API. The person approves, the work waits parked, and one agent writes to another person's. See [multi-agent/README.md](multi-agent/README.md).
 - `fair-field/`: a restaurant with a rule, a hold, the ways out and an appeal, with signed messages (proposals 0010 and 0011, drafts for v0.2). See [fair-field/README.md](fair-field/README.md). Not production-safe.
 - `mandates/`: a car that reserves its charger within limits that its owner signed once, and a family that shares one account, between the starter kit and the website kit (proposals 0016 and 0014, drafts for version 0.3). See [mandates/README.md](mandates/README.md). Not production-safe.
+- `lab-charger/`: the site of `mandates/` made to run on the internet as a public test site, with a store on Vercel Blob. Nothing real is behind it. See [lab-charger/README.md](lab-charger/README.md). Not production-safe.
 - `organizations/`: a law firm and its client, each on its own operator, share a document that a person with the right role approved (proposal 0018, a draft). See [organizations/README.md](organizations/README.md). Not production-safe.
 
 - `teams/`: a shop with one account and five people, each with permissions of their own, on top of `mandates/` (proposal 0019, a draft). See [teams/README.md](teams/README.md). Not production-safe.
