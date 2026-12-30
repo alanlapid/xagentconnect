@@ -17,7 +17,7 @@ It needs a private Blob store connected to the project. **There is no secret to 
 | Variable | |
 |---|---|
 | `LAB_ORIGIN` | in production, the https origin of the site. A preview uses its own address |
-| `LAB_COMMIT` | only if this folder is deployed by itself: the commit of this repository whose kit is served |
+| `LAB_COMMIT` | only if this folder is deployed by itself: the commit of this repository whose kit and site are served |
 
 Records and signing key of previews are kept apart from those of production, under another name in the same store. Whoever can read that store, or deploy to the project, can get at the key: it is as private as they are. If the key is deleted, the next start makes another one, and people have to connect their agents again: the cookies of the site are marked with that key too.
 
