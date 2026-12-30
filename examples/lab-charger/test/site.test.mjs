@@ -54,6 +54,10 @@ test("the page: a random account, a plain word that it is a test, one name on th
   const own = await fetch(`${at}/agent/callback`, { headers: { cookie: cookieOf(a) } }); assert.match(await own.text(), /<style>/); assert.match(own.headers.get("content-security-policy"), /default-src 'none'.*style-src 'sha256-/); assert.equal((await fetch(`${at}/nothing`)).status, 404);
 }));
 
+test("an address under /.well-known/ that does not exist is answered at once", () => alone({}, async (s, at) => {
+  for (const method of ["GET", "HEAD", "POST"]) for (const path of ["/.well-known/nothing", "/.well-known/oauth-protected-resource", "/.well-known/agent-client/nothing"]) assert.equal((await fetch(`${at}${path}`, { method, signal: AbortSignal.timeout(2000) })).status, 404, `${method} ${path}`);
+}));
+
 test("limits: connections of a day and of the whole site, one address, and nothing from another site", () => alone({ limits: { connectionsADay: 2, connectsAMinute: 4 } }, async (s, at) => {
   const cookie = cookieOf(await fetch(`${at}/`)), send = (path, origin = at) => fetch(at + path, { method: "POST", redirect: "manual", headers: { cookie, origin, "content-type": "application/x-www-form-urlencoded" }, body: "handle=a@nobody.invalid" });
   assert.equal((await send("/agent/connect", "https://evil.example")).status, 403); assert.equal((await send("/lab/forget", "https://evil.example")).status, 403);

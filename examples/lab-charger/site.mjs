@@ -146,8 +146,11 @@ export function createLab({ origin, keys, store, background, now = Date.now, loc
     const { pathname: path } = new URL(req.url, origin), get = req.method === "GET" || req.method === "HEAD";
     // What providers ask for, from few addresses.
     if (["/mcp", "/agent/events", "/agent/jwks.json"].includes(path) || path.startsWith("/.well-known/")) { if (tooMany(req, "server", L.serverCallsAMinute) || tooMany(req, "server", L.serverCallsOfOne, DAY)) return res.writeHead(429, { "retry-after": "30" }).end();
-      const what = { "/mcp": "calls", "/agent/events": "events" }[path]; if (!what) return agents.node(req, res);
-      if (isOver(what)) return res.writeHead(503, { "retry-after": String(Math.ceil((DAY - now() % DAY) / 1000)) }).end(); return inCall.run(what, () => agents.node(req, res)); }
+      const what = { "/mcp": "calls", "/agent/events": "events" }[path];
+      // The kit answers only the addresses it has, and says so. Nobody else would answer the rest.
+      const serve = async () => { if (!await agents.node(req, res)) res.writeHead(404, { "cache-control": "no-store" }).end(); };
+      if (!what) return serve();
+      if (isOver(what)) return res.writeHead(503, { "retry-after": String(Math.ceil((DAY - now() % DAY) / 1000)) }).end(); return inCall.run(what, serve); }
     if (tooMany(req, "page", L.pagesOfOne, DAY)) return later(res, 86400, "That was a lot for one day. Try again tomorrow.");
     if (tooMany(req, "page", L.pagesAMinute)) return later(res, 60, "Wait a minute and try again.");
     if (path === "/" && get) return home(req, res);
