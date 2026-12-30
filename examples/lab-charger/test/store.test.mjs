@@ -34,7 +34,15 @@ test("due: by date, once each, over several pages; old hints go, and one whose r
   let t = 1e12; const bucket = memoryBucket({ now: () => t }), s = createBlobStore(bucket, { now: () => t });
   for (const n of [5, 1, 4, 2, 3, 9]) await s.create("k", `r${n}`, n, { at: t + n }); assert.deepEqual((await s.due("k", t + 5)).map(x => x.value), [1, 2, 3, 4, 5]); assert.deepEqual((await s.due("k", t + 9, 2)).map(x => x.id), ["r1", "r2"]);
   const r = await s.get("k", "r1"); await s.replace("k", "r1", r.version, "later", { at: t + 7 }); await s.take("k", "r2"); assert.deepEqual((await s.due("k", t + 9)).map(x => x.value), [3, 4, 5, "later", 9]);
+  for (const n of ["1", "2"]) await bucket.mark(`due/k/${String(t).padStart(15, "0")}-${n.repeat(64)}`); await s.due("k", t + 9); // of a write that stopped half way
   assert.equal([...bucket.files.keys()].filter(p => p.startsWith("due/")).length, 7); t += 11 * 60_000; await s.due("k", t); assert.equal([...bucket.files.keys()].filter(p => p.startsWith("due/")).length, 5);
+});
+
+test("a hint goes with the version that it was for, and sweep takes those that nobody asks for", async () => {
+  let t = 1e12; const bucket = memoryBucket({ now: () => t }), s = createBlobStore(bucket, { now: () => t }), hints = () => [...bucket.files.keys()].filter(p => p.startsWith("due/")).length, again = async o => s.replace("approval", "a", (await s.get("approval", "a")).version, 1, o);
+  await s.create("approval", "a", 1, { at: t + 5 }); await again({ at: t + 5 }); assert.equal(hints(), 1); await again({ at: t + 9 }); assert.equal(hints(), 1); assert.equal((await s.due("approval", t + 9)).length, 1); await again({ expiresAt: t + 9 * DAY }); assert.equal(hints(), 0);
+  await s.create("approval", "b", 1, { at: t + 5 }); await s.take("approval", "b"); assert.equal(hints(), 0); await s.create("approval", "c", 1, { at: t + 5, expiresAt: t + 6 }); t += 6; await s.create("approval", "c", 1); assert.equal(hints(), 0);
+  await s.create("approval", "kept", 1, { at: t + 5 }); await bucket.mark(`due/approval/${String(t).padStart(15, "0")}-${"0".repeat(64)}`); t += DAY / 2; await s.sweep(); assert.equal(hints(), 2); t += DAY; await s.sweep(); assert.equal(hints(), 1); assert.equal((await s.due("approval", t)).length, 1);
 });
 
 test("sweep deletes what expired over a day ago and what nobody touched for long, and nothing else", async () => {

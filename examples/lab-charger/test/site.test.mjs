@@ -6,10 +6,11 @@ import { newKey } from "../../../site-kit/src/jose.mjs";
 import { browser } from "../../../provider-kit/test/person.mjs";
 import { ACTIONS, served } from "../../mandates/charger.mjs";
 import { ORIGIN, startWorld, TOOL } from "../../mandates/world.mjs";
+import { createBudget, gated } from "../budget.mjs";
 import { createBlobStore } from "../blob-store.mjs";
 import { createLab } from "../site.mjs";
 import { KEY_PATH, siteKeys, whenReady } from "../signing-key.mjs";
-import { memoryBucket } from "./bucket.mjs";
+import { counting, memoryBucket } from "./bucket.mjs";
 
 /** Listens like the charger of examples/mandates, so that the people and the car of its world can use it. */
 async function startLab({ port = 0, providers = {}, now = Date.now, bucket = memoryBucket({ now }), store = createBlobStore(bucket, { now }), keys = [newKey()], onError, wrap = x => x, limits, background }) {
@@ -47,9 +48,9 @@ test("the actions are those of examples/mandates, word for word, and the kit's d
 }));
 
 test("the page: a random account, a plain word that it is a test, one name on the button, and no pure black or white", () => alone({}, async (s, at) => {
-  const a = await fetch(`${at}/`), text = await a.text(), b = await fetch(`${at}/`); assert.notEqual(cookieOf(a), cookieOf(b)); assert.match(cookieOf(a), /^lab-visitor=[\w-]{32}$/); assert.equal(s.bucket.writes, 0); // looking writes nothing
+  const a = await fetch(`${at}/`), text = await a.text(), b = await fetch(`${at}/`); assert.notEqual(cookieOf(a), cookieOf(b)); assert.match(cookieOf(a), /^lab-visitor=[\w-]{32}\.[\w-]{43}$/); assert.equal(s.bucket.writes, 0); // looking writes nothing
   assert.match(text, /This is a test site\. Nothing real is reserved\./); assert.match(text, /<connect-agent action="\/agent\/connect" color="amber"><\/connect-agent>/); assert.match(text, /<button translate="no">Connect Agent<\/button>/); assert.doesNotMatch(text, /#(fff|000)(fff|000)?\b/i);
-  const again = await (await fetch(`${at}/`, { headers: { cookie: cookieOf(a) } })).text(); assert.ok(!again.includes(cookieOf(a).split("=")[1])); assert.match(a.headers.get("x-robots-tag"), /noindex/); assert.equal((await fetch(`${at}/agent/connect`, { redirect: "manual" })).headers.get("location"), "/");
+  const again = await (await fetch(`${at}/`, { headers: { cookie: cookieOf(a) } })).text(); assert.ok(!again.includes(cookieOf(a).split("=")[1].split(".")[0])); assert.match(a.headers.get("x-robots-tag"), /noindex/); assert.equal((await fetch(`${at}/agent/connect`, { redirect: "manual" })).headers.get("location"), "/");
   const own = await fetch(`${at}/agent/callback`, { headers: { cookie: cookieOf(a) } }); assert.match(await own.text(), /<style>/); assert.match(own.headers.get("content-security-policy"), /default-src 'none'.*style-src 'sha256-/); assert.equal((await fetch(`${at}/nothing`)).status, 404);
 }));
 
@@ -69,6 +70,48 @@ test("limits: the actions of an account, and the calls of a day", async () => {
     const day = new Date(w.now()).toISOString().slice(0, 10), held = await w.site.store.get("lab-day", `${day} calls`); assert.ok(held.value.n >= 4); await w.site.store.replace("lab-day", `${day} calls`, held.version, { n: 1000 });
     assert.equal(await w.straight(w.lastCall()), "503");
   } finally { await w.close(); }
+});
+
+const LOOSE = { pagesAMinute: 1e6, connectsAMinute: 1e6, serverCallsAMinute: 1e6, pagesOfOne: 1e6, serverCallsOfOne: 1e6 };
+test("limits: what they refuse writes nothing, and reads nothing once the instance knows; a made-up cookie costs nothing", async () => {
+  const bucket = counting(memoryBucket()), cost = async fn => { const before = bucket.all(); await fn(); await new Promise(done => setTimeout(done, 50)); return bucket.all() - before; };
+  await alone({ bucket, limits: { ...LOOSE, connectionsADay: 3, connectionsOfOne: 2 } }, async (s, at) => {
+    const cookie = cookieOf(await fetch(`${at}/`)), send = from => fetch(`${at}/agent/connect`, { method: "POST", redirect: "manual", headers: { cookie, origin: at, "x-vercel-forwarded-for": from, "content-type": "application/x-www-form-urlencoded" }, body: "handle=a@nobody.invalid" });
+    // One address has a part of the day, and so has the /64 of an IPv6 one. The last of the day is for whoever comes.
+    for (let n = 0; n < 2; n++) assert.notEqual((await send(`2001:db8::${n}`)).status, 429); const wrote = bucket.n.write; assert.equal((await send("2001:db8:0:0:9::1")).status, 429); assert.equal(bucket.n.write, wrote); assert.equal(await cost(() => send("2001:db8::7")), 0);
+    assert.notEqual((await send("192.0.2.1")).status, 429); await send("192.0.2.2"); assert.equal(bucket.n.write, wrote + 1); assert.equal(await cost(async () => { for (let n = 0; n < 20; n++) assert.equal((await send(`192.0.2.${n}`)).status, 429); }), 0);
+    assert.ok(![...bucket.files.values()].some(f => /2001:db8|192\.0\.2/.test(f.text)));
+    const other = cookie.replace(/.$/, c => c === "A" ? "E" : "A"); assert.equal(await cost(async () => { for (const c of [other, `lab-visitor=${"x".repeat(32)}`, `lab-visitor=${"x".repeat(32)}.${"x".repeat(43)}`]) for (const path of ["/", "/agent/callback?state=x"]) await fetch(at + path, { headers: { cookie: `${c}; agent-connect=${"y".repeat(43)}` }, redirect: "manual" }); }), 0); assert.ok(await cost(() => fetch(`${at}/`, { headers: { cookie } })) > 0);
+  });
+});
+
+test("limits: signed calls and events over those of a day write nothing, and then cost nothing", async () => {
+  const bucket = counting(memoryBucket()), w = await startWorld({ start: startLab, site: { store: undefined, bucket, limits: { ...LOOSE, eventsADay: 1 } } });
+  try {
+    const ana = await w.person("ana"), bo = await w.person("bo"), car = w.car(), day = new Date(w.now()).toISOString().slice(0, 10), quiet = () => new Promise(done => setTimeout(done, 100)); await ana.connect(); await ana.mandate(car); await w.drive(car);
+    const call = w.lastCall(), { value, version } = await w.site.store.get("lab-day", `${day} calls`); await w.site.store.replace("lab-day", `${day} calls`, version, { ...value, n: 1e6 }); await quiet();
+    const writes = () => bucket.n.write + bucket.n.mark; let before = writes(); assert.equal(await w.straight(call), "503"); assert.equal(writes(), before); before = bucket.all(); for (let n = 0; n < 5; n++) assert.equal(await w.straight(call), "503"); assert.equal(bucket.all(), before);
+    // The mandate was the one event of today.
+    assert.equal((await w.site.store.get("lab-day", `${day} events`)).value.n, 1); before = writes(); await ana.delegate(bo, [TOOL]).catch(() => {}); await quiet(); assert.equal(writes(), before);
+    before = bucket.all(); assert.equal((await fetch(`${w.S}/agent/events`, { method: "POST", body: "x" })).status, 503); assert.equal(bucket.all(), before);
+  } finally { await w.close(); }
+});
+
+test("the budget: all instances together stay under it, and then the site is closed at no cost until the next day", async () => {
+  let t = Date.parse("2027-01-10T10:00:00Z"); const now = () => t, bucket = counting(memoryBucket({ now })), keys = [newKey()], names = ["read", "write", "mark", "remove", "list"];
+  const instance = () => { const budget = createBudget(bucket, { most: 1000, now }), metered = budget.metered(bucket, names); return { bucket: metered, now, keys, limits: LOOSE, wrap: l => gated(budget, l), store: createBlobStore(metered, { now }) }; };
+  await alone(instance(), (a, atA) => alone(instance(), async (b, atB) => {
+    const cookie = cookieOf(await fetch(`${atA}/`)), many = async (n, ...at) => { const all = []; for (let i = 0; i < n; i += 20) all.push(...await Promise.all(Array.from({ length: 20 }, (_, k) => fetch(`${at[k % at.length]}/`, { headers: { cookie } }).then(r => r.status)))); return all; };
+    const got = await many(600, atA, atB); assert.ok(got.includes(200)); assert.equal(got.at(-1), 503); assert.ok(bucket.all() <= 1000, `${bucket.all()}`); assert.ok(bucket.all() > 700, `${bucket.all()}`);
+    const spent = bucket.all(); await many(40, atA, atB); assert.equal(bucket.all(), spent); const r = await fetch(atA); assert.equal(r.headers.get("retry-after"), String(14 * 3600));
+    // One that starts now looks once, and not even its key is read.
+    await alone(instance(), async (_, atC) => { await many(40, atC); assert.equal(bucket.all(), spent + 1); });
+    t += 14 * 3600_000; assert.equal((await fetch(atA, { headers: { cookie } })).status, 200); assert.equal((await fetch(atB, { headers: { cookie } })).status, 200);
+  }));
+});
+
+test("the budget: if the storage fails it is asked again after a while, and nothing runs meanwhile", async () => {
+  let t = 1e12, asked = 0; const down = { read: async () => { asked++; throw new Error("down"); } }, budget = createBudget(down, { now: () => t }); assert.deepEqual(await Promise.all([budget.open(), budget.open()]), [false, false]); await budget.open(); assert.equal(asked, 1); assert.equal(budget.retryAfter(), 30); await assert.rejects(budget.metered({ x: async () => 1 }, ["x"]).x(), /used up/); t += 30_000; await budget.open(); assert.equal(asked, 2);
 });
 
 test("it does not start half configured", () => { assert.throws(() => createLab({ origin: ORIGIN, keys: [newKey()], store: createBlobStore(memoryBucket()) }), /background/); assert.throws(() => createLab({ origin: ORIGIN, keys: [], store: createBlobStore(memoryBucket()), background() {} }), /keys/); });

@@ -12,3 +12,5 @@ export function memoryBucket({ now = Date.now, slow = 3 } = {}) {
     async list(start, cursor) { await wait(); const all = [...files].filter(([p]) => p.startsWith(start)).sort(([a], [z]) => a < z ? -1 : 1), from = Number(cursor ?? 0), next = from + 3; return { items: all.slice(from, next).map(([path, f]) => ({ path, at: f.at })), cursor: next < all.length ? String(next) : undefined }; },
   });
 }
+/** The same bucket, counting: n has how often each function ran. */
+export function counting(bucket) { const n = { read: 0, write: 0, mark: 0, remove: 0, list: 0 }; return { ...bucket, ...Object.fromEntries(Object.keys(n).map(k => [k, (...a) => { n[k]++; return bucket[k](...a); }])), n, all: () => Object.values(n).reduce((x, y) => x + y) }; }

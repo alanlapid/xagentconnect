@@ -18,7 +18,7 @@ const out = join(here, ".vercel/output"), fn = join(out, "functions/lab.func"), 
 rmSync(out, { recursive: true, force: true }); mkdirSync(lab, { recursive: true });
 for (const f of ["src", "assets", "package.json"]) cpSync(join(root, "site-kit", f), join(fn, "site-kit", f), { recursive: true });
 mkdirSync(join(fn, "examples/mandates")); cpSync(join(root, "examples/mandates/charger.mjs"), join(fn, "examples/mandates/charger.mjs"));
-for (const f of ["blob-store.mjs", "signing-key.mjs", "site.mjs", "vercel-function.mjs", "package.json"]) cpSync(join(here, f), join(lab, f));
+for (const f of ["blob-store.mjs", "budget.mjs", "signing-key.mjs", "site.mjs", "vercel-function.mjs", "package.json"]) cpSync(join(here, f), join(lab, f));
 cpSync(join(here, "node_modules"), join(lab, "node_modules"), { recursive: true });
 writeFileSync(join(fn, "package.json"), '{ "type": "module" }\n');
 writeFileSync(join(fn, ".vc-config.json"), JSON.stringify({ runtime: "nodejs22.x", handler: "examples/lab-charger/vercel-function.mjs", launcherType: "Nodejs", shouldAddHelpers: false, regions: ["fra1"], maxDuration: 60 }));

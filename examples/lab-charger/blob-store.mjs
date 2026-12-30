@@ -28,6 +28,8 @@ export function createBlobStore(bucket, { now = Date.now } = {}) {
     if (failed) throw failed;
     return false;
   }
+  /** Deletes the hint of a version that was replaced, if the new one has another date. If that fails, sweep() does it. */
+  const unmark = (kind, id, was, at) => was?.at !== undefined && was.at !== at ? bucket.remove(`due/${kind}/${pad(was.at)}-${hash(id)}`).catch(() => {}) : undefined;
   const store = {
     async get(kind, id) { const r = await read(pathOf(kind, id)); return r && !over(r) ? { value: r.value, version: r.etag } : null; },
     async create(kind, id, value, options) {
@@ -35,18 +37,20 @@ export function createBlobStore(bucket, { now = Date.now } = {}) {
       const r = await read(pathOf(kind, id));
       // Something expired is in the way: it is replaced, by one caller only. If it went meanwhile, once more.
       if (r && !over(r)) return false;
-      return !!await write(kind, id, value, options, r?.etag);
+      if (!await write(kind, id, value, options, r?.etag)) return false;
+      await unmark(kind, id, r, options?.at); return true;
     },
     async replace(kind, id, version, value, options) {
       if (typeof version !== "string" || !version) return false;
       const r = await read(pathOf(kind, id)); if (!r || over(r) || r.etag !== version) return false;
-      return !!await write(kind, id, value, options, version);
+      if (!await write(kind, id, value, options, version)) return false;
+      await unmark(kind, id, r, options?.at); return true;
     },
     async take(kind, id) {
       const path = pathOf(kind, id), r = await read(path); if (!r || over(r)) return null;
       // Whoever writes the empty record has the value. Deleting it afterwards is only tidying up.
       const tag = await write(kind, id, null, { expiresAt: 0 }, r.etag); if (!tag) return null;
-      await bucket.remove(path, tag).catch(() => {});
+      await bucket.remove(path, tag).catch(() => {}); await unmark(kind, id, r);
       return r.value;
     },
     async due(kind, before, limit = 20) {
@@ -68,7 +72,8 @@ export function createBlobStore(bucket, { now = Date.now } = {}) {
     async count(kind, most = 1000) { let n = 0, cursor; do { const p = await bucket.list(`r/${kind}/`, cursor); n += p.items.length; cursor = p.cursor; } while (cursor && n < most); return n; },
     /**
      * Deletes what expired, and what nobody wrote for `idle` milliseconds. It looks at no more than `most` records written over a
-     * day ago, short-lived ones first and the others in any order, and stops when `until` comes: the next run goes on.
+     * day ago, short-lived ones first and the others in any order, and stops when `until` comes: the next run goes on. Hints that
+     * nobody asks for with due() go too, a day after their date: at most `most` of them are looked at.
      */
     async sweep({ most = 500, idle = 120 * DAY, until = Infinity } = {}) {
       const old = []; let cursor, pages = 0, gone = 0;
@@ -79,6 +84,15 @@ export function createBlobStore(bucket, { now = Date.now } = {}) {
         // Only this version: if it was written again just now, it stays.
         if (await bucket.remove(x.path, r.etag).catch(() => false)) gone++;
       }
+      let looked = 0; cursor = undefined; pages = 0;
+      do {
+        const p = await bucket.list("due/", cursor); cursor = p.cursor;
+        for (const m of p.items) {
+          const [, kind, last] = m.path.split("/"), [time, name] = last.split("-"); if (time > pad(now() - DAY) || m.at > now() - DAY) continue;
+          if (now() >= until || ++looked > most) return gone;
+          const r = await read(`r/${kind}/${name}.json`); if (!r || over(r) || r.at === undefined || pad(r.at) !== time) await bucket.remove(m.path).catch(() => {});
+        }
+      } while (cursor && ++pages < 20);
       return gone;
     },
   };
