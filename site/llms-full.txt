@@ -7204,7 +7204,7 @@ What changed in the specification, the schemas and the tools.
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
-## Website kit, not released yet: a hold goes along with a change of provider
+## Website kit 0.1.0-preview.8: a hold goes along with a change of provider
 
 For proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md), section 8. Only with `experimental.providerChange` and `experimental.field` together. With either one off, nothing changes.
 
@@ -7218,7 +7218,7 @@ For proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposa
 
 ## Provider kit: people, a draft for version 0.3
 
-Proposal [0015](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md), open for comments until 12 January 2027. **Not on npm yet:** it is in the repository, and in the provider kit from 0.1.0-preview.16. Off unless you turn on `experimental.people`, and without it nothing changes. Nobody outside has reviewed it.
+Proposal [0015](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md), open for comments until 12 January 2027. It is in the repository, and on npm in the provider kit from 0.1.0-preview.16. Off unless you turn on `experimental.people`, and without it nothing changes. Nobody outside has reviewed it.
 
 - **Two people at different providers can write to each other.** Provider to provider on A2A 1.0 transport, with nobody in between. The first contact is a knock without words, nobody writes before the other accepts, and silence is never a yes. A person can end, block and report, and change provider without losing contacts. With schemas and 336 vectors.
 - **The provider kit has it to try**, without screens: finding a provider, the signed requests, the inbox, contacts, moves, blocks, reports and repeats. It agrees with every vector, and two kits with their own domains and stores were run against each other.
@@ -7226,7 +7226,7 @@ Proposal [0015](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0
 
 ## Both kits: the data for one task, a draft for version 0.3
 
-[Proposal 0008](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md), now a draft for 0.3 with schemas, vectors and code, open for comments until 12 January 2027 instead of 10 January. **Not on npm yet:** it is in the repository, and in the kits from provider kit 0.1.0-preview.16 and website kit 0.1.0-preview.8. Off unless you turn on `experimental.data`, and without it nothing changes. Nobody outside has reviewed it.
+[Proposal 0008](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md), now a draft for 0.3 with schemas, vectors and code, open for comments until 12 January 2027 instead of 10 January. It is in the repository, and on npm from provider kit 0.1.0-preview.16 and website kit 0.1.0-preview.8. Off unless you turn on `experimental.data`, and without it nothing changes. Nobody outside has reviewed it.
 
 - **A site asks for the few things that a task needs.** The person sees each one with its purpose and its exact value, leaves out what they want, and approves once with their passkey. The values go from server to server.
 - **The site keeps its own form.** The website kit does not start without its path, and sends the person there when something is missing.
@@ -7234,14 +7234,14 @@ Proposal [0015](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0
 
 ## Provider kit: taking everything along, and deleting everything
 
-Not on npm yet: from 0.1.0-preview.16.
+On npm from 0.1.0-preview.16.
 
 - **`eraseOwner` also deletes what the two drafts above wrote before you turned them off**, and the export has it.
 - The export has the list of sites that a person brought from another provider (0017).
 
 ## Provider kit: the screens of 0.3 on a phone, and several processes
 
-Not on npm yet: from 0.1.0-preview.15.
+On npm from 0.1.0-preview.16.
 
 - **The screens of mandates and delegations** were walked through in a real browser. Fewer presses, larger codes and controls, and a form that does not fit keeps what was typed. The first page says what waits for the person.
 - **Fixed, with several processes on one store.** The same use sent twice at once could be answered `busy` although it had been taken, so a device could do it again. A process that stopped right after a mandate or a delegation was signed could leave one that no site was told of. When the copy of a site was old, some requests failed with "keys could not be read".
@@ -7252,11 +7252,11 @@ Not on npm yet: from 0.1.0-preview.15.
 
 ## Both kits: changing provider, a draft for version 0.3
 
-Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md), open for comments until 12 January 2027. In the repository now; on npm from provider kit 0.1.0-preview.14 and website kit 0.1.0-preview.6, neither published there yet. Off unless you turn it on (`experimental.providerChange`).
+Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md), open for comments until 12 January 2027. In the repository, and on npm from provider kit 0.1.0-preview.16 and website kit 0.1.0-preview.8. Off unless you turn it on (`experimental.providerChange`).
 
 - A person who leaves a provider gets a list of their connected sites, and reconnects each one from the new provider. The account at each site stays. Each permission is given again.
 - A site that takes it checks the old provider's signed statement that the person moved their agent.
-- Holds of a site do not follow to the new connection in the kits yet. Nobody outside has reviewed it.
+- The first version of this did not carry holds over to the new connection; website kit 0.1.0-preview.8 does, see the entry at the top. Nobody outside has reviewed it.
 
 ## Organizations, a draft
 
@@ -7267,11 +7267,11 @@ Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0
 - **The checker looks at [0016](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md) and [0014](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md)**, at a side that says it has them. For a site it signs mandates and delegations itself, with one fault each and without. For a provider, `--connect --profile-version 0.3 --mandates` goes through a whole mandate, with you as the owner. Of delegated approvers at a provider it reads only the metadata: the rest needs a second person. [What it covers](https://xagentconnect.com/developers/conformance#mandates-and-delegated-approvers-03).
 - **[A guide to turn on mandates](https://xagentconnect.com/developers/mandates)**: a site, a provider and a device in three short files, which work with the kits that are on npm.
 - The local demo provider makes connections of 0.2 or 0.3 with `--profile-version`, to test a site. The development server of the provider kit takes mandates with `MANDATES=on`, and its self-hosted program passes on `mandates` and `delegates` when it is used as code.
-- The new checker is in the repository and the kit download now, and in the provider kit from 0.1.0-preview.15, which is not on npm yet.
+- The new checker is in the repository and the kit download now, and on npm in the provider kit from 0.1.0-preview.16.
 
 ## Both kits: small teams, a draft on top of delegated approvers
 
-[Proposal 0019](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md): one account that several people look after. A draft, open for comments until 12 January 2027. Both kits have it, off by default, from provider kit 0.1.0-preview.15 and website kit 0.1.0-preview.7, not on npm yet. Nobody outside has reviewed it.
+[Proposal 0019](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md): one account that several people look after. A draft, open for comments until 12 January 2027. Both kits have it, off by default, on npm from provider kit 0.1.0-preview.16 and website kit 0.1.0-preview.8. Nobody outside has reviewed it.
 
 - **A team is a set of delegations of 0014**, with one new name on the wire: a site says in `agent_delegates_max` how many it takes, from 4 to 20. Without it, three. In the website kit it is `maxDelegates`.
 - **With `delegates.team: true` the provider kit** asks a second person for the actions that the owner marked, takes a person out of everything in one step, also what was half signed, and lists who did what. The second person is a rule of the provider: the site cannot check it, and the screens say so. Their yes ends with the delegation under which it was given, also if the same person gets another one, and also if that happens while the first person is signing.
@@ -7284,7 +7284,7 @@ Proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0
 
 ## Website kit 0.1.0-preview.6
 
-Not on npm yet: the newest there is 0.1.0-preview.5.
+On npm from 0.1.0-preview.8.
 
 - **It serves Connect Agent button v0.2.0**, the one published on xagentconnect.com. It still served v0.1.0. A test now compares it with the newest released button.
 - The link for people without JavaScript, in the guide and the example shop, has `translate="no"`, as the button itself has: a browser that translates the page leaves **Connect Agent** as it is. If you copied that link, add it to yours.

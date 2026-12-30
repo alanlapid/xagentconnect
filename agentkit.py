@@ -153,7 +153,7 @@ Both are previews to build and test on, not yet for production use. Code, schema
 """)
         for part in KIT_PARTS:
             p = REPO / part
-            for f in ([p] if p.is_file() else sorted(x for x in p.rglob("*") if x.is_file() and "node_modules" not in x.parts)):
+            for f in ([p] if p.is_file() else sorted(x for x in p.rglob("*") if x.is_file() and not {"node_modules", "dist"} & set(x.parts))):
                 data = f.read_bytes()
                 if part == "package.json":  # the directory, the site kit and the checks of the candidate's text need the whole repository: they are not the download's
                     data = data.replace(b" directory/test/*.test.mjs", b"").replace(b" site-kit/test/*.test.mjs", b"").replace(b" lookup/test/*.test.mjs", b"").replace(b" conformance/test/candidate.test.mjs", b"")
