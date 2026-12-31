@@ -1,4 +1,4 @@
-// What a run can see from outside of the modules of the draft of version 0.2: the form of the members that a side
+// What a run can see from outside of the modules of version 0.2: the form of the members that a side
 // publishes, and how a site answers an event that nobody it knows has signed.
 import { generateKeyPairSync } from "node:crypto";
 import { decodeJwt, randomName, randomToken, signingKeys, signJwt, verifyEs256 } from "./jwt.mjs";

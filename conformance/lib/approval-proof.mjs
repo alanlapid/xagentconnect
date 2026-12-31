@@ -1,4 +1,4 @@
-// The owner's proof of proposal 0001, a draft for v0.2, as the test provider makes it: with the key that a test connection
+// The owner's proof of proposal 0001, a module of v0.2, as the test provider makes it: with the key that a test connection
 // names. There is no authenticator here and nobody approves anything: what it shows is what the site does with a proof.
 import { createHash, createPrivateKey, sign } from "node:crypto";
 import { isEs256Key, randomToken } from "./jwt.mjs";

@@ -57,7 +57,7 @@ export { definitionHash } from "./mandate-signing.mjs";
 export { createPeople } from "./people.mjs";
 
 const SECURITY = { "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "same-origin" };
-/** Drafts for v0.2, all off unless you ask for them: proposals 0001, 0004 and 0003, the check time of 0006, 0007 (playbook), 0009 (bell), 0010 (field) and 0011 (messageProofs), and for v0.3: 0017 (providerChange), 0015 (people) and 0008 (data). */
+/** Modules of v0.2, all off unless you ask for them: proposals 0001, 0004 and 0003, the check time of 0006, 0007 (playbook), 0009 (bell), 0010 (field) and 0011 (messageProofs), and the drafts for v0.3: 0017 (providerChange), 0015 (people) and 0008 (data). */
 const EXPERIMENTS = ["approvalProofs", "receipts", "revocationNotices", "checkTime", "playbook", "bell", "field", "messageProofs", "providerChange", "people", "data"];
 /** Where a provider with experimental.field lists the keys that it signed with before. */
 const RETIRED_PATH = "/.well-known/agent-retired-keys.json";
@@ -292,7 +292,7 @@ export function createProvider(options) {
     // OpenID Connect Discovery asks for RS256 in this list. Sites must register ES256 (section 5), so it is never used.
     id_token_signing_alg_values_supported: ["ES256", "RS256"], agent_profile_versions_supported: versions, ...(standing ? { agent_standing_replies_supported: true } : {}),
     ...(keys.endorsements().length ? { agent_key_endorsements: keys.endorsements() } : {}),
-    // Drafts for v0.2: optional members, which a v0.1 site ignores (2.1).
+    // Modules of v0.2: optional members, which a v0.1 site ignores (2.1).
     ...(experimental.approvalProofs ? { agent_approval_proofs_supported: ["webauthn-1"] } : {}), ...(experimental.receipts ? { agent_execution_receipts_supported: ["execution-1"] } : {}), ...(experimental.revocationNotices ? { agent_revocation_notices_supported: true } : {}), ...(delegations ? { agent_delegates_supported: [DELEGATION_1] } : {}), ...(mandates ? { agent_mandates_supported: [MANDATE_1], agent_mandate_endpoint: `${issuer}/mandates` } : {}), ...(moves ? { agent_playbook_versions_supported: [PLAYBOOK], [SINGLE]: true } : {}), ...(data ? { authorization_details_types_supported: [DATA], pushed_authorization_request_endpoint: `${issuer}/par` } : {}), ...(bell ? { agent_bell_supported: true } : {}), ...(change ? { [CHANGE_SUPPORTED]: [CHANGE] } : {}),
     ...(experimental.messageProofs ? { agent_message_proofs_supported: [MESSAGE_1] } : {}), ...(field && options.contact ? { agent_contact: options.contact } : {}), ...(field ? { agent_decisions_url: `${issuer}/decisions` } : {}), ...(field && retired().length ? { agent_retired_keys_url: `${issuer}${RETIRED_PATH}` } : {}), ...(people?.metadata ?? {}) });
   /** The keys that this provider signed with before (0004, section 6.1, for the provider's side). A key ring of your own may leave it out. */

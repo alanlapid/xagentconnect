@@ -18,11 +18,11 @@ export const DRAFTS_03 = { approvalProofs: true, receipts: true, revocationNotic
 const CHECK = { name: "check_reserve", description: "Reserves one test place in this check. It costs nothing and changes nothing else.", inputSchema: { type: "object", properties: { place: { type: "string", enum: ["A-1", "A-2"] } }, required: ["place"], additionalProperties: false }, _meta: { "com.xagentconnect/mandate": { undo: "check_release" } } };
 export const CHECKED = { site: "https://site.test/.well-known/agent-client/mandates.json", tool: CHECK.name, hash: definitionHash(CHECK), label: "Reserve a test place", review: { money: false, personalData: false, irreversible: false, access: false, confirmation: false }, values: { place: { one_of: ["A-1", "A-2"] } } };
 
-export async function startDev({ port = 4000, sitePort = 4180, shopPort = 4102, inboxOnly = false, handles, localApi, allowTool, adapter, now, store = createMemoryStore({ now }), onError, clientIp, experimental, timestamp, mandates, delegates, sites = {}, wrap = x => x } = {}) {
+export async function startDev({ port = 4000, sitePort = 4180, shopPort = 4102, inboxOnly = false, handles, localApi, allowTool, adapter, now, store = createMemoryStore({ now }), onError, clientIp, experimental, timestamp, mandates, delegates, people, sites = {}, wrap = x => x } = {}) {
   let listener; const server = http.createServer((req, res) => listener(req, res));
   await new Promise((done, failed) => server.once("error", failed).listen(port, "127.0.0.1", done));
   const browserOrigin = `http://localhost:${server.address().port}`;
-  const made = createStandalone({ issuer: ISSUER, handle: HANDLE, name: "Your provider (development)", store, now, adapter, inboxOnly, handles, localApi, allowTool, onError, clientIp, experimental, timestamp, mandates, delegates,
+  const made = createStandalone({ issuer: ISSUER, handle: HANDLE, name: "Your provider (development)", store, now, adapter, inboxOnly, handles, localApi, allowTool, onError, clientIp, experimental, timestamp, mandates, delegates, people,
     secrets: { pairwiseSecret: random(48), keyRing: { keys: [newKey()], endorsements: [] } },
     registrableDomain: host => host.split(".").slice(-2).join("."), // development only: a real provider needs the Public Suffix List
     development: true, local: { browserOrigin, origins: { "https://site.test": `http://localhost:${sitePort}`, "https://shop.test": `http://localhost:${shopPort}`, ...sites } } });

@@ -323,3 +323,34 @@ test("0017: a provider that tells the site who comes, hands on no statement, or 
     v.connections[i].statement = [h, Buffer.from(JSON.stringify({ ...q, aud: "https://other.test/.well-known/agent-client/client.json", exp: q.iat + 30 * 86400 })).toString("base64url"), s].join("."); return JSON.stringify(v); } }) });
   assert.deepEqual(names(wide).sort(), ["a-site-that-does-not-take-statements-has-none-on-the-list", "the-list-has-no-token-key-message-or-permission", "the-statement-is-about-this-connection-this-site-and-the-address-that-the-person-typed", "the-statement-is-signed-by-this-provider-in-form", "the-statement-lives-at-most-7-days-and-has-a-jti-of-at-least-128-bits"]);
 });
+
+// Proposal 0015: the checker is a second provider. What the person does is what a screen of a product would call.
+const talking = ({ early, words = x => x } = {}) => { const done = new Set(); return async (title, page, person, dev) => {
+  const api = dev.provider.people, id = (await dev.account.agents.byHandle(HANDLE)).id, copy = unescape(/<pre>([\s\S]*?)<\/pre>/.exec(page.text)?.[1] ?? ""), once = async (t, fn) => { if (title === t && !done.has(t)) { done.add(t); await fn(); } };
+  const contact = async () => { const [c] = (await api.contacts(id)).filter(x => x.state === "open"); assert.match(c.address, /^check-[a-z]{8}@site\.test$/); return c.contact; };
+  await once("Accept a contact request", async () => { const [k] = await api.knocks(id); assert.equal(k.from, copy); await early?.(dev, id); await api.accept(id, k.knock); });
+  await once("Answer a message", async () => {
+    const c = await contact(); let got; for (let n = 0; n < 100 && !got; n++) { [got] = await api.messages(id, c); await wait(20); } assert.match(got.text, new RegExp(copy)); assert.equal((await api.messages(id, c)).length, 1);
+    const d = await api.prepareMessage(id, { contact: c, text: words(copy), aiGenerated: false, inReplyTo: got.message }); await api.approve(id, d.approval, { verified: true }); });
+  await once("End the contact", async () => { await api.end(id, await contact()); });
+}; };
+const withPeople = (more = {}) => withMandates({ store: unhurried(), experimental: { people: true }, people: { onEvent() {}, onReport() {} }, mandates: undefined, version: "0.1", args: ["--people"], more: talking(), ...more });
+test("0015: the kit passes with a contact that is asked for, accepted, used and ended", { timeout: 90_000 }, async () => {
+  const { code, r, failed, section } = await withPeople(); assert.deepEqual([failed, r.verdict, r.missing, code], [[], "pass", [], 0]); assert.deepEqual(section("0015").filter(x => x.status !== "PASS"), []); assert.equal(section("0015").length, 58);
+  assert.ok(!r.notChecked.some(x => /--connect --people/.test(x))); assert.ok(r.notChecked.some(x => /^People \(0015\): what the screens show/.test(x)));
+});
+test("0015: without the option nobody is asked and the inbox is tried; with it, a provider without the module gets no pass", { timeout: 90_000 }, async () => {
+  const heard = [], bare = await withPeople({ args: [], more: undefined, people: { onEvent: e => { heard.push(e); }, onReport: r => { heard.push(r); } } }); assert.deepEqual([bare.failed, bare.r.verdict, bare.section("0015").length, heard], [[], "pass", 46, []]); assert.ok(bare.r.notChecked.some(x => /--connect --people/.test(x)));
+  const none = await withPeople({ experimental: {}, people: undefined, more: undefined }); assert.deepEqual([none.failed, none.r.verdict, none.r.missing, none.section("0015")], [[], "incomplete", ["people"], []]);
+});
+/** In front of the kit: change(call) is asked for each request to the people inbox, and may answer for it. */
+const inFront = change => listener => (req, res) => {
+  if (req.url !== "/people/inbox") return listener(req, res); const chunks = []; req.on("data", x => chunks.push(x)); req.on("end", () => { const raw = Buffer.concat(chunks); let m; try { m = JSON.parse(raw).params.message; } catch { /* no message */ }
+    if (change({ req, res, m })) return; listener(Object.assign(Readable.from(raw.length ? [raw] : []), { method: req.method, url: req.url, headers: req.headers, socket: req.socket }), res); });
+};
+test("0015: an inbox that says who exists, or that takes any token, fails", { timeout: 120_000 }, async () => {
+  const names = x => x.failed.map(y => y.split(":")[0].slice(5)), to = m => m?.metadata?.["urn:agent-handle:ext:people:1"]?.to;
+  const tells = await withPeople({ args: [], more: undefined, wrap: inFront(({ res, m }) => { if (to(m) === HANDLE) res.setHeader("x-known", "1"); return false; }) }); assert.deepEqual(names(tells), ["the-answer-is-the-same-if-the-address-does-not-exist"]); assert.equal(tells.r.verdict, "fail");
+  const open = await withPeople({ args: [], more: undefined, wrap: inFront(({ req, res, m }) => { if (!m || !/\./.test(req.headers.authorization ?? "")) return false; res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { message: { messageId: "A".repeat(22), contextId: m.contextId, role: "ROLE_AGENT", parts: [{ data: { received: m.messageId } }], extensions: ["urn:agent-handle:ext:people:1"] } } })); return true; }) });
+  assert.equal(names(open).filter(x => /^a-token-.*-is-answered-with-401$/.test(x)).length, 12); assert.equal(open.r.verdict, "fail");
+});

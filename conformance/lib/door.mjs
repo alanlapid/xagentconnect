@@ -1,4 +1,4 @@
-// Looks for the door of a site (proposal 0012, a draft for v0.2): whoever has only the name of a site asks here whether it
+// Looks for the door of a site (proposal 0012, a module of v0.2): whoever has only the name of a site asks here whether it
 // takes a person's agent, and where to send the person. It sends nothing about the person, follows no redirect, starts no
 // connection, and gives back nothing that the site wrote but the versions: the address is built here from the host.
 import { readFileSync } from "node:fs";

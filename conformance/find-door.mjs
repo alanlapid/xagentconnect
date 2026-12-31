@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Looks for the door of a site (proposal 0012, a draft for v0.2). Node 20 or later, no dependencies. See README.md.
+// Looks for the door of a site (proposal 0012, a module of v0.2). Node 20 or later, no dependencies. See README.md.
 //   node conformance/find-door.mjs shop.example [--version 0.1] [--json] [--map https://host=http://localhost:PORT]
 // Exit code: 0 there is a door, 1 there is none, 2 bad usage, 3 what is there is wrong or out of reach.
 import { realpathSync } from "node:fs";

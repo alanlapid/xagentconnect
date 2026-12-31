@@ -1,4 +1,4 @@
-// What a run can see of a case from outside (proposal 0010, sections 7.2 and 8.1, a draft for v0.2): where a side lists the
+// What a run can see of a case from outside (proposal 0010, sections 7.2 and 8.1, a module of v0.2): where a side lists the
 // keys that it signed with before, and how it answers a decision that no arbiter of its rules signed. No case is made.
 import { generateKeyPairSync } from "node:crypto";
 import { randomName, randomToken, signJwt } from "./jwt.mjs";

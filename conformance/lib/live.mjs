@@ -6,6 +6,7 @@ import { createHash, generateKeyPairSync, randomBytes } from "node:crypto";
 import { signJwt, verifyEs256, signingKeys, decodeJwt, sha256, randomUUID, randomName } from "./jwt.mjs";
 import { mandateSite } from "./v03-provider.mjs";
 import { changes, checkList, CLAIM, inventedList } from "./v03-change.mjs";
+import { hasPeople, peopleProvider } from "./v03-people.mjs";
 import { checkAnswer, checkRequests, leaks, offersData, wanted } from "./v03-data.mjs";
 
 const rand = (n = 32) => randomBytes(n).toString("base64url");
@@ -25,7 +26,7 @@ const OTHER = { name: "clear_note", title: "Clear the note", description: "Clear
  * c: the checker's context. found: what discovery found. site: this website's origin on the wire; browser: where the person's
  * browser finds it. browserOf(url): where the browser finds an address of the provider. say(line): progress for the terminal.
  */
-export async function runConnection({ c, found, checkMessaging, site, browser, browserOf, port, say, pollEvery = 30_000, patience = 15 * 60_000, repeatWait = 90_000, onReady, profileVersion = "0.1", mandates = false, data = false, change = false }) {
+export async function runConnection({ c, found, checkMessaging, site, browser, browserOf, port, say, pollEvery = 30_000, patience = 15 * 60_000, repeatWait = 90_000, onReady, profileVersion = "0.1", mandates = false, data = false, change = false, people = false }) {
   const pair = generateKeyPairSync("ec", { namedCurve: "P-256" }), kid = rand(9);
   const privateJwk = { ...pair.privateKey.export({ format: "jwk" }), kid }, publicJwk = { ...pair.publicKey.export({ format: "jwk" }), kid, alg: "ES256", use: "sig" };
   const { handle, issuer, meta, inbox, rpc, once } = found, REDIRECT = `${site}/agent/callback`, MCP_URL = `${site}/mcp`;
@@ -41,6 +42,9 @@ export async function runConnection({ c, found, checkMessaging, site, browser, b
 
   // A site of its own for mandates, with --mandates only: it asks for more than the other one (proposal 0016, 4).
   const other = mandates ? mandateSite({ c, meta, issuer, site, signer: { privateJwk, kid }, signerOf: (jws, k) => signerOf(jws, k) }) : undefined;
+
+  // A second provider, for one that says that people write to people there (proposal 0015). An address has no port.
+  const second = found.people && !new URL(site).port ? peopleProvider({ c, site, signer: { privateJwk, kid }, issuer, handle, inbox: found.people, signerOf: (jws, k) => signerOf(jws, k) }) : undefined;
 
   // --- the page: one thing to do at a time -----------------------------------------------------------
   const key = rand(18); let view = { title: "One moment", text: "The check is starting." }, pressed, skipped, arrived, turn = 1;
@@ -114,7 +118,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, site), p = url.pathname, chunks = []; let size = 0;
-      for await (const x of req) { if ((size += x.length) > (change && p === "/go" ? 512 : other ? 128 : 64) * 1024) return res.writeHead(413).end(); chunks.push(x); }
+      for await (const x of req) { if ((size += x.length) > (change && p === "/go" ? 512 : other || second ? 128 : 64) * 1024) return res.writeHead(413).end(); chunks.push(x); }
       const raw = Buffer.concat(chunks), json = v => res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(v));
       if (p === new URL(CLIENT).pathname) return json(documentOf(CLIENT));
       if (p === new URL(PUBLIC).pathname) return json(documentOf(PUBLIC));
@@ -124,6 +128,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       if (p === "/privacy") return res.writeHead(200, { "content-type": "text/plain; charset=utf-8" }).end("This is a test site. It keeps what you give in memory until the check ends.");
       if (other && await other.serve(req, res, p, raw, documentOf(CLIENT))) return;
       if (p === "/agent/jwks.json") return json({ keys: [publicJwk] });
+      if (second && await second.serve(req, res, p, raw)) return;
       if (p === "/mcp" && req.method === "POST") return await mcp(req, res, raw);
       if (p === "/agent/events" && bell && req.method === "POST") return await event(RING, req, res, raw);
       if (p === "/agent/ended" && notices && req.method === "POST") return await event("urn:agent-handle:event:connection-revoked", req, res, raw);
@@ -494,7 +499,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       const after = await refresh(token, PUBLIC); c.ok("6.5", "a revoked refresh token is refused with invalid_grant", refusedWith(after, "invalid_grant"), told(after));
     });
     // Whoever asks for a part that the provider does not say it has gets no pass for it.
-    for (const [on, has, name, member] of [[data, offersData(meta), "data", "agent_data_request in authorization_details_types_supported"], [change, changes(meta), "change", "change-1 in agent_provider_change_supported"]]) if (on && !has) { c.lacks(name); c.skip("12", `the part ${name}`, `the provider does not publish ${member}`); }
+    for (const [on, has, name, member] of [[data, offersData(meta), "data", "agent_data_request in authorization_details_types_supported"], [change, changes(meta), "change", "change-1 in agent_provider_change_supported"], [people, hasPeople(meta), "people", "agent_people_card_url"]]) if (on && !has) { c.lacks(name); c.skip("12", `the part ${name}`, `the provider does not publish ${member}`); }
     if (offersData(meta)) await part("data", "the data for one task", async () => {
       const ready = await checkRequests(c, { ids: { good: DATA, bare: CLIENT, open: PUBLIC }, push: async (details, { id, auth: a }) => (await push(id, { authorization_details: details, scope: "openid agent:inbox" }, a)).r,
         faultyAuth: () => faulty(DATA).slice(0, 4).map(([what, a]) => [what, auth(DATA, a)]) });
@@ -529,6 +534,11 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
         const next = await refresh(mine.refresh, MOVE); mine.refresh = next.json?.refresh_token ?? mine.refresh; c.ok("0017", "making the list ends no connection", next.status === 200, told(next));
         if (!read) c.lacks("change");
       } finally { await post(meta.revocation_endpoint, { token: mine.refresh, ...auth(MOVE) }).catch(() => {}); }
+    });
+    if (hasPeople(meta)) await part("people", "people", async () => {
+      if (!second) throw new Skipped(found.people ? "this website has a port in its origin, and the host of an address has none" : "what the provider publishes about people is not usable");
+      const good = await second.rules(why => { throw new Skipped(why); });
+      if (good && people) { await second.contact(until); await sleep(1000); second.settled(); } else if (people) c.lacks("people");
     });
     if (other) await part("mandates", "a mandate", async () => {
       if (!actions || !Array.isArray(meta.agent_mandates_supported)) throw new Skipped("the provider does not publish agent_mandates_supported and agent:act");

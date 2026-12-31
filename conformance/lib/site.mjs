@@ -90,7 +90,7 @@ function references(root) {
 const referencesOf = tools => tools.filter(t => depth(t?.inputSchema) <= 16).map(t => { try { return references(t.inputSchema); } catch { return { cycle: false, external: false }; } });
 
 const EVENTS = { "urn:agent-handle:event:connection-revoked": "0003", "urn:agent-handle:event:standing-permission-terminated": "0002", "urn:agent-handle:event:task-updated": "0009", ...EVENTS_03 };
-/** The one address for what a provider tells a site: proposals 0002, 0003 and 0009, drafts for v0.2, and 0014 and 0016, drafts for v0.3. The document is read, and one event that nobody known signed is sent to the address. */
+/** The one address for what a provider tells a site: proposals 0002, 0003 and 0009, modules of v0.2, and 0014 and 0016, drafts for v0.3. The document is read, and one event that nobody known signed is sent to the address. */
 async function events(c, m, u, keyed) {
   const at = m.agent_events_url, takes = m.agent_events_accepted, old = m.agent_revocation_url;
   if (old !== undefined && c.ok("0003", "agent_revocation_url is an https address of the client_id origin in its normal form, without query, fragment or credentials", ownAddress(old, u), old)) {
@@ -112,7 +112,7 @@ async function events(c, m, u, keyed) {
   return here ? { at, kinds: known.filter(x => !Object.hasOwn(EVENTS_03, x)) } : undefined;
 }
 
-/** Proposal 0007, a draft for v0.2: only for a site that publishes a playbook. It covers the document, not the moves. */
+/** Proposal 0007, a module of v0.2: only for a site that publishes a playbook. It covers the document, not the moves. */
 async function playbook(c, m, u, keyed) {
   const at = m.agent_playbook_url;
   if (at === undefined) return;
@@ -131,7 +131,7 @@ async function playbook(c, m, u, keyed) {
 }
 
 const NAMES = /:\/\/|@[\p{L}\d]|(?<![\p{L}\d.-])[\p{L}\d-]{2,}(\.[\p{L}\d-]{2,})*\.\p{L}{2,}(?![\p{L}\d])/u;
-/** Proposal 0010, a draft for v0.2: only for a site that publishes its rules. Answers the file, for what the list of tools says about it. */
+/** Proposal 0010, a module of v0.2: only for a site that publishes its rules. Answers the file, for what the list of tools says about it. */
 async function rules(c, m, u, live) {
   const at = m.agent_rules_url;
   if (at === undefined) return;
@@ -174,7 +174,7 @@ async function rules(c, m, u, live) {
   if (r.appeal_url !== undefined && ownAddress(r.appeal_url, u)) await checkDecisions(c, "appeal_url", r.appeal_url);
   return r;
 }
-/** Proposal 0011, a draft for v0.2: only for a site that says that it signs its moves. */
+/** Proposal 0011, a module of v0.2: only for a site that says that it signs its moves. */
 function messageProofs(c, m, keyed) {
   const v = m.agent_message_proofs; if (v === undefined) return;
   c.ok("0011", "agent_message_proofs is a list with message-1", Array.isArray(v) && v.every(x => typeof x === "string") && v.includes("message-1"), JSON.stringify(v));

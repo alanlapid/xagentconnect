@@ -1,4 +1,4 @@
-// The doorbell (proposal 0009, a draft for v0.2; only with experimental.bell, and on connections made under 0.2): when a
+// The doorbell (proposal 0009, a module of v0.2; only with experimental.bell, and on connections made under 0.2): when a
 // Task of a site has something new to read, the provider says so at once, and the site asks with GetTask as always. A ring
 // is a Security Event Token at the site's one address for events. It carries no content, only which Task. It is rung
 // only for what the site may read anyway, a reply the owner authorized or a datum the owner lent, never for a refusal.

@@ -17,12 +17,14 @@ const USAGE = `xAgentConnect v0.1 partial conformance check
 
 --connect          makes a real connection: it starts a small website on this machine and prints a link. A person
                    approves with a passkey, answers one message and approves one action. A provider needs it for a pass.
---profile-version V  the version the connection of --connect is made with: 0.1 (the default), or 0.2 or 0.3, the drafts.
+--profile-version V  the version the connection of --connect is made with: 0.1 (the default), 0.2, or 0.3, a draft.
 --mandates         with --connect and --profile-version 0.3: also a whole mandate (proposal 0016). The checker is the site
                    and the device. Your provider needs a record of the action check_reserve first: see README.md.
 --data             with --connect: also one connection that gives invented data for one task (proposal 0008).
 --provider-change  with --connect: also a person who comes with the list of an old provider, and one who leaves with a
                    list for another (proposal 0017). Both lists are for this check only.
+--people           with --connect: also a contact between two people (proposal 0015). The checker is a second provider,
+                   whose invented person asks yours, writes once and gets one answer.
 --retired-handle H  an address of your provider whose account was deleted: it must not have an agent again (proposal 0013).
 --listen PORT      the port of that website (4180). The provider knows it as https://site.test, sent to this machine.
 --public <origin>  its https origin instead, if your proxy or tunnel leads to that port. For a provider on the internet.
@@ -46,7 +48,7 @@ The forms "provider <handle>" and "site <client_id URL>" also work; there, 0 mea
 export async function main(argv, { say = line => console.error(line), hooks } = {}) {
   const options = { map: {}, token: process.env.XAC_ACCESS_TOKEN, maxTime: 90_000 }, startedAt = Date.now();
   const short = ["provider", "site"].includes(argv[0]) && argv[1] !== undefined;
-  let kind = short ? argv[0] : undefined, target = short ? argv[1] : undefined, asJson = false, connect = false, mandates = false, data = false, change = false, inboxOnly = false, profileVersion, port = 4180, file, at, made;
+  let kind = short ? argv[0] : undefined, target = short ? argv[1] : undefined, asJson = false, connect = false, mandates = false, data = false, change = false, people = false, inboxOnly = false, profileVersion, port = 4180, file, at, made;
   const args = short ? argv.slice(2) : argv;
   try {
     for (let i = 0; i < args.length; i++) {
@@ -58,6 +60,7 @@ export async function main(argv, { say = line => console.error(line), hooks } = 
       else if (name === "--mandates") mandates = true;
       else if (name === "--data") data = true;
       else if (name === "--provider-change") change = true;
+      else if (name === "--people") people = true;
       else if (name === "--report") file = value();
       else if (name === "--provider" && !short) { kind = "provider"; options.provider = issuerOf(value()); }
       else if (name === "--handle" && !short) target = value();
@@ -79,12 +82,12 @@ export async function main(argv, { say = line => console.error(line), hooks } = 
     if (inboxOnly && (kind !== "site" || options.connection || options.call)) throw new Error("--inbox-only is for a site, without --connection and --call");
     if (profileVersion && !connect) throw new Error("--profile-version needs --connect");
     if (mandates && profileVersion !== "0.3") throw new Error("--mandates needs --connect and --profile-version 0.3");
-    for (const [name, on] of [["--data", data], ["--provider-change", change]]) if (on && !connect) throw new Error(`${name} needs --connect`);
+    for (const [name, on] of [["--data", data], ["--provider-change", change], ["--people", people]]) if (on && !connect) throw new Error(`${name} needs --connect`);
     if (connect) {
       if (!options.provider || !target) throw new Error("--connect needs --provider and --handle");
       if (!at && !options.map[options.provider]) throw new Error("a provider on the internet cannot reach this machine. Pass --public with an https origin that leads to the port of --listen, or --map for a provider on this machine");
       options.maxTime = undefined; // a person takes part
-      options.connect = { site: at?.origin ?? "https://site.test", browser: at?.origin ?? `http://localhost:${port}`, port, say, profileVersion: profileVersion ?? "0.1", mandates, data, change, ...hooks,
+      options.connect = { site: at?.origin ?? "https://site.test", browser: at?.origin ?? `http://localhost:${port}`, port, say, profileVersion: profileVersion ?? "0.1", mandates, data, change, people, ...hooks,
         browserOf: url => { const u = new URL(url), to = options.map[u.origin]; return to ? to + u.pathname + u.search : url; } };
     }
     made = await (kind === "provider" ? runProvider : runSite)(target, options);

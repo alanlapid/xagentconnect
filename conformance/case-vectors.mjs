@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs the vectors of a case (proposal 0010, section 8.2, a draft for v0.2) against your own reader, in any language:
+// Runs the vectors of a case (proposal 0010, section 8.2, a module of v0.2) against your own reader, in any language:
 //   node conformance/case-vectors.mjs [--vectors file.json] -- python3 my-reader.py
 // Your program starts once for each case. It gets the case as JSON on standard input: { arbiter, now, rules_file,
 // rules_valid_until, site: { client_id, keys, retired_keys }, provider: { issuer, keys, retired_keys }, files }. It writes its
