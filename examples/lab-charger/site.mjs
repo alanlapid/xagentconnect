@@ -5,7 +5,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { ActionRefused, createSiteKit, inert, rulesFile } from "../../site-kit/src/index.mjs";
 import { ACTIONS } from "../mandates/charger.mjs";
-import { complete, createDeliveries, deliveryPage, formPage, fromForm, PATHS, privacyPage, REQUEST } from "./delivery.mjs";
+import { complete, createDeliveries, deliveryPage, formPage, ENDED_KEPT, fromForm, hourlyErase, PATHS, privacyPage, REQUEST } from "./delivery.mjs";
 
 const DAY = 86400_000, HOUR = 3600_000, MINUTE = 60_000;
 /** Of the whole site in a day; of one address in a day; of one account; and of one address in a minute or a day, kept in memory only, in each instance. budget.mjs limits all of it together. */
@@ -17,8 +17,11 @@ const networkOf = ip => { if (!ip.includes(":") || ip.includes(".")) return ip; 
 const STYLE = `:root{color-scheme:light}body{margin:0 auto;max-width:44rem;padding:1.5rem 1.25rem 4rem;background:#fbf7ec;color:#1f1a10;font:1.05rem/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}h1{line-height:1.15;letter-spacing:-.02em}h2{margin-top:2.2rem}a{color:#6b3f00}code{background:#f0e8d2;padding:.1em .3em;border-radius:4px;overflow-wrap:anywhere}.note{border:2px solid #8a5300;border-radius:12px;padding:.8rem 1rem;background:#fdf0cf}section{border:1px solid #cdbd93;border-radius:12px;padding:.2rem 1rem 1rem;margin:1rem 0}button{min-height:44px;padding:0 1.1rem;border:1.5px solid #1f1a10;border-radius:10px;background:#fffdf6;color:#1f1a10;font:inherit;font-weight:600;cursor:pointer}input,select{min-height:44px;box-sizing:border-box;max-width:100%;padding:0 .7rem;border:1.5px solid #8a7440;border-radius:10px;background:#fffdf6;color:#1f1a10;font:inherit}form{margin:.6rem 0}`;
 const STYLED = `style-src 'sha256-${createHash("sha256").update(STYLE).digest("base64")}'`;
 
-/** What is on, from the environment. What this site had before is on unless it says "off"; what is newer is off unless it says "on". */
-export const modulesOf = env => ({ mandates: env.LAB_MANDATES !== "off", delegates: env.LAB_DELEGATES !== "off", data: env.LAB_DATA === "on", providerChange: env.LAB_PROVIDER_CHANGE === "on" });
+/** What is on, from the environment. What this site had before is on if nothing is set, what is newer is off. Spaces, line ends and capitals do not count. A word that is not a clear yes turns off, so that no switch stays on because of how "off" was written. */
+export function modulesOf(env) {
+  const word = k => String(env[k] ?? "").trim().toLowerCase(), before = k => ["", "on", "true", "1", "yes"].includes(word(k)), newer = k => word(k) === "on";
+  return { mandates: before("LAB_MANDATES"), delegates: before("LAB_DELEGATES"), data: newer("LAB_DATA"), providerChange: newer("LAB_PROVIDER_CHANGE") };
+}
 
 /**
  * origin: the https origin where it is served. keys: the site's signing keys. store: see blob-store.mjs. background: gets
@@ -80,13 +83,17 @@ export function createLab({ origin, keys, store, background, modules = modulesOf
 
   // The kit writes one of these for each signed call or event of a provider, before anything else happens: here those of a day end.
   const counted = { ...store, create: async (kind, ...rest) => { const what = inCall.getStore(); if (kind === "jti" && what && !await oneMore(what, L[`${what}ADay`])) throw new Error(`the ${what} of today are used up`); return store.create(kind, ...rest); } };
-  const agents = createSiteKit({ origin, name: "xAC Lab Charge", keys: { keys }, store: counted, now, account: accountOf, signIn: "/", after: "/", onError, ...(modules.delegates ? { maxDelegates: 12 } : {}), ...(local ? { development: true, local } : {}),
+  const kitWith = modules => createSiteKit({ origin, name: "xAC Lab Charge", keys: { keys }, store: counted, now, account: accountOf, signIn: "/", after: "/", onError, ...(modules.delegates ? { maxDelegates: 12 } : {}), ...(local ? { development: true, local } : {}),
     experimental: { ...modules, approvalProofs: "required", receipts: true, revocationNotices: true, field: true }, onEnded() {},
     // It keeps nothing of an answer that lacks something: the person lands on the form, and the form is what counts then.
     ...(modules.data ? { policyUri: origin + PATHS.privacy, dataRequests: { delivery: REQUEST }, onData: async ({ account, data }) => { const all = complete(data); if (all) await deliveries.keep(account, "agent", all); } } : {}),
     field: { rules: [rulesFile({ origin, draft: { exit_tools: ["cancel_charger"], exit_url: `${origin}/`, rules: [], valid_from: RULES_FROM } })], staff: () => null },
     page: (req, res, { status, message }) => say(res, status, "That did not work", `<p>${inert(message)}</p><p><a href="/">Back</a></p>`),
     actions: ACTIONS.map(a => ({ ...a, run: async (args, context) => { if (!await context.stillConnected()) return ""; const text = await code[a.name](args, context.account); context.ran({ arguments: args, recipients: [] }); return text; } })) });
+
+  const agents = kitWith(modules);
+  // A switch that is off stops mandates or other approvers, and hides none of those signed before: the person sees them, ends them and deletes them, with the code that wrote them. It serves nothing else.
+  const signed = modules.mandates && modules.delegates ? agents : kitWith({ ...modules, mandates: true, delegates: true });
 
   // --- pages --------------------------------------------------------------------------------------------------------
   const HEAD = { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "same-origin", "x-robots-tag": "noindex",
@@ -95,13 +102,13 @@ export function createLab({ origin, keys, store, background, modules = modulesOf
   const say = (res, status, title, body, headers = {}) => res.writeHead(status, { ...HEAD, ...headers }).end(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>${STYLE}</style><h1>${title}</h1>${body}</html>`);
   const button = (path, text, fields = "") => `<form method="post" action="${path}">${fields}<button>${text}</button></form>`;
   /** Each one that this site recorded, also if it was never used, with one control to end it (0016, 9.2; 0014, 8). Somebody else wrote it, so it is escaped. */
-  const listed = (path, x) => `<section><h3>${x.short}</h3><p>${path === "mandates" ? `${x.holder === "machine" ? "A machine" : "An agent"}, by way of ${inert(x.provider)}, may do this without asking you` : `Another person, by way of ${inert(x.provider)}, may approve this for you`}, until ${new Date(x.until).toISOString()}.</p>
+  const listed = (path, x) => `<section><h3>${x.short}</h3><p>${path === "mandates" ? `${x.holder === "machine" ? "A machine" : "An agent"}, by way of ${inert(x.provider)}, may do this without asking you` : `Another person, by way of ${inert(x.provider)}, may approve this for you`}, until ${new Date(x.until).toISOString()}.${modules[path] || x.ended ? "" : " <b>This site has turned this off, so it does not work now.</b>"}</p>
 <ul>${x.actions.map(a => `<li>${inert(a.tool)}${a.words?.length ? `: ${a.words.map(inert).join("; ")}` : ""}${a.undo ? `. Undone with ${inert(a.undo)}` : ""}</li>`).join("")}</ul>${x.limits ? `<p>At most ${x.limits.maxUses} in ${x.limits.windowSeconds / 3600} hours, ${x.limits.total} in all.</p>` : ""}<p>${x.calls.length} arrived.</p>${x.ended ? `<p>It ended (${inert(x.ended.by)}).</p>` : `${button(`/agent/${path}`, "End it", `<input type="hidden" name="id" value="${inert(x.id)}">`)}<p>This undoes nothing that was done.</p>`}</section>`;
   const visitor = who => who ? {} : { "set-cookie": setCookie(newVisitor(), 100 * 86400) };
   /** inside: hidden fields that go with the button, also without scripts. */
   const connect = (inside = "") => `<p><connect-agent action="/agent/connect" color="amber">${inside}</connect-agent></p><noscript><form method="post" action="/agent/connect">${inside}${FIELD} <button translate="no">Connect Agent</button></form></noscript>`;
   const FIELD = '<input name="handle" aria-label="Your agent’s address" required maxlength="320" placeholder="@name.provider.example" autocomplete="off">', BUTTON = '<script src="/agent/connect-agent.js" defer></script>';
-  const listOf = async (kind, who) => modules[kind] ? agents[kind].list(who, { most: 50 }) : [];
+  const listOf = (kind, who) => signed[kind].list(who, { most: 50 });
   async function home(req, res) {
     const who = accountOf(req);
     const [c, held, mandates, delegates] = who ? await Promise.all([agents.connection(who), mine(who), listOf("mandates", who), listOf("delegates", who)]) : [null, [], [], []];
@@ -138,8 +145,8 @@ ${modules.data ? `<h2>A pretend delivery</h2><p>See how a site asks an agent for
   async function forget(req, res) {
     if (!own(req, res)) return;
     const who = accountOf(req);
-    if (who) { await agents.disconnect(who); for (const k of ["mandates", "delegates", "field"]) await agents[k]?.erase(who); await store.take("lab-account", who); await deliveries.remove(who); }
-    say(res, 200, "Deleted", '<p>Your test account is gone. If you had connected an agent, look at your provider too: it should not list this site any more.</p><p><a href="/">Start again</a></p>', { "set-cookie": setCookie("", 0) });
+    if (who) { await signed.disconnect(who); for (const k of ["mandates", "delegates", "field"]) await signed[k].erase(who); await store.take("lab-account", who); await deliveries.remove(who); }
+    say(res, 200, "Deleted", `<p>Your test account is gone. If you had connected an agent, look at your provider too: it should not list this site any more. Then ${ENDED_KEPT}</p><p><a href="/">Start again</a></p>`, { "set-cookie": setCookie("", 0) });
   }
 
   // --- limits ---------------------------------------------------------------------------------------------------------
@@ -161,9 +168,12 @@ ${modules.data ? `<h2>A pretend delivery</h2><p>See how a site asks an agent for
     if (now() < nextLook) return; nextLook = now() + MINUTE; // if the store fails, not again with every request
     const { mine, at } = await change("lab-work", "next", { at: 0 }, now() + 2 * DAY, v => { const mine = v.at <= now(); if (mine) v.at = now() + HOUR; return { mine, at: v.at }; });
     nextLook = at; if (!mine) return;
-    const until = now() + 40_000; await agents.tick(50); await deliveries.sweep();
-    const connections = await store.count?.("connection") ?? 0; await change("lab-day", "full", {}, now() + 2 * DAY, v => { v.full = connections >= L.connections; v.at = now(); }); // the date, so that it is written again before it expires
-    await store.sweep?.({ until, most: 100 });
+    // What was promised to people goes first. The kit's work goes last: a provider that does not answer can hold it for longer than the function lives.
+    const t = now(), step = async (name, fn) => { try { await fn(); } catch (e) { onError(e, `work, ${name}`); } };
+    await step("deliveries", () => deliveries.sweep({ until: t + 25_000 }));
+    await step("full", async () => { const connections = await store.count?.("connection") ?? 0; await change("lab-day", "full", {}, now() + 2 * DAY, v => { v.full = connections >= L.connections; v.at = now(); }); }); // the date, so that it is written again before it expires
+    await step("old records", () => store.sweep?.({ until: t + 30_000, most: 100 }));
+    await step("tick", () => agents.tick(50));
   }
 
   /** The kit's own pages are plain. Here they get the style of this site, and nothing else changes in them. */
@@ -189,6 +199,8 @@ ${modules.data ? `<h2>A pretend delivery</h2><p>See how a site asks an agent for
     if (path === "/robots.txt" && get) return res.writeHead(200, { "content-type": "text/plain" }).end("User-agent: *\nAllow: /\n");
     if (path === "/lab/forget" && req.method === "POST") return forget(req, res);
     if (modules.data && await delivery(req, res, path, get)) return;
+    // To end one from before, or its connection, and all of them with it.
+    if (req.method === "POST" && (path === "/agent/disconnect" || (path === "/agent/mandates" && !modules.mandates) || (path === "/agent/delegates" && !modules.delegates))) { dress(res); if (await signed.node(req, res)) return; }
     if (path === "/agent/connect") {
       if (get) return res.writeHead(303, { location: "/" }).end(); // the button and its panel are there
       if (req.method === "POST" && accountOf(req) && req.headers.origin === pageOrigin) {
@@ -204,5 +216,6 @@ ${modules.data ? `<h2>A pretend delivery</h2><p>See how a site asks an agent for
   }
   const answer = async (req, res) => { try { await handle(req, res); } catch (e) { onError(e, `${req.method} ${String(req.url).split("?")[0].slice(0, 100)}`); if (!res.headersSent) res.writeHead(503, { "content-type": "text/plain", "retry-after": "10", "cache-control": "no-store" }); res.end("Something went wrong. Try again in a moment."); } };
   const listener = (req, res) => { const answered = answer(req, res); background?.(answered.then(work).catch(e => onError(e, "work"))); return answered; };
+  if (modules.data) listener.erase = hourlyErase({ deliveries, background, now, onError });
   return { listener, agents, store };
 }

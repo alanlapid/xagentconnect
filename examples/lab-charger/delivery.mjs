@@ -3,7 +3,7 @@
 import { inert } from "../../site-kit/src/index.mjs";
 import { formOf, isValue } from "../../site-kit/src/data-rules.mjs";
 
-const MINUTE = 60_000, DAY = 86400_000, KIND = "lab-delivery";
+const MINUTE = 60_000, HOUR = 60 * MINUTE, KIND = "lab-delivery";
 /** How long this site shows what it got. The person reads it with each item, before they give it. */
 export const KEPT = 60 * MINUTE;
 const GONE = "This test site deletes it after 1 hour.";
@@ -14,6 +14,8 @@ export const ITEMS = [
   { name: "parcel-postcode", type: "text", label: "Postcode", purpose: `To choose a pretend route. A made-up one is fine. ${GONE}`, max_length: 10, less: { type: "text", label: "Only its first part", max_length: 4 } },
   { name: "delivery-time", type: "choice", label: "Time of day", purpose: `To choose a pretend round. ${GONE}`, choices: ["Morning", "Afternoon", "Evening"] },
   { name: "delivery-note", type: "text", label: "A word for the courier", purpose: `To print it under the name. Leave it out if you like. ${GONE}`, max_length: 60, required: false }];
+/** 0003: the provider can still ask about a connection that ended. */
+export const ENDED_KEPT = "one record of the connection that ended stays for 50 hours, with the address of the agent, to answer its provider. The numbers of the mandates and approvers that ended, without any name, stay until 30 days after their date, so that none of them comes back. Then all of it is deleted with a later visit.";
 export const PATHS = { page: "/delivery", form: "/delivery/form", remove: "/delivery/delete", privacy: "/privacy" };
 /** For dataRequests of the kit. */
 export const REQUEST = { task: "Send a pretend parcel", items: ITEMS, form: PATHS.form, after: PATHS.page };
@@ -33,18 +35,30 @@ export function complete(data) {
 }
 
 export function createDeliveries({ store, now, onError }) {
-  /** `until` ends it for everybody. The record is found by that date and deleted; expiresAt is only for when nobody came to do it. */
+  /** `until` ends it for everybody. The record is found by that date and deleted, however late somebody comes. It has no expiresAt: a store does not find or delete by its name what expired, and the values would stay there. */
   async function keep(account, by, data) {
-    const t = now(), value = { by, data, at: t, until: t + KEPT }, options = { at: value.until, expiresAt: value.until + DAY };
+    const t = now(), value = { by, data, at: t, until: t + KEPT }, options = { at: value.until };
     for (let n = 0; n < 10; n++) { const held = await store.get(KIND, account); if (held ? await store.replace(KIND, account, held.version, value, options) : await store.create(KIND, account, value, options)) return; }
     throw new Error("a delivery is changing too often");
   }
   const remove = account => store.take(KIND, account);
+  /** Deletes it if its time is over, and only the version that was looked at: the person may give another one meanwhile. true: it is gone. */
+  async function expire(account) { const held = await store.get(KIND, account); return !!held && held.value.until <= now() && store.discard(KIND, account, held.version); }
   return {
     keep, remove,
-    async of(account) { const held = await store.get(KIND, account); if (!held) return null; if (held.value.until > now()) return held.value; await remove(account); return null; },
+    async of(account) { const held = await store.get(KIND, account); if (!held) return null; if (held.value.until > now()) return held.value; await store.discard(KIND, account, held.version); return null; },
     /** Also with the module off: what came before that has to go too. */
-    async sweep() { for (const { id } of await store.due(KIND, now(), 100)) try { const v = await store.get(KIND, id); if (v && v.value.until <= now()) await remove(id); } catch (e) { onError(e, "delivery"); } } };
+    async sweep({ until = Infinity } = {}) {
+      for (let gone = 1; gone && now() < until;) {
+        const over = await store.due(KIND, now(), 100); gone = 0; // a round that deletes nothing is the last one
+        while (over.length && now() < until) await Promise.all(over.splice(0, 10).map(async ({ id }) => { try { if (await expire(id)) gone++; } catch (e) { onError(e, "delivery"); } }));
+      }
+    } };
+}
+/** For when the site is closed because the budget of the day is used up (budget.mjs): once an hour in each instance, with a request that is refused. */
+export function hourlyErase({ deliveries, background, now = Date.now, onError }) {
+  let next = 0;
+  return () => { const t = now(); if (t < next) return; next = t + MINUTE; background?.(deliveries.sweep({ until: t + 40_000 }).then(() => { next = t + HOUR; }, e => onError(e, "delivery"))); };
 }
 
 const button = (path, text, fields = "") => `<form method="post" action="${path}">${fields}<button>${text}</button></form>`;
@@ -68,5 +82,5 @@ export const fromForm = fields => complete(Object.fromEntries(ITEMS.map(i => [i.
 
 export const privacyPage = () => `<p>This is a test site. Nothing real is behind it, and it is not a place for real personal data.</p>
 <h2>The pretend delivery</h2><ul>${ITEMS.map(i => `<li><b>${i.label}</b>${i.required === false ? ", only if you give it" : ""}: shown to you for 1 hour. Then it is deleted.</li>`).join("")}</ul>
-<p>You can delete it before, on <a href="${PATHS.page}">its page</a>. After the hour nobody is shown it any more. The record is then erased with a later visit that anybody makes: within another hour, while the site has visits. It goes to nobody else, it is in no address and no log, and it is used for nothing but that page.</p>
-<h2>The rest</h2><p>A random account for each browser, in a cookie. If you connect an agent: its address, the keys and tokens of the connection, and what was signed and reserved. Reservations go after 30 days. “Delete my test account” on <a href="/">the first page</a> deletes the account and what it holds.</p>`;
+<p>You can delete it before, on <a href="${PATHS.page}">its page</a>. After the hour nobody is shown it any more. The record is then erased with a later visit that anybody makes: within another hour, while the site has visits. That goes on when the site is closed because it did all that it does in a day; its pages, and the control to delete it before, come back the next day. It goes to nobody else, it is in no address and no log, and it is used for nothing but that page.</p>
+<h2>The rest</h2><p>A random account for each browser, in a cookie. If you connect an agent: its address, the keys and tokens of the connection, and what was signed and reserved. Reservations go after 30 days. “Delete my test account” on <a href="/">the first page</a> deletes the account and what it holds. If an agent was connected, ${ENDED_KEPT}</p>`;

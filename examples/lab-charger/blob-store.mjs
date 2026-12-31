@@ -53,6 +53,11 @@ export function createBlobStore(bucket, { now = Date.now } = {}) {
       await bucket.remove(path, tag).catch(() => {}); await unmark(kind, id, r);
       return r.value;
     },
+    /** Deletes this version and no other: what was written meanwhile stays. true: it is gone because of this call. */
+    async discard(kind, id, version) {
+      const path = pathOf(kind, id), r = await read(path); if (!r || r.etag !== version || !await bucket.remove(path, version)) return false;
+      await unmark(kind, id, r); return true;
+    },
     async due(kind, before, limit = 20) {
       const found = [], seen = new Set(), last = pad(before); let cursor;
       do {
