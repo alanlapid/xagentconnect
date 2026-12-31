@@ -8,6 +8,7 @@ import { validate } from "./validate.mjs";
 import { drafts } from "./module-checks.mjs";
 import { runConnection } from "./live.mjs";
 import { checkV03Provider } from "./v03-provider.mjs";
+import { checkData } from "./v03-data.mjs";
 
 /** The domain given with --provider, as an issuer. */
 export function issuerOf(value) {
@@ -159,7 +160,7 @@ async function checkIssuer(c, issuer, found) {
     // These three work only on a connection of 0.2 (0013, section 2). Named without it, they work with nobody.
     const needs = [m.agent_standing_replies_supported === true && "0002", m.agent_playbook_versions_supported !== undefined && "0007", m.agent_bell_supported === true && "0009"].filter(Boolean);
     if (needs.length) c.ok("0013", "a provider that names a module that needs 0.2 lists 0.2", versions.includes("0.2"), `named: ${needs.join(", ")}`, "WARN");
-    await checkV03Provider(c, m, issuer);
+    await checkV03Provider(c, m, issuer); await checkData(c, m);
     if (m.agent_contact !== undefined) c.ok("0010", "agent_contact is a list of 1 to 3 mailto or https addresses", Array.isArray(m.agent_contact) && m.agent_contact.length >= 1 && m.agent_contact.length <= 3 && m.agent_contact.every(v => typeof v === "string" && /^(mailto:[^\s@?]+@[^\s@?]+|https:\/\/\S+)$/.test(v)), JSON.stringify(m.agent_contact));
     const jwks = m.jwks_uri && await c.document("8.3", "jwks_uri", m.jwks_uri), u = URL.canParse(issuer) ? new URL(issuer) : undefined;
     if (u) await checkRetired(c, m.agent_retired_keys_url, { u, of: ["issuer", issuer], live: jwks?.json.keys });

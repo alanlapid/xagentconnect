@@ -103,3 +103,6 @@ test("a site that lets everybody of a team do what only one may, or ends all wit
   let asked = 0; const all = await check({ ...plain, more: { maxDelegates: 4 }, front: (req, res, raw) => !!actOf(req) && other(raw) && ++asked > 1 && answer(res, raw, refusal("ended")) });
   assert.deepEqual(all.failed.map(x => x.split(":")[0]), ["0019/the-end-of-one-delegation-does-not-end-those-of-the-others"]);
 });
+test("0008: policy_uri has to be https, or a provider gives no data: a warning, and the report says that the rest is for the vectors", async () => {
+  for (const [uri, status] of [["https://charge.example/privacy", "PASS"], ["http://charge.example/privacy", "WARN"]]) { const made = await check({ ...plain, connection: null, front: publishes(m => { m.policy_uri = uri; }) }); assert.deepEqual([made.failed, made.of("0008").map(x => x.status)], [[], [status]]); }
+});

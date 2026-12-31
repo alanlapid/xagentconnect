@@ -5,6 +5,7 @@ import http from "node:http";
 import { createHash, generateKeyPairSync, randomBytes } from "node:crypto";
 import { signJwt, verifyEs256, signingKeys, decodeJwt, sha256, randomUUID, randomName } from "./jwt.mjs";
 import { mandateSite } from "./v03-provider.mjs";
+import { checkAnswer, checkRequests, leaks, offersData, wanted } from "./v03-data.mjs";
 
 const rand = (n = 32) => randomBytes(n).toString("base64url");
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -23,17 +24,18 @@ const OTHER = { name: "clear_note", title: "Clear the note", description: "Clear
  * c: the checker's context. found: what discovery found. site: this website's origin on the wire; browser: where the person's
  * browser finds it. browserOf(url): where the browser finds an address of the provider. say(line): progress for the terminal.
  */
-export async function runConnection({ c, found, checkMessaging, site, browser, browserOf, port, say, pollEvery = 30_000, patience = 15 * 60_000, repeatWait = 90_000, onReady, profileVersion = "0.1", mandates = false }) {
+export async function runConnection({ c, found, checkMessaging, site, browser, browserOf, port, say, pollEvery = 30_000, patience = 15 * 60_000, repeatWait = 90_000, onReady, profileVersion = "0.1", mandates = false, data = false }) {
   const pair = generateKeyPairSync("ec", { namedCurve: "P-256" }), kid = rand(9);
   const privateJwk = { ...pair.privateKey.export({ format: "jwk" }), kid }, publicJwk = { ...pair.publicKey.export({ format: "jwk" }), kid, alg: "ES256", use: "sig" };
   const { handle, issuer, meta, inbox, rpc, once } = found, REDIRECT = `${site}/agent/callback`, MCP_URL = `${site}/mcp`;
-  const CLIENT = `${site}/.well-known/agent-client/client.json`, PUBLIC = `${site}/.well-known/agent-client/public.json`;
+  const CLIENT = `${site}/.well-known/agent-client/client.json`, PUBLIC = `${site}/.well-known/agent-client/public.json`, DATA = `${site}/.well-known/agent-client/data.json`;
   const actions = meta.scopes_supported?.includes?.("agent:act") === true;
   // Addresses of the drafts, only for a provider that says that it uses them: another one never sees them.
   const bell = meta.agent_bell_supported === true, notices = meta.agent_revocation_notices_supported === true, EVENTS = `${site}/agent/events`, RING = "urn:agent-handle:event:task-updated";
   const extra = { ...(bell ? { agent_events_url: EVENTS, agent_events_accepted: [RING] } : {}), ...(notices ? { agent_revocation_url: `${site}/agent/ended` } : {}) };
   const documentOf = id => ({ client_id: id, client_name: "xAgentConnect conformance check", redirect_uris: [REDIRECT], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], id_token_signed_response_alg: "ES256",
-    ...(id === CLIENT ? { token_endpoint_auth_methods_supported: ["private_key_jwt"], jwks_uri: `${site}/agent/jwks.json`, agent_actions_mcp_url: MCP_URL, ...extra } : { token_endpoint_auth_methods_supported: ["none"] }) });
+    // The site that asks for data (0008) is the only one with a privacy notice, and offers no actions.
+    ...(id === DATA ? { token_endpoint_auth_methods_supported: ["private_key_jwt"], jwks_uri: `${site}/agent/jwks.json`, policy_uri: `${site}/privacy` } : id === CLIENT ? { token_endpoint_auth_methods_supported: ["private_key_jwt"], jwks_uri: `${site}/agent/jwks.json`, agent_actions_mcp_url: MCP_URL, ...extra } : { token_endpoint_auth_methods_supported: ["none"] }) });
 
   // A site of its own for mandates, with --mandates only: it asks for more than the other one (proposal 0016, 4).
   const other = mandates ? mandateSite({ c, meta, issuer, site, signer: { privateJwk, kid }, signerOf: (jws, k) => signerOf(jws, k) }) : undefined;
@@ -114,6 +116,8 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       const raw = Buffer.concat(chunks), json = v => res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(v));
       if (p === new URL(CLIENT).pathname) return json(documentOf(CLIENT));
       if (p === new URL(PUBLIC).pathname) return json(documentOf(PUBLIC));
+      if (p === new URL(DATA).pathname && offersData(meta)) return json(documentOf(DATA));
+      if (p === "/privacy") return res.writeHead(200, { "content-type": "text/plain; charset=utf-8" }).end("This is a test site. It keeps what you give in memory until the check ends.");
       if (other && await other.serve(req, res, p, raw, documentOf(CLIENT))) return;
       if (p === "/agent/jwks.json") return json({ keys: [publicJwk] });
       if (p === "/mcp" && req.method === "POST") return await mcp(req, res, raw);
@@ -157,9 +161,9 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
   const refusedWith = (r, ...errors) => [400, 401].includes(r.status) && (!errors.length || errors.includes(r.json?.error));
   const told = r => `status ${r.status}, error ${r.json?.error}`;
   /** Client assertions that 6.1 refuses, each wrong in one way and made anew, so that none is refused as a repeat. */
-  const faulty = () => { const now = Math.floor(Date.now() / 1000), stranger = { ...generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" }), kid };
-    return [["signed by another key", assertion({}, {}, stranger)], ["for another audience", assertion({ aud: meta.token_endpoint })], ["that lives more than 60 seconds", assertion({ exp: now + 600 })], ["that expired", assertion({ iat: now - 300, exp: now - 240 })],
-      ["issued in the future", assertion({ iat: now + 300, exp: now + 360 })], ["without jti", assertion({ jti: undefined })], ["for another client", assertion({ sub: PUBLIC })], ["with an unknown kid", assertion({}, { kid: rand(9) })]]; };
+  const faulty = (id = CLIENT) => { const made = (claims, ...more) => assertion({ iss: id, sub: id, ...claims }, ...more); const now = Math.floor(Date.now() / 1000), stranger = { ...generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" }), kid };
+    return [["signed by another key", made({}, {}, stranger)], ["for another audience", made({ aud: meta.token_endpoint })], ["that lives more than 60 seconds", made({ exp: now + 600 })], ["that expired", made({ iat: now - 300, exp: now - 240 })],
+      ["issued in the future", made({ iat: now + 300, exp: now + 360 })], ["without jti", made({ jti: undefined })], ["for another client", made({ sub: PUBLIC })], ["with an unknown kid", made({}, { kid: rand(9) })]]; };
   /** Agent text outside the Artifacts: a reply is an Artifact and nothing else (7.2). The site's own messages may be in history. */
   const words = m => Array.isArray(m?.parts) && m.parts.length > 0;
   const inHistory = task => Array.isArray(task?.history) && task.history.some(m => m?.role !== "ROLE_USER" && words(m));
@@ -173,31 +177,38 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     return n.includes(word) || replies.some(t => n.includes(JSON.stringify(t).slice(1, -1))) || (before !== null && n !== before); };
   const elsewhere = (task, word, before = null) => [...(replyIn(task, word, before) ? ["status.message"] : []), ...(inHistory(task) ? ["history"] : [])];
 
-  const request = (id, change = {}) => {
-    const tx = { verifier: rand(), state: rand(), nonce: rand() };
-    const q = { response_type: "code", client_id: id, redirect_uri: REDIRECT, scope: `openid agent:inbox${actions ? " agent:act" : ""}`, resource: inbox, login_hint: handle, agent_profile_version: profileVersion, state: tx.state, nonce: tx.nonce,
-      code_challenge: createHash("sha256").update(tx.verifier).digest("base64url"), code_challenge_method: "S256", ...change };
+  const request = (id, change = {}) => { const { q, ...tx } = params(id, change);
     const u = new URL(browserOf(meta.authorization_endpoint)); for (const [k, v] of Object.entries(q)) if (v !== undefined) u.searchParams.set(k, v);
     return { ...tx, url: u.href };
   };
+  /** What a request of this site has, right in everything but the change. */
+  const params = (id, change) => {
+    const tx = { verifier: rand(), state: rand(), nonce: rand() };
+    const q = { response_type: "code", client_id: id, redirect_uri: REDIRECT, scope: `openid agent:inbox${actions ? " agent:act" : ""}`, resource: inbox, login_hint: handle, agent_profile_version: profileVersion, state: tx.state, nonce: tx.nonce,
+      code_challenge: createHash("sha256").update(tx.verifier).digest("base64url"), code_challenge_method: "S256", ...change };
+    return { ...tx, q };
+  };
+  /** The same, sent to the provider by the site itself (RFC 9126). Then the browser carries a name for it and nothing else. */
+  const push = async (id, change, a = auth(id)) => { const { q, ...tx } = params(id, change), r = await post(meta.pushed_authorization_request_endpoint, { ...q, ...a, client_id: id }); return { tx, r }; };
+  const pushedAt = (id, uri) => { const u = new URL(browserOf(meta.authorization_endpoint)); u.searchParams.set("client_id", id); u.searchParams.set("request_uri", uri); return u.href; };
   /** A site stops at an answer with the wrong iss or state, and never uses its code (6.1). So does this one. */
   const back = (tx, q) => {
     const iss = c.ok("6.1", "an authorization response carries iss, equal to the issuer", q.get("iss") === issuer, `got ${q.get("iss")}`), state = c.ok("6.1", "an authorization response repeats state", q.get("state") === tx.state, "missing or different");
     if (!iss || !state) throw new Unusable("the answer had the wrong iss or state, so a site must not use it");
     return q;
   };
-  async function connect(step, title, text, id) {
-    const tx = request(id), q = back(tx, await wait({ step, title, text, button: "Continue to your provider" }, done => { pressed = () => { arrived = done; return tx.url; }; }));
+  async function connect(step, title, text, id, { tx = request(id), copy } = {}) {
+    const q = back(tx, await wait({ step, title, text, copy, button: "Continue to your provider" }, done => { pressed = () => { arrived = done; return tx.url; }; }));
     if (!c.ok("6.3", "a connection the person approves returns a code", !!q.get("code"), `error ${q.get("error")}`)) throw new Skipped("the connection was not approved");
-    return { ...tx, code: q.get("code") };
+    return { ...tx, code: q.get("code"), answer: q.toString() };
   }
   /** A request that must come back with an error, without a new click where the browser allows it. */
-  async function mustReturn(name, change, wanted) {
-    const tx = request(CLIENT, change);
+  async function mustReturn(name, change, wanted, { id = CLIENT, section = "6.1", view: more = {} } = {}) {
+    const tx = request(id, change);
     try {
-      const q = back(tx, await wait({ title: "A question for your provider", text: "Your provider should send you back. If it shows a page that says so, follow its link to this site. If it shows an error without one, return to this page and press the button.", skip: "It did not send me back", onward: tx.url, button: "Try again" }, done => { arrived = done; pressed = () => { arrived = done; return tx.url; }; }));
-      c.ok("6.1", name, wanted.includes(q.get("error")) && !q.get("code"), `error ${q.get("error")}; expected ${wanted.join(" or ")}`);
-    } catch (e) { if (!(e instanceof Skipped) || e instanceof Unusable) throw e; arrived = undefined; c.ok("6.1", name, false, "the provider did not return to the site"); }
+      const q = back(tx, await wait({ title: "A question for your provider", text: "Your provider should send you back. If it shows a page that says so, follow its link to this site. If it shows an error without one, return to this page and press the button.", skip: "It did not send me back", onward: tx.url, button: "Try again", ...more }, done => { arrived = done; pressed = () => { arrived = done; return tx.url; }; }));
+      c.ok(section, name, wanted.includes(q.get("error")) && !q.get("code"), `error ${q.get("error")}; expected ${wanted.join(" or ")}`);
+    } catch (e) { if (!(e instanceof Skipped) || e instanceof Unusable) throw e; arrived = undefined; c.ok(section, name, false, "the provider did not return to the site"); }
   }
   /** Checks a token response and its ID token. */
   async function accept(r, tx, id, first) {
@@ -217,7 +228,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     if (notices && id === CLIENT) {
       const ref = x.agent_connection; c.ok("0003", "the ID token of each code exchange has an agent_connection of its own", typeof ref === "string" && ref !== "" && ref !== x.sub && !grants.has(ref), ref === undefined ? "it is missing" : "it is not a text, or it was there before"); grants.add(ref);
     }
-    if (first) sub = x.sub; else if (id !== other?.id) c.ok("6.4", "sub is the same for the same site and owner", x.sub === sub, "it changed");
+    if (first) sub = x.sub; else if (id !== other?.id && id !== DATA) c.ok("6.4", "sub is the same for the same site and owner", x.sub === sub, "it changed");
     return { access: r.json.access_token, refresh: r.json.refresh_token, scope: String(r.json.scope ?? "").split(" "), claims: x };
   }
   /**
@@ -473,6 +484,24 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       c.ok("6.5", "the revocation endpoint accepts the site's refresh token", gone.status === 200, told(gone));
       await dead(issued, "revoking the refresh token stops the access token at once");
       const after = await refresh(token, PUBLIC); c.ok("6.5", "a revoked refresh token is refused with invalid_grant", refusedWith(after, "invalid_grant"), told(after));
+    });
+    if (offersData(meta)) await part("data", "the data for one task", async () => {
+      const ready = await checkRequests(c, { ids: { good: DATA, bare: CLIENT, open: PUBLIC }, push: async (details, { id, auth: a }) => (await push(id, { authorization_details: details, scope: "openid agent:inbox" }, a)).r,
+        faultyAuth: () => faulty(DATA).slice(0, 4).map(([what, a]) => [what, auth(DATA, a)]) });
+      if (!data) return; if (!ready) throw new Skipped("no request was taken");
+      const want = wanted(), scope = "openid agent:inbox";
+      await mustReturn("a request for data that the browser brings, and not the site itself, is refused with invalid_authorization_details", { authorization_details: want.details, scope }, ["invalid_authorization_details"], { id: DATA, section: "0008", view: { title: "Ask your provider one thing", text: "Press the button. Your provider should send you back at once, without asking you anything. If it shows a page that says so, follow its link to this site.", button: "Go to your provider" } });
+      const { tx: made, r } = await push(DATA, { authorization_details: want.details, scope }); if (r.status !== 201) throw new Skipped(`the request was not taken: ${told(r)}`);
+      const tx = await connect(undefined, "Connect a site that needs a few things", "This is another test site. Your provider asks what you want to give it: type exactly what is below, look at it once more, and approve. Nothing of it is about you.", DATA, { tx: { ...made, url: pushedAt(DATA, r.json.request_uri) }, copy: want.text });
+      c.ok("0008", "the address that brings the person back has no value in it", !leaks(want.secrets, tx.answer), "a value is in it");
+      const got = await exchange(tx, DATA), mine = await accept(got, tx, DATA);
+      try {
+        checkAnswer(c, got.json, want);
+        c.ok("0008", "no value is in the ID token or the access token", !leaks(want.secrets, got.json.id_token, got.json.access_token), "a value is in one of them");
+        const next = await refresh(mine.refresh, DATA); mine.refresh = next.json?.refresh_token ?? mine.refresh;
+        c.ok("0008", "a refresh brings no data", next.status === 200 && !leaks(want.secrets, next.text) && !next.json.authorization_details?.some?.(d => d?.data !== undefined), next.status === 200 ? "data, or a value, is in it" : told(next));
+        const again = await exchange(tx, DATA); c.ok("0008", "a used code is refused, and gives no value a second time", refusedWith(again, "invalid_grant") && !leaks(want.secrets, again.text), told(again));
+      } finally { await post(meta.revocation_endpoint, { token: mine.refresh, ...auth(DATA) }).catch(() => {}); }
     });
     if (other) await part("mandates", "a mandate", async () => {
       if (!actions || !Array.isArray(meta.agent_mandates_supported)) throw new Skipped("the provider does not publish agent_mandates_supported and agent:act");

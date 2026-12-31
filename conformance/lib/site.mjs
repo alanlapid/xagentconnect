@@ -3,7 +3,8 @@ import { generateKeyPairSync } from "node:crypto";
 import { signJwt, signingKeys, sha256, randomUUID, randomName, randomToken } from "./jwt.mjs";
 import { challenge, noPrivate, publicEs256 } from "./keys.mjs";
 import { commonToolProblems } from "./common-schema.mjs";
-import { context } from "./context.mjs";
+import { context, schema } from "./context.mjs";
+import { validate } from "./validate.mjs";
 import { checkDecisions, checkRetired, ownAddress, sameKey } from "./case-checks.mjs";
 import { approvalProof, keyProblem, PROOF } from "./approval-proof.mjs";
 import { checkDoor, checkEventFaults, checkHolds, checkProofFaults, checkProofRequired, checkStranger, drafts, ENDED, FAULTS, RING, STANDING } from "./module-checks.mjs";
@@ -212,6 +213,8 @@ async function site(c, clientId, options) {
   drafts(c, m, "client-members", ["agent_approval_proof", "agent_standing_replies", "agent_execution_receipts"]);
   const modules = published(c, m, keyed);
   await playbook(c, m, u, keyed);
+  // 0008, 4: a site that asks for data has a privacy notice. Nothing in the document says that a site asks, so this is a warning.
+  if (m.policy_uri !== undefined) c.ok("0008", "policy_uri is an https address, as a provider needs it before it gives data", !validate(schema("../drafts/v0.3/schemas/data-client-members"), m).length, JSON.stringify(m.policy_uri), "WARN");
   messageProofs(c, m, keyed); const live = Array.isArray(jwks?.keys) ? jwks.keys : [], field = await rules(c, m, u, live); await checkRetired(c, m.agent_retired_keys_url, { u, of: ["client_id", m.client_id], live });
   await checkDoor(c, u, field);
 

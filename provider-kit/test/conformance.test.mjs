@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { CHECKED, DRAFTS_03, startDev, HANDLE } from "../dev/server.mjs";
 import { RESERVE } from "../../conformance/lib/v03-provider.mjs";
-import { definitionHash } from "../src/index.mjs";
+import { createMemoryStore, definitionHash } from "../src/index.mjs";
 import { main } from "../../conformance/xac-check.mjs";
 import { validate } from "../../conformance/lib/validate.mjs";
 import { browser, freePort, passkey, unescape, wayBack } from "./person.mjs";
@@ -25,7 +25,7 @@ async function follow(link, person, dev, slow = 0) {
     if (/finished/.test(title)) return;
     if (title === "Make a passkey for this site") { page = await person.submit(page, { by: follow.more.forSite }); continue; }
     if (wayBack(page)) { page = await person.go(wayBack(page)); continue; }
-    if (/^Connect|^The last connection/.test(title)) {
+    if (/^Connect|^The last connection/.test(title) && !(await follow.more?.connect?.(title, page, person))) {
       if (title === "Connect a third time" && slow) { await wait(slow); follow.slowed = true; }
       page = await person.submit(page);
       assert.match(page.text, /Connect this site to your agent\?/, page.text.slice(-400));
@@ -228,13 +228,13 @@ function mandated(change = {}) {
     if (title === "End the mandate") { const at = await person.go(`${base(dev)}/${id}`); if (/End it/.test(at.text)) await person.go(`${base(dev)}/${id}/end`, { form: hidden(at.text) }); }
   }, { forSite });
 }
-async function withMandates({ more = mandated(), wrap, args = ["--mandates"], ...options } = {}) {
+async function withMandates({ more = mandated(), wrap, version = "0.3", args = ["--mandates"], ...options } = {}) {
   const sitePort = await freePort(), dev = await startDev({ port: 0, sitePort, experimental: DRAFTS_03, mandates: { tools: [CHECKED] }, wrap, ...options }), person = browser(), log = console.log, lines = []; let walk; follow.asked = false; follow.more = more;
   try {
     await signUp(dev, person); console.log = l => lines.push(l);
-    const code = await main(["--provider", "provider.test", "--handle", HANDLE, "--map", `https://provider.test=${dev.browserOrigin}`, "--connect", "--profile-version", "0.3", ...args, "--listen", String(sitePort), "--json"],
+    const code = await main(["--provider", "provider.test", "--handle", HANDLE, "--map", `https://provider.test=${dev.browserOrigin}`, "--connect", "--profile-version", version, ...args, "--listen", String(sitePort), "--json"],
       { say: () => {}, hooks: { pollEvery: 100, patience: 20_000, onReady: link => { walk = follow(link, person, dev); walk.catch(() => {}); } } });
-    console.log = log; await walk; const r = JSON.parse(lines.join("\n")); return { code, r, failed: r.results.filter(x => x.status === "FAIL").map(x => `${x.id}: ${x.detail}`), of: r.results.filter(x => x.section === "0016") };
+    console.log = log; await walk; const r = JSON.parse(lines.join("\n")); return { code, r, failed: r.results.filter(x => x.status === "FAIL").map(x => `${x.id}: ${x.detail}`), of: r.results.filter(x => x.section === "0016"), section: s => r.results.filter(x => x.section === s) };
   } finally { console.log = log; follow.more = undefined; await dev.close(); }
 }
 
@@ -257,4 +257,39 @@ test("0016: a provider that says too much to a stranger, or lets a use through, 
     if (url.endsWith("/mandates/uses") && body.length > 100) { const u = JSON.parse(Buffer.from(JSON.parse(body).use, "base64url")); if (u.arguments?.place === "A-2") return [200, { use_id: u.use_id, state: "answered" }]; } }) });
   assert.equal(code, 1); const names = failed.map(x => x.split(":")[0]);
   for (const n of ["0016/a-question-of-an-unknown-holder-gets-401-with-invalid-signature", "0016/a-value-that-the-owner-did-not-choose-gets-not-covered-and-never-reaches-the-site"]) assert.ok(names.includes(n), `${n}\n${failed.join("\n")}`);
+});
+
+/** What the person does for --data: types what the page says. change: something else. */
+const gives = (change = {}) => Object.assign(async (title, page, person) => { if (title === "Ask your provider one thing") { const p = await person.submit(page); if (wayBack(p)) await person.go(wayBack(p)); } }, { async connect(title, page, person) {
+  if (title !== "Connect a site that needs a few things") return false;
+  const [, name, zone] = /Name: (.*)\nGuests: 3\nStreet: .*: (Zone .*)\n/.exec(unescape(/<pre>([\s\S]*?)<\/pre>/.exec(page.text)[1])), edit = await person.submit(page); assert.match(edit.text, /What do you want to give this site\?/, edit.text.slice(-300));
+  follow.gave = name; const review = await person.submit(edit, { change: { f0: "full", v0: name, f1: "full", v1: "3", f2: "less", l2: zone, ...change } }); assert.match(review.text, /It will get exactly this, once/, review.text.slice(-500));
+  await person.submit(review, { form: review.forms.findIndex(f => f.passkey) }); return true;
+} });
+/** 30 requests a minute are enough for a person, and this one does the work of ten minutes in seconds. */
+const unhurried = () => { const store = createMemoryStore(), count = store.count; return Object.assign(store, { count: async (key, ms) => key.startsWith("authorize:") ? 1 : count.call(store, key, ms) }); };
+const withData = (more = {}) => withMandates({ store: unhurried(), experimental: { data: true }, mandates: undefined, version: "0.1", args: ["--data"], more: gives(), ...more });
+test("0008: the kit passes with a connection that gives data", { timeout: 90_000 }, async () => {
+  const { code, r, failed, section } = await withData(); assert.deepEqual([failed, r.verdict, r.missing, code], [[], "pass", [], 0]); assert.deepEqual(section("0008").filter(x => x.status !== "PASS"), []); assert.equal(section("0008").length, 14);
+  assert.ok(r.notChecked.some(x => /^The data for one task \(0008\): what the screen/.test(x))); assert.ok(!r.notChecked.some(x => /--data/.test(x)));
+});
+test("0008: without --data the requests are tried and nothing is given, and the report says so", { timeout: 90_000 }, async () => {
+  const { r, failed, section } = await withData({ args: [], more: undefined }); assert.deepEqual([failed, r.verdict], [[], "pass"]); assert.equal(section("0008").length, 6); assert.ok(r.notChecked.some(x => /--connect --data/.test(x)));
+});
+test("0008: another value than the page asks for is no fault, and the part counts as not done", { timeout: 90_000 }, async () => {
+  const { r, failed } = await withData({ more: gives({ v0: "Somebody else" }) }); assert.deepEqual([failed, r.verdict, r.missing], [[], "incomplete", ["data"]]);
+});
+test("0008: a provider that takes any request, or lets the value go where it must not, fails", { timeout: 120_000 }, async () => {
+  const takes = await withData({ args: [], more: undefined, wrap: behind((url, body) => url === "/par" && body.includes("client_assertion=") ? [201, { request_uri: "urn:ietf:params:oauth:request_uri:x", expires_in: 60 }] : undefined) });
+  assert.deepEqual(takes.failed.map(x => x.split(":")[0]).sort(), ["a-request-of-a-site-that-did-not-authenticate-with-its-key-is-refused", "a-request-of-a-site-without-policy-uri-is-refused", "a-request-that-breaks-a-rule-is-refused-whole-with-invalid-authorization-details"].map(x => `0008/${x}`));
+  assert.match(takes.failed.find(x => /breaks-a-rule/.test(x)), /version 2: status 201.*one-time-code/);
+  // The value in the way back, in the refresh, and an item that nobody asked for.
+  let kept; const leaky = await withData({ wrap: listener => (req, res) => {
+    const end = res.end.bind(res), head = res.writeHead; let hold;
+    res.writeHead = (status, headers) => { if (headers?.location?.includes("/agent/callback") && kept === undefined && follow.gave) { const u = new URL(headers.location); u.searchParams.set("name", follow.gave); headers = { ...headers, location: u.href }; } hold = [status, headers]; return res; };
+    res.end = body => { if (req.url.startsWith("/token")) { try { const v = JSON.parse(body); if (v.authorization_details) { v.authorization_details[0].data.email = { form: "full", value: "a@b.example" }; kept = v.authorization_details; } else if (kept && v.access_token) v.authorization_details = kept; body = JSON.stringify(v); } catch { /* no JSON */ } }
+      if (hold) { const [status, headers] = hold; if (headers) for (const k of Object.keys(headers)) if (/^content-length$/i.test(k)) delete headers[k]; head.call(res, status, headers); } return end(body); };
+    return listener(req, res);
+  } });
+  assert.deepEqual(leaky.failed.map(x => x.split(":")[0]), ["the-address-that-brings-the-person-back-has-no-value-in-it", "it-has-only-items-that-the-site-asked-for-each-with-a-value-of-its-type", "a-refresh-brings-no-data"].map(x => `0008/${x}`)); assert.match(leaky.failed[1], /email was not asked for/);
 });
