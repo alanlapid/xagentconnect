@@ -271,7 +271,7 @@ const unhurried = () => { const store = createMemoryStore(), count = store.count
 const withData = (more = {}) => withMandates({ store: unhurried(), experimental: { data: true }, mandates: undefined, version: "0.1", args: ["--data"], more: gives(), ...more });
 test("0008: the kit passes with a connection that gives data", { timeout: 90_000 }, async () => {
   const { code, r, failed, section } = await withData(); assert.deepEqual([failed, r.verdict, r.missing, code], [[], "pass", [], 0]); assert.deepEqual(section("0008").filter(x => x.status !== "PASS"), []); assert.equal(section("0008").length, 14);
-  assert.ok(r.notChecked.some(x => /^The data for one task \(0008\): what the screen/.test(x))); assert.ok(!r.notChecked.some(x => /--data/.test(x)));
+  assert.ok(r.notChecked.some(x => /^The data for one task \(0008\): what the screen.*request_uri of one site opened with the client_id of another/.test(x))); assert.ok(!r.notChecked.some(x => /--data/.test(x)));
 });
 test("0008: without --data the requests are tried and nothing is given, and the report says so", { timeout: 90_000 }, async () => {
   const { r, failed, section } = await withData({ args: [], more: undefined }); assert.deepEqual([failed, r.verdict], [[], "pass"]); assert.equal(section("0008").length, 6); assert.ok(r.notChecked.some(x => /--connect --data/.test(x)));

@@ -452,13 +452,19 @@ invented values that the page shows, look at them and approve. They have
 to arrive once, in the token response and in form, and nowhere else: not
 in an address, a token, a refresh or a second use of the code. Without
 the option the checker still sends requests that your provider has to
-refuse, and nothing is given.</p>
+refuse, and nothing is given. One thing is for you to try: open the
+<code translate="no">request_uri</code> of one site with the <code translate="no">client_id</code> of
+another. Your provider has to refuse it on a page of its own, and what a
+page says is not visible to this program.</p>
 <p><strong><code translate="no">--provider-change</code>.</strong> The page shows the
 list of an old provider that does not exist. You paste it where your
 provider takes such lists, and connect its two sites again: the one that
 takes statements must get the right one, and the other none. Then you
 leave: you make the list for an address that nobody has, and paste the
-file into the page. It stays on your machine. The checker verifies each
+file into the page. It goes only to this program, which does not keep
+it. With <code translate="no">--public</code> it gets there through your tunnel or
+proxy, and the file lists the sites that the account is connected to:
+<strong>use a test account</strong>. The checker verifies each
 statement, and looks for tokens, keys and messages, which do not belong
 there.</p>
 <p><strong><code translate="no">--people</code>.</strong> The checker is a second

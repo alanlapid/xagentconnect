@@ -99,3 +99,7 @@ Against the last draft (commit 556ba65; the draft, its schemas and its vectors w
 | Schemas | [schemas-0.2/](../schemas-0.2): the 24 of v0.1 with their 0.2 address, and 25 of the modules |
 | Vectors | [conformance/vectors/0.2/](../conformance/vectors/0.2/README.md), and [those of handles](../conformance/vectors/handles.json) |
 | Digest of the three | [spec/versions.json](../spec/versions.json). `npm test` fails if any of them changes |
+
+## Notes after the decision
+
+**31 December 2026.** Nothing of the decision changes with this note. The point above about the checker says that one test is left out by name, and that a site without `agent_actions_mcp_url` gets `pass` for its metadata alone. That was so until checker 0.15.1. From 0.16.0 such a site gets `incomplete`, unless whoever runs the checker says with `--inbox-only` that it offers no actions, and `npm test` leaves out no attack test.

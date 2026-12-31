@@ -108,3 +108,6 @@ test("a delivery is kept once and found once: a hint of an older one, or a stora
   await d.keep("a", "form", { v: "Robin 1" }); clock += KEPT / 2; await d.keep("a", "form", { v: "Robin 2" }); clock += KEPT / 2 + 1; await d.sweep(); assert.equal((await d.of("a")).data.v, "Robin 2");
   clock += KEPT; const remove = b.remove; b.remove = async () => { throw new Error("down"); }; await d.sweep(); assert.deepEqual(errors, ["down"]); b.remove = remove; await d.sweep(); assert.equal(heldIn(b), 0); assert.equal([...b.files.keys()].length, 0);
 });
+test("a long text without spaces breaks where it has to, on a narrow screen", () => alone({}, async (s, at, me) => {
+  await me.go(`${at}/delivery/form`); const r = await me.go(`${at}/delivery/form`, { form: { ...FORM, "parcel-name": "W".repeat(40), "delivery-note": "W".repeat(60) } }); assert.match(r.text, new RegExp(`<li>[^<]*<b>W{60}</b>`)); assert.match(r.text, /<style>[^<]*li,b\{overflow-wrap:anywhere\}/);
+}));
