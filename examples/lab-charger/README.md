@@ -20,13 +20,13 @@ It needs a private Blob store connected to the project. **There is no secret to 
 | `LAB_ORIGIN` | in production, the https origin of the site. A preview uses its own address |
 | `LAB_COMMIT` | only if this folder is deployed by itself: the commit of this repository whose kit and site are served |
 
-These say what is on. A change counts from the next deployment. Nobody has to connect again because of one, and the [rules](../../proposals/0010-field-rules-and-holds.md) of the site stay byte for byte the same.
+These say what is on. A change counts from the next deployment. No connection ends because of one, and the [rules](../../proposals/0010-field-rules-and-holds.md) of the site stay byte for byte the same.
 
 | Variable | Without it | |
 |---|---|---|
 | `LAB_DATA=on` | off | the pretend delivery, its form and `/privacy` (0008) |
 | `LAB_PROVIDER_CHANGE=on` | off | takes the statement `change-1` of a person who moved to another provider (0017) |
-| `LAB_MANDATES=off` | on | no mandates (0016). Those signed before stop working. Their records go by their own dates, and “Delete my test account” does not reach them while it is off |
+| `LAB_MANDATES=off` | on | no mandates (0016). Those signed before stop working, and a provider that notices ends them for good: turned on again, they have to be signed again. Their records go by their own dates, and “Delete my test account” does not reach them while it is off |
 | `LAB_DELEGATES=off` | on | the same for other approvers (0014) |
 
 Records and signing key of previews are kept apart from those of production, under another name in the same store. Whoever can read that store, or deploy to the project, can get at the key: it is as private as they are. If the key is deleted, the next start makes another one, and people have to connect their agents again: the cookies of the site are marked with that key too.

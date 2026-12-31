@@ -103,10 +103,10 @@ test("a connection made before the switches goes on after them, with its mandate
   const bucket = memoryBucket(), w = await world(DRAFTS, { bucket, modules: modulesOf({}) }); try {
     const ana = await w.person("ana"), car = w.car(); await ana.connect(); const { id } = await ana.mandate(car, { max_uses: 3 }); assert.equal((await w.drive(car)).state, "answered");
     await w.restart({ modules: ON }); assert.equal((await w.drive(car)).state, "answered"); await ana.act("cancel_charger", { reservation: "R-1" }); const text = (await ana.go(`${w.S}/`)).text; assert.doesNotMatch(text, /R-1: /); assert.match(text, /R-2: /); assert.ok(text.includes(id.slice(0, 8)));
-    // Off: the machine cannot, and the person still can, on the same connection. On again: the mandate that nobody ended goes on.
+    // Off: the machine cannot, and the person still can, on the same connection. The provider sees that the site takes no mandates any more, and ends it for good.
     await w.drive(car); const call = w.lastCall(), use = async () => w.straight(w.around(call, await w.makeUse(car)));
     await w.restart({ modules: modulesOf({ LAB_MANDATES: "off", LAB_DELEGATES: "off" }) }); assert.notEqual(await use(), "runs"); assert.equal((await ana.act("cancel_charger", { reservation: "R-2" })).status, "sent"); assert.doesNotMatch((await ana.go(`${w.S}/`)).text, /R-2: /);
-    w.skip(24 * HOUR); await w.restart({ modules: ON }); assert.equal(await use(), "runs");
+    await w.until("the end at the provider", async () => (await w.state(id)).state === "ended"); await w.restart({ modules: ON }); assert.equal((await ana.act(TOOL, { station: "MAD-014", minutes: 20, start: w.start() })).status, "sent");
   } finally { await w.close(); }
 });
 
