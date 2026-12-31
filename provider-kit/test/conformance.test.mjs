@@ -293,3 +293,33 @@ test("0008: a provider that takes any request, or lets the value go where it mus
   } });
   assert.deepEqual(leaky.failed.map(x => x.split(":")[0]), ["the-address-that-brings-the-person-back-has-no-value-in-it", "it-has-only-items-that-the-site-asked-for-each-with-a-value-of-its-type", "a-refresh-brings-no-data"].map(x => `0008/${x}`)); assert.match(leaky.failed[1], /email was not asked for/);
 });
+
+/** What the person does for --provider-change. bring: changes the list that the page gives. take: changes the file before it is pasted. */
+const moving = ({ bring = x => x, take = x => x } = {}) => { let brought = false, taken = false; return async (title, page, person, dev) => {
+  const at = `${dev.browserOrigin}/connections`;
+  if (title === "Bring the list of an old provider" && !brought) { brought = true;
+    const list = await person.submit(await person.go(`${at}/arrive`), { form: "/arrive", change: { list: bring(unescape(/<pre>([\s\S]*?)<\/pre>/.exec(page.text)[1])) } }); assert.match(list.text, /From .*old-/, list.text.slice(-400));
+    const opened = await person.submit(list, { form: "/arrive/0/go" }); await person.go(/^0; url=(.*)$/.exec(opened.headers.refresh)[1]); }
+  if (title === "Take the list to another provider" && !taken) { taken = true;
+    const review = await person.submit(await person.go(`${at}/leave`), { change: { to: /<pre>([^<]*)<\/pre>/.exec(page.text)[1] } }), file = await person.submit(review); assert.match(file.headers["content-disposition"] ?? "", /agent-connections\.json/, file.text.slice(-300));
+    await person.submit(page, { change: { typed: take(file.text) } }); }
+}; };
+const withChange = (more = {}) => withMandates({ store: unhurried(), experimental: { providerChange: true }, mandates: undefined, version: "0.1", args: ["--provider-change"], more: moving(), ...more });
+test("0017: the kit passes with a list that arrives and one that is taken away", { timeout: 90_000 }, async () => {
+  const { code, r, failed, section } = await withChange(); assert.deepEqual([failed, r.verdict, r.missing, code], [[], "pass", [], 0]); assert.deepEqual(section("0017").filter(x => x.status !== "PASS"), []); assert.equal(section("0017").length, 16);
+  assert.ok(!r.notChecked.some(x => /--provider-change/.test(x))); assert.ok(r.notChecked.some(x => /^Changing provider \(0017\): that the list takes a passkey/.test(x)));
+});
+test("0017: without the option only the metadata is read; with it, a provider that does not have the module gets no pass", { timeout: 90_000 }, async () => {
+  const bare = await withChange({ args: [], more: undefined }); assert.deepEqual([bare.failed, bare.r.verdict, bare.section("0017").length], [[], "pass", 1]); assert.ok(bare.r.notChecked.some(x => /--provider-change/.test(x)));
+  const none = await withChange({ experimental: {}, more: undefined, args: ["--provider-change", "--data"] }); assert.deepEqual([none.failed, none.r.verdict, none.r.missing], [[], "incomplete", ["data", "change"]]);
+});
+test("0017: a provider that tells the site who comes, hands on no statement, or makes a list that says too much, fails", { timeout: 120_000 }, async () => {
+  const names = x => x.failed.map(y => y.split(":")[0].slice(5));
+  // The door gets the address in its query, and the statement never arrives: a site that takes one is not known as such.
+  const loud = await withChange({ wrap: listener => (req, res) => { const head = res.writeHead; res.writeHead = (status, headers) => head.call(res, status, headers?.refresh ? { ...headers, refresh: `${headers.refresh}?agent=you@provider.test` } : headers); return listener(req, res); },
+    more: moving({ bring: text => { const v = JSON.parse(text); for (const c of v.connections) delete c.statement; return JSON.stringify(v); } }) });
+  assert.deepEqual(names(loud), ["a-line-of-the-list-opens-the-site-s-own-door-with-nothing-about-the-person-in-the-address", "the-id-token-hands-on-the-old-provider-s-statement-for-that-site-unchanged"]);
+  const wide = await withChange({ more: moving({ take: text => { const v = JSON.parse(text), i = v.connections.findIndex(c => c.statement); v.connections[1 - i].statement = v.connections[i].statement; v.connections[i].refresh_token = "x"; const [h, , s] = v.connections[i].statement.split("."), q = JSON.parse(Buffer.from(v.connections[i].statement.split(".")[1], "base64url"));
+    v.connections[i].statement = [h, Buffer.from(JSON.stringify({ ...q, aud: "https://other.test/.well-known/agent-client/client.json", exp: q.iat + 30 * 86400 })).toString("base64url"), s].join("."); return JSON.stringify(v); } }) });
+  assert.deepEqual(names(wide).sort(), ["a-site-that-does-not-take-statements-has-none-on-the-list", "the-list-has-no-token-key-message-or-permission", "the-statement-is-about-this-connection-this-site-and-the-address-that-the-person-typed", "the-statement-is-signed-by-this-provider-in-form", "the-statement-lives-at-most-7-days-and-has-a-jti-of-at-least-128-bits"]);
+});

@@ -5,6 +5,7 @@ import http from "node:http";
 import { createHash, generateKeyPairSync, randomBytes } from "node:crypto";
 import { signJwt, verifyEs256, signingKeys, decodeJwt, sha256, randomUUID, randomName } from "./jwt.mjs";
 import { mandateSite } from "./v03-provider.mjs";
+import { changes, checkList, CLAIM, inventedList } from "./v03-change.mjs";
 import { checkAnswer, checkRequests, leaks, offersData, wanted } from "./v03-data.mjs";
 
 const rand = (n = 32) => randomBytes(n).toString("base64url");
@@ -24,18 +25,19 @@ const OTHER = { name: "clear_note", title: "Clear the note", description: "Clear
  * c: the checker's context. found: what discovery found. site: this website's origin on the wire; browser: where the person's
  * browser finds it. browserOf(url): where the browser finds an address of the provider. say(line): progress for the terminal.
  */
-export async function runConnection({ c, found, checkMessaging, site, browser, browserOf, port, say, pollEvery = 30_000, patience = 15 * 60_000, repeatWait = 90_000, onReady, profileVersion = "0.1", mandates = false, data = false }) {
+export async function runConnection({ c, found, checkMessaging, site, browser, browserOf, port, say, pollEvery = 30_000, patience = 15 * 60_000, repeatWait = 90_000, onReady, profileVersion = "0.1", mandates = false, data = false, change = false }) {
   const pair = generateKeyPairSync("ec", { namedCurve: "P-256" }), kid = rand(9);
   const privateJwk = { ...pair.privateKey.export({ format: "jwk" }), kid }, publicJwk = { ...pair.publicKey.export({ format: "jwk" }), kid, alg: "ES256", use: "sig" };
   const { handle, issuer, meta, inbox, rpc, once } = found, REDIRECT = `${site}/agent/callback`, MCP_URL = `${site}/mcp`;
-  const CLIENT = `${site}/.well-known/agent-client/client.json`, PUBLIC = `${site}/.well-known/agent-client/public.json`, DATA = `${site}/.well-known/agent-client/data.json`;
+  const CLIENT = `${site}/.well-known/agent-client/client.json`, PUBLIC = `${site}/.well-known/agent-client/public.json`, DATA = `${site}/.well-known/agent-client/data.json`, MOVE = `${site}/.well-known/agent-client/move.json`;
   const actions = meta.scopes_supported?.includes?.("agent:act") === true;
   // Addresses of the drafts, only for a provider that says that it uses them: another one never sees them.
   const bell = meta.agent_bell_supported === true, notices = meta.agent_revocation_notices_supported === true, EVENTS = `${site}/agent/events`, RING = "urn:agent-handle:event:task-updated";
+  // Sites for one draft each, without actions: one that asks for data (0008) and has a privacy notice, and one that takes the statement of a change of provider (0017).
+  const only = { ...(offersData(meta) ? { [DATA]: { policy_uri: `${site}/privacy` } } : {}), ...(change && changes(meta) ? { [MOVE]: { [CLAIM]: ["change-1"] } } : {}) }, arrivals = { opened: [], trapped: 0 };
   const extra = { ...(bell ? { agent_events_url: EVENTS, agent_events_accepted: [RING] } : {}), ...(notices ? { agent_revocation_url: `${site}/agent/ended` } : {}) };
   const documentOf = id => ({ client_id: id, client_name: "xAgentConnect conformance check", redirect_uris: [REDIRECT], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], id_token_signed_response_alg: "ES256",
-    // The site that asks for data (0008) is the only one with a privacy notice, and offers no actions.
-    ...(id === DATA ? { token_endpoint_auth_methods_supported: ["private_key_jwt"], jwks_uri: `${site}/agent/jwks.json`, policy_uri: `${site}/privacy` } : id === CLIENT ? { token_endpoint_auth_methods_supported: ["private_key_jwt"], jwks_uri: `${site}/agent/jwks.json`, agent_actions_mcp_url: MCP_URL, ...extra } : { token_endpoint_auth_methods_supported: ["none"] }) });
+    ...(only[id] ? { token_endpoint_auth_methods_supported: ["private_key_jwt"], jwks_uri: `${site}/agent/jwks.json`, ...only[id] } : id === CLIENT ? { token_endpoint_auth_methods_supported: ["private_key_jwt"], jwks_uri: `${site}/agent/jwks.json`, agent_actions_mcp_url: MCP_URL, ...extra } : { token_endpoint_auth_methods_supported: ["none"] }) });
 
   // A site of its own for mandates, with --mandates only: it asks for more than the other one (proposal 0016, 4).
   const other = mandates ? mandateSite({ c, meta, issuer, site, signer: { privateJwk, kid }, signerOf: (jws, k) => signerOf(jws, k) }) : undefined;
@@ -46,7 +48,7 @@ export async function runConnection({ c, found, checkMessaging, site, browser, b
   const page = () => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(view.title)}</title>${view.button || view.input ? "" : '<meta http-equiv="refresh" content="3">'}
 <style>body{font:17px/1.55 system-ui,sans-serif;max-width:34rem;margin:0 auto;padding:3rem 1.25rem;color-scheme:light dark}h1{font-size:1.7rem;line-height:1.2}button{font:inherit;font-weight:600;min-height:44px;padding:.5rem 1.2rem;border-radius:10px;margin:.5rem .5rem 0 0}pre{white-space:pre-wrap;border:1px solid;border-radius:8px;padding:.7rem}small{opacity:.75}</style></head><body>
 <p><small>xAgentConnect conformance check${view.step ? `, step ${view.step} of ${actions ? 6 : 5}` : ""}</small></p><h1>${esc(view.title)}</h1><p>${esc(view.text)}</p>${view.copy ? `<pre>${esc(view.copy)}</pre>` : ""}
-${view.button ? `<form method="post" action="/go"><input type="hidden" name="turn" value="${turn}">${view.input ? `<p><label>${esc(view.input)}<br><input name="typed" maxlength="40" autocomplete="off" required style="font:inherit;min-height:44px"></label></p>` : ""}<button>${esc(view.button)}</button></form>` : ""}${view.skip ? `<form method="post" action="/skip"><input type="hidden" name="turn" value="${turn}"><button>${esc(view.skip)}</button></form>` : ""}</body></html>`;
+${view.button ? `<form method="post" action="/go"><input type="hidden" name="turn" value="${turn}">${view.input ? `<p><label>${esc(view.input)}<br>${view.long ? '<textarea name="typed" rows="8" cols="40" autocomplete="off" spellcheck="false" required style="font:inherit;max-width:100%"></textarea>' : '<input name="typed" maxlength="40" autocomplete="off" required style="font:inherit;min-height:44px">'}</label></p>` : ""}<button>${esc(view.button)}</button></form>` : ""}${view.skip ? `<form method="post" action="/skip"><input type="hidden" name="turn" value="${turn}"><button>${esc(view.skip)}</button></form>` : ""}</body></html>`;
 
   // --- the website's side -----------------------------------------------------------------------------
   const calls = [], jtis = new Set(); let strangers = 0, onCall = () => {}, sub, plan = [];
@@ -112,11 +114,13 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, site), p = url.pathname, chunks = []; let size = 0;
-      for await (const x of req) { if ((size += x.length) > (other ? 128 : 64) * 1024) return res.writeHead(413).end(); chunks.push(x); }
+      for await (const x of req) { if ((size += x.length) > (change && p === "/go" ? 512 : other ? 128 : 64) * 1024) return res.writeHead(413).end(); chunks.push(x); }
       const raw = Buffer.concat(chunks), json = v => res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(v));
       if (p === new URL(CLIENT).pathname) return json(documentOf(CLIENT));
       if (p === new URL(PUBLIC).pathname) return json(documentOf(PUBLIC));
-      if (p === new URL(DATA).pathname && offersData(meta)) return json(documentOf(DATA));
+      const alone = Object.keys(only).find(id => p === new URL(id).pathname); if (alone) return json(documentOf(alone));
+      if (only[MOVE] && p === "/.well-known/agent-client/door.json") return json({ version: "1", domain: new URL(site).host, client_id: MOVE, profile_versions: [profileVersion] });
+      if (only[MOVE] && p === "/old-provider-says") { arrivals.trapped++; return res.writeHead(404).end(); }
       if (p === "/privacy") return res.writeHead(200, { "content-type": "text/plain; charset=utf-8" }).end("This is a test site. It keeps what you give in memory until the check ends.");
       if (other && await other.serve(req, res, p, raw, documentOf(CLIENT))) return;
       if (p === "/agent/jwks.json") return json({ keys: [publicJwk] });
@@ -127,6 +131,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       const go = to => res.writeHead(303, { location: to, "cache-control": "no-store", "referrer-policy": "no-referrer" }).end();
       if (p === "/start" && url.searchParams.get("k") === key) { res.setHeader("set-cookie", `xac-check=${key}; HttpOnly; SameSite=Lax; Path=/${browser.startsWith("https:") ? "; Secure" : ""}`); return go("/"); }
       if (!(req.headers.cookie ?? "").split("; ").includes(`xac-check=${key}`)) return res.writeHead(404).end();
+      if (only[MOVE] && p === "/.well-known/agent-client/connect") { arrivals.opened.push(url.search); return go("/"); }
       if (p === "/agent/callback" && arrived) {
         const answer = arrived; arrived = undefined; const before = turn; answer(url.searchParams);
         for (let i = 0; i < 1200 && turn === before; i++) await sleep(25); // the checks run; then the next step is known
@@ -228,7 +233,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     if (notices && id === CLIENT) {
       const ref = x.agent_connection; c.ok("0003", "the ID token of each code exchange has an agent_connection of its own", typeof ref === "string" && ref !== "" && ref !== x.sub && !grants.has(ref), ref === undefined ? "it is missing" : "it is not a text, or it was there before"); grants.add(ref);
     }
-    if (first) sub = x.sub; else if (id !== other?.id && id !== DATA) c.ok("6.4", "sub is the same for the same site and owner", x.sub === sub, "it changed");
+    if (first) sub = x.sub; else if (id !== other?.id && !only[id]) c.ok("6.4", "sub is the same for the same site and owner", x.sub === sub, "it changed");
     return { access: r.json.access_token, refresh: r.json.refresh_token, scope: String(r.json.scope ?? "").split(" "), claims: x };
   }
   /**
@@ -309,6 +314,9 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
     c.ok("2.1", "on this connection a message with an agent_move is answered like any other", same(good), got(good));
     c.ok("2.1", "on this connection a message with a malformed agent_move is answered like any other", same(bad), got(bad));
   }
+  /** Asks for something that the person types, and waits for something that they do elsewhere. */
+  const ask = v => wait({ button: "Go on", ...v }, ok => { pressed = typed => { ok(typed); show({ title: "One moment", text: v.next ?? "The code is on its way." }); }; });
+  const until = (ok, v) => wait(v, go => { const look = () => { if (ok()) return go(); if (view.title === v.title) setTimeout(look, 100).unref(); }; setTimeout(look, 100).unref(); });
   /** Runs a part. One that is skipped or breaks is reported, named as missing, and does not stop the rest. */
   async function part(name, title, fn) {
     try { return await fn(); }
@@ -485,6 +493,8 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       await dead(issued, "revoking the refresh token stops the access token at once");
       const after = await refresh(token, PUBLIC); c.ok("6.5", "a revoked refresh token is refused with invalid_grant", refusedWith(after, "invalid_grant"), told(after));
     });
+    // Whoever asks for a part that the provider does not say it has gets no pass for it.
+    for (const [on, has, name, member] of [[data, offersData(meta), "data", "agent_data_request in authorization_details_types_supported"], [change, changes(meta), "change", "change-1 in agent_provider_change_supported"]]) if (on && !has) { c.lacks(name); c.skip("12", `the part ${name}`, `the provider does not publish ${member}`); }
     if (offersData(meta)) await part("data", "the data for one task", async () => {
       const ready = await checkRequests(c, { ids: { good: DATA, bare: CLIENT, open: PUBLIC }, push: async (details, { id, auth: a }) => (await push(id, { authorization_details: details, scope: "openid agent:inbox" }, a)).r,
         faultyAuth: () => faulty(DATA).slice(0, 4).map(([what, a]) => [what, auth(DATA, a)]) });
@@ -503,12 +513,28 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
         const again = await exchange(tx, DATA); c.ok("0008", "a used code is refused, and gives no value a second time", refusedWith(again, "invalid_grant") && !leaks(want.secrets, again.text), told(again));
       } finally { await post(meta.revocation_endpoint, { token: mine.refresh, ...auth(DATA) }).catch(() => {}); }
     });
+    if (only[MOVE]) await part("change", "a change of provider", async () => {
+      const list = inventedList({ handle, sites: [MOVE, CLIENT], trap: `${site}/old-provider-says?to=${encodeURIComponent(handle)}` }), host = new URL(site).host;
+      await until(() => arrivals.opened.length > 0, { title: "Bring the list of an old provider", text: `At your provider, open the page for somebody who comes from another provider, and paste the text below as the file of the old one. It is invented. Then open the first line of ${host} from that page: your provider should bring you back here.`, copy: list.text });
+      c.ok("0017", "a line of the list opens the site's own door, with nothing about the person in the address", arrivals.opened.every(x => x === ""), `the address had the query ${arrivals.opened.find(x => x !== "")?.slice(0, 200)}`);
+      const connectTo = async (title, text, id) => { const tx = await connect(undefined, title, text, id); return accept(await exchange(tx, id), tx, id); };
+      const mine = await connectTo("Connect that site again", "This is the site of the first line. Allow the connection.", MOVE);
+      try {
+        c.ok("0017", "the ID token hands on the old provider's statement for that site, unchanged", mine.claims[CLAIM] === list.made[MOVE], mine.claims[CLAIM] === undefined ? "there is none" : "it is another text");
+        live = await connectTo("Connect the other site again", "This is the site of the second line, the one of the rest of this check. It does not take statements. Allow the connection.", CLIENT);
+        c.ok("0017", "a site that does not take statements gets none", live.claims[CLAIM] === undefined, "the ID token has one");
+        c.ok("0017", "no address that the list gives is opened", !arrivals.trapped, `${arrivals.trapped} requests came to it`);
+        const to = `${randomName(8)}@${new URL(site).hostname}`, text = await ask({ title: "Take the list to another provider", text: "At your provider, open the page for somebody who leaves, and make the file for the address below, with your passkey. Nobody has that address. Then open the file and paste all of it here. It stays on this machine.", copy: to, input: "The whole file", long: true, next: "Reading the file." });
+        const read = await checkList(c, text, { issuer, handle, to, verified: signerOf, sites: { [MOVE]: { sub: mine.claims.sub, takes: true }, [CLIENT]: { sub: live.claims.sub, takes: false } }, secrets: [mine.access, mine.refresh, live.access, live.refresh] });
+        const next = await refresh(mine.refresh, MOVE); mine.refresh = next.json?.refresh_token ?? mine.refresh; c.ok("0017", "making the list ends no connection", next.status === 200, told(next));
+        if (!read) c.lacks("change");
+      } finally { await post(meta.revocation_endpoint, { token: mine.refresh, ...auth(MOVE) }).catch(() => {}); }
+    });
     if (other) await part("mandates", "a mandate", async () => {
       if (!actions || !Array.isArray(meta.agent_mandates_supported)) throw new Skipped("the provider does not publish agent_mandates_supported and agent:act");
       const tx = await connect(undefined, "Connect a site that takes mandates", "This is another test site. It asks for a passkey of its own, because it checks what you sign. Allow the connection.", other.id), mine = await accept(await exchange(tx, other.id), tx, other.id);
       try {
-        const done = await other.run({ claims: mine.claims, host: new URL(site).host, ask: v => wait({ button: "Go on", ...v }, ok => { pressed = typed => { ok(typed); show({ title: "One moment", text: "The code is on its way." }); }; }),
-          until: (ok, v) => wait(v, go => { const look = () => { if (ok()) return go(); if (view.title === v.title) setTimeout(look, 100).unref(); }; setTimeout(look, 100).unref(); }) });
+        const done = await other.run({ claims: mine.claims, host: new URL(site).host, ask, until });
         if (done === "no") c.lacks("mandates");
       } finally { await post(meta.revocation_endpoint, { token: mine.refresh, ...auth(other.id) }).catch(() => {}); }
     });

@@ -9,6 +9,7 @@ import { checkDecisions, checkRetired, ownAddress, sameKey } from "./case-checks
 import { approvalProof, keyProblem, PROOF } from "./approval-proof.mjs";
 import { checkDoor, checkEventFaults, checkHolds, checkProofFaults, checkProofRequired, checkStranger, drafts, ENDED, FAULTS, RING, STANDING } from "./module-checks.mjs";
 import { checkModule, checkTeam, EVENTS_03, MODULES, mostOf, optedIn, published } from "./v03-checks.mjs";
+import { checkMember, CLAIM } from "./v03-change.mjs";
 
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 /** The site answered 429 to a request again and again: its limit, not a fault. waited: every wait was kept in full, the
@@ -215,7 +216,7 @@ async function site(c, clientId, options) {
   await playbook(c, m, u, keyed);
   // 0008, 4: a site that asks for data has a privacy notice. Nothing in the document says that a site asks, so this is a warning.
   if (m.policy_uri !== undefined) c.ok("0008", "policy_uri is an https address, as a provider needs it before it gives data", !validate(schema("../drafts/v0.3/schemas/data-client-members"), m).length, JSON.stringify(m.policy_uri), "WARN");
-  messageProofs(c, m, keyed); const live = Array.isArray(jwks?.keys) ? jwks.keys : [], field = await rules(c, m, u, live); await checkRetired(c, m.agent_retired_keys_url, { u, of: ["client_id", m.client_id], live });
+  checkMember(c, m, CLAIM); messageProofs(c, m, keyed); const live = Array.isArray(jwks?.keys) ? jwks.keys : [], field = await rules(c, m, u, live); await checkRetired(c, m.agent_retired_keys_url, { u, of: ["client_id", m.client_id], live });
   await checkDoor(c, u, field);
 
   const mcp = m.agent_actions_mcp_url;
