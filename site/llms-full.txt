@@ -1789,7 +1789,7 @@ delegates: { review: async ({ clientId, host, tool, hash }) => "never" } // or "
 
 ## People (proposal 0015, experimental)
 
-Two people whose agents are at different providers write to each other, with nobody in the middle. Off by default, and a draft for v0.3 that can still change. From `0.1.0-preview.16`. The kit has no screens for it yet: you build them.
+Two people whose agents are at different providers write to each other, with nobody in the middle. Off by default, and a draft for v0.3 that can still change. From `0.1.0-preview.16`. The kit has no screens for it yet: you build them. When you have them, the [checker](https://xagentconnect.com/developers/conformance.md) tries them with `--people`.
 
 ```
 const provider = createProvider({ ..., experimental: { people: true }, people: {
@@ -6769,7 +6769,7 @@ Node 20 or later, no dependencies. Run it only against systems you own or have p
 
 The checker covers what software can observe from outside and is not a certification or a security audit; twoyoo and the checker are by the same author. Independent implementations are welcome to be next. Two rules were made more precise later that day (specification, 2.2). One is checked on the site's side and the other is read on the owner's screen, so the provider check itself had no new step that day.
 
-**The latest one.** On 28 December 2026 twoyoo.com passed again, with a real connection and checker 0.8.0, for its entry in the [provider directory](https://xagentconnect.com/directory): 155 checks passed, with no failures or warnings. Later versions of the checker test more.
+**The latest one.** On 28 December 2026 twoyoo.com passed again, with a real connection and checker 0.8.0, for its entry in the [provider directory](https://xagentconnect.com/directory): 155 checks passed, with no failures or warnings. Later versions of the checker test more. Before version 0.2 was decided, it passed with test accounts on a connection of 0.1 and on one of 0.2; the [decision](https://github.com/alanlapid/xagentconnect/blob/main/proposals/decision-0.2.md) has the numbers and what was not tried.
 
 ## Provider
 
@@ -6782,7 +6782,7 @@ Without `--connect` it needs no person. It checks discovery (4.1, 4.4), metadata
 
 **With `--connect` it makes a real connection, and only that can give a `PASS`.** The checker becomes a small website and prints a link. You follow it for a few minutes: allow four connections or more with your passkey, answer one message and approve one action. Five messages arrive: answer the newest, which begins "Please reply with this text"; the others, one "Length test", one "Size test" and two "Version test", need no answer. Meanwhile it checks codes and PKCE, client assertions, ID tokens, refresh and its repeats, reconnection, revocation (6), messages and replies (7), and the calls your provider signs, including what it does when an answer is lost (8). An inbox-only provider is not asked for the action.
 
-**The version.** The connection is made with version 0.1, or with 0.2 if you add `--profile-version 0.2`, or with the draft of 0.3 if you add `--profile-version 0.3`; the report says which in `profileVersion`. The version belongs to the connection (2.1). In v0.1 a site message never originates a proposal (8.2, rule 7), and `agent_move` of [proposal 0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md) is an unknown member. So on a connection of 0.1 a message that carries one, well formed or not, must be answered like the message before it; a provider that marks it, or refuses the malformed one, applies the module where it does not belong, and fails. On a connection of 0.2 with a provider that announces playbooks, the two answers of the proposal are expected instead. The run sees answers only: that nothing was prepared for the owner is for you to look at. What a provider publishes is also read for versions that are not written `major.minor`, a failure, or are listed twice, a warning. On a connection of 0.2 the ID token must name the version (`agent_profile_version`, [proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 4).
+**The version.** The connection is made with version 0.1, or with 0.2 if you add `--profile-version 0.2`, or with 0.3, a draft, if you add `--profile-version 0.3`; the report says which in `profileVersion`. The version belongs to the connection (2.1). In v0.1 a site message never originates a proposal (8.2, rule 7), and `agent_move` of [proposal 0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md) is an unknown member. So on a connection of 0.1 a message that carries one, well formed or not, must be answered like the message before it; a provider that marks it, or refuses the malformed one, applies the module where it does not belong, and fails. On a connection of 0.2 with a provider that announces playbooks, the two answers of the proposal are expected instead. The run sees answers only: that nothing was prepared for the owner is for you to look at. What a provider publishes is also read for versions that are not written `major.minor`, a failure, or are listed twice, a warning. On a connection of 0.2 the ID token must name the version (`agent_profile_version`, [proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 4).
 
 **Size.** 7.1 asks for 4,000 characters of text and for a body of 64 KB, and counts them apart. So the "Size test" has little text and a `data` part that brings the body to almost 64 KB: a provider that refuses it is a `FAIL`.
 
@@ -6817,7 +6817,7 @@ node conformance/xac-check.mjs --site https://your-site.example/.well-known/agen
 
 Checks the client metadata (5) and that the MCP server rejects missing, malformed and unsigned tokens.
 
-A site whose document has no `agent_actions_mcp_url` (inbox only), checked without `--connection` and `--call`, is checked on its client metadata alone, and can get `pass`: v0.1 asks nothing more of it that a program can see from outside. No connection is made in that run, and the statement of the result and the list of what was not checked say so. The checker reads the document as it is served to the checker. If your site offers actions to providers, a result without section 8 says nothing about them.
+A site whose document has no `agent_actions_mcp_url` is checked on its client metadata alone, and no connection is made. The result is `INCOMPLETE`, with `actions` in `missing`: the checker reads the document as it is served to the checker, and cannot tell a site without actions from one that hides them from it. **If your site offers no actions, say so with `--inbox-only`**, and it can get `pass`: v0.1 asks nothing more of it that a program can see from outside. The statement of the result and the list of what was not checked say what it rests on.
 
 With a connection it checks call token verification (8.3), the MCP rules (8.1) and errors and retries (8.5). Each required claim is left out once, and so is `typ` and `alg`; a token that names another `alg` over a good signature must be refused. A token that ended 2 minutes ago or starts in 2 minutes must be refused, and so must one that lives 61 seconds. Two more tokens, each living 1 second, are sent together: one starts in 35 seconds and one ended 35 seconds ago. Whatever the time on your server, it is not within 30 seconds of both, so a site that accepts both allows more clock difference than 8.3 does; refusing either is enough. Every `401` for a token that was sent must carry `WWW-Authenticate: Bearer` with `error="invalid_token"` (7.4). Each MCP header is sent wrong once and left out once.
 
@@ -6853,19 +6853,43 @@ node conformance/find-door.mjs shop.example
 
 It says whether a site takes connections of agents and which address a person opens for that, as module [0012](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0012-door-without-button.md) says. It reads at most two public files at the host, and two at the same host with or without `www.`, sends nothing about anybody and connects nothing. `--json` answers for a program. The exit code is 0 for a door, 1 for none, 3 if the file is wrong or could not be read, and 2 for bad usage. A door says nothing about whether the site is safe.
 
-## The modules of 0.2
+## Vectors for your own code
 
-The cases of five modules of version 0.2 are vectors that your code can run, in any language: standing permissions ([0002](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0002-standing-permissions.md)), revocation with acknowledgement ([0003](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revocation-acknowledgement.md)), the playbook ([0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md)), the doorbell ([0009](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md)) and the version itself ([0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md)).
+The cases of a module are vectors that your code can run, in any language. For version 0.2: standing permissions ([0002](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0002-standing-permissions.md)), revocation with acknowledgement ([0003](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revocation-acknowledgement.md)), the playbook ([0007](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md)), the doorbell ([0009](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md)) and the version itself ([0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md)). For the drafts of 0.3: the data for one task ([0008](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md)), delegated approvers ([0014](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md)), people ([0015](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md)), mandates ([0016](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md)), changing provider ([0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md)) and small teams ([0019](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md)).
 
 ```
 node conformance/module-vectors.mjs --module 0009 --kind ring -- python3 my-reader.py
 ```
 
-Your program starts once for each case, reads `module`, `kind`, `given` and `input` as JSON from standard input, and writes its answer as JSON. Leave out `--kind` to run all of a module. The kinds and their members are in the [README of the vectors](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/vectors/README.md). What no vector can hold, such as a race or a screen, is in the [table of cases](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/COVERAGE.md).
+Your program starts once for each case, reads `module`, `kind`, `given` and `input` as JSON from standard input, and writes its answer as JSON. Leave out `--kind` to run all of a module. The kinds and their members are in the README of the vectors, for [0.2](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/vectors/README.md) and for [0.3](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.3/README.md). What no vector can hold, such as a race or a screen, is in the [table of cases](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/COVERAGE.md).
+
+## The drafts of 0.3
+
+| Draft                        | A provider                                                                                                                        | A site                                                              |
+|------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------|
+| The data for one task (0008) | its metadata, and with `--connect` requests with one fault each. `--data`: a connection that gives invented data                  | its `policy_uri`                                                    |
+| Delegated approvers (0014)   | its metadata                                                                                                                      | with `--connection` and `--call`: right delegations and faulty ones |
+| People (0015)                | what it publishes, and with `--connect` its inbox, asked by a second provider. `--people`: a contact, from the request to its end | nothing: a site has no part in it                                   |
+| Mandates (0016)              | its metadata and open addresses. `--mandates`: a whole mandate                                                                    | with `--connection` and `--call`: right mandates and faulty ones    |
+| Changing provider (0017)     | its metadata. `--provider-change`: a person who comes and one who leaves                                                          | its metadata                                                        |
+| Small teams (0019)           | nothing more than for 0014                                                                                                        | with 0014: several delegates at once, up to `agent_delegates_max`   |
+
+The checker looks at a draft only at a side that says it has it. If you ask for a part with its option and the provider does not have it, `missing` names it (`data`, `people`, `mandates`, `change`) and the result is `INCOMPLETE`. The options go together in one run:
+
+```
+node conformance/xac-check.mjs --provider your-provider.example \
+  --handle you@your-provider.example --connect --data --provider-change --people
+```
+
+**`--data`.** One more connection, of a site that asks for a few things for one task. You type at your provider the invented values that the page shows, look at them and approve. They have to arrive once, in the token response and in form, and nowhere else: not in an address, a token, a refresh or a second use of the code. Without the option the checker still sends requests that your provider has to refuse, and nothing is given.
+
+**`--provider-change`.** The page shows the list of an old provider that does not exist. You paste it where your provider takes such lists, and connect its two sites again: the one that takes statements must get the right one, and the other none. Then you leave: you make the list for an address that nobody has, and paste the file into the page. It stays on your machine. The checker verifies each statement, and looks for tokens, keys and messages, which do not belong there.
+
+**`--people`.** The checker is a second provider, at the address of its website, so your provider has to be able to reach it there. Somebody with an address like `check-abcdefgh@check.your-provider.example` asks to write to you. You accept, answer one message with the words of the page, and end the contact. Nothing may go out before you accept or after the end. Without the option your people inbox gets some forty requests of that provider, right ones and faulty ones, and nobody is disturbed: the only one to your address is an `end` for a contact that does not exist, and its answer has to be the same as for an address that nobody has. The website needs an origin without a port, because the host of an address has none.
 
 ## Mandates and delegated approvers (0.3)
 
-Drafts for version 0.3: [0016](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md) and [0014](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md). The checker looks at them at a side that says it has them. They have [vectors](https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.3/README.md) of their own, which this program does not run. To see a site, a provider and a device work first, follow the [guide](https://xagentconnect.com/developers/mandates.md).
+Drafts for version 0.3: [0016](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md) and [0014](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md). The checker looks at them at a side that says it has them. To see a site, a provider and a device work first, follow the [guide](https://xagentconnect.com/developers/mandates.md).
 
 **A provider.** What it publishes is always read, and strangers ask its three addresses for holders. For a whole mandate, add `--mandates`:
 
@@ -6889,7 +6913,7 @@ The checker is then a second site, and the device. After the usual steps the pag
 
 With `--public`, `site` begins with that origin. Take the record out when you finish. The development server of the kit has it with `MANDATES=on npm run dev`.
 
-**A site** is checked with `--connection` and `--call`, on a connection of 0.3. The file needs two things more than for v0.1: `approvalKey`, as above, and `connection`, the `agent_connection` of the ID token. The checker signs mandates and delegations itself, as a provider and an owner would: with one fault each, which must be refused, and right ones, which must run, count, stop at their limit and end. The action of `--call` has to be one that you allow in a mandate, or for a delegate, and **it runs once more for each of the two**. The local provider writes such a file:
+**A site** is checked with `--connection` and `--call`, on a connection of 0.3. The file needs two things more than for v0.1: `approvalKey`, as above, and `connection`, the `agent_connection` of the ID token. The checker signs mandates and delegations itself, as a provider and an owner would: with one fault each, which must be refused, and right ones, which must run, count, stop at their limit and end. The action of `--call` has to be one that you allow in a mandate, or for a delegate, and **it runs once more for each of the two**. At a site that takes delegates the checker also makes several at once, as a small team does ([0019](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md)): as many as `agent_delegates_max` says must be taken, one more must be refused, and the end of one must make room and leave the others. The local provider writes such a file:
 
 ```
 npm run demo -- --site https://your-site.example=http://localhost:3000 --save conn.json --profile-version 0.3
@@ -6897,16 +6921,16 @@ npm run demo -- --site https://your-site.example=http://localhost:3000 --save co
 
 If something is not there to sign with, the checks are `SKIP`, `missing` holds `mandates` or `delegates`, and the result is `INCOMPLETE`.
 
-**Not checked.** A delegation at a provider needs a second person: only what the provider publishes about it is read. The other proposals for 0.3 are not looked at: small teams (0019), changing provider (0017), the data for one task (0008) and people (0015), which have [vectors](https://github.com/alanlapid/xagentconnect/tree/main/drafts) to run against your own code. The screens, the pauses, and anything that takes days are for you to look at. The report lists the rest.
+**Not checked.** A delegation at a provider needs a second person: only what the provider publishes about it is read. That includes small teams (0019), which at a provider are screens for two people. The screens, the pauses, and anything that takes days are for you to look at. The report lists the rest.
 
 ## The result
 
-| Verdict       | Exit status | Meaning                                                                                                                                                                                                                     |
-|---------------|-------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `pass`        | 0           | every automated check passed. For a provider: with a real connection. For a site: with the test connection and the call you gave, or, without `agent_actions_mcp_url`, on its client metadata alone. `statement` says which |
-| `fail`        | 1           | at least one requirement is not met                                                                                                                                                                                         |
-| `incomplete`  | 3           | nothing failed, and a part did not run. `missing` says which                                                                                                                                                                |
-| `unreachable` | 4           | it could not be reached. This says nothing about conformance: try again later                                                                                                                                               |
+| Verdict       | Exit status | Meaning                                                                                                                                                                                                         |
+|---------------|-------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `pass`        | 0           | every automated check passed. For a provider: with a real connection. For a site: with the test connection and the call you gave, or, with `--inbox-only`, on its client metadata alone. `statement` says which |
+| `fail`        | 1           | at least one requirement is not met                                                                                                                                                                             |
+| `incomplete`  | 3           | nothing failed, and a part did not run. `missing` says which                                                                                                                                                    |
+| `unreachable` | 4           | it could not be reached. This says nothing about conformance: try again later                                                                                                                                   |
 
 2 is wrong usage, without a report. Each check is `PASS`, `FAIL` (a MUST is not met), `WARN` (a SHOULD, or a rule whose rejection the text does not require explicitly) or `SKIP` (not run, with the reason).
 
@@ -6925,7 +6949,7 @@ node conformance/xac-check.mjs --provider your-provider.example \
 {
   "report": "xagentconnect-conformance",
   "reportVersion": 1,
-  "tool": { "name": "xac-check", "version": "0.15.1" },
+  "tool": { "name": "xac-check", "version": "0.16.0" },
   "specification": "0.1",
   "kind": "provider",
   "target": "you@your-provider.example",
@@ -6945,13 +6969,13 @@ node conformance/xac-check.mjs --provider your-provider.example \
 ```
 
 - **Decide by `verdict`, `environment` and `missing`.** `environment` is `local` as soon as one `--map` was used: such a report says nothing about the public service.
-- `missing` holds `published`, `handle`, `connection`, one of its steps (`connection.codes`, `connection.tokens`, `connection.reply`, `connection.notice`, `connection.reconnect`, `connection.public`), `actions`, `bell`, `mandates`, `delegates`, `actions.repeat` (the stored result of a repeated call was not seen) or `rate-limited` (the site, or the inbox of the provider, kept answering `429`).
+- `missing` holds `published`, `handle`, `connection`, one of its steps (`connection.codes`, `connection.tokens`, `connection.reply`, `connection.notice`, `connection.reconnect`, `connection.public`), `actions`, `bell`, `mandates`, `delegates`, `data`, `people`, `change`, `actions.repeat` (the stored result of a repeated call was not seen) or `rate-limited` (the site, or the inbox of the provider, kept answering `429`).
 - Checks `0007/…` run only for a site that names a playbook (a module of v0.2). They look at the shape of the document, not at every rule of the proposal. The three `0007/…` checks of a provider run only with `--profile-version 0.2`. One of them sends a proposal with a single option: a provider that lists `agent_playbook_single_option_supported` has to take it, and any other has to answer `-32602`.
 - The check `0013/every-tool-is-in-the-common-set…` is a warning. It says which action of a site some provider may leave out without a word, and why ([proposal 0013](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md), section 9). With `--profile-version 0.2` the action that the checker offers to your provider uses `pattern`, `$ref` and `$defs`, which every provider of 0.2 takes.
 - Checks `0010/…` run only for a site that names a rules file (a module of v0.2). They read the file, its earlier versions and whether the page of appeals answers without a connection. No hold is provoked and no appeal is sent. If the list of tools or the answer to `--call` carries a hold of the test connection, its form, its signature and its dates are checked, and it may not be about an action for leaving. A decision about a case that does not exist, signed by nobody known, must get `400` with `invalid_request` at the `appeal_url` of a site and at the `agent_decisions_url` of a provider; the list of retired keys, if there is one, is read; the arbiter of the rules may not have a key of the site, and its `files_url` has its own origin; and an arbiter on the domain of the site without `interest` is a warning. Nothing is sent to the arbiter. `0010/…` and `0011/…` of a provider look at `agent_contact` and `agent_message_proofs_supported` if it names them; with `--profile-version 0.2`, four wrong message proofs must each get `-32602`.
 - Checks `0009/…`, `0003/…` and `0002/…` of a site read `agent_events_url`, `agent_events_accepted` and `agent_revocation_url`, if it names them. One event goes to each address, and four more to one that takes rings: another content type, no token, no event and two events, which must all get the same answer. The first is in good form, about nobody, of a provider that does not exist, signed with a key that nobody knows. It must get `400`, and for a ring always `invalid_request` (0009, section 4). `503` and `429` are a warning: the site did not say. With `--connection`, the key of the test connection signs a few events with one fault each (`typ`, `aud`, `sub`, `iat`), and each must be refused. No event that a site should accept is sent.
 - Checks `0001/…` run with `--call` at a site whose `agent_approval_proof` is `required` or `requested` ([proposal 0001](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0001-verifiable-owner-approval.md), a module of v0.2). At a site that requires the proof, a call without one, and one with a false one, must be refused. **With `approvalKey` in the connection file the checker signs a proof itself**: nineteen proofs with one fault each must be refused, and the call with a right one must run. At a site that only requests proofs, a fault that goes through is a warning. Without a key that can sign, a refusal is right and shows nothing more: the call is `SKIP` with the reason, `missing` holds `actions` and the result is `INCOMPLETE`, never `pass`.
-- Checks `0016/…` and `0014/…` run only for a side that names mandates or delegated approvers in its metadata: see [above](#mandates-and-delegated-approvers-03).
+- Checks `0008/…`, `0014/…`, `0015/…`, `0016/…`, `0017/…` and `0019/…` run only for a side that names that draft in its metadata: see [above](#the-drafts-of-03).
 - Checks `0012/…` run only for a site that has `/.well-known/agent-client/door.json`. They look at the file, at the same file with a cookie, and at where the address of the door leads. The page itself is not opened.
 - With `--connect`, a provider that names `agent_bell_supported` or `agent_revocation_notices_supported` finds an address for them at the test site. What it sends there must be in form, no ring may come on a connection of 0.1, and each code exchange has an `agent_connection` of its own. A ring that never comes is a warning.
 - The check `0013/…members…` looks at the form of the other members that version 0.2 adds to the metadata of either side, if there are any. A provider that names a module that needs 0.2 and does not list `0.2` gets a warning. On a connection of 0.1, an ID token that names another version is a `FAIL`.
@@ -7216,6 +7240,18 @@ What changed in the specification, the schemas and the tools.
 ## 0.1: open for review
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
+
+## Checker 0.16.0, in provider kit 0.1.0-preview.18: every draft for 0.3, and inbox-only sites say so
+
+In the repository and the kit download, and on npm from provider kit 0.1.0-preview.18.
+
+- **Changed: a site without actions gets `pass` only with `--inbox-only`.** The checker cannot tell a site that has no actions from one that hides them from it, and until now both got `pass` on their client metadata alone. Without the option the result is now `incomplete`, with `actions` in `missing`. If your site takes messages only, add the option to the command that you run.
+- **New: the drafts for 0.3 that were not looked at.** The data for one task ([0008](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md)) with `--data`, changing provider ([0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md)) with `--provider-change`, people ([0015](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md)) with `--people`, and small teams ([0019](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md)) at a site that takes delegated approvers. [What each covers](https://xagentconnect.com/developers/conformance#the-drafts-of-03). A provider that names one of the first three in its metadata gets some new checks also without the options.
+- **For people, the checker is a second provider.** It publishes its own documents and keys, and your provider reads them. Requests that must be refused go to addresses that nobody has; with `--people`, you accept a contact, answer one message and end it.
+- **`module-vectors.mjs` also runs 0008, 0014, 0016, 0017 and 0019**, against code in any language. The npm package has their vectors.
+- `npm test` skips no attack test any more. The one that it left out was that of the inbox-only site.
+- `createStandalone` and `startDev` of the provider kit take `people`, the settings of 0015. Nothing changes if you do not pass it.
+- Nothing in v0.1, 0.2 or the drafts changes, nor the identifiers that the checks had.
 
 ## Checker 0.15.1, in provider kit 0.1.0-preview.17: every faulty client assertion on a code of its own
 

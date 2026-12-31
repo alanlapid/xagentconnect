@@ -368,7 +368,7 @@ All but 15 have vectors; 15 needs a running provider.
 
 ## 18. Build plan
 
-The smallest pieces, in this order. The screens of step 5 and the checker of step 7 are not built yet. **(a) The provider kit**, as `people` in `experimental`, off by default:
+The smallest pieces, in this order. The screens of step 5 are not built yet. **(a) The provider kit**, as `people` in `experimental`, off by default:
 
 1. `people-find.mjs`: section 4 with `safeFetch`, and serving `people.json`, the metadata member and the card. *Done when* the vectors of kinds `find` and `fetches` pass.
 2. `people-token.mjs`: sign and check (6.1), with the key ring and `jti` store that exist. *Done when* those of kinds `request` and `answer` pass.
@@ -376,7 +376,7 @@ The smallest pieces, in this order. The screens of step 5 and the checker of ste
 4. `people-queue.mjs`: delivery and waits (7.3), with the queue that exists.
 5. Screens: knock, writing, contact, ended, move; they reuse the reply screen. *Done when* those of kinds `send` and `local` pass.
 6. `people.test.mjs`: two kits with two domains and two stores, cases 1 to 24, each side also hostile.
-7. The checker: `--people <issuer>` reads the documents of section 4 and sends requests that must fail; with a test address, a knock.
+7. The checker: it reads the documents of section 4 of a provider that has them, and with `--connect` sends requests that must fail; with `--people`, a contact with a person who takes part, from the knock to its end. [What it covers](../conformance/README.md#the-drafts-of-03).
 
 **(b) An operator that exists:** its own code for 1 to 3 against the vectors, *without* the kit, or it is not a second implementation; the knock as a new kind in the inbox it has; the text through its existing isolated classifier and its existing approval; the contact as a new recipient of its outbox; `end`, block and report; the move last.
 

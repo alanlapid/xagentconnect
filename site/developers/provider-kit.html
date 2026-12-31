@@ -1312,7 +1312,9 @@ experimental)</h2>
 <p>Two people whose agents are at different providers write to each
 other, with nobody in the middle. Off by default, and a draft for v0.3
 that can still change. From <code translate="no">0.1.0-preview.16</code>. The kit has
-no screens for it yet: you build them.</p>
+no screens for it yet: you build them. When you have them, the <a
+href="/developers/conformance#the-drafts-of-03">checker</a> tries them
+with <code translate="no">--people</code>.</p>
 <pre translate="no" tabindex="0" role="region" aria-label="Example: People (proposal 0015, experimental)"><code translate="no">const provider = createProvider({ ..., experimental: { people: true }, people: {
   onEvent: e =&gt; tellThePerson(e),       // e.person is the id of the agent; e.what: knock, contact, message, ended, moved, suspended, sending...
   onReport: r =&gt; bringToOurTeam(r) } }); // a person or a process of yours has to look at reports
@@ -1474,7 +1476,7 @@ domain</a></li></ul></nav></div>
 </main>
 <footer><div class="wrap">
 <p><x-t><x-n translate="no">xAgentConnect</x-n>: an open specification for the agent web. Text CC BY 4.0, code and examples Apache-2.0.</x-t></p>
-<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-30">30 December 2026</time>.</p>
+<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-31">31 December 2026</time>.</p>
 <p class="foot"><a href="/developers/quickstart">Build with your AI</a> <a href="/llms.txt">llms.txt</a> <a href="/ask.txt">ask.txt</a> <a href="/governance">Governance</a> <a href="/trust">Trust</a> <a href="/articles">Articles</a> <a href="https://doi.org/10.5281/zenodo.25609919" rel="noopener noreferrer">Position paper</a> <a href="https://doi.org/10.5281/zenodo.25609142" rel="noopener noreferrer">Design paper</a> <a href="/directory">Providers</a> <a href="/developers/provider-kit.md">This page in Markdown</a></p>
 <p class="foot legalfoot" lang="en"><a href="/legal">Legal notice</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/cookies">Cookies</a> <a href="/trademarks">Trademarks</a> <a href="/licences">Licences</a> <a href="/report-vulnerability">Report a vulnerability</a></p>
 </div></footer>

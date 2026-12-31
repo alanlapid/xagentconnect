@@ -20,7 +20,7 @@ Schemas and vectors of proposals that are not in the closed list of 0.2. They ar
 
 Each case has one statement as `input`. `expected.taken` says whether the new connection takes the place of the old one. When it does not, `why` is the first step of section 7 that fails, in the order of the text: `form`, `type`, `audience`, `same_provider`, `address`, `time`, `expired`, `connection`, `signature`, `used`. The words are for tests: a site tells nobody which step failed.
 
-The keys were made for this file, and no private key is in it. `site-kit/test/change-vectors.test.mjs` runs the cases twice: with the code of the website kit, and with a reader of forty lines written from the text.
+The keys were made for this file, and no private key is in it. `site-kit/test/change-vectors.test.mjs` runs the cases twice: with the code of the website kit, and with a reader of forty lines written from the text. To run them against yours: `node conformance/module-vectors.mjs --module 0017 -- <your program>`. The [checker](https://github.com/alanlapid/xagentconnect/blob/main/conformance/README.md#the-drafts-of-03) tries a running provider with `--provider-change`.
 
 ## In the starter kits (0017)
 

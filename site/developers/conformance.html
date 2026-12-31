@@ -48,7 +48,7 @@
 <details class="kcmenu"><summary><span>Developers</span> Conformance</summary><nav aria-label="Developer pages"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button"><x-t><x-n translate="no">Connect Agent</x-n> button</x-t></a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/mandates">Mandates (0.3 draft)</a></li><li><a translate="no" href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance" aria-current="page">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></details>
 <nav class="kcnav" aria-label="Developers"><p>Start</p><ul><li><a href="/developers">Overview</a></li><li><a href="/developers/quickstart">Integrate with your agent</a></li><li><a href="/developers/agents">Which agents can connect</a></li><li><a href="/developers/how-it-works">How it works</a></li></ul><p>Guides</p><ul><li><a href="/developers/button"><x-t><x-n translate="no">Connect Agent</x-n> button</x-t></a></li><li><a href="/developers/website">Website side</a></li><li><a href="/developers/provider">Provider side</a></li><li><a href="/developers/provider-kit">Provider starter kit</a></li><li><a href="/developers/self-hosted">Your own provider</a></li><li><a href="/developers/multi-agent">Multi-agent platforms</a></li><li><a href="/developers/mandates">Mandates (0.3 draft)</a></li><li><a translate="no" href="/developers/connect-with-twoyoo">Link twoyoo</a></li><li><a href="/developers/people">What people see</a></li></ul><p>Reference</p><ul><li><a href="/developers/specification">Specification v0.1</a></li><li><a href="/developers/schemas">Schemas</a></li><li><a href="/developers/examples">Examples</a></li><li><a href="/developers/mcp">Setup server (MCP)</a></li></ul><p>Verify</p><ul><li><a href="/developers/security">Security</a></li><li><a href="/developers/conformance" aria-current="page">Conformance</a></li><li><a href="/developers/kit">Kit and checker</a></li></ul><p>More</p><ul><li><a href="/developers/downloads">Downloads</a></li><li><a href="/developers/faq">FAQ</a></li><li><a href="/developers/changelog">Changelog</a></li><li><a href="/governance">Governance</a></li></ul></nav></div>
 <div class="kcmain"><p class="kctools"><button type="button" class="kcbtn" id="kc-copy" data-md="/developers/conformance.md" hidden>Copy as Markdown</button><a class="kcbtn" href="/developers/conformance.md" download>Download .md</a><a class="kcbtn" href="/xagentconnect-docs.zip" download>All docs (.zip)</a></p>
-<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#first-result">First result</a></li><li><a href="#provider">Provider</a></li><li><a href="#site">Site</a></li><li><a href="#a-reader-of-cases">A reader of cases</a></li><li><a href="#look-for-a-door">Look for a door</a></li><li><a href="#the-modules-of-02">The modules of 0.2</a></li><li><a href="#mandates-and-delegated-approvers-03">Mandates and delegated
+<details class="toc kcfold"><summary>On this page</summary><nav class="kctoc" aria-label="Contents"><ul><li><a href="#first-result">First result</a></li><li><a href="#provider">Provider</a></li><li><a href="#site">Site</a></li><li><a href="#a-reader-of-cases">A reader of cases</a></li><li><a href="#look-for-a-door">Look for a door</a></li><li><a href="#vectors-for-your-own-code">Vectors for your own code</a></li><li><a href="#the-drafts-of-03">The drafts of 0.3</a></li><li><a href="#mandates-and-delegated-approvers-03">Mandates and delegated
 approvers (0.3)</a></li><li><a href="#the-result">The result</a></li><li><a href="#the-report">The report</a></li><li><a href="#how-it-treats-other-peoples-servers">How it treats other
 people's servers</a></li><li><a href="#provider-checklist">Provider checklist</a></li><li><a href="#site-checklist">Site checklist</a></li></ul></nav></details><section class="hero slim wrap"><h1>Conformance.</h1><p class="lead"><x-t>What to check before you say your side speaks <x-n translate="no">xAgentConnect</x-n> v0.1: a program for part of it, and a list for all of it.</x-t></p></section><section class="wrap prose"><p class="actions"><a class="btn" href="/xagentconnect-kit.tar.gz" download>Download the checker</a></p><p><x-t>One command checks a provider or a website against <x-n translate="no">xAgentConnect</x-n> v0.1
 and gives a clear result. </x-t><strong>It is partial: a pass does not mean
@@ -88,7 +88,11 @@ so the provider check itself had no new step that day.</x-t></p>
 passed again, with a real connection and checker 0.8.0, for its entry in
 the </x-t><a href="https://xagentconnect.com/directory">provider
 directory</a>: 155 checks passed, with no failures or warnings. Later
-versions of the checker test more.</p>
+versions of the checker test more. Before version 0.2 was decided, it
+passed with test accounts on a connection of 0.1 and on one of 0.2; the
+<a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/decision-0.2.md">decision</a>
+has the numbers and what was not tried.</p>
 <h2 id="provider">Provider</h2>
 <pre translate="no" tabindex="0" role="region" aria-label="Example: Provider"><code translate="no">node conformance/xac-check.mjs --provider your-provider.example \
   --handle you@your-provider.example --connect</code></pre>
@@ -110,9 +114,9 @@ your provider signs, including what it does when an answer is lost (8).
 An inbox-only provider is not asked for the action.</p>
 <p><strong>The version.</strong> The connection is made with version
 0.1, or with 0.2 if you add <code translate="no">--profile-version 0.2</code>, or with
-the draft of 0.3 if you add <code translate="no">--profile-version 0.3</code>; the
-report says which in <code translate="no">profileVersion</code>. The version belongs to
-the connection (2.1). In v0.1 a site message never originates a proposal
+0.3, a draft, if you add <code translate="no">--profile-version 0.3</code>; the report
+says which in <code translate="no">profileVersion</code>. The version belongs to the
+connection (2.1). In v0.1 a site message never originates a proposal
 (8.2, rule 7), and <code translate="no">agent_move</code> of <a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-playbook.md">proposal
 0007</a> is an unknown member. So on a connection of 0.1 a message that
@@ -239,15 +243,16 @@ such a file.</p>
 <pre translate="no" tabindex="0" role="region" aria-label="Example: Site"><code translate="no">node conformance/xac-check.mjs --site https://your-site.example/.well-known/agent-client/client.json</code></pre>
 <p>Checks the client metadata (5) and that the MCP server rejects
 missing, malformed and unsigned tokens.</p>
-<p>A site whose document has no <code translate="no">agent_actions_mcp_url</code>
-(inbox only), checked without <code translate="no">--connection</code> and
-<code translate="no">--call</code>, is checked on its client metadata alone, and can
-get <code translate="no">pass</code>: v0.1 asks nothing more of it that a program can
-see from outside. No connection is made in that run, and the statement
-of the result and the list of what was not checked say so. The checker
-reads the document as it is served to the checker. If your site offers
-actions to providers, a result without section 8 says nothing about
-them.</p>
+<p>A site whose document has no <code translate="no">agent_actions_mcp_url</code> is
+checked on its client metadata alone, and no connection is made. The
+result is <code translate="no">INCOMPLETE</code>, with <code translate="no">actions</code> in
+<code translate="no">missing</code>: the checker reads the document as it is served to
+the checker, and cannot tell a site without actions from one that hides
+them from it. <strong>If your site offers no actions, say so with
+<code translate="no">--inbox-only</code></strong>, and it can get <code translate="no">pass</code>:
+v0.1 asks nothing more of it that a program can see from outside. The
+statement of the result and the list of what was not checked say what it
+rests on.</p>
 <p>With a connection it checks call token verification (8.3), the MCP
 rules (8.1) and errors and retries (8.5). Each required claim is left
 out once, and so is <code translate="no">typ</code> and <code translate="no">alg</code>; a token that
@@ -340,9 +345,9 @@ connects nothing. <code translate="no">--json</code> answers for a program. The 
 code is 0 for a door, 1 for none, 3 if the file is wrong or could not be
 read, and 2 for bad usage. A door says nothing about whether the site is
 safe.</p>
-<h2 id="the-modules-of-02">The modules of 0.2</h2>
-<p>The cases of five modules of version 0.2 are vectors that your code
-can run, in any language: standing permissions (<a
+<h2 id="vectors-for-your-own-code">Vectors for your own code</h2>
+<p>The cases of a module are vectors that your code can run, in any
+language. For version 0.2: standing permissions (<a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0002-standing-permissions.md">0002</a>),
 revocation with acknowledgement (<a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0003-revocation-acknowledgement.md">0003</a>),
@@ -351,28 +356,124 @@ href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0007-site-p
 the doorbell (<a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0009-doorbell.md">0009</a>)
 and the version itself (<a
-href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md">0013</a>).</p>
-<pre translate="no" tabindex="0" role="region" aria-label="Example: The modules of 0.2"><code translate="no">node conformance/module-vectors.mjs --module 0009 --kind ring -- python3 my-reader.py</code></pre>
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0013-version-0.2.md">0013</a>).
+For the drafts of 0.3: the data for one task (<a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md">0008</a>),
+delegated approvers (<a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md">0014</a>),
+people (<a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md">0015</a>),
+mandates (<a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md">0016</a>),
+changing provider (<a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md">0017</a>)
+and small teams (<a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md">0019</a>).</p>
+<pre translate="no" tabindex="0" role="region" aria-label="Example: Vectors for your own code"><code translate="no">node conformance/module-vectors.mjs --module 0009 --kind ring -- python3 my-reader.py</code></pre>
 <p>Your program starts once for each case, reads <code translate="no">module</code>,
 <code translate="no">kind</code>, <code translate="no">given</code> and <code translate="no">input</code> as JSON
 from standard input, and writes its answer as JSON. Leave out
 <code translate="no">--kind</code> to run all of a module. The kinds and their members
-are in the <a
-href="https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/vectors/README.md">README
-of the vectors</a>. What no vector can hold, such as a race or a screen,
-is in the <a
+are in the README of the vectors, for <a
+href="https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/vectors/README.md">0.2</a>
+and for <a
+href="https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.3/README.md">0.3</a>.
+What no vector can hold, such as a race or a screen, is in the <a
 href="https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.2/COVERAGE.md">table
 of cases</a>.</p>
+<h2 id="the-drafts-of-03">The drafts of 0.3</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Table: The drafts of 0.3"><table>
+<thead>
+<tr class="header">
+<th>Draft</th>
+<th>A provider</th>
+<th>A site</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>The data for one task (0008)</td>
+<td>its metadata, and with <code translate="no">--connect</code> requests with one
+fault each. <code translate="no">--data</code>: a connection that gives invented
+data</td>
+<td>its <code translate="no">policy_uri</code></td>
+</tr>
+<tr class="even">
+<td>Delegated approvers (0014)</td>
+<td>its metadata</td>
+<td>with <code translate="no">--connection</code> and <code translate="no">--call</code>: right
+delegations and faulty ones</td>
+</tr>
+<tr class="odd">
+<td>People (0015)</td>
+<td>what it publishes, and with <code translate="no">--connect</code> its inbox, asked
+by a second provider. <code translate="no">--people</code>: a contact, from the request
+to its end</td>
+<td>nothing: a site has no part in it</td>
+</tr>
+<tr class="even">
+<td>Mandates (0016)</td>
+<td>its metadata and open addresses. <code translate="no">--mandates</code>: a whole
+mandate</td>
+<td>with <code translate="no">--connection</code> and <code translate="no">--call</code>: right
+mandates and faulty ones</td>
+</tr>
+<tr class="odd">
+<td>Changing provider (0017)</td>
+<td>its metadata. <code translate="no">--provider-change</code>: a person who comes and
+one who leaves</td>
+<td>its metadata</td>
+</tr>
+<tr class="even">
+<td>Small teams (0019)</td>
+<td>nothing more than for 0014</td>
+<td>with 0014: several delegates at once, up to
+<code translate="no">agent_delegates_max</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The checker looks at a draft only at a side that says it has it. If
+you ask for a part with its option and the provider does not have it,
+<code translate="no">missing</code> names it (<code translate="no">data</code>, <code translate="no">people</code>,
+<code translate="no">mandates</code>, <code translate="no">change</code>) and the result is
+<code translate="no">INCOMPLETE</code>. The options go together in one run:</p>
+<pre translate="no" tabindex="0" role="region" aria-label="Example: The drafts of 0.3"><code translate="no">node conformance/xac-check.mjs --provider your-provider.example \
+  --handle you@your-provider.example --connect --data --provider-change --people</code></pre>
+<p><strong><code translate="no">--data</code>.</strong> One more connection, of a site
+that asks for a few things for one task. You type at your provider the
+invented values that the page shows, look at them and approve. They have
+to arrive once, in the token response and in form, and nowhere else: not
+in an address, a token, a refresh or a second use of the code. Without
+the option the checker still sends requests that your provider has to
+refuse, and nothing is given.</p>
+<p><strong><code translate="no">--provider-change</code>.</strong> The page shows the
+list of an old provider that does not exist. You paste it where your
+provider takes such lists, and connect its two sites again: the one that
+takes statements must get the right one, and the other none. Then you
+leave: you make the list for an address that nobody has, and paste the
+file into the page. It stays on your machine. The checker verifies each
+statement, and looks for tokens, keys and messages, which do not belong
+there.</p>
+<p><strong><code translate="no">--people</code>.</strong> The checker is a second
+provider, at the address of its website, so your provider has to be able
+to reach it there. Somebody with an address like
+<code translate="no">check-abcdefgh@check.your-provider.example</code> asks to write to
+you. You accept, answer one message with the words of the page, and end
+the contact. Nothing may go out before you accept or after the end.
+Without the option your people inbox gets some forty requests of that
+provider, right ones and faulty ones, and nobody is disturbed: the only
+one to your address is an <code translate="no">end</code> for a contact that does not
+exist, and its answer has to be the same as for an address that nobody
+has. The website needs an origin without a port, because the host of an
+address has none.</p>
 <h2 id="mandates-and-delegated-approvers-03">Mandates and delegated
 approvers (0.3)</h2>
 <p>Drafts for version 0.3: <a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0016-mandates.md">0016</a>
 and <a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0014-delegated-approvers.md">0014</a>.
-The checker looks at them at a side that says it has them. They have <a
-href="https://github.com/alanlapid/xagentconnect/blob/main/drafts/v0.3/README.md">vectors</a>
-of their own, which this program does not run. To see a site, a provider
-and a device work first, follow the <a
+The checker looks at them at a side that says it has them. To see a
+site, a provider and a device work first, follow the <a
 href="/developers/mandates">guide</a>.</p>
 <p><strong>A provider.</strong> What it publishes is always read, and
 strangers ask its three addresses for holders. For a whole mandate, add
@@ -406,19 +507,21 @@ and an owner would: with one fault each, which must be refused, and
 right ones, which must run, count, stop at their limit and end. The
 action of <code translate="no">--call</code> has to be one that you allow in a mandate,
 or for a delegate, and <strong>it runs once more for each of the
-two</strong>. The local provider writes such a file:</p>
+two</strong>. At a site that takes delegates the checker also makes
+several at once, as a small team does (<a
+href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md">0019</a>):
+as many as <code translate="no">agent_delegates_max</code> says must be taken, one more
+must be refused, and the end of one must make room and leave the others.
+The local provider writes such a file:</p>
 <pre translate="no" tabindex="0" role="region" aria-label="Example: Mandates and delegated approvers (0.3) (3)"><code translate="no">npm run demo -- --site https://your-site.example=http://localhost:3000 --save conn.json --profile-version 0.3</code></pre>
 <p>If something is not there to sign with, the checks are
 <code translate="no">SKIP</code>, <code translate="no">missing</code> holds <code translate="no">mandates</code> or
 <code translate="no">delegates</code>, and the result is <code translate="no">INCOMPLETE</code>.</p>
 <p><strong>Not checked.</strong> A delegation at a provider needs a
-second person: only what the provider publishes about it is read. The
-other proposals for 0.3 are not looked at: small teams (0019), changing
-provider (0017), the data for one task (0008) and people (0015), which
-have <a
-href="https://github.com/alanlapid/xagentconnect/tree/main/drafts">vectors</a>
-to run against your own code. The screens, the pauses, and anything that
-takes days are for you to look at. The report lists the rest.</p>
+second person: only what the provider publishes about it is read. That
+includes small teams (0019), which at a provider are screens for two
+people. The screens, the pauses, and anything that takes days are for
+you to look at. The report lists the rest.</p>
 <h2 id="the-result">The result</h2>
 <div class="scroll" tabindex="0" role="region" aria-label="Table: The result"><table>
 <thead>
@@ -434,8 +537,8 @@ takes days are for you to look at. The report lists the rest.</p>
 <td>0</td>
 <td>every automated check passed. For a provider: with a real
 connection. For a site: with the test connection and the call you gave,
-or, without <code translate="no">agent_actions_mcp_url</code>, on its client metadata
-alone. <code translate="no">statement</code> says which</td>
+or, with <code translate="no">--inbox-only</code>, on its client metadata alone.
+<code translate="no">statement</code> says which</td>
 </tr>
 <tr class="even">
 <td><code translate="no">fail</code></td>
@@ -472,7 +575,7 @@ run it:</p>
 <pre translate="no" tabindex="0" role="region" aria-label="Example: The report (2)"><code translate="no">{
   &quot;report&quot;: &quot;xagentconnect-conformance&quot;,
   &quot;reportVersion&quot;: 1,
-  &quot;tool&quot;: { &quot;name&quot;: &quot;xac-check&quot;, &quot;version&quot;: &quot;0.15.1&quot; },
+  &quot;tool&quot;: { &quot;name&quot;: &quot;xac-check&quot;, &quot;version&quot;: &quot;0.16.0&quot; },
   &quot;specification&quot;: &quot;0.1&quot;,
   &quot;kind&quot;: &quot;provider&quot;,
   &quot;target&quot;: &quot;you@your-provider.example&quot;,
@@ -500,9 +603,10 @@ report says nothing about the public service.</li>
 <code translate="no">connection.reply</code>, <code translate="no">connection.notice</code>,
 <code translate="no">connection.reconnect</code>, <code translate="no">connection.public</code>),
 <code translate="no">actions</code>, <code translate="no">bell</code>, <code translate="no">mandates</code>,
-<code translate="no">delegates</code>, <code translate="no">actions.repeat</code> (the stored result
-of a repeated call was not seen) or <code translate="no">rate-limited</code> (the site,
-or the inbox of the provider, kept answering <code translate="no">429</code>).</li>
+<code translate="no">delegates</code>, <code translate="no">data</code>, <code translate="no">people</code>,
+<code translate="no">change</code>, <code translate="no">actions.repeat</code> (the stored result of a
+repeated call was not seen) or <code translate="no">rate-limited</code> (the site, or
+the inbox of the provider, kept answering <code translate="no">429</code>).</li>
 <li>Checks <code translate="no">0007/…</code> run only for a site that names a playbook
 (a module of v0.2). They look at the shape of the document, not at every
 rule of the proposal. The three <code translate="no">0007/…</code> checks of a provider
@@ -566,9 +670,10 @@ that can sign, a refusal is right and shows nothing more: the call is
 <code translate="no">SKIP</code> with the reason, <code translate="no">missing</code> holds
 <code translate="no">actions</code> and the result is <code translate="no">INCOMPLETE</code>, never
 <code translate="no">pass</code>.</li>
-<li>Checks <code translate="no">0016/…</code> and <code translate="no">0014/…</code> run only for a
-side that names mandates or delegated approvers in its metadata: see <a
-href="#mandates-and-delegated-approvers-03">above</a>.</li>
+<li>Checks <code translate="no">0008/…</code>, <code translate="no">0014/…</code>,
+<code translate="no">0015/…</code>, <code translate="no">0016/…</code>, <code translate="no">0017/…</code> and
+<code translate="no">0019/…</code> run only for a side that names that draft in its
+metadata: see <a href="#the-drafts-of-03">above</a>.</li>
 <li>Checks <code translate="no">0012/…</code> run only for a site that has
 <code translate="no">/.well-known/agent-client/door.json</code>. They look at the file,
 at the same file with a cookie, and at where the address of the door
@@ -752,14 +857,14 @@ and confirmation for risky operations (9)</label></p></li>
 </ul>
 </section>
 <nav class="kcaround" aria-label="Previous and next"><a class="prev" href="/developers/security"><span>Previous</span>Security</a><a class="next" href="/developers/kit"><span>Next</span>Kit and checker</a></nav></div>
-<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#first-result">First result</a></li><li><a href="#provider">Provider</a></li><li><a href="#site">Site</a></li><li><a href="#a-reader-of-cases">A reader of cases</a></li><li><a href="#look-for-a-door">Look for a door</a></li><li><a href="#the-modules-of-02">The modules of 0.2</a></li><li><a href="#mandates-and-delegated-approvers-03">Mandates and delegated
+<div class="kcrail"><nav class="kctoc" aria-label="On this page"><p>On this page</p><ul><li><a href="#first-result">First result</a></li><li><a href="#provider">Provider</a></li><li><a href="#site">Site</a></li><li><a href="#a-reader-of-cases">A reader of cases</a></li><li><a href="#look-for-a-door">Look for a door</a></li><li><a href="#vectors-for-your-own-code">Vectors for your own code</a></li><li><a href="#the-drafts-of-03">The drafts of 0.3</a></li><li><a href="#mandates-and-delegated-approvers-03">Mandates and delegated
 approvers (0.3)</a></li><li><a href="#the-result">The result</a></li><li><a href="#the-report">The report</a></li><li><a href="#how-it-treats-other-peoples-servers">How it treats other
 people's servers</a></li><li><a href="#provider-checklist">Provider checklist</a></li><li><a href="#site-checklist">Site checklist</a></li></ul></nav></div>
 </div>
 </main>
 <footer><div class="wrap">
 <p><x-t><x-n translate="no">xAgentConnect</x-n>: an open specification for the agent web. Text CC BY 4.0, code and examples Apache-2.0.</x-t></p>
-<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-30">30 December 2026</time>.</p>
+<p>Initiated by Alan D. Lapid. This page was updated on <time datetime="2026-12-31">31 December 2026</time>.</p>
 <p class="foot"><a href="/developers/quickstart">Build with your AI</a> <a href="/llms.txt">llms.txt</a> <a href="/ask.txt">ask.txt</a> <a href="/governance">Governance</a> <a href="/trust">Trust</a> <a href="/articles">Articles</a> <a href="https://doi.org/10.5281/zenodo.25609919" rel="noopener noreferrer">Position paper</a> <a href="https://doi.org/10.5281/zenodo.25609142" rel="noopener noreferrer">Design paper</a> <a href="/directory">Providers</a> <a href="/developers/conformance.md">This page in Markdown</a></p>
 <p class="foot legalfoot" lang="en"><a href="/legal">Legal notice</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/cookies">Cookies</a> <a href="/trademarks">Trademarks</a> <a href="/licences">Licences</a> <a href="/report-vulnerability">Report a vulnerability</a></p>
 </div></footer>

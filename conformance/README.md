@@ -14,7 +14,7 @@ Node 20 or later, no dependencies. Run it only against systems you own or have p
 
 The checker covers what software can observe from outside and is not a certification or a security audit; twoyoo and the checker are by the same author. Independent implementations are welcome to be next. Two rules were made more precise later that day (specification, 2.2). One is checked on the site's side and the other is read on the owner's screen, so the provider check itself had no new step that day.
 
-**The latest one.** On 28 December 2026 twoyoo.com passed again, with a real connection and checker 0.8.0, for its entry in the [provider directory](https://xagentconnect.com/directory): 155 checks passed, with no failures or warnings. Later versions of the checker test more.
+**The latest one.** On 28 December 2026 twoyoo.com passed again, with a real connection and checker 0.8.0, for its entry in the [provider directory](https://xagentconnect.com/directory): 155 checks passed, with no failures or warnings. Later versions of the checker test more. Before version 0.2 was decided, it passed with test accounts on a connection of 0.1 and on one of 0.2; the [decision](https://github.com/alanlapid/xagentconnect/blob/main/proposals/decision-0.2.md) has the numbers and what was not tried.
 
 ## Provider
 

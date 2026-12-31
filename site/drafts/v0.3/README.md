@@ -2,6 +2,8 @@
 
 What goes with the proposals for 0.3. Three of them, 0014, 0016 and 0019, need a connection of 0.3. 0008 works on a connection of any version, and is known by what each side announces. 0015 is between providers and needs no connection to a site. Drafts: the text of each proposal prevails, and nothing here has a frozen address. Both starter kits implement 0008, 0014, 0016 and 0019, and the provider kit has 0015 as `experimental.people`, without screens; all of them are off by default. [examples/mandates](https://github.com/alanlapid/xagentconnect/blob/main/examples/mandates/README.md) plays one kit against the other for 0014 and 0016, and [data.test.mjs](https://github.com/alanlapid/xagentconnect/blob/main/site-kit/test/data.test.mjs) for 0008. To try mandates yourself, follow the [guide](https://github.com/alanlapid/xagentconnect/blob/main/docs/mandates-guide.md). The files of 0017, changing provider, are in [drafts/later](../later/README.md): whether it becomes part of 0.3 is decided after the comments. Version 0.2 and its files are in [drafts/v0.2](../v0.2/README.md).
 
+To run vectors against your own code, in any language, use `conformance/module-vectors.mjs`. The [checker](https://github.com/alanlapid/xagentconnect/blob/main/conformance/README.md#the-drafts-of-03) tries a running provider or site.
+
 | Proposal | Schemas | Vectors |
 |---|---|---|
 | [0008](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md), the data for one task | `schemas/data-*` | `vectors/data-cases.json` |

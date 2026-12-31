@@ -14,6 +14,18 @@
 
 The first edition, a draft open for comments. Its changes are dated below and in the specification (2.2). Once it is final, its text and schemas stay as they are (2.1).
 
+### Checker 0.16.0, in provider kit 0.1.0-preview.18: every draft for 0.3, and inbox-only sites say so
+
+In the repository and the kit download, and on npm from provider kit 0.1.0-preview.18.
+
+- **Changed: a site without actions gets `pass` only with `--inbox-only`.** The checker cannot tell a site that has no actions from one that hides them from it, and until now both got `pass` on their client metadata alone. Without the option the result is now `incomplete`, with `actions` in `missing`. If your site takes messages only, add the option to the command that you run.
+- **New: the drafts for 0.3 that were not looked at.** The data for one task ([0008](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md)) with `--data`, changing provider ([0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md)) with `--provider-change`, people ([0015](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0015-people.md)) with `--people`, and small teams ([0019](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md)) at a site that takes delegated approvers. [What each covers](https://xagentconnect.com/developers/conformance#the-drafts-of-03). A provider that names one of the first three in its metadata gets some new checks also without the options.
+- **For people, the checker is a second provider.** It publishes its own documents and keys, and your provider reads them. Requests that must be refused go to addresses that nobody has; with `--people`, you accept a contact, answer one message and end it.
+- **`module-vectors.mjs` also runs 0008, 0014, 0016, 0017 and 0019**, against code in any language. The npm package has their vectors.
+- `npm test` skips no attack test any more. The one that it left out was that of the inbox-only site.
+- `createStandalone` and `startDev` of the provider kit take `people`, the settings of 0015. Nothing changes if you do not pass it.
+- Nothing in v0.1, 0.2 or the drafts changes, nor the identifiers that the checks had.
+
 ### Checker 0.15.1, in provider kit 0.1.0-preview.17: every faulty client assertion on a code of its own
 
 Provider kit 0.1.0-preview.17 is on npm, published on 31 December 2026. It carries this checker, which is also in the repository and the kit download, and the fix below for the button after a change of provider.

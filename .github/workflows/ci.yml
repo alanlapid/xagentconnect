@@ -42,7 +42,7 @@ jobs:
       - name: The build that Vercel runs
         run: node demo-app/build.mjs --root
 
-  # The kits and the checker say "Node 20 or later". The root suite needs a newer one, only to name the tests it leaves out.
+  # The kits and the checker say "Node 20 or later". The root suite runs on the newer ones.
   oldest-node:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -56,7 +56,7 @@ jobs:
       - run: npm ci --prefix provider-kit
       - run: npm test --prefix provider-kit
       - run: npm test --prefix site-kit
-      - run: node --test conformance/test/check.test.mjs conformance/test/cli.test.mjs conformance/test/versions.test.mjs conformance/test/draft-vectors.test.mjs conformance/test/compliant-site.test.mjs conformance/test/compliant-connect.test.mjs
+      - run: node --test conformance/test/check.test.mjs conformance/test/cli.test.mjs conformance/test/versions.test.mjs conformance/test/draft-vectors.test.mjs conformance/test/compliant-site.test.mjs conformance/test/compliant-connect.test.mjs conformance/test/v03-people.test.mjs
 
   # What people download runs on its own: unpacked in an empty folder, with the command of its README.
   downloaded-kit:

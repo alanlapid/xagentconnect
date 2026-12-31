@@ -520,7 +520,7 @@ delegates: { review: async ({ clientId, host, tool, hash }) => "never" } // or "
 
 ## People (proposal 0015, experimental)
 
-Two people whose agents are at different providers write to each other, with nobody in the middle. Off by default, and a draft for v0.3 that can still change. From `0.1.0-preview.16`. The kit has no screens for it yet: you build them.
+Two people whose agents are at different providers write to each other, with nobody in the middle. Off by default, and a draft for v0.3 that can still change. From `0.1.0-preview.16`. The kit has no screens for it yet: you build them. When you have them, the [checker](https://xagentconnect.com/developers/conformance#the-drafts-of-03) tries them with `--people`.
 
 ```js
 const provider = createProvider({ ..., experimental: { people: true }, people: {
