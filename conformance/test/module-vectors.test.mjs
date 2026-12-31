@@ -153,6 +153,13 @@ test("a program in any language runs them: one that agrees, one that does not, a
   for (const args of [[], ["--module", "0099", "--", "x"], ["--module", "0009"], ["--module", "0009", "--kind", "none", "--", "x"], ["--module", "0009", "--", "no-such-program-here"], ["--module", "0009", "--vectors", reader, "--", "x"]]) assert.equal(run(...args)[0], 2, args.join(" "));
 });
 
+test("the drafts for 0.3 run too: the website kit agrees with 0008 and 0017, and a program that says yes to all does not", { timeout: 120_000 }, () => {
+  const bin = fileURLToPath(new URL("../module-vectors.mjs", import.meta.url)), reader = fileURLToPath(new URL("../../site-kit/test/drafts-adapter.mjs", import.meta.url)), run = (...args) => { const r = spawnSync(process.execPath, [bin, ...args], { encoding: "utf8" }); return [r.status, r.stdout + r.stderr]; };
+  for (const [m, n, ...kind] of [["0008", 105], ["0017", 25]]) { const [code, said] = run("--module", m, ...kind, "--", process.execPath, reader); assert.equal(code, 0, said); assert.match(said, new RegExp(`\n${n} of ${n} cases agree`)); }
+  const yes = 'console.log(JSON.stringify({ accepted: true, taken: true, answer: "runs", check: null, most: 3 }))';
+  for (const [m, kind] of [["0008", "request"], ["0014", "delegation"], ["0016", "mandate"], ["0017", "statement"], ["0019", "most"]]) { const [code, said] = run("--module", m, "--kind", kind, "--", process.execPath, "-e", yes); assert.equal(code, 1, m); assert.match(said, /^FAIL /m); assert.match(said, /^PASS /m); }
+});
+
 test("the runner takes no silence, no crash and no empty file for agreement", { timeout: 90_000 }, () => {
   const folder = mkdtempSync(join(tmpdir(), "xac-run-")), put = (name, v, mode) => { const f = join(folder, name); writeFileSync(f, typeof v === "string" ? v : JSON.stringify(v), { mode }); return f; }, one = (more = {}) => ({ module: "0013", cases: [{ id: "a", kind: "module", name: "n", input: {}, expected: { works: true }, ...more }] });
   const run = (bin, file, ...program) => { const r = spawnSync(process.execPath, [fileURLToPath(new URL(`../${bin}.mjs`, import.meta.url)), ...(bin === "module-vectors" ? ["--module", "0013"] : []), "--vectors", file, "--", ...program], { encoding: "utf8" }); return [r.status, r.stdout + r.stderr]; }, js = code => [process.execPath, "-e", code], yes = 'console.log(JSON.stringify({ works: true }))';

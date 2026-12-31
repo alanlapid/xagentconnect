@@ -7,7 +7,7 @@ import { context } from "./context.mjs";
 import { checkDecisions, checkRetired, ownAddress, sameKey } from "./case-checks.mjs";
 import { approvalProof, keyProblem, PROOF } from "./approval-proof.mjs";
 import { checkDoor, checkEventFaults, checkHolds, checkProofFaults, checkProofRequired, checkStranger, drafts, ENDED, FAULTS, RING, STANDING } from "./module-checks.mjs";
-import { checkModule, EVENTS_03, MODULES, optedIn, published } from "./v03-checks.mjs";
+import { checkModule, checkTeam, EVENTS_03, MODULES, mostOf, optedIn, published } from "./v03-checks.mjs";
 
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 /** The site answered 429 to a request again and again: its limit, not a fault. waited: every wait was kept in full, the
@@ -363,8 +363,11 @@ async function site(c, clientId, options) {
 
   if (!options.call) { for (const x of modules) { c.lacks(x); c.skip(MODULES[x].section, `${MODULES[x].type} with the test connection`, "pass --call and --args: this run signs one for that action, and runs it once more"); } c.lacks("actions"); c.skip("8.3", "tools/call and approval_id", "pass --call and --args to run a real action on your test deployment"); return; }
   await calls(tools, holder);
-  if (told) for (const x of modules) await checkModule(c, x, { conn, clientId, tool: tools.find(t => t.name === options.call), args: options.args ?? {}, at: told.at, live, stop: e => e instanceof Limited,
-    call: ({ name, arguments: args, meta }, claims, typ) => { const j = JSON.parse(body("tools/call", { name, arguments: args })); Object.assign(j.params._meta, meta); const b = JSON.stringify(j); return post(b, "tools/call", () => token(b, { claims, header: { typ } }), name); } });
+  const shared = told && { conn, clientId, tool: tools.find(t => t.name === options.call), args: options.args ?? {}, at: told.at, live, stop: e => e instanceof Limited,
+    call: ({ name, arguments: args, meta }, claims, typ) => { const j = JSON.parse(body("tools/call", { name, arguments: args })); Object.assign(j.params._meta, meta); const b = JSON.stringify(j); return post(b, "tools/call", () => token(b, { claims, header: { typ } }), name); } };
+  if (told) for (const x of modules) await checkModule(c, x, shared);
+  // Only after one delegation did all that it should: otherwise what several do would prove nothing.
+  if (told && modules.includes("delegates") && c.results.some(r => r.id.startsWith("0014/an-end-that-arrives-before") && r.status === "PASS")) await checkTeam(c, { ...shared, tools, most: mostOf(m) });
   }
 
   /** An approved call, its proofs and its repeats. */

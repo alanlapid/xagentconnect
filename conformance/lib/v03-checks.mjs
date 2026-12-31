@@ -1,4 +1,5 @@
-// What a run can see of the two drafts for version 0.3 at a site: mandates (proposal 0016) and delegated approvers (0014).
+// What a run can see of three drafts for version 0.3 at a site: mandates (proposal 0016), delegated approvers (0014) and
+// small teams (0019), which changes one number of 0014.
 // Without a test connection it is what the site publishes. With one, and with the owner's key of that connection, the checker
 // signs mandates and delegations itself and sees what the site takes, refuses, counts and ends.
 import { decodeJwt, randomName, randomToken, signingKeys, signJwt, thumbprint, verifyEs256 } from "./jwt.mjs";
@@ -28,8 +29,12 @@ export function published(c, m, keyed) {
     const errors = validate(schema(DRAFT + k.client), m); if (m.agent_actions_mcp_url === undefined) errors.push("no agent_actions_mcp_url"); if (!keyed) errors.push("private_key_jwt not listed");
     if (c.ok(k.section, `a site that takes ${k.type} publishes everything that it needs`, !errors.length, errors.join("; "))) on.push(name);
   }
+  // 0019, 4: any other value counts as 3, so a site that writes one takes fewer than it says.
+  if (m.agent_delegates_max !== undefined) c.ok("0019", "agent_delegates_max is an integer from 4 to 20, beside agent_delegates with delegation-1", on.includes("delegates") && !validate(schema(DRAFT + "team-client-members"), m).length, JSON.stringify(m.agent_delegates_max));
   return on;
 }
+/** 0019, 4, and 0014, 5.1: how many delegations that have not ended a site takes on one connection. */
+export const mostOf = m => m.agent_delegates !== undefined && !validate(schema(DRAFT + "team-client-members"), m).length ? m.agent_delegates_max : 3;
 
 /** 0016, 5, point 2: the undo of each action that opts in. field: the rules file, if it could be read. */
 export function optedIn(c, tools, field) {
@@ -170,4 +175,35 @@ function acknowledged(c, k, r, { one, good, executed, live, conn, clientId }) {
   if (x && (x.iss !== clientId || x.aud !== conn.iss || x.sub !== conn.sub || x.connection !== conn.connection || x[k.statement] !== one.id || x.notice_id !== one.notice)) wrong.push("it is about something else");
   if (executed === "done" && did !== "already_executed") wrong.push(`the call that ran is ${did}`);
   c.ok(k.section, `the end of ${k.what} is answered with 200 and a signed answer that says what ran`, !wrong.length, wrong.join("; ")); return r.status === 200;
+}
+
+/**
+ * Several people on one connection (0014, 5.4, check 6, and 7.2, check 13; 0019, 4). It signs as many delegations as the
+ * site says that it takes, and one more, and ends them all. Nothing runs at a site that keeps the rules: the only calls are
+ * of a person whose delegation does not have the action. tools: those of the site. The rest is as in checkModule.
+ */
+export async function checkTeam(c, { most, conn, clientId, tools, tool, args, at, call, stop }) {
+  const k = MODULES.delegates, S = most > 3 ? "0019" : "0014", key = conn.approvalKey, about = { iss: conn.iss, aud: clientId, sub: conn.sub, connection: conn.connection }, live = [];
+  const post = events => c.request(at, { method: "POST", headers: { "content-type": "application/secevent+jwt" }, body: signJwt({ typ: "secevent+jwt", alg: "ES256", kid: conn.privateJwk.kid }, { iss: conn.iss, aud: clientId, sub: conn.sub, iat: seconds(), jti: randomToken(16), events }, conn.privateJwk) });
+  /** A person with a key of their own, and what the owner signs for them. */
+  const person = (what = tool) => { const make = makers.delegates({ key, about, tool, args }), value = make.statement({ actions: [{ tool: what, sensitive_allowed: true }] }), raw = encode(value); return { make, by: make.by, value, id: s256(raw), parts: passkeySigns(key, PREFIX.delegation, raw) }; };
+  const told = r => `status ${r.status}${r.json?.err ? `, err ${JSON.stringify(r.json.err)}` : ""}`, busy = r => [429, 503].includes(r.status);
+  const tell = async x => { const r = await post({ [k.created]: { connection: conn.connection, delegation: x.parts } }); if (busy(r)) throw Object.assign(new Error(`the site answered ${r.status}: it cannot tell now. Run the check again later`), { code: "rate_limited" }); if (r.status === 202 && !live.includes(x)) live.push(x); return r; };
+  const end = x => post({ [k.ended]: { connection: conn.connection, delegation: x.id, exp: x.value.exp, notice_id: x.notice ??= randomToken(16), approvals: [] } });
+  /** This person asks for the action of --call. */
+  const asks = async x => { const y = x.make.call(x), r = await call({ name: tool.name, arguments: y.args, meta: { "com.xagentconnect/receipt-request": "execution-1", "com.xagentconnect/nonce": randomToken(16), ...y.meta } }, { approval_id: y.id, ...y.claims }, k.typ); return { r, said: r.json?.result?._meta?.[k.refused] }; };
+  try {
+    // One person with another action, if the site lets one of its others be in a delegation. The rest have that of --call.
+    let other; for (const t of tools.filter(t => t.name !== tool.name)) { const x = person(t); if ((await tell(x)).status === 202) { other = x; break; } }
+    let r; while (live.length < most) { const x = person(); r = await tell(x); if (r.status !== 202) break; }
+    if (!c.ok(S, `a connection takes ${most} delegations that have not ended, as many as the site says`, live.length === most, `it took ${live.length}, and then ${r && told(r)}. The site is right if this connection has others that did not end: end them and run the check again`)) return;
+    const more = await tell(person()); c.ok(S, "one delegation more than that is refused", more.status === 400 && more.json?.err === "invalid_request", told(more));
+    const same1 = await tell(live[0]); c.ok(S, "with no room left, one that the site has already still gets 202", same1.status === 202, told(same1));
+    const first = live.find(x => x !== other); if (other) { const { r, said } = await asks(other); c.ok(S, "a person who asks for an action that only others were given gets not_covered", said === "not_covered", `${told(r)}, ${said}`); }
+    else c.skip(S, "a person who asks for an action that only others were given gets not_covered", "the site has no second action that can be in a delegation");
+    const over = await end(first); live.splice(live.indexOf(first), 1);
+    if (other) { const { r, said } = await asks(other); c.ok(S, "the end of one delegation does not end those of the others", over.status === 200 && said === "not_covered", `${told(over)}, then ${told(r)}, ${said}`); }
+    const again = await tell(person()); c.ok(S, "an end makes room for another delegation", again.status === 202, told(again));
+  } catch (e) { if (e.code === "rate_limited") c.lacks("delegates"); if (stop(e)) throw e; c.broke(S, "several delegations on one connection", e); }
+  finally { for (const x of live) await end(x).catch(() => {}); } // leave nothing on
 }

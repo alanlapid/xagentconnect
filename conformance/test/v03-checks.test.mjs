@@ -32,7 +32,7 @@ test("the website kit passes with both modules, and nothing stays on", { timeout
   for (const s of ["0014", "0016"]) { assert.ok(of(s).length > 15, s); assert.deepEqual(of(s).filter(x => x.status !== "PASS"), []); }
   // One ordinary call, one use and one delegated call ran. No fault did.
   assert.deepEqual(w.runs.map(([, , x]) => x.approval), ["webauthn-1", "mandate-1", "delegated-webauthn-1"]);
-  for (const k of ["mandates", "delegates"]) { const list = await w.kit[k].list("ann"); assert.equal(list.length, 1); assert.ok(list[0].ended); }
+  for (const k of ["mandates", "delegates"]) { const list = await w.kit[k].list("ann"); assert.equal(list.length, k === "mandates" ? 1 : 5); assert.ok(list.every(x => x.ended)); } // three at once, one after an end, and the one of the rest of the module
 });
 
 test("each module alone, and a site with neither, which gets no check of 0.3", { timeout: 60_000 }, async () => {
@@ -76,4 +76,30 @@ test("an action that opts in without a right undo fails", { timeout: 60_000 }, a
   const { failed } = await check({ delegates: false, front: async (req, res, raw, w) => { if (req.headers["mcp-method"] !== "tools/list") return false; const r = await fetch(w.at + req.url, { method: "POST", headers: Object.fromEntries(Object.entries(req.headers).filter(([k]) => !["host", "connection", "content-length"].includes(k))), body: raw }), text = await r.text();
     res.writeHead(r.status, { "content-type": "application/json", ...(r.status === 401 ? { "www-authenticate": r.headers.get("www-authenticate") } : {}) }).end(text.replace('"undo":"cancel_charger"', '"undo":"pay_bill"')); return true; } });
   assert.ok(failed.some(x => x.startsWith("0016/every-action-that-can-be-in-a-mandate-names-as-undo")), failed.join("\n"));
+});
+
+// --- several people on one connection (0014, and 0019, which lets a site take more) ---
+const plain = { mandates: false, tools: [{ name: "reserve_charger", description: "Reserves.", inputSchema: { type: "object", properties: { station: { type: "string" }, minutes: { type: "integer" } }, required: ["station", "minutes"], additionalProperties: false } }, { name: "cancel_charger", description: "Cancels.", inputSchema: { type: "object", properties: {}, additionalProperties: false } }] };
+test("a site that says how many it takes passes 0019 with that number, and without the member it is 3", { timeout: 60_000 }, async () => {
+  const team = await check({ ...plain, more: { maxDelegates: 5 } }); assert.deepEqual([team.failed, team.r.verdict], [[], "pass"]);
+  assert.deepEqual(team.of("0019").map(x => [x.id, x.status]), ["agent-delegates-max-is-an-integer-from-4-to-20-beside-agent-delegates-with-delegation-1", "a-connection-takes-5-delegations-that-have-not-ended-as-many-as-the-site-says", "one-delegation-more-than-that-is-refused", "with-no-room-left-one-that-the-site-has-already-still-gets-202", "a-person-who-asks-for-an-action-that-only-others-were-given-gets-not-covered", "the-end-of-one-delegation-does-not-end-those-of-the-others", "an-end-makes-room-for-another-delegation"].map(x => [`0019/${x}`, "PASS"]));
+  const list = await team.w.kit.delegates.list("ann"); assert.equal(list.length, 7); assert.ok(list.every(x => x.ended)); assert.equal(team.w.runs.length, 2, "the ordinary call and the one delegated call: the team ran nothing");
+  const three = await check(plain); assert.deepEqual([three.failed, three.of("0019").length], [[], 0]); assert.ok(three.of("0014").some(x => x.id === "0014/a-connection-takes-3-delegations-that-have-not-ended-as-many-as-the-site-says"));
+});
+/** Changes what the site publishes. */
+const publishes = change => async (req, res, raw, w) => { if (!req.url.endsWith("client.json")) return false; const m = await (await fetch(w.at + req.url)).json(); change(m); res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(m)); return true; };
+test("a site that takes another number than it says fails, and so does a number that 0019 does not have", { timeout: 60_000 }, async () => {
+  const few = await check({ ...plain, front: publishes(m => { m.agent_delegates_max = 6; }) }); assert.deepEqual(few.failed.map(x => x.split(":")[0]), ["0019/a-connection-takes-6-delegations-that-have-not-ended-as-many-as-the-site-says"]);
+  const many = await check({ ...plain, more: { maxDelegates: 9 }, front: publishes(m => { delete m.agent_delegates_max; }) }); assert.deepEqual(many.failed.map(x => x.split(":")[0]), ["0014/one-delegation-more-than-that-is-refused"]);
+  for (const v of [3, 21, "12"]) { const { failed } = await check({ ...plain, front: publishes(m => { m.agent_delegates_max = v; }) }); assert.deepEqual(failed.map(x => x.split(":")[0]), ["0019/agent-delegates-max-is-an-integer-from-4-to-20-beside-agent-delegates-with-delegation-1"], String(v)); }
+});
+test("a site that lets everybody of a team do what only one may, or ends all with one, fails 0019", { timeout: 60_000 }, async () => {
+  const actOf = req => { try { return decodeJwt(req.headers.authorization.slice(7)).claims.act; } catch { return undefined; } };
+  // A site that looks at who the delegate is, and not at what was signed for them.
+  const answer = (res, raw, result) => (res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ jsonrpc: "2.0", id: JSON.parse(raw).id, result })), true), refusal = v => ({ resultType: "complete", isError: true, content: [{ type: "text", text: "No." }], _meta: { "com.xagentconnect/delegation-refused": v } });
+  const other = raw => { try { return !Buffer.from(JSON.parse(raw).params._meta["com.xagentconnect/delegated-approval"].delegation.statement, "base64url").toString().includes('"name":"reserve_charger"'); } catch { return false; } };
+  const loose = await check({ ...plain, more: { maxDelegates: 4 }, front: (req, res, raw) => !!actOf(req) && other(raw) && answer(res, raw, { resultType: "complete", content: [{ type: "text", text: "Reserved." }] }) });
+  assert.deepEqual(loose.failed.map(x => x.split(":")[0]), ["0019/a-person-who-asks-for-an-action-that-only-others-were-given-gets-not-covered", "0019/the-end-of-one-delegation-does-not-end-those-of-the-others"]);
+  let asked = 0; const all = await check({ ...plain, more: { maxDelegates: 4 }, front: (req, res, raw) => !!actOf(req) && other(raw) && ++asked > 1 && answer(res, raw, refusal("ended")) });
+  assert.deepEqual(all.failed.map(x => x.split(":")[0]), ["0019/the-end-of-one-delegation-does-not-end-those-of-the-others"]);
 });
