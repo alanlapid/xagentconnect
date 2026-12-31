@@ -16,7 +16,7 @@ The first edition, a draft open for comments. Its changes are dated below and in
 
 ### Checker 0.15.1, in provider kit 0.1.0-preview.17: every faulty client assertion on a code of its own
 
-Provider kit 0.1.0-preview.17 is not on npm yet. It carries this checker, which is in the repository and the kit download now, and the fix below for the button after a change of provider.
+Provider kit 0.1.0-preview.17 is on npm, published on 31 December 2026. It carries this checker, which is also in the repository and the kit download, and the fix below for the button after a change of provider.
 
 - **Fixed: a faulty provider could get `pass`.** A provider may spend a code at the first request it refuses. With `--connect`, the checker then tried one of eight faulty client assertions on a good code and left the other seven as `SKIP`, with nothing in `missing`. So a provider that verified only the signature of an assertion at a code exchange passed. Now each of the eight gets a code of its own, and that provider fails.
 - **For a provider that spends codes this way, the person allows nine more connections** instead of two. They can be skipped: `missing` then holds `connection.codes` and the result is `incomplete`. A provider that keeps the code when it refuses a client assertion, as the starter kit does, is asked for no more connections than before.
@@ -25,7 +25,7 @@ Provider kit 0.1.0-preview.17 is not on npm yet. It carries this checker, which 
 
 ### Provider kit: after a change of provider, the button of a site opens the site
 
-For proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md), section 6. Only with `experimental.providerChange`. In the repository, and not on npm yet: from provider kit 0.1.0-preview.17.
+For proposal [0017](https://github.com/alanlapid/xagentconnect/blob/main/proposals/0017-changing-provider.md), section 6. Only with `experimental.providerChange`. In the repository, and on npm from provider kit 0.1.0-preview.17.
 
 - **Fixed: in Chrome and other Chromium browsers, "Open it to connect again" did nothing.** The page allows its forms to go to the provider only (`form-action 'self'`), and those browsers apply that also to where the answer to a form leads, so the redirect to the site was stopped. The button now answers with a page of the provider that names the site and goes on to it by itself, with a link to the same address. The policy is as it was, and no site of a list is ever in it. The address is still the one that the provider reads from the site: its door, or its front page, with nothing about the person. Found in a rehearsal, and now tried in a real browser: `provider-kit/test/change-browser.mjs`.
 - With `local.origins`, the button opens the site at its address on your machine, as the consent already did.
