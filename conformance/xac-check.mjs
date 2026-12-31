@@ -33,6 +33,8 @@ const USAGE = `xAgentConnect v0.1 partial conformance check
                    "npm run demo -- --save conn.json" writes it when the connection is made.
 XAC_ACCESS_TOKEN   with --inbox, the same for a provider without a file. The token goes only to that inbox URL.
 --call             runs a real action. Use only test data.
+--inbox-only       says that your site offers no actions. Then a document without agent_actions_mcp_url can get a pass, on
+                   the client metadata alone. Without it the result is incomplete: a document cannot say what it leaves out.
 
 Exit status: 0 pass, 1 at least one FAIL, 2 bad usage, 3 incomplete (nothing failed, and a part did not run), 4 out of reach.
 The forms "provider <handle>" and "site <client_id URL>" also work; there, 0 means that nothing failed.`;
@@ -41,7 +43,7 @@ The forms "provider <handle>" and "site <client_id URL>" also work; there, 0 mea
 export async function main(argv, { say = line => console.error(line), hooks } = {}) {
   const options = { map: {}, token: process.env.XAC_ACCESS_TOKEN, maxTime: 90_000 }, startedAt = Date.now();
   const short = ["provider", "site"].includes(argv[0]) && argv[1] !== undefined;
-  let kind = short ? argv[0] : undefined, target = short ? argv[1] : undefined, asJson = false, connect = false, mandates = false, profileVersion, port = 4180, file, at, made;
+  let kind = short ? argv[0] : undefined, target = short ? argv[1] : undefined, asJson = false, connect = false, mandates = false, inboxOnly = false, profileVersion, port = 4180, file, at, made;
   const args = short ? argv.slice(2) : argv;
   try {
     for (let i = 0; i < args.length; i++) {
@@ -61,6 +63,7 @@ export async function main(argv, { say = line => console.error(line), hooks } = 
       else if (name === "--map") { const [from, to] = value().split("="); options.map[new URL(from).origin] = new URL(to).origin; }
       else if (name === "--inbox") options.inbox = value();
       else if (name === "--connection") options.connection = JSON.parse(readFileSync(value(), "utf8"));
+      else if (name === "--inbox-only") inboxOnly = true;
       else if (name === "--call") options.call = value();
       else if (name === "--args") options.args = JSON.parse(value());
       else throw new Error(`unknown option ${name}`);
@@ -68,6 +71,7 @@ export async function main(argv, { say = line => console.error(line), hooks } = 
     if (!kind) { console.log(USAGE); return 2; }
     if (kind === "site") new URL(target); else if (target !== undefined) normalizeHandle(target);
     if (options.retired && kind !== "provider") throw new Error("--retired-handle is for a provider");
+    if (inboxOnly && (kind !== "site" || options.connection || options.call)) throw new Error("--inbox-only is for a site, without --connection and --call");
     if (profileVersion && !connect) throw new Error("--profile-version needs --connect");
     if (mandates && profileVersion !== "0.3") throw new Error("--mandates needs --connect and --profile-version 0.3");
     if (connect) {
@@ -81,7 +85,7 @@ export async function main(argv, { say = line => console.error(line), hooks } = 
   } catch (e) { console.error(printable(e.message)); return 2; }
 
   const issuer = options.provider ?? made.found?.issuer;
-  const r = report({ profileVersion: connect ? profileVersion ?? "0.1" : undefined, kind, target: target ?? new URL(options.provider).host, provider: typeof issuer === "string" && issuer.startsWith("https://") ? printable(issuer) : undefined,
+  const r = report({ inboxOnly, profileVersion: connect ? profileVersion ?? "0.1" : undefined, kind, target: target ?? new URL(options.provider).host, provider: typeof issuer === "string" && issuer.startsWith("https://") ? printable(issuer) : undefined,
     results: made.results, missing: made.missing, notChecked: notChecked(kind, made.missing, made.results), map: options.map, startedAt });
   if (file) writeFileSync(file, JSON.stringify(r, null, 2) + "\n");
   if (asJson) console.log(JSON.stringify(r, null, 2));
@@ -91,7 +95,7 @@ export async function main(argv, { say = line => console.error(line), hooks } = 
     console.log(`\nResult: ${r.verdict.toUpperCase()}${r.environment === "local" ? " (local)" : ""}. ${r.statement}`);
     if (r.missing.length) console.log(`Did not run: ${r.missing.join(", ")}.`);
     if (r.missing.includes("connection") && !options.connection && !options.token) console.log("\nNO CONNECTION WAS TESTED. This run covers only what your side publishes.");
-    if (withoutActions(kind, r.results)) console.log("\nNO CONNECTION WAS TESTED. The document has no agent_actions_mcp_url, so this run covers only the client metadata.");
+    if (withoutActions(kind, r.results)) console.log("\nNO CONNECTION WAS TESTED. The document has no agent_actions_mcp_url, so this run covers only the client metadata." + (inboxOnly ? "" : " If your site offers no actions, say so with --inbox-only."));
     console.log("\nNOT CHECKED by this run. Review it by hand:");
     for (const n of r.notChecked) console.log(`  - ${n}`);
   }

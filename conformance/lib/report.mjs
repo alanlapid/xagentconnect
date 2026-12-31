@@ -9,7 +9,7 @@ const REST = "What notChecked lists was not tested: review it by hand. This is n
 const PASS = {
   provider: `Every automated check passed, with a real connection. ${REST}`,
   site: `Every automated check passed, with the test connection of --connection and one call of the tool of --call. No connection through a provider was made. ${REST}`,
-  metadata: `Every automated check passed. They cover the client metadata only: the document this run received has no agent_actions_mcp_url, so no connection was made and nothing of section 8 was tested. If the site offers actions to providers, this result says nothing about them. ${REST}`,
+  metadata: `Every automated check passed. They cover the client metadata only: the document this run received has no agent_actions_mcp_url, and --inbox-only said that the site offers no actions, so no connection was made and nothing of section 8 was tested. If the site offers actions to providers, this result says nothing about them. ${REST}`,
 };
 /** A site whose document, as this run got it, names no action address (inbox only): nothing of section 8 ran. */
 export const withoutActions = (kind, results) => kind === "site" && results.some(r => r.id === "8/actions" && r.status === "SKIP");
@@ -21,8 +21,11 @@ const STATEMENT = {
 const EXIT = { pass: 0, fail: 1, incomplete: 3, unreachable: 4 };
 export const exitCode = r => EXIT[r.verdict];
 
-/** profileVersion: the version the connection of --connect was asked for with. missing: the parts that did not run. notChecked: what this tool never checks. */
-export function report({ profileVersion, kind, target, provider, results, missing, notChecked, map, startedAt }) {
+/** inboxOnly: the owner said that the site offers no actions. A document without them does not say it: a site can leave its
+ *  address out for the checker, whose requests can be told apart. Nobody's word, then no pass: the actions are missing.
+ *  profileVersion: the version the connection of --connect was asked for with. missing: the parts that did not run. notChecked: what this tool never checks. */
+export function report({ inboxOnly = false, profileVersion, kind, target, provider, results, missing: left, notChecked, map, startedAt }) {
+  const missing = withoutActions(kind, results) && !inboxOnly && !left.includes("actions") ? [...left, "actions"] : left;
   const of = s => results.filter(r => r.status === s), failed = of("FAIL");
   const verdict = failed.length ? (failed.every(r => r.error === "unreachable") ? "unreachable" : "fail") : missing.length || !results.length ? "incomplete" : "pass";
   return {

@@ -62,7 +62,7 @@ test("out of reach is its own verdict", async () => {
   const { code, out } = await run("--provider", "provider.test", "--handle", "alan@provider.test", "--map", map, "--json"), r = JSON.parse(out); assert.deepEqual(validate(schema, r), []); assert.deepEqual([code, r.verdict], [4, "unreachable"]);
 });
 test("bad usage is 2", async () => {
-  for (const args of [["--provider", "http://a.example"], ["--provider", "127.0.0.1"], ["--provider", "a.example", "--handle", "nope"], ["--provider", "a.example", "--connect"], ["--provider", "a.example", "--handle", "x@a.example", "--connect"], ["--provider"], ["--what"], ["--listen", "0"]]) assert.equal((await run(...args)).code, 2, args.join(" "));
+  for (const args of [["--provider", "http://a.example"], ["--provider", "127.0.0.1"], ["--provider", "a.example", "--handle", "nope"], ["--provider", "a.example", "--connect"], ["--provider", "a.example", "--handle", "x@a.example", "--connect"], ["--provider"], ["--what"], ["--listen", "0"], ["--provider", "a.example", "--inbox-only"], ["--site", "https://a.example/.well-known/agent-client/c.json", "--inbox-only", "--call", "x"]]) assert.equal((await run(...args)).code, 2, args.join(" "));
 });
 test("a private address is never contacted, whatever the name says", async () => {
   let asked = 0; const net = { lookup: async () => [{ address: "169.254.169.254", family: 4 }], request: () => { asked++; throw new Error("contacted"); } };

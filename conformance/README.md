@@ -62,7 +62,7 @@ node conformance/xac-check.mjs --site https://your-site.example/.well-known/agen
 
 Checks the client metadata (5) and that the MCP server rejects missing, malformed and unsigned tokens.
 
-A site whose document has no `agent_actions_mcp_url` (inbox only), checked without `--connection` and `--call`, is checked on its client metadata alone, and can get `pass`: v0.1 asks nothing more of it that a program can see from outside. No connection is made in that run, and the statement of the result and the list of what was not checked say so. The checker reads the document as it is served to the checker. If your site offers actions to providers, a result without section 8 says nothing about them.
+A site whose document has no `agent_actions_mcp_url` is checked on its client metadata alone, and no connection is made. The result is `INCOMPLETE`, with `actions` in `missing`: the checker reads the document as it is served to the checker, and cannot tell a site without actions from one that hides them from it. **If your site offers no actions, say so with `--inbox-only`**, and it can get `pass`: v0.1 asks nothing more of it that a program can see from outside. The statement of the result and the list of what was not checked say what it rests on.
 
 With a connection it checks call token verification (8.3), the MCP rules (8.1) and errors and retries (8.5). Each required claim is left out once, and so is `typ` and `alg`; a token that names another `alg` over a good signature must be refused. A token that ended 2 minutes ago or starts in 2 minutes must be refused, and so must one that lives 61 seconds. Two more tokens, each living 1 second, are sent together: one starts in 35 seconds and one ended 35 seconds ago. Whatever the time on your server, it is not within 30 seconds of both, so a site that accepts both allows more clock difference than 8.3 does; refusing either is enough. Every `401` for a token that was sent must carry `WWW-Authenticate: Bearer` with `error="invalid_token"` (7.4). Each MCP header is sent wrong once and left out once.
 
@@ -148,7 +148,7 @@ If something is not there to sign with, the checks are `SKIP`, `missing` holds `
 
 | Verdict | Exit status | Meaning |
 |---|---|---|
-| `pass` | 0 | every automated check passed. For a provider: with a real connection. For a site: with the test connection and the call you gave, or, without `agent_actions_mcp_url`, on its client metadata alone. `statement` says which |
+| `pass` | 0 | every automated check passed. For a provider: with a real connection. For a site: with the test connection and the call you gave, or, with `--inbox-only`, on its client metadata alone. `statement` says which |
 | `fail` | 1 | at least one requirement is not met |
 | `incomplete` | 3 | nothing failed, and a part did not run. `missing` says which |
 | `unreachable` | 4 | it could not be reached. This says nothing about conformance: try again later |

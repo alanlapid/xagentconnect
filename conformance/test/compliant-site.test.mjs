@@ -73,9 +73,11 @@ test("8.5: a 429 that asks for a longer wait than the run keeps says nothing abo
   assert.deepEqual([failed, r.verdict, r.missing], [[], "incomplete", ["rate-limited"]]);
 });
 
-test("5: a site without actions, checked without --connection or --call, keeps its pass", async () => {
+test("5: a site without actions, checked without --connection or --call, keeps its pass once its owner says that it has none", async () => {
   const site = createCheatingSite({ connection, cheat: { hideActions: true } });
   await new Promise(ok => site.listen(0, "127.0.0.1", ok));
-  try { const made = await runSite(CLIENT_ID, { map: { [BASE]: `http://127.0.0.1:${site.address().port}` } }); assert.deepEqual([made.results.filter(x => x.status === "FAIL"), made.missing], [[], []]); }
+  try { const made = await runSite(CLIENT_ID, { map: { [BASE]: `http://127.0.0.1:${site.address().port}` } }); assert.deepEqual([made.results.filter(x => x.status === "FAIL"), made.missing], [[], []]);
+    const verdict = inboxOnly => { const r = report({ inboxOnly, kind: "site", target: CLIENT_ID, results: made.results, missing: made.missing, notChecked: [], map: {}, startedAt: Date.now() }); return [r.verdict, r.missing]; };
+    assert.deepEqual([verdict(true), verdict(false)], [["pass", []], ["incomplete", ["actions"]]]); }
   finally { site.closeAllConnections(); site.close(); }
 });
