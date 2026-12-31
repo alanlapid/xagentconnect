@@ -81,3 +81,10 @@ test("5: a site without actions, checked without --connection or --call, keeps i
     assert.deepEqual([verdict(true), verdict(false)], [["pass", []], ["incomplete", ["actions"]]]); }
   finally { site.closeAllConnections(); site.close(); }
 });
+
+test("--inbox-only for a site that publishes actions changes nothing but a warning: the actions are still missing", { timeout: 60_000 }, async () => {
+  const site = createCheatingSite({ connection, cheat: {} }); await new Promise(done => site.listen(0, "127.0.0.1", done));
+  try { const map = { [BASE]: `http://127.0.0.1:${site.address().port}` }, run = async inboxOnly => { const made = await runSite(CLIENT_ID, { map, inboxOnly }), r = report({ inboxOnly, kind: "site", target: CLIENT_ID, results: made.results, missing: made.missing, notChecked: [], map, startedAt: Date.now() }); return [r.verdict, r.missing, r.results.filter(x => x.status === "WARN").map(x => x.id)]; };
+    assert.deepEqual(await run(true), ["incomplete", ["connection"], ["8/a-site-that-is-said-to-be-inbox-only-publishes-no-agent-actions-mcp-url"]]); assert.deepEqual(await run(false), ["incomplete", ["connection"], []]);
+  } finally { site.closeAllConnections(); site.close(); }
+});

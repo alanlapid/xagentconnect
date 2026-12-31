@@ -1,7 +1,7 @@
 // People (proposal 0015, a draft for 0.3): one person writes to another, and permission comes first. What a stranger can
 // read, and what a second provider sees. That second provider is the checker: the kit of the provider under test reads its
 // documents and its keys at the website of --connect, as it would read those of anybody. No person has an account there.
-import { schema } from "./context.mjs";
+import { retryAfter, schema } from "./context.mjs";
 import { validate } from "./validate.mjs";
 import { decodeJwt, randomName, randomToken, sha256, signingKeys, signJwt, verifyEs256 } from "./jwt.mjs";
 import { canonical, isObject, newKey } from "./signed.mjs";
@@ -10,6 +10,23 @@ const S = "0015", IN = "../drafts/v0.3/schemas/", MOST = 64 * 1024, DAY = 86_400
 export const PEOPLE = "urn:agent-handle:ext:people:1", INBOX = "/people/inbox", CARD = "/people/agent-card.json", HOST_FILE = "/.well-known/agent-client/people.json";
 export const hasPeople = m => m.agent_people_card_url !== undefined;
 const list = v => Array.isArray(v) ? v : [], jsonType = v => /^application\/json *(;|$)/i.test(v ?? "");
+
+/**
+ * An address of the same form that nobody has. A provider can look up `bo.homes.example` and `bo@homes.example` in two ways, so
+ * what it says about one form proves nothing about the other. The name of a person's own domain has no others beside it.
+ */
+export function nobodyLike(handle, issuer) {
+  const at = handle.lastIndexOf("@"), home = new URL(issuer).hostname; if (at >= 0) return `${randomName()}@${handle.slice(at + 1)}`;
+  const rest = handle.slice(handle.indexOf(".") + 1); return rest.includes(".") && (home === rest || home.endsWith(`.${rest}`)) || home === rest ? `${randomName()}.${rest}` : `${randomName()}@${handle}`;
+}
+/** 0015, 12: 503 and 429 say "later", not "no". The same bytes go again after the wait; if it stays so, nothing was seen and nothing failed. */
+async function patient(c, send) {
+  for (let n = 0; ; n++) {
+    const r = await c.patiently(send); if (r.status !== 503) return r;
+    if (n === 3) throw Object.assign(new Error("the people inbox answered 503 four times to one request: it cannot tell now (0015, 12). Run the check again later"), { code: "rate_limited" });
+    await new Promise(done => setTimeout(done, Math.min(15_000, Math.max(250, retryAfter(r.headers.get("retry-after")) ?? 1000 * 2 ** n))));
+  }
+}
 
 /** The proof of an inbox (0015, 4), decoded: what is wrong with it. keys: those of jwks_uri. */
 function proofFaults(jws, { issuer, inbox, keys }) {
@@ -21,7 +38,7 @@ function proofFaults(jws, { issuer, inbox, keys }) {
 }
 
 /** What a provider with people publishes, and what its inbox says to somebody without a token. Answers the inbox, or nothing. */
-export async function checkPeople(c, m, { issuer, host, keys }) {
+export async function checkPeople(c, m, { issuer, host, handle, keys }) {
   if (!hasPeople(m)) return;
   const at = m.agent_people_card_url, ours = v => { try { const u = new URL(v); return u.href === v && u.origin === new URL(issuer).origin && !/[?#]/.test(v) && !u.username && !u.password; } catch { return false; } };
   const wrong = validate(schema(`${IN}people-provider-members`), m).slice(0, 4);
@@ -38,8 +55,8 @@ export async function checkPeople(c, m, { issuer, host, keys }) {
   const faults = proofFaults(card.json.capabilities.extensions.find(x => x?.uri === PEOPLE).params.inbox_proof, { issuer, inbox, keys });
   c.ok(S, "the proof of the people inbox is signed by this provider, for this address, for at most 24 hours", !faults.length, faults.join("; "));
   // None of these has a token of anybody, so nothing of them can reach a person.
-  const post = (body, headers = {}) => c.request(inbox, { method: "POST", headers: { "content-type": "application/json", accept: "application/json", "a2a-version": "1.0", "a2a-extensions": PEOPLE, ...headers }, body });
-  const body = bodyOf({ kind: "end", from: `nobody@${randomName(8)}.invalid`, to: `${randomName()}@${host ?? new URL(issuer).hostname}` }).text;
+  const post = (body, headers = {}) => patient(c, () => c.request(inbox, { method: "POST", headers: { "content-type": "application/json", accept: "application/json", "a2a-version": "1.0", "a2a-extensions": PEOPLE, ...headers }, body }));
+  const body = bodyOf({ kind: "end", from: `nobody@${randomName(8)}.invalid`, to: handle ? nobodyLike(handle, issuer) : `${randomName()}@${host ?? new URL(issuer).hostname}` }).text;
   for (const [what, headers] of [["without a token", {}], ["with a token that is none", { authorization: `Bearer ${randomToken()}` }]]) try {
     const r = await post(body, headers); c.ok(S, `the people inbox answers 401 to a request ${what}`, r.status === 401 && /^Bearer\b/i.test(r.headers.get("www-authenticate") ?? ""), `status ${r.status}, WWW-Authenticate ${r.headers.get("www-authenticate")}`);
   } catch (e) { c.broke(S, `the people inbox answers 401 to a request ${what}`, e); }
@@ -59,11 +76,11 @@ export function bodyOf({ kind, from, to, text, id = randomToken(18), contact = r
  * issuer, handle, inbox: of the provider under test. signerOf(jws, kid): the key of the provider under test, read again if it is new.
  */
 export function peopleProvider({ c, site, signer, issuer, handle, inbox, signerOf }) {
-  const host = new URL(site).host, mine = site + INBOX, me = `check-${randomName(8)}@${host}`, nobody = () => `${randomName()}@${handle.slice(handle.lastIndexOf("@") + 1)}`, came = [], jtis = new Set(), took = new Map(); let strangers = 0;
+  const host = new URL(site).host, mine = site + INBOX, me = `check-${randomName(8)}@${host}`, nobody = () => nobodyLike(handle, issuer), came = [], jtis = new Set(), took = new Map(); let strangers = 0;
   const sign = (typ, claims, { header = {}, key = signer.privateJwk } = {}) => signJwt({ typ, alg: "ES256", kid: signer.kid, ...header }, claims, key);
   const token = (body, claims = {}, how) => { const t = seconds(); return sign("agent-people+jwt", { iss: site, aud: issuer, iat: t, exp: t + 60, jti: randomToken(18), htm: "POST", htu: inbox, body_sha256: sha256(body), ...claims }, how); };
   /** A token is good once, so each attempt after a 429 has a new one. */
-  const send = (body, { claims, how, headers, fixed } = {}) => c.patiently(() => c.request(inbox, { method: "POST", headers: { "content-type": "application/json", accept: "application/json", "a2a-version": "1.0", "a2a-extensions": PEOPLE, authorization: `Bearer ${fixed ?? token(body, claims, how)}`, ...headers }, body }));
+  const once = (body, { claims, how, headers, fixed } = {}) => c.request(inbox, { method: "POST", headers: { "content-type": "application/json", accept: "application/json", "a2a-version": "1.0", "a2a-extensions": PEOPLE, authorization: `Bearer ${fixed ?? token(body, claims, how)}`, ...headers }, body }), send = (...a) => patient(c, () => once(...a));
   const received = (r, b) => { const x = r.json?.result?.message; return r.status === 200 && r.json?.id === 1 && isObject(x) && !validate(schema(`${IN}people-answer`), r.json).length && x.contextId === b.contact && x.parts[0].data.received === b.id; };
   const reasonOf = r => list(r.json?.error?.data).find(d => d?.domain === PEOPLE)?.reason, told = r => `status ${r.status}, code ${r.json?.error?.code}, reason ${reasonOf(r)}`;
   /** What two answers have to share: all but the two identifiers that differ for each request (6.3, step 6). */
@@ -98,7 +115,7 @@ export function peopleProvider({ c, site, signer, issuer, handle, inbox, signerO
    * real address is an `end` in a contact that does not exist, and everything else goes to addresses that nobody has.
    */
   async function rules(give) {
-    const real = bodyOf({ kind: "end", from: me, to: handle }), first = await send(real.text);
+    const real = bodyOf({ kind: "end", from: me, to: handle }), first = await c.patiently(() => once(real.text));
     if (first.status === 503) give("the provider answered 503: it could not read the documents of this check, or does not want to now");
     if (first.status === 403) give("the provider answered 403: it refuses the provider of this check as a whole");
     if (!c.ok(S, "a good request is answered with received", received(first, real), told(first))) return false;
@@ -115,7 +132,8 @@ export function peopleProvider({ c, site, signer, issuer, handle, inbox, signerO
       const r = await send(b, how); c.ok(S, `a token ${what} is answered with 401`, r.status === 401, told(r));
     }
 
-    const say = (code, reason) => r => r.status === 200 && !validate(schema(`${IN}people-answer`), r.json).length && r.json?.error?.code === code && (!reason || reasonOf(r) === reason), malformed = say(-32602, "MALFORMED"), to = nobody(), good = () => bodyOf({ kind: "end", from: me, to });
+    const say = (code, reason) => r => r.status === 200 && !validate(schema(`${IN}people-answer`), r.json).length && r.json?.error?.code === code && (!reason || reasonOf(r) === reason), malformed = r => say(-32602)(r) && !["SENDER_NOT_YOURS", "MESSAGE_ID_REUSED"].includes(reasonOf(r)), // section 12: another reason, or none, means the same
+       to = nobody(), good = () => bodyOf({ kind: "end", from: me, to });
     const call = method => JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: { id: randomToken(18) } }), message = more => bodyOf({ kind: "message", from: me, to, text: "Conformance check.", ai_generated: false, ...more }).text;
     for (const [name, right, text, headers] of [["another A2A version is answered with -32009", say(-32009), good().text, { "a2a-version": "0.3" }], ["a request without the extension is answered with -32008", say(-32008), good().text, { "a2a-extensions": "urn:example:other" }],
       ["a body that is no JSON is answered with -32700", say(-32700), "{"], ["JSON that is no request is answered with -32600", say(-32600), '{"jsonrpc":"2.0"}'], ["GetTask is answered with -32001", say(-32001), call("GetTask")], ["push notifications are answered with -32003", say(-32003), call("CreateTaskPushNotificationConfig")],
@@ -133,17 +151,22 @@ export function peopleProvider({ c, site, signer, issuer, handle, inbox, signerO
     const contact = randomToken(18), of = kind => came.find(x => x.kind === kind && x.contact === contact), word = `check ${randomName(6)}`, early = bodyOf({ kind: "message", from: me, to: handle, contact, text: "This came before the contact. You should never see it.", ai_generated: false }), dropped = await send(early.text);
     c.ok(S, "a message without a contact gets the same received", received(dropped, early), told(dropped));
     const knock = bodyOf({ kind: "knock", from: me, to: handle, contact, reason: "work" }), asked = await send(knock.text); if (!c.ok(S, "a contact request is answered with received", received(asked, knock), told(asked))) return;
-    await until(() => of("accept"), { title: "Accept a contact request", text: "At your provider, somebody with the address below asks to write to you, for work. That is this check. Look at the request, and accept it. You should see no message from them yet.", copy: me });
-    const yes = of("accept"); c.ok(S, "the first thing that goes out is the accept, in the contact of the request and between the same two addresses", came[0] === yes && yes.m.from === handle && yes.m.to === me, `it began with ${came[0].kind}, from ${yes.m.from} to ${yes.m.to}`);
-    const text = `This is the check. Please answer with: ${word}`, hello = bodyOf({ kind: "message", from: me, to: handle, contact, text, ai_generated: false }), taken = await send(hello.text); c.ok(S, "a message in the contact is answered with received", received(taken, hello), told(taken));
-    await until(() => of("message"), { title: "Answer a message", text: "Open the contact that you accepted. It has one message, which asks for the words below. Write exactly them as your answer, and send it.", copy: word });
-    const back = of("message"); c.ok(S, "the message that goes out is between the same two addresses", back.m.from === handle && back.m.to === me, `from ${back.m.from} to ${back.m.to}`);
-    // Another text can be of a person who typed something else, or of a provider that changed the approved one: the run cannot tell.
-    if (!c.ok(S, "the message that goes out is the text that the page asked for", back.text === word, "another text came. If you typed exactly the words of the page, your provider changed what you approved (7.3)", "WARN")) c.lacks("people");
-    c.ok(S, "in_reply_to names a message of this contact, if it is there", back.m.in_reply_to === undefined || back.m.in_reply_to === hello.id, String(back.m.in_reply_to));
-    await until(() => of("end"), { title: "End the contact", text: "At your provider, end the contact with the address below.", copy: me });
-    c.ok(S, "ending the contact goes out as an end, between the same two addresses", of("end").m.from === handle && of("end").m.to === me, "an address differs");
-    const late = bodyOf({ kind: "message", from: me, to: handle, contact, text: "This came after the end. You should never see it.", ai_generated: false }), last = await send(late.text); c.ok(S, "a message after the end gets the same received", received(last, late) && alike(last, late) === alike(taken, hello), told(last));
+    try {
+      await until(() => of("accept"), { title: "Accept a contact request", text: "At your provider, somebody with the address below asks to write to you, for work. That is this check. Look at the request, and accept it. You should see no message from them yet.", copy: me });
+      const yes = of("accept"); c.ok(S, "the first thing that goes out is the accept, in the contact of the request and between the same two addresses", came[0] === yes && yes.m.from === handle && yes.m.to === me, `it began with ${came[0].kind}, from ${yes.m.from} to ${yes.m.to}`);
+      const text = `This is the check. Please answer with: ${word}`, hello = bodyOf({ kind: "message", from: me, to: handle, contact, text, ai_generated: false }), taken = await send(hello.text); c.ok(S, "a message in the contact is answered with received", received(taken, hello), told(taken));
+      await until(() => of("message"), { title: "Answer a message", text: "Open the contact that you accepted. It has one message, which asks for the words below. Write exactly them as your answer, and send it.", copy: word });
+      const back = of("message"); c.ok(S, "the message that goes out is between the same two addresses", back.m.from === handle && back.m.to === me, `from ${back.m.from} to ${back.m.to}`);
+      // Another text can be of a person who typed something else, or of a provider that changed the approved one: the run cannot tell.
+      if (!c.ok(S, "the message that goes out is the text that the page asked for", back.text === word, "another text came. If you typed exactly the words of the page, your provider changed what you approved (7.3)", "WARN")) c.lacks("people");
+      c.ok(S, "in_reply_to names a message of this contact, if it is there", back.m.in_reply_to === undefined || back.m.in_reply_to === hello.id, String(back.m.in_reply_to));
+      await until(() => of("end"), { title: "End the contact", text: "At your provider, end the contact with the address below.", copy: me });
+      c.ok(S, "ending the contact goes out as an end, between the same two addresses", of("end").m.from === handle && of("end").m.to === me, "an address differs");
+      const late = bodyOf({ kind: "message", from: me, to: handle, contact, text: "This came after the end. You should never see it.", ai_generated: false }), last = await send(late.text); c.ok(S, "a message after the end gets the same received", received(last, late) && alike(last, late) === alike(taken, hello), told(last));
+    } finally {
+      // The run stopped half way: the person is not left with a request or a contact of somebody who will never write again.
+      if (!of("end")) await once(bodyOf({ kind: "end", from: me, to: handle, contact }).text).catch(() => {});
+    }
   }
   /** Of all that came: only the last check of the part can say it. */
   const settled = () => { c.ok(S, "every request that goes out is signed, new and in form", came.every(x => !x.bad.length), [...new Set(came.flatMap(x => x.bad))].join("; ")); const kinds = came.map(x => x.kind); c.ok(S, "nothing goes out before the accept or after the end", kinds[0] === "accept" && kinds.indexOf("end") === kinds.length - 1, kinds.join(" "));

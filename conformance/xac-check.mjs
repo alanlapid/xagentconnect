@@ -71,7 +71,7 @@ export async function main(argv, { say = line => console.error(line), hooks } = 
       else if (name === "--map") { const [from, to] = value().split("="); options.map[new URL(from).origin] = new URL(to).origin; }
       else if (name === "--inbox") options.inbox = value();
       else if (name === "--connection") options.connection = JSON.parse(readFileSync(value(), "utf8"));
-      else if (name === "--inbox-only") inboxOnly = true;
+      else if (name === "--inbox-only") inboxOnly = options.inboxOnly = true;
       else if (name === "--call") options.call = value();
       else if (name === "--args") options.args = JSON.parse(value());
       else throw new Error(`unknown option ${name}`);

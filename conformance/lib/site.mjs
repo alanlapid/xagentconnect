@@ -220,6 +220,7 @@ async function site(c, clientId, options) {
   await checkDoor(c, u, field);
 
   const mcp = m.agent_actions_mcp_url;
+  if (options.inboxOnly && mcp !== undefined) c.ok("8", "a site that is said to be inbox only publishes no agent_actions_mcp_url", false, "it publishes one, so --inbox-only has no effect: the actions are checked as usual", "WARN");
   if (mcp === undefined) {
     // Whoever named a test connection or a tool expects actions to be tested. None was: that is not a pass.
     if (options.connection || options.call) c.lacks("actions");

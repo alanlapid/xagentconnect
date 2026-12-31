@@ -252,7 +252,9 @@ them from it. <strong>If your site offers no actions, say so with
 <code translate="no">--inbox-only</code></strong>, and it can get <code translate="no">pass</code>:
 v0.1 asks nothing more of it that a program can see from outside. The
 statement of the result and the list of what was not checked say what it
-rests on.</p>
+rests on. The option came with checker 0.16.0. On 31 December 2026 the
+provider kit on npm still had 0.15.1: use the one of the download or of
+the repository.</p>
 <p>With a connection it checks call token verification (8.3), the MCP
 rules (8.1) and errors and retries (8.5). Each required claim is left
 out once, and so is <code translate="no">typ</code> and <code translate="no">alg</code>; a token that
@@ -432,6 +434,11 @@ one who leaves</td>
 </tr>
 </tbody>
 </table></div>
+<p>From checker 0.16.0, in the download and the repository. It comes to
+npm with provider kit 0.1.0-preview.18, which was not there yet on 31
+December 2026: <code translate="no">npx xac-check</code> of 0.1.0-preview.17 does not
+know <code translate="no">--data</code>, <code translate="no">--provider-change</code> and
+<code translate="no">--people</code>.</p>
 <p>The checker looks at a draft only at a side that says it has it. If
 you ask for a part with its option and the provider does not have it,
 <code translate="no">missing</code> names it (<code translate="no">data</code>, <code translate="no">people</code>,
@@ -464,8 +471,9 @@ Without the option your people inbox gets some forty requests of that
 provider, right ones and faulty ones, and nobody is disturbed: the only
 one to your address is an <code translate="no">end</code> for a contact that does not
 exist, and its answer has to be the same as for an address that nobody
-has. The website needs an origin without a port, because the host of an
-address has none.</p>
+has, written in the same form as yours. A <code translate="no">503</code> is waited
+out, up to three times, and is never a fault. The website needs an
+origin without a port, because the host of an address has none.</p>
 <h2 id="mandates-and-delegated-approvers-03">Mandates and delegated
 approvers (0.3)</h2>
 <p>Drafts for version 0.3: <a
@@ -511,8 +519,11 @@ two</strong>. At a site that takes delegates the checker also makes
 several at once, as a small team does (<a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0019-teams.md">0019</a>):
 as many as <code translate="no">agent_delegates_max</code> says must be taken, one more
-must be refused, and the end of one must make room and leave the others.
-The local provider writes such a file:</p>
+must be refused, and the end of one must make room for one, and leave
+the others. It asks for at most four other actions, to give one person
+something that the rest do not have. At the end it ends them all, and a
+site that does not take those ends fails: the report says how many may
+still be on. The local provider writes such a file:</p>
 <pre translate="no" tabindex="0" role="region" aria-label="Example: Mandates and delegated approvers (0.3) (3)"><code translate="no">npm run demo -- --site https://your-site.example=http://localhost:3000 --save conn.json --profile-version 0.3</code></pre>
 <p>If something is not there to sign with, the checks are
 <code translate="no">SKIP</code>, <code translate="no">missing</code> holds <code translate="no">mandates</code> or

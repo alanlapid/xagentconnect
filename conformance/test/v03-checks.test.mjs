@@ -82,7 +82,7 @@ test("an action that opts in without a right undo fails", { timeout: 60_000 }, a
 const plain = { mandates: false, tools: [{ name: "reserve_charger", description: "Reserves.", inputSchema: { type: "object", properties: { station: { type: "string" }, minutes: { type: "integer" } }, required: ["station", "minutes"], additionalProperties: false } }, { name: "cancel_charger", description: "Cancels.", inputSchema: { type: "object", properties: {}, additionalProperties: false } }] };
 test("a site that says how many it takes passes 0019 with that number, and without the member it is 3", { timeout: 60_000 }, async () => {
   const team = await check({ ...plain, more: { maxDelegates: 5 } }); assert.deepEqual([team.failed, team.r.verdict], [[], "pass"]);
-  assert.deepEqual(team.of("0019").map(x => [x.id, x.status]), ["agent-delegates-max-is-an-integer-from-4-to-20-beside-agent-delegates-with-delegation-1", "a-connection-takes-5-delegations-that-have-not-ended-as-many-as-the-site-says", "one-delegation-more-than-that-is-refused", "with-no-room-left-one-that-the-site-has-already-still-gets-202", "a-person-who-asks-for-an-action-that-only-others-were-given-gets-not-covered", "the-end-of-one-delegation-does-not-end-those-of-the-others", "an-end-makes-room-for-another-delegation"].map(x => [`0019/${x}`, "PASS"]));
+  assert.deepEqual(team.of("0019").map(x => [x.id, x.status]), ["agent-delegates-max-is-an-integer-from-4-to-20-beside-agent-delegates-with-delegation-1", "a-connection-takes-5-delegations-that-have-not-ended-as-many-as-the-site-says", "one-delegation-more-than-that-is-refused", "with-no-room-left-one-that-the-site-has-already-still-gets-202", "a-person-who-asks-for-an-action-that-only-others-were-given-gets-not-covered", "the-end-of-one-delegation-does-not-end-those-of-the-others", "an-end-makes-room-for-another-delegation", "the-end-of-one-delegation-makes-room-for-one-and-no-more", "each-delegation-of-the-team-can-be-ended"].map(x => [`0019/${x}`, "PASS"]));
   const list = await team.w.kit.delegates.list("ann"); assert.equal(list.length, 7); assert.ok(list.every(x => x.ended)); assert.equal(team.w.runs.length, 2, "the ordinary call and the one delegated call: the team ran nothing");
   const three = await check(plain); assert.deepEqual([three.failed, three.of("0019").length], [[], 0]); assert.ok(three.of("0014").some(x => x.id === "0014/a-connection-takes-3-delegations-that-have-not-ended-as-many-as-the-site-says"));
 });
@@ -105,4 +105,26 @@ test("a site that lets everybody of a team do what only one may, or ends all wit
 });
 test("0008: policy_uri has to be https, or a provider gives no data: a warning, and the report says that the rest is for the vectors", async () => {
   for (const [uri, status] of [["https://charge.example/privacy", "PASS"], ["http://charge.example/privacy", "WARN"]]) { const made = await check({ ...plain, connection: null, front: publishes(m => { m.policy_uri = uri; }) }); assert.deepEqual([made.failed, made.of("0008").map(x => x.status)], [[], [status]]); }
+});
+
+/** The statement of the delegation in an event. */
+const inner = raw => Buffer.from(Object.values(decodeJwt(raw).claims.events)[0].delegation.statement, "base64url").toString();
+const no = (res, status, body, headers = {}) => (res.writeHead(status, { "content-type": "application/json", ...headers }).end(body), true), names = x => x.failed.map(y => y.split(":")[0]);
+test("0019: a site with one action for others whose end of one ends all fails, although there is no second action to ask for", { timeout: 60_000 }, async () => {
+  const x = await check({ ...plain, more: { maxDelegates: 5 }, front: async (req, res, raw, w) => {
+    if (kindOf(raw) === "delegation-created" && inner(raw).includes("cancel_charger")) return no(res, 400, '{"err":"invalid_request"}');
+    if (kindOf(raw) === "delegation-ended") { const on = (await w.kit.delegates.list("ann")).filter(d => !d.ended); if (on.length >= 5) for (const d of on.slice(1)) await w.kit.delegates.end("ann", d.id); }
+    return false; } });
+  assert.deepEqual(names(x), ["0019/the-end-of-one-delegation-makes-room-for-one-and-no-more"]); assert.equal(x.of("0019").find(r => r.id.includes("only-others-were-given")).status, "SKIP");
+});
+test("0019: a site that does not take the ends fails, and the report says how many may still be on; one that cannot tell now is no fault", { timeout: 60_000 }, async () => {
+  const ends = (status, headers, last = Infinity) => { let n = 0; return async (req, res, raw, w) => kindOf(raw) === "delegation-ended" && (n || (await w.kit.delegates.list("ann")).filter(d => !d.ended).length >= 5) && ++n > 1 && n <= last && no(res, status, "", headers); };
+  const bad = await check({ ...plain, more: { maxDelegates: 5 }, front: ends(500) }); assert.deepEqual(names(bad), ["0019/each-delegation-of-the-team-can-be-ended"]); assert.match(bad.failed[0], /5 of 5 may still be on.*account page.*status 500/);
+  const busy = await check({ ...plain, more: { maxDelegates: 5 }, front: ends(503, { "retry-after": "0" }) }); assert.deepEqual([busy.failed, busy.r.verdict, busy.r.missing], [[], "incomplete", ["delegates"]]);
+  const once = await check({ ...plain, more: { maxDelegates: 5 }, front: ends(503, { "retry-after": "0" }, 2) }); assert.deepEqual([once.failed, once.r.verdict], [[], "pass"]); assert.ok((await once.w.kit.delegates.list("ann")).every(d => d.ended));
+});
+test("0019: of a site with many actions that others cannot do, a few are tried and not all", { timeout: 60_000 }, async () => {
+  const more = Array.from({ length: 30 }, (_, i) => ({ ...plain.tools[1], name: `t${i}` })); const asked = new Set();
+  const x = await check({ ...plain, tools: [...plain.tools, ...more], more: { maxDelegates: 4 }, front: (req, res, raw) => { const name = kindOf(raw) === "delegation-created" && /"name":"(cancel_charger|t\d+)"/.exec(inner(raw))?.[1]; if (!name) return false; asked.add(name); return no(res, 400, '{"err":"invalid_request"}'); } });
+  assert.deepEqual([x.failed, x.r.verdict, asked.size], [[], "pass", 4]);
 });

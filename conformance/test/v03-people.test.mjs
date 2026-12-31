@@ -8,20 +8,20 @@ import assert from "node:assert/strict";
 import { context } from "../lib/context.mjs";
 import { randomToken, sha256, signJwt, verifyEs256 } from "../lib/jwt.mjs";
 import { newKey, point } from "../lib/signed.mjs";
-import { bodyOf, checkPeople, INBOX, PEOPLE, peopleProvider } from "../lib/v03-people.mjs";
+import { bodyOf, checkPeople, INBOX, nobodyLike, PEOPLE, peopleProvider } from "../lib/v03-people.mjs";
 import { readers } from "./people-reader.mjs";
 
 const HOST = "homes.test", ISSUER = `https://${HOST}`, HANDLE = `bo@${HOST}`, SITE = "https://check.test", seconds = () => Math.floor(Date.now() / 1000);
 /** fault, each in place of what a right provider does: card(v), host(), proof: claims, inbox(asked, usual), out(kind), early, after. */
 async function against(fault = {}) {
-  let latest; // the last request that came for Bo
+  const who = fault.handle ?? HANDLE, whose = who.slice(who.lastIndexOf("@") + 1); let latest; // the last request that came for Bo
   const key = newKey(), kid = "p1", mine = newKey(), used = [], seen = [], inbox = `${ISSUER}/people/inbox`, t = seconds(), keys = [{ ...point(key), kid }];
   const proof = signJwt({ typ: "agent-people-inbox+jwt", alg: "ES256", kid }, { iss: ISSUER, inbox, iat: t, exp: t + 3600, ...fault.proof }, key);
   const card = { name: "People", description: "People", version: "1", supportedInterfaces: [{ url: inbox, protocolBinding: "JSONRPC", protocolVersion: "1.0" }], capabilities: { extensions: [{ uri: PEOPLE, required: true, params: { inbox_proof: proof } }] },
     securitySchemes: { provider: { httpAuthSecurityScheme: { scheme: "Bearer", bearerFormat: "JWT" } } }, securityRequirements: [{ schemes: { provider: { list: [] } } }], defaultInputModes: ["application/json"], defaultOutputModes: ["application/json"], skills: [{ id: "people", name: "People", description: "People", tags: ["people"] }] };
   /** 0015, 6.3, by the reader; what it needs to remember is kept here. */
   function usual({ headers, body }) {
-    const r = readers.request({ provider: { issuer: ISSUER, inbox }, senders: { [SITE]: [{ ...point(mine), kid: "c1" }] }, hosts: { "check.test": SITE, [HOST]: ISSUER } }, { headers, body, now: seconds(), used_jti: used, used_messages: seen, refused_issuers: [] });
+    const r = readers.request({ provider: { issuer: ISSUER, inbox }, senders: { [SITE]: [{ ...point(mine), kid: "c1" }] }, hosts: { "check.test": SITE, [HOST]: ISSUER, [whose]: ISSUER } }, { headers, body, now: seconds(), used_jti: used, used_messages: seen, refused_issuers: [] });
     let q; try { q = JSON.parse(body); } catch { /* no id */ } const id = q?.id ?? null;
     if (r.status !== 401 && headers.authorization) try { used.push({ iss: SITE, jti: JSON.parse(Buffer.from(headers.authorization.split(".")[1], "base64url")).jti }); } catch { /* no token */ }
     if (r.status !== 200) return { status: r.status, headers: r.status === 401 ? { "www-authenticate": 'Bearer error="invalid_token"' } : {} };
@@ -33,17 +33,17 @@ async function against(fault = {}) {
     const chunks = []; for await (const x of req) chunks.push(x); const body = Buffer.concat(chunks).toString(), json = v => res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(v));
     if (req.url === "/.well-known/agent-client/people.json") return json(fault.host?.() ?? { issuer: ISSUER });
     if (req.url === "/people/agent-card.json") return json(fault.card?.(card) ?? card);
-    const asked = { headers: req.headers, body, m: (() => { try { return JSON.parse(body).params.message; } catch { return undefined; } })() }, from = asked.m?.metadata?.[PEOPLE]; if (from?.to === HANDLE) latest = { contact: asked.m.contextId, from: from.from };
+    const asked = { headers: req.headers, body, m: (() => { try { return JSON.parse(body).params.message; } catch { return undefined; } })() }, from = asked.m?.metadata?.[PEOPLE]; if (from?.to === who) latest = { contact: asked.m.contextId, from: from.from };
     const a = fault.inbox?.(asked, usual) ?? usual(asked); res.writeHead(a.status, { ...(a.json ? { "content-type": "application/json" } : {}), ...a.headers }).end(a.json && JSON.stringify(a.json));
   });
   await new Promise(done => server.listen(0, "127.0.0.1", done));
-  const c = context({ map: { [ISSUER]: `http://127.0.0.1:${server.address().port}` } }), failed = () => c.results.filter(x => x.status !== "PASS").map(x => x.id.replace("0015/", ""));
+  const c = context({ map: Object.fromEntries([ISSUER, `https://${whose}`].map(x => [x, `http://127.0.0.1:${server.address().port}`])) }), failed = () => c.results.filter(x => x.status !== "PASS").map(x => x.id.replace("0015/", ""));
   try {
-    const at = await checkPeople(c, { issuer: ISSUER, jwks_uri: `${ISSUER}/jwks.json`, agent_people_card_url: `${ISSUER}/people/agent-card.json` }, { issuer: ISSUER, host: HOST, keys }); if (!at) return { c, failed: failed() };
-    const checker = peopleProvider({ c, site: SITE, signer: { privateJwk: mine, kid: "c1" }, issuer: ISSUER, handle: HANDLE, inbox: at, signerOf: async (jws, k) => keys.find(x => x.kid === k && verifyEs256(jws, x)) });
+    const at = await checkPeople(c, { issuer: ISSUER, jwks_uri: `${ISSUER}/jwks.json`, agent_people_card_url: `${ISSUER}/people/agent-card.json` }, { issuer: ISSUER, host: whose, handle: who, keys }); if (!at) return { c, failed: failed() };
+    const checker = peopleProvider({ c, site: SITE, signer: { privateJwk: mine, kid: "c1" }, issuer: ISSUER, handle: who, inbox: at, signerOf: async (jws, k) => keys.find(x => x.kid === k && verifyEs256(jws, x)) });
     let stopped; await checker.rules(why => { stopped = why; throw new Error(why); }).catch(e => { if (!stopped) throw e; }); if (stopped) return { c, failed: failed(), stopped };
     /** One request of Bo's to the checker, as a right provider makes it but for what `out` changes. */
-    const send = async (kind, more, again) => { const change = fault.out?.(kind) ?? {}, b = again ?? bodyOf({ kind, from: HANDLE, ...more, ...change.body }).text, s = seconds();
+    const send = async (kind, more, again) => { const change = fault.out?.(kind) ?? {}, b = again ?? bodyOf({ kind, from: who, ...more, ...change.body }).text, s = seconds();
       const raw = Buffer.from(b), jws = signJwt({ typ: "agent-people+jwt", alg: "ES256", kid }, { iss: ISSUER, aud: SITE, iat: s, exp: s + 60, jti: randomToken(18), htm: "POST", htu: SITE + INBOX, body_sha256: sha256(b), ...change.claims }, change.key ?? key); let status;
       await checker.serve({ method: "POST", headers: { "content-type": "application/json", "a2a-version": "1.0", "a2a-extensions": PEOPLE, authorization: `Bearer ${jws}`, ...change.headers } }, { writeHead(x) { status = x; return { end() {} }; } }, INBOX, raw); return { status, b }; };
     await checker.contact(async (ok, view) => {
@@ -111,4 +111,21 @@ test("what it did not sign is refused, and says nothing about it; the same bytes
 
 test("a provider that cannot read the checker, or refuses it as a whole, is not said to be wrong", { timeout: 60_000 }, async () => {
   for (const [status, why] of [[503, /answered 503/], [403, /answered 403/]]) { const x = await against({ inbox: (q, usual) => q.headers.authorization?.includes(".") ? { status } : usual(q) }); assert.deepEqual(x.failed, []); assert.match(x.stopped, why); }
+});
+
+test("the address that nobody has is of the same form as the real one, so an inbox that knows only one form is seen", { timeout: 60_000 }, async () => {
+  for (const [handle, issuer, form] of [["bo.homes.test", ISSUER, /^[a-z]+\.homes\.test$/], ["bo.homes.test", "https://id.homes.test", /^[a-z]+\.homes\.test$/], ["bo@homes.test", ISSUER, /^[a-z]+@homes\.test$/], ["bo.example", ISSUER, /^[a-z]+@bo\.example$/], ["bo.co.uk", ISSUER, /^[a-z]+@bo\.co\.uk$/]]) assert.match(nobodyLike(handle, issuer), form);
+  const asked = new Set(), handle = "bo.homes.test", leaky = await against({ handle, inbox: (q, usual) => { const to = q.m?.metadata?.[PEOPLE]?.to, r = usual(q); if (to) asked.add(to); return r.json?.result && to && !to.includes("@") && to !== handle ? { ...r, headers: { ...r.headers, "x-person": "none" } } : r; } });
+  assert.ok(asked.size > 5 && [...asked].every(to => /^[a-z]+\.homes\.test$/.test(to)), [...asked].join(" ")); only(leaky, "the answer is the same if the address does not exist"); only(await against({ handle }));
+});
+test("-32602 without a reason, or with another one, is as good as MALFORMED (12); with the reason of something else it is not", { timeout: 60_000 }, async () => {
+  const as = reason => ({ inbox: (q, usual) => { const r = usual(q), d = r.json?.error?.data; if (d?.[0]?.reason === "MALFORMED") { if (reason) d[0].reason = reason; else delete r.json.error.data; } return r; } });
+  only(await against(as())); only(await against(as("BAD_SHAPE"))); assert.ok((await against(as("SENDER_NOT_YOURS"))).failed.length >= 6);
+});
+test("a 503 half way is waited out, and one that stays leaves the part undone and is no fault", { timeout: 60_000 }, async () => {
+  let n = 0; const later = { status: 503, headers: { "retry-after": "0" } }; only(await against({ inbox: (q, usual) => ++n === 9 || n === 20 ? later : usual(q) }));
+  n = 0; await assert.rejects(against({ inbox: (q, usual) => ++n > 9 ? later : usual(q) }), e => e.code === "rate_limited" && /answered 503 four times/.test(e.message));
+});
+test("a run that stops half way ends what it asked for", { timeout: 60_000 }, async () => {
+  const kinds = []; await assert.rejects(against({ inbox: (q, usual) => { const m = q.m?.metadata?.[PEOPLE]; if (m?.to === HANDLE) kinds.push(m.kind); return usual(q); }, out: () => ({ key: newKey() }) }), /nothing came for Accept/); assert.deepEqual(kinds, ["end", "message", "knock", "end"]);
 });

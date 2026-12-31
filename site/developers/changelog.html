@@ -136,8 +136,13 @@ schemas stay as they are (2.1).</p>
 id="checker-0160-in-provider-kit-010-preview18-every-draft-for-03-and-inbox-only-sites-say-so" id="checker-0-16-0-in-provider-kit-0-1-0-preview-18-every-draft-">Checker
 0.16.0, in provider kit 0.1.0-preview.18: every draft for 0.3, and
 inbox-only sites say so</h2>
-<p>In the repository and the kit download, and on npm from provider kit
-0.1.0-preview.18.</p>
+<p>In the repository and the kit download. <strong>Provider kit
+0.1.0-preview.18 is not on npm yet.</strong> Until it is,
+<code translate="no">npm install xagentconnect-provider-kit@preview</code> brings
+0.1.0-preview.17 with checker 0.15.1, which has nothing of this section
+and does not know the new options. To use them now, run the checker of
+the <a href="https://xagentconnect.com/developers/kit">download</a> or
+of the repository.</p>
 <ul>
 <li><strong>Changed: a site without actions gets <code translate="no">pass</code> only
 with <code translate="no">--inbox-only</code>.</strong> The checker cannot tell a site
@@ -145,7 +150,11 @@ that has no actions from one that hides them from it, and until now both
 got <code translate="no">pass</code> on their client metadata alone. Without the option
 the result is now <code translate="no">incomplete</code>, with <code translate="no">actions</code> in
 <code translate="no">missing</code>. If your site takes messages only, add the option
-to the command that you run.</li>
+to the command that you run. The short form,
+<code translate="no">site &lt;client_id URL&gt;</code>, still exits with 0 whenever
+nothing failed, also when the result is incomplete: in a script, use
+<code translate="no">--site</code>. <code translate="no">--inbox-only</code> on a site that does
+publish actions is a warning and changes nothing else.</li>
 <li><strong>New: the drafts for 0.3 that were not looked at.</strong>
 The data for one task (<a
 href="https://github.com/alanlapid/xagentconnect/blob/main/proposals/0008-data-for-one-task.md">0008</a>)
@@ -163,10 +172,16 @@ metadata gets some new checks also without the options.</li>
 publishes its own documents and keys, and your provider reads them.
 Requests that must be refused go to addresses that nobody has; with
 <code translate="no">--people</code>, you accept a contact, answer one message and end
-it.</li>
+it. If the run stops half way, the checker ends the contact. An inbox
+that answers <code translate="no">503</code> is asked again, and one that goes on so
+leaves the result incomplete, with no fault.</li>
+<li><strong>For small teams, the checker ends what it made and says if
+it could not.</strong> It tries at most four other actions of the site,
+and sees whether the end of one delegation ends others, also at a site
+with a single action.</li>
 <li><strong><code translate="no">module-vectors.mjs</code> also runs 0008, 0014, 0016,
 0017 and 0019</strong>, against code in any language. The npm package
-has their vectors.</li>
+has their vectors from 0.1.0-preview.18.</li>
 <li><code translate="no">npm test</code> skips no attack test any more. The one that it
 left out was that of the inbox-only site.</li>
 <li><code translate="no">createStandalone</code> and <code translate="no">startDev</code> of the

@@ -3,7 +3,7 @@
 // Without a test connection it is what the site publishes. With one, and with the owner's key of that connection, the checker
 // signs mandates and delegations itself and sees what the site takes, refuses, counts and ends.
 import { decodeJwt, randomName, randomToken, signingKeys, signJwt, thumbprint, verifyEs256 } from "./jwt.mjs";
-import { schema } from "./context.mjs";
+import { schema, retryAfter } from "./context.mjs";
 import { validate } from "./validate.mjs";
 import { keyProblem, PROOF } from "./approval-proof.mjs";
 import { canonical, encode, holderSigns, isObject, newKey, passkeySigns, point, PREFIX, s256, same } from "./signed.mjs";
@@ -177,6 +177,8 @@ function acknowledged(c, k, r, { one, good, executed, live, conn, clientId }) {
   c.ok(k.section, `the end of ${k.what} is answered with 200 and a signed answer that says what ran`, !wrong.length, wrong.join("; ")); return r.status === 200;
 }
 
+/** How many other actions of the site are tried in a delegation: a site can have a hundred, and one is enough. */
+const OTHERS = 4;
 /**
  * Several people on one connection (0014, 5.4, check 6, and 7.2, check 13; 0019, 4). It signs as many delegations as the
  * site says that it takes, and one more, and ends them all. Nothing runs at a site that keeps the rules: the only calls are
@@ -193,17 +195,25 @@ export async function checkTeam(c, { most, conn, clientId, tools, tool, args, at
   /** This person asks for the action of --call. */
   const asks = async x => { const y = x.make.call(x), r = await call({ name: tool.name, arguments: y.args, meta: { "com.xagentconnect/receipt-request": "execution-1", "com.xagentconnect/nonce": randomToken(16), ...y.meta } }, { approval_id: y.id, ...y.claims }, k.typ); return { r, said: r.json?.result?._meta?.[k.refused] }; };
   try {
-    // One person with another action, if the site lets one of its others be in a delegation. The rest have that of --call.
-    let other; for (const t of tools.filter(t => t.name !== tool.name)) { const x = person(t); if ((await tell(x)).status === 202) { other = x; break; } }
+    // One person with another action, if the site lets one of its first others be in a delegation. The rest have that of --call.
+    let other; for (const t of tools.filter(t => t.name !== tool.name).slice(0, OTHERS)) { const x = person(t); if ((await tell(x)).status === 202) { other = x; break; } }
     let r; while (live.length < most) { const x = person(); r = await tell(x); if (r.status !== 202) break; }
     if (!c.ok(S, `a connection takes ${most} delegations that have not ended, as many as the site says`, live.length === most, `it took ${live.length}, and then ${r && told(r)}. The site is right if this connection has others that did not end: end them and run the check again`)) return;
     const more = await tell(person()); c.ok(S, "one delegation more than that is refused", more.status === 400 && more.json?.err === "invalid_request", told(more));
     const same1 = await tell(live[0]); c.ok(S, "with no room left, one that the site has already still gets 202", same1.status === 202, told(same1));
     const first = live.find(x => x !== other); if (other) { const { r, said } = await asks(other); c.ok(S, "a person who asks for an action that only others were given gets not_covered", said === "not_covered", `${told(r)}, ${said}`); }
     else c.skip(S, "a person who asks for an action that only others were given gets not_covered", "the site has no second action that can be in a delegation");
-    const over = await end(first); live.splice(live.indexOf(first), 1);
+    const over = await end(first); if (over.status === 200) live.splice(live.indexOf(first), 1);
     if (other) { const { r, said } = await asks(other); c.ok(S, "the end of one delegation does not end those of the others", over.status === 200 && said === "not_covered", `${told(over)}, then ${told(r)}, ${said}`); }
     const again = await tell(person()); c.ok(S, "an end makes room for another delegation", again.status === 202, told(again));
+    // If the end of one ended others too, there is room for more than one. This is seen also at a site with a single action.
+    if (more.status !== 202 && over.status === 200 && again.status === 202) { const next = await tell(person()); c.ok(S, "the end of one delegation makes room for one and no more", next.status === 400 && next.json?.err === "invalid_request", `${told(next)}. If the site took it, others ended with that one`); }
   } catch (e) { if (e.code === "rate_limited") c.lacks("delegates"); if (stop(e)) throw e; c.broke(S, "several delegations on one connection", e); }
-  finally { for (const x of live) await end(x).catch(() => {}); } // leave nothing on
+  finally { // leave nothing on, and say so if something is
+    const left = []; let limit = false;
+    for (const x of live) { let r, why; for (let n = 0; n < 3; n++) { try { r = await end(x); why = told(r); } catch (e) { r = undefined; why = e.message; } if (r && !busy(r)) break; if (n < 2) await new Promise(done => setTimeout(done, Math.min(10_000, retryAfter(r?.headers.get("retry-after")) ?? 500))); }
+      if (r?.status !== 200) { left.push(`${x.id.slice(0, 8)}: ${why}`); limit = !!r && busy(r); } }
+    if (limit) c.lacks("delegates");
+    if (live.length) c.ok(S, "each delegation of the team can be ended", !left.length, `${left.length} of ${live.length} may still be on. End them on the account page of the test account. ${left.slice(0, 3).join("; ")}`, limit ? "WARN" : "FAIL");
+  }
 }

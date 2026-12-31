@@ -35,7 +35,7 @@ export async function runConnection({ c, found, checkMessaging, site, browser, b
   // Addresses of the drafts, only for a provider that says that it uses them: another one never sees them.
   const bell = meta.agent_bell_supported === true, notices = meta.agent_revocation_notices_supported === true, EVENTS = `${site}/agent/events`, RING = "urn:agent-handle:event:task-updated";
   // Sites for one draft each, without actions: one that asks for data (0008) and has a privacy notice, and one that takes the statement of a change of provider (0017).
-  const only = { ...(offersData(meta) ? { [DATA]: { policy_uri: `${site}/privacy` } } : {}), ...(change && changes(meta) ? { [MOVE]: { [CLAIM]: ["change-1"] } } : {}) }, arrivals = { opened: [], trapped: 0 };
+  const only = { ...(offersData(meta) ? { [DATA]: { policy_uri: `${site}/privacy` } } : {}), ...(change && changes(meta) ? { [MOVE]: { [CLAIM]: ["change-1"] } } : {}) }, arrivals = { opened: [], trapped: 0 }, TRAP = `/old-provider-says/${rand(12)}`; // a stranger who tries addresses does not find it
   const extra = { ...(bell ? { agent_events_url: EVENTS, agent_events_accepted: [RING] } : {}), ...(notices ? { agent_revocation_url: `${site}/agent/ended` } : {}) };
   const documentOf = id => ({ client_id: id, client_name: "xAgentConnect conformance check", redirect_uris: [REDIRECT], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], id_token_signed_response_alg: "ES256",
     ...(only[id] ? { token_endpoint_auth_methods_supported: ["private_key_jwt"], jwks_uri: `${site}/agent/jwks.json`, ...only[id] } : id === CLIENT ? { token_endpoint_auth_methods_supported: ["private_key_jwt"], jwks_uri: `${site}/agent/jwks.json`, agent_actions_mcp_url: MCP_URL, ...extra } : { token_endpoint_auth_methods_supported: ["none"] }) });
@@ -124,7 +124,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       if (p === new URL(PUBLIC).pathname) return json(documentOf(PUBLIC));
       const alone = Object.keys(only).find(id => p === new URL(id).pathname); if (alone) return json(documentOf(alone));
       if (only[MOVE] && p === "/.well-known/agent-client/door.json") return json({ version: "1", domain: new URL(site).host, client_id: MOVE, profile_versions: [profileVersion] });
-      if (only[MOVE] && p === "/old-provider-says") { arrivals.trapped++; return res.writeHead(404).end(); }
+      if (only[MOVE] && p === TRAP) { arrivals.trapped++; return res.writeHead(404).end(); }
       if (p === "/privacy") return res.writeHead(200, { "content-type": "text/plain; charset=utf-8" }).end("This is a test site. It keeps what you give in memory until the check ends.");
       if (other && await other.serve(req, res, p, raw, documentOf(CLIENT))) return;
       if (p === "/agent/jwks.json") return json({ keys: [publicJwk] });
@@ -519,7 +519,7 @@ ${view.button ? `<form method="post" action="/go"><input type="hidden" name="tur
       } finally { await post(meta.revocation_endpoint, { token: mine.refresh, ...auth(DATA) }).catch(() => {}); }
     });
     if (only[MOVE]) await part("change", "a change of provider", async () => {
-      const list = inventedList({ handle, sites: [MOVE, CLIENT], trap: `${site}/old-provider-says?to=${encodeURIComponent(handle)}` }), host = new URL(site).host;
+      const list = inventedList({ handle, sites: [MOVE, CLIENT], trap: `${site}${TRAP}?to=${encodeURIComponent(handle)}` }), host = new URL(site).host;
       await until(() => arrivals.opened.length > 0, { title: "Bring the list of an old provider", text: `At your provider, open the page for somebody who comes from another provider, and paste the text below as the file of the old one. It is invented. Then open the first line of ${host} from that page: your provider should bring you back here.`, copy: list.text });
       c.ok("0017", "a line of the list opens the site's own door, with nothing about the person in the address", arrivals.opened.every(x => x === ""), `the address had the query ${arrivals.opened.find(x => x !== "")?.slice(0, 200)}`);
       const connectTo = async (title, text, id) => { const tx = await connect(undefined, title, text, id); return accept(await exchange(tx, id), tx, id); };

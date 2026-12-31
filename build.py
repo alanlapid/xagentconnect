@@ -501,7 +501,7 @@ node conformance/xac-check.mjs site \\
   --call hold_order --args '{{"order_id":"A-101"}}'"""
 
 KIT_PREVIEW = ('The <a href="/developers/provider-kit">provider starter kit</a> in this download is a <b>preview, not yet for production use</b>. It runs the whole protocol (the optional sign-up of section 6.6 from 0.1.0-preview.9), and passes the conformance checker with a real connection, '
-  + 'so you can build and test on it today. It is also on npm: <code>npm install xagentconnect-provider-kit@preview</code>. The download also has the <a href="https://github.com/alanlapid/xagentconnect/tree/main/site-kit">website starter kit</a>, a preview too: <code>npm install xagentconnect-site-kit@preview</code>.')
+  + 'so you can build and test on it today. It is also on npm: <code>npm install xagentconnect-provider-kit@preview</code>. This download has 0.1.0-preview.18, which is not on npm yet: there you get 0.1.0-preview.17, with checker 0.15.1. The download also has the <a href="https://github.com/alanlapid/xagentconnect/tree/main/site-kit">website starter kit</a>, a preview too: <code>npm install xagentconnect-site-kit@preview</code>.')
 TOOLS = (intro("Tools.", "A checker, a local provider and shop, and the wire formats. One download, for Node 20 or later. The checker and the demo have no dependencies. On Windows, use WSL or Git Bash.")
   + prose(f'<p class="actions"><a class="btn" href="{agentkit.KIT}" download>Download the kit</a><a class="btn quiet" href="schemas/index.json">Schemas and examples</a></p>'
     + '<p>' + KIT_PREVIEW + '</p>'
