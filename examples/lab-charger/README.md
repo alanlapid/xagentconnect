@@ -26,7 +26,7 @@ These say what is on. A change counts from the next deployment. No connection en
 |---|---|---|
 | `LAB_DATA=on` | off | the pretend delivery, its form and `/privacy` (0008) |
 | `LAB_PROVIDER_CHANGE=on` | off | takes the statement `change-1` of a person who moved to another provider (0017) |
-| `LAB_MANDATES=off` | on | no mandates (0016). Those signed before stop working, and a provider that notices ends them for good: turned on again, they have to be signed again. Their records go by their own dates, and “Delete my test account” does not reach them while it is off |
+| `LAB_MANDATES=off` | on | no mandates (0016). Those signed before stop working, and a provider that notices ends them for good: turned on again, they have to be signed again. While it is off, `reserve_charger` is served without its `_meta`: it has another hash, and a review of the definition below does not cover it, not for other approvers either. Their records go by their own dates, and “Delete my test account” does not reach them while it is off |
 | `LAB_DELEGATES=off` | on | the same for other approvers (0014) |
 
 Records and signing key of previews are kept apart from those of production, under another name in the same store. Whoever can read that store, or deploy to the project, can get at the key: it is as private as they are. If the key is deleted, the next start makes another one, and people have to connect their agents again: the cookies of the site are marked with that key too.

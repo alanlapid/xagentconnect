@@ -11,7 +11,7 @@ import { requestProblem } from "../../../site-kit/src/data-rules.mjs";
 import { requestOf } from "../../../site-kit/src/data.mjs";
 import { ACTIONS, served } from "../../mandates/charger.mjs";
 import { startProvider } from "../../mandates/provider.mjs";
-import { ISSUER, ORIGIN, startWorld, TOOL } from "../../mandates/world.mjs";
+import { ISSUER, ORIGIN, startWorld } from "../../mandates/world.mjs";
 import { createBlobStore } from "../blob-store.mjs";
 import { complete, ITEMS, KEPT, REQUEST } from "../delivery.mjs";
 import { createLab, modulesOf } from "../site.mjs";
@@ -104,9 +104,10 @@ test("a connection made before the switches goes on after them, with its mandate
     const ana = await w.person("ana"), car = w.car(); await ana.connect(); const { id } = await ana.mandate(car, { max_uses: 3 }); assert.equal((await w.drive(car)).state, "answered");
     await w.restart({ modules: ON }); assert.equal((await w.drive(car)).state, "answered"); await ana.act("cancel_charger", { reservation: "R-1" }); const text = (await ana.go(`${w.S}/`)).text; assert.doesNotMatch(text, /R-1: /); assert.match(text, /R-2: /); assert.ok(text.includes(id.slice(0, 8)));
     // Off: the machine cannot, and the person still can, on the same connection. The provider sees that the site takes no mandates any more, and ends it for good.
+    // reserve_charger has another definition meanwhile (it says nothing of mandates), so a provider that read the one before reads the list again first.
     await w.drive(car); const call = w.lastCall(), use = async () => w.straight(w.around(call, await w.makeUse(car)));
     await w.restart({ modules: modulesOf({ LAB_MANDATES: "off", LAB_DELEGATES: "off" }) }); assert.notEqual(await use(), "runs"); assert.equal((await ana.act("cancel_charger", { reservation: "R-2" })).status, "sent"); assert.doesNotMatch((await ana.go(`${w.S}/`)).text, /R-2: /);
-    await w.until("the end at the provider", async () => (await w.state(id)).state === "ended"); await w.restart({ modules: ON }); assert.equal((await ana.act(TOOL, { station: "MAD-014", minutes: 20, start: w.start() })).status, "sent");
+    await w.until("the end at the provider", async () => (await w.state(id)).state === "ended"); await w.restart({ modules: ON }); assert.equal((await ana.act("cancel_charger", { reservation: "R-3" })).status, "sent");
   } finally { await w.close(); }
 });
 
